@@ -7,17 +7,29 @@ public partial class WindLiveWidget:VerticalStackLayout
 
     public WindLiveWidget()
     {
-        InitializeComponent();            
+        InitializeComponent();
+        Loaded += OnLoaded;
+    }
+
+    void OnLoaded(object? sender, EventArgs e)
+    {
+        Loaded -= OnLoaded;
+        Start();
     }
 
     public void OnTapped(object sender, EventArgs e)
     {
-        if (aTimer == null && DeviceInfo.Platform != DevicePlatform.Android)
+        if (aTimer == null)
             Start();
+        else
+            aTimer.Enabled = !aTimer.Enabled;
     }
 
     public void Start()
     {
+        if (aTimer != null)
+            return;
+
         rand = new Random();
 
         // Create a timer with a two second interval.
