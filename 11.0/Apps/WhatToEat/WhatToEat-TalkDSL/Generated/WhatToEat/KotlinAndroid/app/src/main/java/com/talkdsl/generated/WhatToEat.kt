@@ -1064,237 +1064,1041 @@ open class StartingPageApp : TalkDSLMVUApp() {
         // ST (WhatToEat.st:879): ^ #{
         // ST (WhatToEat.st:880): #recipeData -> ''.
         // ST (WhatToEat.st:881): #searchQuery -> ''.
-        // ST (WhatToEat.st:882): #status -> 'Light theme'.
-        // ST (WhatToEat.st:883): #isDarkTheme -> false
-        // ST (WhatToEat.st:884): }
+        // ST (WhatToEat.st:882): #resultsQuery -> ''.
+        // ST (WhatToEat.st:883): #searchFilter -> ''.
+        // ST (WhatToEat.st:884): #resultsTitle -> ''.
+        // ST (WhatToEat.st:885): #noResultsLabel -> ''.
+        // ST (WhatToEat.st:886): #hits -> #( ).
+        // ST (WhatToEat.st:887): #route -> #home.
+        // ST (WhatToEat.st:888): #selectedRecipe -> #{ }.
+        // ST (WhatToEat.st:889): #savedRecipes -> (self starterRecipes).
+        // ST (WhatToEat.st:890): #recipeAdded -> false.
+        // ST (WhatToEat.st:891): #status -> 'Light theme'.
+        // ST (WhatToEat.st:892): #isDarkTheme -> false
+        // ST (WhatToEat.st:893): }
         // Smalltalk: init
-        return ssDict(listOf(TalkDSLSymbol("recipeData") to "", TalkDSLSymbol("searchQuery") to "", TalkDSLSymbol("status") to "Light theme", TalkDSLSymbol("isDarkTheme") to false))
+        return ssDict(listOf(TalkDSLSymbol("recipeData") to "", TalkDSLSymbol("searchQuery") to "", TalkDSLSymbol("resultsQuery") to "", TalkDSLSymbol("searchFilter") to "", TalkDSLSymbol("resultsTitle") to "", TalkDSLSymbol("noResultsLabel") to "", TalkDSLSymbol("hits") to emptyList<Any?>(), TalkDSLSymbol("route") to TalkDSLSymbol("home"), TalkDSLSymbol("selectedRecipe") to ssDict(emptyList()), TalkDSLSymbol("savedRecipes") to this.starterRecipes(), TalkDSLSymbol("recipeAdded") to false, TalkDSLSymbol("status") to "Light theme", TalkDSLSymbol("isDarkTheme") to false))
     }
 
-    // Source: WhatToEat.st:888
+    // Source: WhatToEat.st:897
     override fun updateModel(msg: Any?, model: Any?): Any? {
-        // ST (WhatToEat.st:889): rawType := msg at: #type.
-        // ST (WhatToEat.st:890): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
-        // ST (WhatToEat.st:891): ^ msgType match: #{
-        // ST (WhatToEat.st:892): #setSearchQuery -> [
-        // ST (WhatToEat.st:893): model at: #searchQuery putImmutable: (msg at: #value)
-        // ST (WhatToEat.st:894): ].
-        // ST (WhatToEat.st:895): #search -> [
-        // ST (WhatToEat.st:896): "TODO (MAUI line 1): await OnSearch();"
-        // ST (WhatToEat.st:897): model at: #status putImmutable: 'search fired'
-        // ST (WhatToEat.st:898): ].
-        // ST (WhatToEat.st:899): #filteredSearch -> [
-        // ST (WhatToEat.st:900): "TODO (MAUI line 1): await OnSearch(filter);"
-        // ST (WhatToEat.st:901): model at: #status putImmutable: 'filteredSearch fired'
-        // ST (WhatToEat.st:902): ].
-        // ST (WhatToEat.st:903): #switch_Toggled -> [
-        // ST (WhatToEat.st:904): | next dark |
-        // ST (WhatToEat.st:905): dark := (msg at: #value) == true.
-        // ST (WhatToEat.st:906): next := model at: #isDarkTheme putImmutable: dark.
-        // ST (WhatToEat.st:907): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
-        // ST (WhatToEat.st:908): ].
-        // ST (WhatToEat.st:909): #_ -> [ model ]
-        // ST (WhatToEat.st:910): }
+        // ST (WhatToEat.st:898): rawType := msg at: #type.
+        // ST (WhatToEat.st:899): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
+        // ST (WhatToEat.st:900): ^ msgType match: #{
+        // ST (WhatToEat.st:901): #setSearchQuery -> [
+        // ST (WhatToEat.st:902): model at: #searchQuery putImmutable: (msg at: #value)
+        // ST (WhatToEat.st:903): ].
+        // ST (WhatToEat.st:904): #search -> [
+        // ST (WhatToEat.st:905): | query |
+        // ST (WhatToEat.st:906): query := (model at: #searchQuery) asString.
+        // ST (WhatToEat.st:907): (query isNullOrWhiteSpace) ifTrue: [ model ] ifFalse: [
+        // ST (WhatToEat.st:908): self openResultsQuery: query filter: '' model: model
+        // ST (WhatToEat.st:909): ]
+        // ST (WhatToEat.st:910): ].
+        // ST (WhatToEat.st:911): #filteredSearch -> [
+        // ST (WhatToEat.st:912): | query filter |
+        // ST (WhatToEat.st:913): query := (model at: #searchQuery) asString.
+        // ST (WhatToEat.st:914): filter := (msg at: #value) asString.
+        // ST (WhatToEat.st:915): ((query isNullOrWhiteSpace) and: [ filter isNullOrWhiteSpace ]) ifTrue: [ model ] ifFalse: [
+        // ST (WhatToEat.st:916): self openResultsQuery: query filter: filter model: model
+        // ST (WhatToEat.st:917): ]
+        // ST (WhatToEat.st:918): ].
+        // ST (WhatToEat.st:919): #searchResults -> [
+        // ST (WhatToEat.st:920): | query filter |
+        // ST (WhatToEat.st:921): query := (model at: #resultsQuery) asString.
+        // ST (WhatToEat.st:922): filter := (model at: #searchFilter) asString.
+        // ST (WhatToEat.st:923): self openResultsQuery: query filter: filter model: model
+        // ST (WhatToEat.st:924): ].
+        // ST (WhatToEat.st:925): #setResultsQuery -> [
+        // ST (WhatToEat.st:926): model at: #resultsQuery putImmutable: (msg at: #value)
+        // ST (WhatToEat.st:927): ].
+        // ST (WhatToEat.st:928): #back -> [
+        // ST (WhatToEat.st:929): | next |
+        // ST (WhatToEat.st:930): next := model at: #route putImmutable: #home.
+        // ST (WhatToEat.st:931): next at: #searchQuery putImmutable: ''
+        // ST (WhatToEat.st:932): ].
+        // ST (WhatToEat.st:933): #openRecipe -> [
+        // ST (WhatToEat.st:934): self openRecipeNamed: ((msg at: #name) asString) model: model
+        // ST (WhatToEat.st:935): ].
+        // ST (WhatToEat.st:936): #backToResults -> [
+        // ST (WhatToEat.st:937): model at: #route putImmutable: #results
+        // ST (WhatToEat.st:938): ].
+        // ST (WhatToEat.st:939): #showCookbook -> [
+        // ST (WhatToEat.st:940): model at: #route putImmutable: #cookbook
+        // ST (WhatToEat.st:941): ].
+        // ST (WhatToEat.st:942): #showSearch -> [
+        // ST (WhatToEat.st:943): | next |
+        // ST (WhatToEat.st:944): next := model at: #route putImmutable: #home.
+        // ST (WhatToEat.st:945): next at: #searchQuery putImmutable: ''
+        // ST (WhatToEat.st:946): ].
+        // ST (WhatToEat.st:947): #addRecipe -> [
+        // ST (WhatToEat.st:948): self saveSelectedRecipe: model
+        // ST (WhatToEat.st:949): ].
+        // ST (WhatToEat.st:950): #switch_Toggled -> [
+        // ST (WhatToEat.st:951): | next dark |
+        // ST (WhatToEat.st:952): dark := (msg at: #value) == true.
+        // ST (WhatToEat.st:953): next := model at: #isDarkTheme putImmutable: dark.
+        // ST (WhatToEat.st:954): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
+        // ST (WhatToEat.st:955): ].
+        // ST (WhatToEat.st:956): #_ -> [ model ]
+        // ST (WhatToEat.st:957): }
         // Smalltalk: update:model:
         var rawType: Any? = null
         var msgType: Any? = null
         rawType = ssAt(msg, TalkDSLSymbol("type"))
         msgType = (if (ssBool(ssEq(rawType, null))) ssCallBlock({ msg }) else ssCallBlock({ rawType }))
-        return ssMatch(msgType, listOf(TalkDSLSymbol("setSearchQuery") to { ssAtPutImmutable(model, TalkDSLSymbol("searchQuery"), ssAt(msg, TalkDSLSymbol("value"))) }, TalkDSLSymbol("search") to { ssAtPutImmutable(model, TalkDSLSymbol("status"), "search fired") }, TalkDSLSymbol("filteredSearch") to { ssAtPutImmutable(model, TalkDSLSymbol("status"), "filteredSearch fired") }, TalkDSLSymbol("switch_Toggled") to { var next: Any? = null; var dark: Any? = null; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); ssAtPutImmutable(next, TalkDSLSymbol("status"), (if (ssBool(dark)) ssCallBlock({ "Dark theme" }) else ssCallBlock({ "Light theme" }))) }, TalkDSLSymbol("_") to { model }))
+        return ssMatch(msgType, listOf(TalkDSLSymbol("setSearchQuery") to { ssAtPutImmutable(model, TalkDSLSymbol("searchQuery"), ssAt(msg, TalkDSLSymbol("value"))) }, TalkDSLSymbol("search") to { var query: Any? = null; query = ssAsString(ssAt(model, TalkDSLSymbol("searchQuery"))); if (ssBool(query.isNullOrWhiteSpace())) {;     model; } else {;     this.openResultsQueryFilterModel(query, "", model); } }, TalkDSLSymbol("filteredSearch") to { var query: Any? = null; var filter: Any? = null; query = ssAsString(ssAt(model, TalkDSLSymbol("searchQuery"))); filter = ssAsString(ssAt(msg, TalkDSLSymbol("value"))); if (ssBool(query.isNullOrWhiteSpace().and({ filter.isNullOrWhiteSpace() }))) {;     model; } else {;     this.openResultsQueryFilterModel(query, filter, model); } }, TalkDSLSymbol("searchResults") to { var query: Any? = null; var filter: Any? = null; query = ssAsString(ssAt(model, TalkDSLSymbol("resultsQuery"))); filter = ssAsString(ssAt(model, TalkDSLSymbol("searchFilter"))); this.openResultsQueryFilterModel(query, filter, model) }, TalkDSLSymbol("setResultsQuery") to { ssAtPutImmutable(model, TalkDSLSymbol("resultsQuery"), ssAt(msg, TalkDSLSymbol("value"))) }, TalkDSLSymbol("back") to { var next: Any? = null; next = ssAtPutImmutable(model, TalkDSLSymbol("route"), TalkDSLSymbol("home")); ssAtPutImmutable(next, TalkDSLSymbol("searchQuery"), "") }, TalkDSLSymbol("openRecipe") to { this.openRecipeNamedModel(ssAsString(ssAt(msg, TalkDSLSymbol("name"))), model) }, TalkDSLSymbol("backToResults") to { ssAtPutImmutable(model, TalkDSLSymbol("route"), TalkDSLSymbol("results")) }, TalkDSLSymbol("showCookbook") to { ssAtPutImmutable(model, TalkDSLSymbol("route"), TalkDSLSymbol("cookbook")) }, TalkDSLSymbol("showSearch") to { var next: Any? = null; next = ssAtPutImmutable(model, TalkDSLSymbol("route"), TalkDSLSymbol("home")); ssAtPutImmutable(next, TalkDSLSymbol("searchQuery"), "") }, TalkDSLSymbol("addRecipe") to { this.saveSelectedRecipe(model) }, TalkDSLSymbol("switch_Toggled") to { var next: Any? = null; var dark: Any? = null; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); ssAtPutImmutable(next, TalkDSLSymbol("status"), (if (ssBool(dark)) ssCallBlock({ "Dark theme" }) else ssCallBlock({ "Light theme" }))) }, TalkDSLSymbol("_") to { model }))
     }
 
-    // Source: WhatToEat.st:915
-    override fun viewDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (WhatToEat.st:916): ^ ScrollView new
-        // ST (WhatToEat.st:917): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
-        // ST (WhatToEat.st:918): add: (VerticalStack new
-        // ST (WhatToEat.st:919): spacing: 8;
-        // ST (WhatToEat.st:920): add: (Label new
-        // ST (WhatToEat.st:921): text: 'Find the recipe for you';
-        // ST (WhatToEat.st:922): margin: '15,15,15,0';
-        // ST (WhatToEat.st:923): fontSize: 24;
-        // ST (WhatToEat.st:924): bold;
-        // ST (WhatToEat.st:925): color: '{AppThemeBinding Light=Black, Dark=White}';
-        // ST (WhatToEat.st:926): yourself);
-        // ST (WhatToEat.st:927): add: (TextField new
-        // ST (WhatToEat.st:928): text: (model at: #searchQuery) asString;
-        // ST (WhatToEat.st:929): margin: '0,5,0,5';
-        // ST (WhatToEat.st:930): backgroundColor: '{AppThemeBinding Light=White, Dark=Black}';
-        // ST (WhatToEat.st:931): onChange: [ :val | dispatch value: #{ #type -> #setSearchQuery. #value -> val } ];
-        // ST (WhatToEat.st:932): placeholder: 'Search recipes';
-        // ST (WhatToEat.st:933): fontSize: 14;
-        // ST (WhatToEat.st:934): foregroundColor: '{AppThemeBinding Light=Black, Dark=White}';
-        // ST (WhatToEat.st:935): placeholderColor: '{AppThemeBinding Light=#176515, Dark=LightGray}';
-        // ST (WhatToEat.st:936): yourself);
-        // ST (WhatToEat.st:937): add: (VerticalStack new
-        // ST (WhatToEat.st:938): spacing: 8;
-        // ST (WhatToEat.st:939): add: (Label new text: 'Search by meal type'; fontSize: 24; bold; color: '{AppThemeBinding Light=Black, Dark=White}'; yourself);
-        // ST (WhatToEat.st:940): add: (ScrollView new
-        // ST (WhatToEat.st:941): margin: '0,0,0,10';
-        // ST (WhatToEat.st:942): orientation: #horizontal;
-        // ST (WhatToEat.st:943): add: (HorizontalStack new
-        // ST (WhatToEat.st:944): padding: '0,5';
-        // ST (WhatToEat.st:945): spacing: 10;
-        // ST (WhatToEat.st:946): add: (Button new
-        // ST (WhatToEat.st:947): text: 'Breakfast';
-        // ST (WhatToEat.st:948): padding: '5,15';
-        // ST (WhatToEat.st:949): backgroundColor: '{AppThemeBinding Light=#F7F7F7, Dark=#2A2A2A}';
-        // ST (WhatToEat.st:950): fontSize: 24;
-        // ST (WhatToEat.st:951): bold;
-        // ST (WhatToEat.st:952): foregroundColor: '{AppThemeBinding Light=#176515, Dark=White}';
-        // ST (WhatToEat.st:953): cornerRadius: 0;
-        // ST (WhatToEat.st:954): alignment: #stretch;
-        // ST (WhatToEat.st:955): imageSource: 'breakfast.png';
-        // ST (WhatToEat.st:956): onTap: [ dispatch value: #{ #type -> #filteredSearch. #value -> 'mealType=breakfast' } ];
-        // ST (WhatToEat.st:957): yourself);
-        // ST (WhatToEat.st:958): add: (Button new
-        // ST (WhatToEat.st:959): text: 'Lunch';
-        // ST (WhatToEat.st:960): padding: '5,15';
-        // ST (WhatToEat.st:961): backgroundColor: '{AppThemeBinding Light=#F7F7F7, Dark=#2A2A2A}';
-        // ST (WhatToEat.st:962): fontSize: 24;
-        // ST (WhatToEat.st:963): bold;
-        // ST (WhatToEat.st:964): foregroundColor: '{AppThemeBinding Light=#176515, Dark=White}';
-        // ST (WhatToEat.st:965): cornerRadius: 0;
-        // ST (WhatToEat.st:966): alignment: #stretch;
-        // ST (WhatToEat.st:967): imageSource: 'lunch.png';
-        // ST (WhatToEat.st:968): onTap: [ dispatch value: #{ #type -> #filteredSearch. #value -> 'mealType=lunch' } ];
-        // ST (WhatToEat.st:969): yourself);
-        // ST (WhatToEat.st:970): add: (Button new
-        // ST (WhatToEat.st:971): text: 'Dinner';
-        // ST (WhatToEat.st:972): padding: '5,15';
-        // ST (WhatToEat.st:973): backgroundColor: '{AppThemeBinding Light=#F7F7F7, Dark=#2A2A2A}';
-        // ST (WhatToEat.st:974): fontSize: 24;
-        // ST (WhatToEat.st:975): bold;
-        // ST (WhatToEat.st:976): foregroundColor: '{AppThemeBinding Light=#176515, Dark=White}';
-        // ST (WhatToEat.st:977): cornerRadius: 0;
-        // ST (WhatToEat.st:978): alignment: #stretch;
-        // ST (WhatToEat.st:979): imageSource: 'dinner.png';
-        // ST (WhatToEat.st:980): onTap: [ dispatch value: #{ #type -> #filteredSearch. #value -> 'mealType=dinner' } ];
-        // ST (WhatToEat.st:981): yourself);
-        // ST (WhatToEat.st:982): add: (Button new
-        // ST (WhatToEat.st:983): text: 'Snack';
-        // ST (WhatToEat.st:984): padding: '5,15';
-        // ST (WhatToEat.st:985): backgroundColor: '{AppThemeBinding Light=#F7F7F7, Dark=#2A2A2A}';
-        // ST (WhatToEat.st:986): fontSize: 24;
-        // ST (WhatToEat.st:987): bold;
-        // ST (WhatToEat.st:988): foregroundColor: '{AppThemeBinding Light=#176515, Dark=White}';
-        // ST (WhatToEat.st:989): cornerRadius: 0;
-        // ST (WhatToEat.st:990): alignment: #stretch;
-        // ST (WhatToEat.st:991): imageSource: 'snack.png';
-        // ST (WhatToEat.st:992): onTap: [ dispatch value: #{ #type -> #filteredSearch. #value -> 'mealType=snack' } ];
-        // ST (WhatToEat.st:993): yourself);
-        // ST (WhatToEat.st:994): add: (Button new
-        // ST (WhatToEat.st:995): text: 'Dessert';
-        // ST (WhatToEat.st:996): padding: '5,15';
-        // ST (WhatToEat.st:997): backgroundColor: '{AppThemeBinding Light=#F7F7F7, Dark=#2A2A2A}';
-        // ST (WhatToEat.st:998): fontSize: 24;
-        // ST (WhatToEat.st:999): bold;
-        // ST (WhatToEat.st:1000): foregroundColor: '{AppThemeBinding Light=#176515, Dark=White}';
-        // ST (WhatToEat.st:1001): cornerRadius: 0;
-        // ST (WhatToEat.st:1002): alignment: #stretch;
-        // ST (WhatToEat.st:1003): imageSource: 'dessert.png';
-        // ST (WhatToEat.st:1004): onTap: [ dispatch value: #{ #type -> #filteredSearch. #value -> 'dishType=desserts' } ];
-        // ST (WhatToEat.st:1005): yourself);
-        // ST (WhatToEat.st:1006): add: (Button new
-        // ST (WhatToEat.st:1007): text: 'Drinks';
-        // ST (WhatToEat.st:1008): padding: '5,15';
-        // ST (WhatToEat.st:1009): backgroundColor: '{AppThemeBinding Light=#F7F7F7, Dark=#2A2A2A}';
-        // ST (WhatToEat.st:1010): fontSize: 24;
-        // ST (WhatToEat.st:1011): bold;
-        // ST (WhatToEat.st:1012): foregroundColor: '{AppThemeBinding Light=#176515, Dark=White}';
-        // ST (WhatToEat.st:1013): cornerRadius: 0;
-        // ST (WhatToEat.st:1014): alignment: #stretch;
-        // ST (WhatToEat.st:1015): imageSource: 'drinks.png';
-        // ST (WhatToEat.st:1016): onTap: [ dispatch value: #{ #type -> #filteredSearch. #value -> 'dishType=drinks' } ];
-        // ST (WhatToEat.st:1017): yourself);
-        // ST (WhatToEat.st:1018): yourself);
-        // ST (WhatToEat.st:1019): yourself);
-        // ST (WhatToEat.st:1020): add: (Label new text: 'Search by diet'; fontSize: 24; bold; color: '{AppThemeBinding Light=Black, Dark=White}'; yourself);
-        // ST (WhatToEat.st:1021): add: (ScrollView new
-        // ST (WhatToEat.st:1022): margin: '0,0,0,10';
-        // ST (WhatToEat.st:1023): orientation: #horizontal;
-        // ST (WhatToEat.st:1024): add: (HorizontalStack new
-        // ST (WhatToEat.st:1025): padding: '0,5';
-        // ST (WhatToEat.st:1026): spacing: 10;
-        // ST (WhatToEat.st:1027): add: (Button new
-        // ST (WhatToEat.st:1028): text: 'Balanced';
-        // ST (WhatToEat.st:1029): padding: '5,15';
-        // ST (WhatToEat.st:1030): backgroundColor: '{AppThemeBinding Light=#F7F7F7, Dark=#2A2A2A}';
-        // ST (WhatToEat.st:1031): fontSize: 24;
-        // ST (WhatToEat.st:1032): bold;
-        // ST (WhatToEat.st:1033): foregroundColor: '{AppThemeBinding Light=#176515, Dark=White}';
-        // ST (WhatToEat.st:1034): cornerRadius: 0;
-        // ST (WhatToEat.st:1035): alignment: #stretch;
-        // ST (WhatToEat.st:1036): imageSource: 'balanced.png';
-        // ST (WhatToEat.st:1037): onTap: [ dispatch value: #{ #type -> #filteredSearch. #value -> 'diet=balanced' } ];
-        // ST (WhatToEat.st:1038): yourself);
-        // ST (WhatToEat.st:1039): add: (Button new
-        // ST (WhatToEat.st:1040): text: 'Vegetarian';
-        // ST (WhatToEat.st:1041): padding: '5,15';
-        // ST (WhatToEat.st:1042): backgroundColor: '{AppThemeBinding Light=#F7F7F7, Dark=#2A2A2A}';
-        // ST (WhatToEat.st:1043): fontSize: 24;
-        // ST (WhatToEat.st:1044): bold;
-        // ST (WhatToEat.st:1045): foregroundColor: '{AppThemeBinding Light=#176515, Dark=White}';
-        // ST (WhatToEat.st:1046): cornerRadius: 0;
-        // ST (WhatToEat.st:1047): alignment: #stretch;
-        // ST (WhatToEat.st:1048): imageSource: 'vegetarian.png';
-        // ST (WhatToEat.st:1049): onTap: [ dispatch value: #{ #type -> #filteredSearch. #value -> 'health=vegetarian' } ];
-        // ST (WhatToEat.st:1050): yourself);
-        // ST (WhatToEat.st:1051): add: (Button new
-        // ST (WhatToEat.st:1052): text: 'Vegan';
-        // ST (WhatToEat.st:1053): padding: '5,15';
-        // ST (WhatToEat.st:1054): backgroundColor: '{AppThemeBinding Light=#F7F7F7, Dark=#2A2A2A}';
-        // ST (WhatToEat.st:1055): fontSize: 24;
-        // ST (WhatToEat.st:1056): bold;
-        // ST (WhatToEat.st:1057): foregroundColor: '{AppThemeBinding Light=#176515, Dark=White}';
-        // ST (WhatToEat.st:1058): cornerRadius: 0;
-        // ST (WhatToEat.st:1059): alignment: #stretch;
-        // ST (WhatToEat.st:1060): imageSource: 'vegan.png';
-        // ST (WhatToEat.st:1061): onTap: [ dispatch value: #{ #type -> #filteredSearch. #value -> 'health=vegan' } ];
-        // ST (WhatToEat.st:1062): yourself);
-        // ST (WhatToEat.st:1063): add: (Button new
-        // ST (WhatToEat.st:1064): text: 'Kosher';
-        // ST (WhatToEat.st:1065): padding: '5,15';
-        // ST (WhatToEat.st:1066): backgroundColor: '{AppThemeBinding Light=#F7F7F7, Dark=#2A2A2A}';
-        // ST (WhatToEat.st:1067): fontSize: 24;
-        // ST (WhatToEat.st:1068): bold;
-        // ST (WhatToEat.st:1069): foregroundColor: '{AppThemeBinding Light=#176515, Dark=White}';
-        // ST (WhatToEat.st:1070): cornerRadius: 0;
-        // ST (WhatToEat.st:1071): alignment: #stretch;
-        // ST (WhatToEat.st:1072): imageSource: 'kosher.png';
-        // ST (WhatToEat.st:1073): onTap: [ dispatch value: #{ #type -> #filteredSearch. #value -> 'health=kosher' } ];
-        // ST (WhatToEat.st:1074): yourself);
-        // ST (WhatToEat.st:1075): add: (Button new
-        // ST (WhatToEat.st:1076): text: 'Gluten-free';
-        // ST (WhatToEat.st:1077): padding: '5,15';
-        // ST (WhatToEat.st:1078): backgroundColor: '{AppThemeBinding Light=#F7F7F7, Dark=#2A2A2A}';
-        // ST (WhatToEat.st:1079): fontSize: 24;
+    // Source: WhatToEat.st:962
+    open fun saveSelectedRecipe(model: Any?): Any? {
+        // ST (WhatToEat.st:963): recipe := model at: #selectedRecipe.
+        // ST (WhatToEat.st:964): name := (recipe at: #name) asString.
+        // ST (WhatToEat.st:965): saved := model at: #savedRecipes.
+        // ST (WhatToEat.st:966): ((self recipe: saved includesName: name) == true) ifTrue: [
+        // ST (WhatToEat.st:967): ^ model at: #recipeAdded putImmutable: true
+        // ST (WhatToEat.st:968): ].
+        // ST (WhatToEat.st:969): next := model at: #savedRecipes putImmutable: (((#( ) addImmutable: recipe) concat: saved)).
+        // ST (WhatToEat.st:970): ^ next at: #recipeAdded putImmutable: true
+        // Smalltalk: saveSelectedRecipe:
+        var recipe: Any? = null
+        var name: Any? = null
+        var saved: Any? = null
+        var next: Any? = null
+        recipe = ssAt(model, TalkDSLSymbol("selectedRecipe"))
+        name = ssAsString(ssAt(recipe, TalkDSLSymbol("name")))
+        saved = ssAt(model, TalkDSLSymbol("savedRecipes"))
+        if (ssBool(ssEq(this.recipeIncludesName(saved, name), true))) {
+            return ssAtPutImmutable(model, TalkDSLSymbol("recipeAdded"), true)
+        }
+        next = ssAtPutImmutable(model, TalkDSLSymbol("savedRecipes"), ssListConcat(ssAddImmutable(emptyList<Any?>(), recipe), saved))
+        return ssAtPutImmutable(next, TalkDSLSymbol("recipeAdded"), true)
+    }
+
+    // Source: WhatToEat.st:974
+    open fun openRecipeNamedModel(name: Any?, model: Any?): Any? {
+        // ST (WhatToEat.st:975): recipe := self findRecipeNamed: name in: (self allRecipes).
+        // ST (WhatToEat.st:976): (recipe == nil) ifFalse: [ ^ self showRecipe: recipe model: model ].
+        // ST (WhatToEat.st:977): recipe := self findRecipeNamed: name in: (model at: #savedRecipes).
+        // ST (WhatToEat.st:978): (recipe == nil) ifTrue: [ ^ model ].
+        // ST (WhatToEat.st:979): ^ self showRecipe: recipe model: model
+        // Smalltalk: openRecipeNamed:model:
+        var recipe: Any? = null
+        recipe = this.findRecipeNamedIn(name, this.allRecipes())
+        if (!ssBool(ssEq(recipe, null))) {
+            return this.showRecipeModel(recipe, model)
+        }
+        recipe = this.findRecipeNamedIn(name, ssAt(model, TalkDSLSymbol("savedRecipes")))
+        if (ssBool(ssEq(recipe, null))) {
+            return model
+        }
+        return this.showRecipeModel(recipe, model)
+    }
+
+    // Source: WhatToEat.st:983
+    open fun showRecipeModel(recipe: Any?, model: Any?): Any? {
+        // ST (WhatToEat.st:984): next := model at: #route putImmutable: #detail.
+        // ST (WhatToEat.st:985): next := next at: #selectedRecipe putImmutable: recipe.
+        // ST (WhatToEat.st:986): ^ next at: #recipeAdded putImmutable: (self recipe: (model at: #savedRecipes) includesName: ((recipe at: #name) asString))
+        // Smalltalk: showRecipe:model:
+        var next: Any? = null
+        next = ssAtPutImmutable(model, TalkDSLSymbol("route"), TalkDSLSymbol("detail"))
+        next = ssAtPutImmutable(next, TalkDSLSymbol("selectedRecipe"), recipe)
+        return ssAtPutImmutable(next, TalkDSLSymbol("recipeAdded"), this.recipeIncludesName(ssAt(model, TalkDSLSymbol("savedRecipes")), ssAsString(ssAt(recipe, TalkDSLSymbol("name")))))
+    }
+
+    // Source: WhatToEat.st:990
+    open fun findRecipeNamedIn(name: Any?, recipes: Any?): Any? {
+        // ST (WhatToEat.st:991): matches := recipes select: [ :item | ((item at: #name) asString) = name ].
+        // ST (WhatToEat.st:992): (matches size = 0) ifTrue: [ ^ nil ].
+        // ST (WhatToEat.st:993): ^ matches at: 1
+        // Smalltalk: findRecipeNamed:in:
+        var matches: Any? = null
+        matches = ssSelect(recipes, { item: Any? -> ssEq(ssAsString(ssAt(item, TalkDSLSymbol("name"))), name) })
+        if (ssBool(ssEq(ssSize(matches), 0))) {
+            return null
+        }
+        return ssAt(matches, 1)
+    }
+
+    // Source: WhatToEat.st:997
+    open fun recipeIncludesName(recipes: Any?, name: Any?): Any? {
+        // ST (WhatToEat.st:998): ^ ((recipes select: [ :item | ((item at: #name) asString) = name ]) size > 0)
+        // Smalltalk: recipe:includesName:
+        return ssGt(ssSize(ssSelect(recipes, { item: Any? -> ssEq(ssAsString(ssAt(item, TalkDSLSymbol("name"))), name) })), 0)
+    }
+
+    // Source: WhatToEat.st:1001
+    open fun starterRecipes(): Any? {
+        // ST (WhatToEat.st:1002): ^ #(
+        // ST (WhatToEat.st:1003): #{ #name -> '달걀말이 (Korean Egg Roll)'. #url -> ''. #image -> 'https://www.koreanbapsang.com/wp-content/uploads/2019/10/DSC_1183-2.jpg'. #ingredients -> #( '1 scallion' '8 eggs' 'canola oil' '1 tbsp salt' '1 tbsp pepper' ) }
+        // ST (WhatToEat.st:1004): #{ #name -> '된장찌개 (Korean Soybean Paste Stew)'. #url -> ''. #image -> 'https://mblogthumb-phinf.pstatic.net/MjAxNzEyMjlfMTQ0/MDAxNTE0NTM2MTcwMzM5.feATDxTPqCzmnlXqheAC87Fk0pMo_9uz3fj8FDu1zgwg.qdar-w_Xggvqp9IB8bPMwGMRaCt_CvGgDfqFCwbt6Zog.JPEG.sundoong2/image_1532650841514535869603.jpg?type=w800'. #ingredients -> #( '된장' 'potato' 'carrot' 'onion' 'tofu' ) }
+        // ST (WhatToEat.st:1005): #{ #name -> 'Salmon Bake'. #url -> ''. #image -> 'https://www.inspiredtaste.net/wp-content/uploads/2018/09/Easy-Oven-Baked-Salmon-Recipe-2-1200.jpg'. #ingredients -> #( 'salmon' 'masago' 'mayo' 'olive oil' 'salt' 'pepper' ) }
+        // ST (WhatToEat.st:1006): )
+        // Smalltalk: starterRecipes
+        return listOf<Any?>(ssDict(listOf(TalkDSLSymbol("name") to "달걀말이 (Korean Egg Roll)", TalkDSLSymbol("url") to "", TalkDSLSymbol("image") to "https://www.koreanbapsang.com/wp-content/uploads/2019/10/DSC_1183-2.jpg", TalkDSLSymbol("ingredients") to listOf<Any?>("1 scallion", "8 eggs", "canola oil", "1 tbsp salt", "1 tbsp pepper"))), ssDict(listOf(TalkDSLSymbol("name") to "된장찌개 (Korean Soybean Paste Stew)", TalkDSLSymbol("url") to "", TalkDSLSymbol("image") to "https://mblogthumb-phinf.pstatic.net/MjAxNzEyMjlfMTQ0/MDAxNTE0NTM2MTcwMzM5.feATDxTPqCzmnlXqheAC87Fk0pMo_9uz3fj8FDu1zgwg.qdar-w_Xggvqp9IB8bPMwGMRaCt_CvGgDfqFCwbt6Zog.JPEG.sundoong2/image_1532650841514535869603.jpg?type=w800", TalkDSLSymbol("ingredients") to listOf<Any?>("된장", "potato", "carrot", "onion", "tofu"))), ssDict(listOf(TalkDSLSymbol("name") to "Salmon Bake", TalkDSLSymbol("url") to "", TalkDSLSymbol("image") to "https://www.inspiredtaste.net/wp-content/uploads/2018/09/Easy-Oven-Baked-Salmon-Recipe-2-1200.jpg", TalkDSLSymbol("ingredients") to listOf<Any?>("salmon", "masago", "mayo", "olive oil", "salt", "pepper"))))
+    }
+
+    // Source: WhatToEat.st:1009
+    open fun tabBarDispatchSelected(model: Any?, dispatch: Any?, which: Any?): Any? {
+        // ST (WhatToEat.st:1010): searchOn := which == #search.
+        // ST (WhatToEat.st:1011): cookbookOn := which == #cookbook.
+        // ST (WhatToEat.st:1012): ^ VerticalStack new
+        // ST (WhatToEat.st:1013): alignment: #center;
+        // ST (WhatToEat.st:1014): spacing: 0;
+        // ST (WhatToEat.st:1015): margin: '0,6,0,14';
+        // ST (WhatToEat.st:1016): rowWeight: 0;
+        // ST (WhatToEat.st:1017): add: (Card new
+        // ST (WhatToEat.st:1018): alignment: #center;
+        // ST (WhatToEat.st:1019): cornerRadius: 22;
+        // ST (WhatToEat.st:1020): padding: 4;
+        // ST (WhatToEat.st:1021): backgroundColor: '{AppThemeBinding Light=White, Dark=#1C1C1E}';
+        // ST (WhatToEat.st:1022): borderThickness: 0;
+        // ST (WhatToEat.st:1023): shadowColor: '#000000';
+        // ST (WhatToEat.st:1024): shadowOpacity: 0.12;
+        // ST (WhatToEat.st:1025): shadowRadius: 10;
+        // ST (WhatToEat.st:1026): shadowOffset: '0,2';
+        // ST (WhatToEat.st:1027): add: (HorizontalStack new
+        // ST (WhatToEat.st:1028): spacing: 4;
+        // ST (WhatToEat.st:1029): add: (Button new
+        // ST (WhatToEat.st:1030): text: 'Recipe Search';
+        // ST (WhatToEat.st:1031): imageSource: 'search.png';
+        // ST (WhatToEat.st:1032): imageWidth: 18;
+        // ST (WhatToEat.st:1033): imageHeight: 18;
+        // ST (WhatToEat.st:1034): fontSize: 12;
+        // ST (WhatToEat.st:1035): height: 34;
+        // ST (WhatToEat.st:1036): padding: '12,4';
+        // ST (WhatToEat.st:1037): cornerRadius: 16;
+        // ST (WhatToEat.st:1038): backgroundColor: (searchOn ifTrue: [ '{AppThemeBinding Light=#E8E8ED, Dark=#3A3A3C}' ] ifFalse: [ '#00000000' ]);
+        // ST (WhatToEat.st:1039): foregroundColor: (searchOn ifTrue: [ '{AppThemeBinding Light=#176515, Dark=White}' ] ifFalse: [ '{AppThemeBinding Light=#587656, Dark=LightGray}' ]);
+        // ST (WhatToEat.st:1040): onTap: [ dispatch value: #showSearch ];
+        // ST (WhatToEat.st:1041): yourself);
+        // ST (WhatToEat.st:1042): add: (Button new
+        // ST (WhatToEat.st:1043): text: 'My Recipes';
+        // ST (WhatToEat.st:1044): imageSource: 'cookbook.png';
+        // ST (WhatToEat.st:1045): imageWidth: 18;
+        // ST (WhatToEat.st:1046): imageHeight: 18;
+        // ST (WhatToEat.st:1047): fontSize: 12;
+        // ST (WhatToEat.st:1048): height: 34;
+        // ST (WhatToEat.st:1049): padding: '12,4';
+        // ST (WhatToEat.st:1050): cornerRadius: 16;
+        // ST (WhatToEat.st:1051): backgroundColor: (cookbookOn ifTrue: [ '{AppThemeBinding Light=#E8E8ED, Dark=#3A3A3C}' ] ifFalse: [ '#00000000' ]);
+        // ST (WhatToEat.st:1052): foregroundColor: (cookbookOn ifTrue: [ '{AppThemeBinding Light=#176515, Dark=White}' ] ifFalse: [ '{AppThemeBinding Light=#587656, Dark=LightGray}' ]);
+        // ST (WhatToEat.st:1053): onTap: [ dispatch value: #showCookbook ];
+        // ST (WhatToEat.st:1054): yourself);
+        // ST (WhatToEat.st:1055): yourself);
+        // ST (WhatToEat.st:1056): yourself);
+        // ST (WhatToEat.st:1057): yourself
+        // Smalltalk: tabBar:dispatch:selected:
+        var searchOn: Any? = null
+        var cookbookOn: Any? = null
+        searchOn = ssEq(which, TalkDSLSymbol("search"))
+        cookbookOn = ssEq(which, TalkDSLSymbol("cookbook"))
+        return run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r1, "spacing", 0); ssWidgetProp(_r1, "margin", "0,6,0,14"); _r1.rowWeight(0); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r2, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r2, "cornerRadius", 22); ssWidgetProp(_r2, "padding", 4); ssWidgetProp(_r2, "backgroundColor", "{AppThemeBinding Light=White, Dark=#1C1C1E}"); ssWidgetProp(_r2, "borderThickness", 0); ssWidgetProp(_r2, "shadowColor", "#000000"); ssWidgetProp(_r2, "shadowOpacity", 0.12); ssWidgetProp(_r2, "shadowRadius", 10); ssWidgetProp(_r2, "shadowOffset", "0,2"); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("HorizontalStack"); ssWidgetProp(_r3, "spacing", 4); ssWidgetAdd(_r3, run { val _r4: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r4, "text", "Recipe Search"); _r4.imageSource("search.png"); _r4.imageWidth(18); _r4.imageHeight(18); ssWidgetProp(_r4, "fontSize", 12); ssWidgetProp(_r4, "height", 34); ssWidgetProp(_r4, "padding", "12,4"); ssWidgetProp(_r4, "cornerRadius", 16); ssWidgetProp(_r4, "backgroundColor", (if (ssBool(searchOn)) ssCallBlock({ "{AppThemeBinding Light=#E8E8ED, Dark=#3A3A3C}" }) else ssCallBlock({ "#00000000" }))); ssWidgetProp(_r4, "foregroundColor", (if (ssBool(searchOn)) ssCallBlock({ "{AppThemeBinding Light=#176515, Dark=White}" }) else ssCallBlock({ "{AppThemeBinding Light=#587656, Dark=LightGray}" }))); ssWidgetProp(_r4, "onTap", { ssCallBlock(dispatch, TalkDSLSymbol("showSearch")) }); _r4 }); ssWidgetAdd(_r3, run { val _r5: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r5, "text", "My Recipes"); _r5.imageSource("cookbook.png"); _r5.imageWidth(18); _r5.imageHeight(18); ssWidgetProp(_r5, "fontSize", 12); ssWidgetProp(_r5, "height", 34); ssWidgetProp(_r5, "padding", "12,4"); ssWidgetProp(_r5, "cornerRadius", 16); ssWidgetProp(_r5, "backgroundColor", (if (ssBool(cookbookOn)) ssCallBlock({ "{AppThemeBinding Light=#E8E8ED, Dark=#3A3A3C}" }) else ssCallBlock({ "#00000000" }))); ssWidgetProp(_r5, "foregroundColor", (if (ssBool(cookbookOn)) ssCallBlock({ "{AppThemeBinding Light=#176515, Dark=White}" }) else ssCallBlock({ "{AppThemeBinding Light=#587656, Dark=LightGray}" }))); ssWidgetProp(_r5, "onTap", { ssCallBlock(dispatch, TalkDSLSymbol("showCookbook")) }); _r5 }); _r3 }); _r2 }); _r1 }
+    }
+
+    // Source: WhatToEat.st:1061
+    open fun cookbookViewDispatch(model: Any?, dispatch: Any?): Any? {
+        // ST (WhatToEat.st:1062): saved := model at: #savedRecipes.
+        // ST (WhatToEat.st:1063): column := saved inject: (VerticalStack new spacing: 12; yourself) into: [ :stack :hit |
+        // ST (WhatToEat.st:1064): stack add: (Card new
+        // ST (WhatToEat.st:1065): padding: 0;
+        // ST (WhatToEat.st:1066): cornerRadius: 8;
+        // ST (WhatToEat.st:1067): borderThickness: 0;
+        // ST (WhatToEat.st:1068): backgroundColor: '{AppThemeBinding Light=#F7F7F7, Dark=#2A2A2A}';
+        // ST (WhatToEat.st:1069): add: (Image new
+        // ST (WhatToEat.st:1070): source: (hit at: #image);
+        // ST (WhatToEat.st:1071): height: 280;
+        // ST (WhatToEat.st:1072): aspect: #fill;
+        // ST (WhatToEat.st:1073): alignment: #stretch;
+        // ST (WhatToEat.st:1074): onTap: [ dispatch value: #{ #type -> #openRecipe. #name -> (hit at: #name) } ];
+        // ST (WhatToEat.st:1075): yourself);
+        // ST (WhatToEat.st:1076): add: (Label new
+        // ST (WhatToEat.st:1077): text: (hit at: #name);
+        // ST (WhatToEat.st:1078): padding: '8,10';
+        // ST (WhatToEat.st:1079): alignment: #center;
         // ST (WhatToEat.st:1080): bold;
-        // ST (WhatToEat.st:1081): foregroundColor: '{AppThemeBinding Light=#176515, Dark=White}';
-        // ST (WhatToEat.st:1082): cornerRadius: 0;
-        // ST (WhatToEat.st:1083): alignment: #stretch;
-        // ST (WhatToEat.st:1084): imageSource: 'gluten_free.png';
-        // ST (WhatToEat.st:1085): onTap: [ dispatch value: #{ #type -> #filteredSearch. #value -> 'health=gluten-free' } ];
-        // ST (WhatToEat.st:1086): yourself);
-        // ST (WhatToEat.st:1087): add: (Button new
-        // ST (WhatToEat.st:1088): text: 'Keto';
-        // ST (WhatToEat.st:1089): padding: '5,15';
-        // ST (WhatToEat.st:1090): backgroundColor: '{AppThemeBinding Light=#F7F7F7, Dark=#2A2A2A}';
-        // ST (WhatToEat.st:1091): fontSize: 24;
-        // ST (WhatToEat.st:1092): bold;
-        // ST (WhatToEat.st:1093): foregroundColor: '{AppThemeBinding Light=#176515, Dark=White}';
-        // ST (WhatToEat.st:1094): cornerRadius: 0;
-        // ST (WhatToEat.st:1095): alignment: #stretch;
-        // ST (WhatToEat.st:1096): imageSource: 'keto.png';
-        // ST (WhatToEat.st:1097): onTap: [ dispatch value: #{ #type -> #filteredSearch. #value -> 'health=keto-friendly' } ];
+        // ST (WhatToEat.st:1081): fontSize: 16;
+        // ST (WhatToEat.st:1082): color: '{AppThemeBinding Light=Black, Dark=White}';
+        // ST (WhatToEat.st:1083): yourself);
+        // ST (WhatToEat.st:1084): yourself)
+        // ST (WhatToEat.st:1085): ].
+        // ST (WhatToEat.st:1086): ^ VerticalStack new
+        // ST (WhatToEat.st:1087): equalChildren: true;
+        // ST (WhatToEat.st:1088): spacing: 0;
+        // ST (WhatToEat.st:1089): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
+        // ST (WhatToEat.st:1090): backgroundColor: '{AppThemeBinding Light=White, Dark=Black}';
+        // ST (WhatToEat.st:1091): add: (Label new
+        // ST (WhatToEat.st:1092): text: 'WhatToEat';
+        // ST (WhatToEat.st:1093): alignment: #center;
+        // ST (WhatToEat.st:1094): fontSize: 17;
+        // ST (WhatToEat.st:1095): color: '{AppThemeBinding Light=#176515, Dark=White}';
+        // ST (WhatToEat.st:1096): margin: '0,12,0,8';
+        // ST (WhatToEat.st:1097): rowWeight: 0;
         // ST (WhatToEat.st:1098): yourself);
-        // ST (WhatToEat.st:1099): yourself);
-        // ST (WhatToEat.st:1100): yourself);
-        // ST (WhatToEat.st:1101): yourself);
-        // ST (WhatToEat.st:1102): yourself);
-        // ST (WhatToEat.st:1103): yourself
+        // ST (WhatToEat.st:1099): add: (Label new
+        // ST (WhatToEat.st:1100): text: 'Your recipes';
+        // ST (WhatToEat.st:1101): margin: '20,8,20,8';
+        // ST (WhatToEat.st:1102): fontSize: 30;
+        // ST (WhatToEat.st:1103): bold;
+        // ST (WhatToEat.st:1104): color: '{AppThemeBinding Light=Black, Dark=White}';
+        // ST (WhatToEat.st:1105): rowWeight: 0;
+        // ST (WhatToEat.st:1106): yourself);
+        // ST (WhatToEat.st:1107): add: (ScrollView new
+        // ST (WhatToEat.st:1108): margin: '20,0,20,8';
+        // ST (WhatToEat.st:1109): rowWeight: 1;
+        // ST (WhatToEat.st:1110): add: column;
+        // ST (WhatToEat.st:1111): yourself);
+        // ST (WhatToEat.st:1112): add: (self tabBar: model dispatch: dispatch selected: #cookbook);
+        // ST (WhatToEat.st:1113): yourself
+        // Smalltalk: cookbookView:dispatch:
+        var saved: Any? = null
+        var column: Any? = null
+        saved = ssAt(model, TalkDSLSymbol("savedRecipes"))
+        column = saved.injectInto(run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "spacing", 12); _r1 }, { stack: Any?, hit: Any? -> ssWidgetAdd(stack, run { val _r2: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r2, "padding", 0); ssWidgetProp(_r2, "cornerRadius", 8); ssWidgetProp(_r2, "borderThickness", 0); ssWidgetProp(_r2, "backgroundColor", "{AppThemeBinding Light=#F7F7F7, Dark=#2A2A2A}"); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("Image"); ssWidgetProp(_r3, "source", ssAt(hit, TalkDSLSymbol("image"))); ssWidgetProp(_r3, "height", 280); _r3.aspect(TalkDSLSymbol("fill")); ssWidgetProp(_r3, "alignment", TalkDSLSymbol("stretch")); ssWidgetProp(_r3, "onTap", { ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("openRecipe"), TalkDSLSymbol("name") to ssAt(hit, TalkDSLSymbol("name"))))) }); _r3 }); ssWidgetAdd(_r2, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", ssAt(hit, TalkDSLSymbol("name"))); ssWidgetProp(_r4, "padding", "8,10"); ssWidgetProp(_r4, "alignment", TalkDSLSymbol("center")); ssWidgetFlag(_r4, "bold"); ssWidgetProp(_r4, "fontSize", 16); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=Black, Dark=White}"); _r4 }); _r2 }) })
+        return run { val _r5: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r5, "equalChildren", true); ssWidgetProp(_r5, "spacing", 0); ssWidgetProp(_r5, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetProp(_r5, "backgroundColor", "{AppThemeBinding Light=White, Dark=Black}"); ssWidgetAdd(_r5, run { val _r6: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r6, "text", "WhatToEat"); ssWidgetProp(_r6, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r6, "fontSize", 17); ssWidgetProp(_r6, "color", "{AppThemeBinding Light=#176515, Dark=White}"); ssWidgetProp(_r6, "margin", "0,12,0,8"); _r6.rowWeight(0); _r6 }); ssWidgetAdd(_r5, run { val _r7: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r7, "text", "Your recipes"); ssWidgetProp(_r7, "margin", "20,8,20,8"); ssWidgetProp(_r7, "fontSize", 30); ssWidgetFlag(_r7, "bold"); ssWidgetProp(_r7, "color", "{AppThemeBinding Light=Black, Dark=White}"); _r7.rowWeight(0); _r7 }); ssWidgetAdd(_r5, run { val _r8: Any? = TalkDSLWidget("ScrollView"); ssWidgetProp(_r8, "margin", "20,0,20,8"); _r8.rowWeight(1); ssWidgetAdd(_r8, column); _r8 }); ssWidgetAdd(_r5, this.tabBarDispatchSelected(model, dispatch, TalkDSLSymbol("cookbook"))); _r5 }
+    }
+
+    // Source: WhatToEat.st:1117
+    open fun openResultsQueryFilterModel(query: Any?, filter: Any?, model: Any?): Any? {
+        // ST (WhatToEat.st:1118): hits := self recipesForQuery: query filter: filter.
+        // ST (WhatToEat.st:1119): title := (query isNullOrWhiteSpace) ifTrue: [ self titleForFilter: filter ] ifFalse: [ query ].
+        // ST (WhatToEat.st:1120): label := (query isNullOrWhiteSpace) ifTrue: [ filter ] ifFalse: [ query ].
+        // ST (WhatToEat.st:1121): next := model at: #route putImmutable: #results.
+        // ST (WhatToEat.st:1122): next := next at: #hits putImmutable: hits.
+        // ST (WhatToEat.st:1123): next := next at: #searchFilter putImmutable: filter.
+        // ST (WhatToEat.st:1124): next := next at: #resultsQuery putImmutable: query.
+        // ST (WhatToEat.st:1125): next := next at: #resultsTitle putImmutable: title.
+        // ST (WhatToEat.st:1126): next := next at: #searchQuery putImmutable: ''.
+        // ST (WhatToEat.st:1127): next at: #noResultsLabel putImmutable: ('Sorry! We couldn''t find any recipes for ''' , label , '''. Try searching for a different recipe!')
+        // Smalltalk: openResultsQuery:filter:model:
+        var hits: Any? = null
+        var next: Any? = null
+        var title: Any? = null
+        var label: Any? = null
+        hits = this.recipesForQueryFilter(query, filter)
+        title = (if (ssBool(query.isNullOrWhiteSpace())) ssCallBlock({ this.titleForFilter(filter) }) else ssCallBlock({ query }))
+        label = (if (ssBool(query.isNullOrWhiteSpace())) ssCallBlock({ filter }) else ssCallBlock({ query }))
+        next = ssAtPutImmutable(model, TalkDSLSymbol("route"), TalkDSLSymbol("results"))
+        next = ssAtPutImmutable(next, TalkDSLSymbol("hits"), hits)
+        next = ssAtPutImmutable(next, TalkDSLSymbol("searchFilter"), filter)
+        next = ssAtPutImmutable(next, TalkDSLSymbol("resultsQuery"), query)
+        next = ssAtPutImmutable(next, TalkDSLSymbol("resultsTitle"), title)
+        next = ssAtPutImmutable(next, TalkDSLSymbol("searchQuery"), "")
+        return ssAtPutImmutable(next, TalkDSLSymbol("noResultsLabel"), ssConcat("Sorry! We couldn't find any recipes for '", ssConcat(label, "'. Try searching for a different recipe!")))
+    }
+
+    // Source: WhatToEat.st:1131
+    open fun recipesForQueryFilter(query: Any?, filter: Any?): Any? {
+        // ST (WhatToEat.st:1132): (query isNullOrWhiteSpace) ifFalse: [
+        // ST (WhatToEat.st:1133): byQuery := self filterRecipes: (self allRecipes) by: query.
+        // ST (WhatToEat.st:1134): (byQuery size > 0) ifTrue: [ ^ byQuery ]
+        // ST (WhatToEat.st:1135): ].
+        // ST (WhatToEat.st:1136): (filter isNullOrWhiteSpace) ifTrue: [ ^ #( ) ].
+        // ST (WhatToEat.st:1137): ^ self filterRecipes: (self allRecipes) by: filter
+        // Smalltalk: recipesForQuery:filter:
+        var byQuery: Any? = null
+        if (!ssBool(query.isNullOrWhiteSpace())) {
+            byQuery = this.filterRecipesBy(this.allRecipes(), query)
+            if (ssBool(ssGt(ssSize(byQuery), 0))) {
+                return byQuery
+            }
+        }
+        if (ssBool(filter.isNullOrWhiteSpace())) {
+            return emptyList<Any?>()
+        }
+        return this.filterRecipesBy(this.allRecipes(), filter)
+    }
+
+    // Source: WhatToEat.st:1141
+    open fun filterRecipesBy(recipes: Any?, filter: Any?): Any? {
+        // ST (WhatToEat.st:1142): (filter isNullOrWhiteSpace) ifTrue: [ ^ recipes ].
+        // ST (WhatToEat.st:1143): (filter includesSubstring: '&') ifTrue: [
+        // ST (WhatToEat.st:1144): ^ (filter stringToListSeparators: #('&')) inject: recipes into: [ :acc :part |
+        // ST (WhatToEat.st:1145): self filterRecipes: acc by: (part trim)
+        // ST (WhatToEat.st:1146): ]
+        // ST (WhatToEat.st:1147): ].
+        // ST (WhatToEat.st:1148): (filter beginsWith: 'mealType=') ifTrue: [
+        // ST (WhatToEat.st:1149): ^ self recipes: recipes tagged: (self mealTag: (filter copyFrom: 10 to: filter size))
+        // ST (WhatToEat.st:1150): ].
+        // ST (WhatToEat.st:1151): (filter beginsWith: 'dishType=') ifTrue: [
+        // ST (WhatToEat.st:1152): ^ self recipes: recipes tagged: (self mealTag: (filter copyFrom: 10 to: filter size))
+        // ST (WhatToEat.st:1153): ].
+        // ST (WhatToEat.st:1154): (filter beginsWith: 'health=') ifTrue: [
+        // ST (WhatToEat.st:1155): ^ self recipes: recipes tagged: (self healthTag: (filter copyFrom: 8 to: filter size))
+        // ST (WhatToEat.st:1156): ].
+        // ST (WhatToEat.st:1157): (filter beginsWith: 'diet=') ifTrue: [
+        // ST (WhatToEat.st:1158): ^ self recipes: recipes tagged: (self healthTag: (filter copyFrom: 6 to: filter size))
+        // ST (WhatToEat.st:1159): ].
+        // ST (WhatToEat.st:1160): text := filter asLowercase.
+        // ST (WhatToEat.st:1161): ^ recipes select: [ :recipe |
+        // ST (WhatToEat.st:1162): (((recipe at: #name) asLowercase) includesSubstring: text) or: [
+        // ST (WhatToEat.st:1163): ((((recipe at: #ingredients) select: [ :item | (item asLowercase) includesSubstring: text ]) size > 0)) or: [
+        // ST (WhatToEat.st:1164): (((recipe at: #tags) select: [ :tag | (tag asLowercase) includesSubstring: text ]) size > 0)
+        // ST (WhatToEat.st:1165): ]
+        // ST (WhatToEat.st:1166): ]
+        // ST (WhatToEat.st:1167): ]
+        // Smalltalk: filterRecipes:by:
+        var text: Any? = null
+        if (ssBool(filter.isNullOrWhiteSpace())) {
+            return recipes
+        }
+        if (ssBool(filter.includesSubstring("&"))) {
+            return filter.stringToListSeparators(listOf<Any?>("&")).injectInto(recipes, { acc: Any?, part: Any? -> this.filterRecipesBy(acc, part.trim()) })
+        }
+        if (ssBool(filter.beginsWith("mealType="))) {
+            return this.recipesTagged(recipes, this.mealTag(filter.copyFromTo(10, ssSize(filter))))
+        }
+        if (ssBool(filter.beginsWith("dishType="))) {
+            return this.recipesTagged(recipes, this.mealTag(filter.copyFromTo(10, ssSize(filter))))
+        }
+        if (ssBool(filter.beginsWith("health="))) {
+            return this.recipesTagged(recipes, this.healthTag(filter.copyFromTo(8, ssSize(filter))))
+        }
+        if (ssBool(filter.beginsWith("diet="))) {
+            return this.recipesTagged(recipes, this.healthTag(filter.copyFromTo(6, ssSize(filter))))
+        }
+        text = filter.asLowercase()
+        return ssSelect(recipes, { recipe: Any? -> ssAt(recipe, TalkDSLSymbol("name")).asLowercase().includesSubstring(text).or({ ssGt(ssSize(ssSelect(ssAt(recipe, TalkDSLSymbol("ingredients")), { item: Any? -> item.asLowercase().includesSubstring(text) })), 0).or({ ssGt(ssSize(ssSelect(ssAt(recipe, TalkDSLSymbol("tags")), { tag: Any? -> tag.asLowercase().includesSubstring(text) })), 0) }) }) })
+    }
+
+    // Source: WhatToEat.st:1171
+    open fun recipesTagged(recipes: Any?, needle: Any?): Any? {
+        // ST (WhatToEat.st:1172): ^ recipes select: [ :recipe |
+        // ST (WhatToEat.st:1173): (((recipe at: #tags) select: [ :tag | (tag asLowercase) includesSubstring: needle ]) size > 0)
+        // ST (WhatToEat.st:1174): ]
+        // Smalltalk: recipes:tagged:
+        return ssSelect(recipes, { recipe: Any? -> ssGt(ssSize(ssSelect(ssAt(recipe, TalkDSLSymbol("tags")), { tag: Any? -> tag.asLowercase().includesSubstring(needle) })), 0) })
+    }
+
+    // Source: WhatToEat.st:1177
+    open fun mealTag(value: Any?): Any? {
+        // ST (WhatToEat.st:1178): (value = 'brunch') ifTrue: [ ^ 'breakfast' ].
+        // ST (WhatToEat.st:1179): (value = 'teatime') ifTrue: [ ^ 'snack' ].
+        // ST (WhatToEat.st:1180): (value = 'desserts') ifTrue: [ ^ 'dessert' ].
+        // ST (WhatToEat.st:1181): ^ value asLowercase
+        // Smalltalk: mealTag:
+        if (ssBool(ssEq(value, "brunch"))) {
+            return "breakfast"
+        }
+        if (ssBool(ssEq(value, "teatime"))) {
+            return "snack"
+        }
+        if (ssBool(ssEq(value, "desserts"))) {
+            return "dessert"
+        }
+        return value.asLowercase()
+    }
+
+    // Source: WhatToEat.st:1184
+    open fun healthTag(value: Any?): Any? {
+        // ST (WhatToEat.st:1185): (value = 'keto-friendly') ifTrue: [ ^ 'keto' ].
+        // ST (WhatToEat.st:1186): ^ value asLowercase
+        // Smalltalk: healthTag:
+        if (ssBool(ssEq(value, "keto-friendly"))) {
+            return "keto"
+        }
+        return value.asLowercase()
+    }
+
+    // Source: WhatToEat.st:1189
+    open fun titleForFilter(filter: Any?): Any? {
+        // ST (WhatToEat.st:1190): (filter = 'mealType=breakfast') ifTrue: [ ^ 'Breakfast' ].
+        // ST (WhatToEat.st:1191): (filter = 'mealType=lunch') ifTrue: [ ^ 'Lunch' ].
+        // ST (WhatToEat.st:1192): (filter = 'mealType=dinner') ifTrue: [ ^ 'Dinner' ].
+        // ST (WhatToEat.st:1193): (filter = 'mealType=snack') ifTrue: [ ^ 'Snack' ].
+        // ST (WhatToEat.st:1194): (filter = 'dishType=desserts') ifTrue: [ ^ 'Dessert' ].
+        // ST (WhatToEat.st:1195): (filter = 'dishType=drinks') ifTrue: [ ^ 'Drinks' ].
+        // ST (WhatToEat.st:1196): (filter = 'diet=balanced') ifTrue: [ ^ 'Balanced' ].
+        // ST (WhatToEat.st:1197): (filter = 'health=vegetarian') ifTrue: [ ^ 'Vegetarian' ].
+        // ST (WhatToEat.st:1198): (filter = 'health=vegan') ifTrue: [ ^ 'Vegan' ].
+        // ST (WhatToEat.st:1199): (filter = 'health=kosher') ifTrue: [ ^ 'Kosher' ].
+        // ST (WhatToEat.st:1200): (filter = 'health=gluten-free') ifTrue: [ ^ 'Gluten-free' ].
+        // ST (WhatToEat.st:1201): (filter = 'health=keto-friendly') ifTrue: [ ^ 'Keto' ].
+        // ST (WhatToEat.st:1202): ^ filter
+        // Smalltalk: titleForFilter:
+        if (ssBool(ssEq(filter, "mealType=breakfast"))) {
+            return "Breakfast"
+        }
+        if (ssBool(ssEq(filter, "mealType=lunch"))) {
+            return "Lunch"
+        }
+        if (ssBool(ssEq(filter, "mealType=dinner"))) {
+            return "Dinner"
+        }
+        if (ssBool(ssEq(filter, "mealType=snack"))) {
+            return "Snack"
+        }
+        if (ssBool(ssEq(filter, "dishType=desserts"))) {
+            return "Dessert"
+        }
+        if (ssBool(ssEq(filter, "dishType=drinks"))) {
+            return "Drinks"
+        }
+        if (ssBool(ssEq(filter, "diet=balanced"))) {
+            return "Balanced"
+        }
+        if (ssBool(ssEq(filter, "health=vegetarian"))) {
+            return "Vegetarian"
+        }
+        if (ssBool(ssEq(filter, "health=vegan"))) {
+            return "Vegan"
+        }
+        if (ssBool(ssEq(filter, "health=kosher"))) {
+            return "Kosher"
+        }
+        if (ssBool(ssEq(filter, "health=gluten-free"))) {
+            return "Gluten-free"
+        }
+        if (ssBool(ssEq(filter, "health=keto-friendly"))) {
+            return "Keto"
+        }
+        return filter
+    }
+
+    // Source: WhatToEat.st:1205
+    open fun allRecipes(): Any? {
+        // ST (WhatToEat.st:1206): ^ #(
+        // ST (WhatToEat.st:1207): #{ #name -> 'Classic Greek Salad'. #url -> 'https://www.italianbellavita.com/2022/08/how-to-make-a-classic-greek-salad/'. #image -> 'https://www.italianbellavita.com/wp-content/uploads/2022/08/739C7136-CBA2-4DDC-8D56-ECA409F69AB9-3.jpeg'. #ingredients -> #( 'Tomatoes' 'Cucumbers' 'Red onion' 'Feta cheese' 'Olives' 'Olive oil' 'Oregano' ). #tags -> #( 'Mediterranean' 'Salad' 'Lunch' 'Dinner' 'Vegetarian' 'Gluten-free' 'Balanced' ) }
+        // ST (WhatToEat.st:1208): #{ #name -> 'Southern Fried Chicken'. #url -> 'https://www.tasteofhome.com/recipes/real-southern-fried-chicken/'. #image -> 'https://www.tasteofhome.com/wp-content/uploads/2018/01/Crispy-Fried-Chicken_EXPS_TOHJJ22_6445_DR_02_03_11b.jpg'. #ingredients -> #( 'Chicken pieces' 'Buttermilk' 'Flour' 'Paprika' 'Salt' 'Pepper' 'Oil for frying' ). #tags -> #( 'American' 'Dinner' 'Lunch' 'Balanced' ) }
+        // ST (WhatToEat.st:1209): #{ #name -> 'Authentic Mexican Tacos'. #url -> 'https://thekitchencommunity.org/mexican-tacos/'. #image -> 'https://thekitchencommunity.org/wp-content/uploads/2021/11/shutterstock_1690419967.jpg'. #ingredients -> #( 'Corn tortillas' 'Grilled meat' 'Cilantro' 'Onions' 'Lime' 'Salsa' ). #tags -> #( 'Mexican' 'Dinner' 'Lunch' 'Gluten-free' 'Balanced' ) }
+        // ST (WhatToEat.st:1210): #{ #name -> 'Easy Pumpkin Pie'. #url -> 'https://brooklynfarmgirl.com/easy-pumpkin-pie-recipe/'. #image -> 'https://brooklynfarmgirl.com/wp-content/uploads/2019/10/Easy-Pumpkin-Pie-Recipe_3-650x975.jpg'. #ingredients -> #( 'Pumpkin puree' 'Eggs' 'Sugar' 'Cinnamon' 'Nutmeg' 'Pie crust' ). #tags -> #( 'American' 'Dessert' 'Vegetarian' 'Balanced' ) }
+        // ST (WhatToEat.st:1211): #{ #name -> 'Spaghetti Carbonara'. #url -> 'https://brooklynfarmgirl.com/baked-spaghetti-casserole/'. #image -> 'https://brooklynfarmgirl.com/wp-content/uploads/2022/06/Baked-Spaghetti-Casserole-_13-650x975.jpg'. #ingredients -> #( 'Spaghetti' 'Eggs' 'Pancetta' 'Parmesan cheese' 'Salt' 'Pepper' ). #tags -> #( 'Italian' 'Dinner' 'Balanced' ) }
+        // ST (WhatToEat.st:1212): #{ #name -> 'Caprese Salad'. #url -> 'https://www.acouplecooks.com/caprese-salad/'. #image -> 'https://www.acouplecooks.com/wp-content/uploads/2019/07/Mozzarella-Tomato-Basil-Salad-008.jpg'. #ingredients -> #( 'Tomatoes' 'Mozzarella cheese' 'Basil leaves' 'Olive oil' 'Balsamic vinegar' 'Salt' ). #tags -> #( 'Italian' 'Salad' 'Lunch' 'Appetizer' 'Vegetarian' 'Gluten-free' 'Balanced' 'Keto' ) }
+        // ST (WhatToEat.st:1213): #{ #name -> 'Meat Lover''s Pizza'. #url -> 'https://www.jessicagavin.com/meat-lovers-pizza/'. #image -> 'https://www.jessicagavin.com/wp-content/uploads/2022/02/meat-lovers-pizza-28.jpg'. #ingredients -> #( 'Cheese' 'Ground beef' 'Tomatoes' 'Olive oil' 'Eggs' ). #tags -> #( 'Italian' 'Dinner' 'Lunch' 'Balanced' ) }
+        // ST (WhatToEat.st:1214): #{ #name -> 'Vegetarian Buddha Bowl'. #url -> 'https://cookieandkate.com/buddha-bowl-recipe/'. #image -> 'https://cookieandkate.com/images/2017/10/best-buddha-bowl-recipe-4.jpg'. #ingredients -> #( 'Quinoa' 'Chickpeas' 'Avocado' 'Spinach' 'Carrots' 'Tahini dressing' ). #tags -> #( 'International' 'Lunch' 'Dinner' 'Vegetarian' 'Vegan' 'Balanced' 'Gluten-free' ) }
+        // ST (WhatToEat.st:1215): #{ #name -> 'Honey Garlic Salmon'. #url -> 'https://www.wellplated.com/honey-garlic-salmon/'. #image -> 'https://www.wellplated.com/wp-content/uploads/2021/02/Easy-Honey-Garlic-Salmon.jpg'. #ingredients -> #( 'Salmon fillets' 'Honey' 'Garlic' 'Soy sauce' 'Lemon juice' 'Olive oil' ). #tags -> #( 'Seafood' 'Dinner' 'Balanced' 'Gluten-free' 'Keto' ) }
+        // ST (WhatToEat.st:1216): #{ #name -> 'Cajun Shrimp Pasta'. #url -> 'https://www.dinneratthezoo.com/cajun-shrimp-pasta/'. #image -> 'https://www.dinneratthezoo.com/wp-content/uploads/2019/05/cajun-shrimp-pasta-4.jpg'. #ingredients -> #( 'Shrimp' 'Pasta' 'Heavy cream' 'Garlic' 'Parmesan cheese' 'Cajun seasoning' ). #tags -> #( 'Cajun' 'Dinner' 'Seafood' 'Balanced' ) }
+        // ST (WhatToEat.st:1217): #{ #name -> 'Creamy Mushroom Risotto'. #url -> 'https://www.recipetineats.com/mushroom-risotto/'. #image -> 'https://www.recipetineats.com/tachyon/2019/10/Mushroom-Risotto_7.jpg'. #ingredients -> #( 'Arborio rice' 'Mushrooms' 'Onion' 'Garlic' 'Parmesan cheese' 'Chicken broth' ). #tags -> #( 'Italian' 'Dinner' 'Vegetarian' 'Balanced' 'Gluten-free' ) }
+        // ST (WhatToEat.st:1218): #{ #name -> 'Teriyaki Chicken'. #url -> 'https://www.wellplated.com/teriyaki-chicken/'. #image -> 'https://www.wellplated.com/wp-content/uploads/2023/03/Teriyaki-Chicken-Marinade.jpg'. #ingredients -> #( 'Chicken thighs' 'Soy sauce' 'Brown sugar' 'Garlic' 'Ginger' 'Cornstarch' ). #tags -> #( 'Asian' 'Japanese' 'Dinner' 'Lunch' 'Balanced' 'Gluten-free' ) }
+        // ST (WhatToEat.st:1219): #{ #name -> 'Classic Margherita Pizza'. #url -> 'https://www.acouplecooks.com/margherita-pizza/'. #image -> 'https://www.acouplecooks.com/wp-content/uploads/2022/10/Margherita-Pizza-082.jpg'. #ingredients -> #( 'Pizza dough' 'Tomato sauce' 'Fresh mozzarella' 'Basil' 'Olive oil' ). #tags -> #( 'Italian' 'Dinner' 'Lunch' 'Vegetarian' 'Balanced' ) }
+        // ST (WhatToEat.st:1220): #{ #name -> 'Homemade Sushi Rolls'. #url -> 'https://www.justonecookbook.com/sushi-rolls/'. #image -> 'https://www.justonecookbook.com/wp-content/uploads/2020/01/Sushi-Rolls-Maki-Sushi-%E2%80%93-Hosomaki-1106-II.jpg'. #ingredients -> #( 'Sushi rice' 'Nori sheets' 'Salmon' 'Avocado' 'Cucumber' 'Soy sauce' ). #tags -> #( 'Japanese' 'Asian' 'Dinner' 'Lunch' 'Balanced' 'Gluten-free' ) }
+        // ST (WhatToEat.st:1221): #{ #name -> 'Spicy Thai Basil Chicken'. #url -> 'https://www.recipetineats.com/thai-basil-chicken/'. #image -> 'https://www.recipetineats.com/tachyon/2017/03/Thai-Chilli-Basil-Chicken_6.jpg'. #ingredients -> #( 'Chicken breast' 'Thai basil' 'Garlic' 'Soy sauce' 'Oyster sauce' 'Chili flakes' ). #tags -> #( 'Thai' 'Asian' 'Dinner' 'Spicy' 'Balanced' 'Gluten-free' ) }
+        // ST (WhatToEat.st:1222): #{ #name -> 'Chocolate Lava Cake'. #url -> 'https://www.sallysbakingaddiction.com/chocolate-lava-cakes/'. #image -> 'https://sallysbakingaddiction.com/wp-content/uploads/2017/02/lava-cake.jpg'. #ingredients -> #( 'Dark chocolate' 'Butter' 'Sugar' 'Eggs' 'Flour' 'Cocoa powder' ). #tags -> #( 'Dessert' 'Vegetarian' 'Balanced' ) }
+        // ST (WhatToEat.st:1223): #{ #name -> 'Teriyaki Beef Stir Fry'. #url -> 'https://www.wellplated.com/teriyaki-beef-stir-fry/'. #image -> 'https://www.wellplated.com/wp-content/uploads/2020/05/Teriyaki-Beef-Stir-Fry.jpg'. #ingredients -> #( 'Beef strips' 'Soy sauce' 'Ginger' 'Garlic' 'Bell peppers' 'Broccoli' ). #tags -> #( 'Asian' 'Japanese' 'Dinner' 'Balanced' 'Gluten-free' ) }
+        // ST (WhatToEat.st:1224): #{ #name -> 'Cheesy Baked Ziti'. #url -> 'https://www.spendwithpennies.com/baked-ziti/'. #image -> 'https://www.spendwithpennies.com/wp-content/uploads/2023/03/Easy-Baked-Ziti-SpendWithPennies-5-800x1200.jpg'. #ingredients -> #( 'Ziti pasta' 'Ricotta cheese' 'Mozzarella cheese' 'Marinara sauce' 'Garlic' 'Italian seasoning' ). #tags -> #( 'Italian' 'Dinner' 'Vegetarian' 'Balanced' ) }
+        // ST (WhatToEat.st:1225): #{ #name -> 'Avocado Toast with Egg'. #url -> 'https://cookieandkate.com/avocado-toast-recipe/'. #image -> 'https://cookieandkate.com/images/2012/04/avocado-toast-recipe-3.jpg'. #ingredients -> #( 'Bread' 'Avocado' 'Eggs' 'Cherry tomatoes' 'Salt' 'Pepper' 'Olive oil' ). #tags -> #( 'Breakfast' 'Vegetarian' 'Balanced' ) }
+        // ST (WhatToEat.st:1226): #{ #name -> 'Overnight Oats with Berries'. #url -> 'https://www.acouplecooks.com/overnight-oats/'. #image -> 'https://images.unsplash.com/photo-1517673132405-a56a62b18caf?auto=format&fit=crop&w=800&q=60'. #ingredients -> #( 'Rolled oats' 'Milk' 'Greek yogurt' 'Chia seeds' 'Honey' 'Mixed berries' ). #tags -> #( 'Breakfast' 'Vegetarian' 'Balanced' ) }
+        // ST (WhatToEat.st:1227): #{ #name -> 'Quinoa Stuffed Bell Peppers'. #url -> 'https://www.wellplated.com/quinoa-stuffed-peppers/'. #image -> 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=800&q=60'. #ingredients -> #( 'Bell peppers' 'Quinoa' 'Black beans' 'Corn' 'Tomatoes' 'Cheese' 'Cumin' ). #tags -> #( 'Dinner' 'Vegetarian' 'Gluten-free' 'Balanced' ) }
+        // ST (WhatToEat.st:1228): #{ #name -> 'Berry Smoothie Bowl'. #url -> 'https://cookieandkate.com/acai-bowl-recipe/'. #image -> 'https://images.unsplash.com/photo-1494597564530-871f2b93ac55?auto=format&fit=crop&w=800&q=60'. #ingredients -> #( 'Frozen mixed berries' 'Banana' 'Greek yogurt' 'Almond milk' 'Granola' 'Honey' ). #tags -> #( 'Breakfast' 'Snack' 'Vegetarian' 'Balanced' ) }
+        // ST (WhatToEat.st:1229): #{ #name -> 'Keto Bacon and Egg Cups'. #url -> 'https://www.wholesomeyum.com/recipes/bacon-egg-muffins-recipe/'. #image -> 'https://images.unsplash.com/photo-1482049016688-2d3e1b311543?auto=format&fit=crop&w=800&q=60'. #ingredients -> #( 'Eggs' 'Bacon' 'Cheese' 'Bell peppers' 'Spinach' ). #tags -> #( 'Breakfast' 'Keto' 'Gluten-free' 'Low-carb' ) }
+        // ST (WhatToEat.st:1230): #{ #name -> 'Vegan Chickpea Curry'. #url -> 'https://rainbowplantlife.com/vegan-chickpea-curry/'. #image -> 'https://images.unsplash.com/photo-1585937421612-70a008356fbe?auto=format&fit=crop&w=800&q=60'. #ingredients -> #( 'Chickpeas' 'Coconut milk' 'Tomatoes' 'Onion' 'Garlic' 'Curry powder' 'Cilantro' ). #tags -> #( 'Indian' 'Dinner' 'Vegan' 'Vegetarian' 'Gluten-free' 'Balanced' ) }
+        // ST (WhatToEat.st:1231): #{ #name -> 'Kosher Beef Brisket'. #url -> 'https://toriavey.com/toris-kitchen/savory-slow-cooker-brisket/'. #image -> 'https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=800&q=60'. #ingredients -> #( 'Beef brisket' 'Onions' 'Carrots' 'Garlic' 'Beef broth' 'Tomato paste' 'Kosher salt' ). #tags -> #( 'Jewish' 'Dinner' 'Kosher' 'Gluten-free' ) }
+        // ST (WhatToEat.st:1232): #{ #name -> 'Homemade Lemonade'. #url -> 'https://www.acouplecooks.com/lemonade-recipe/'. #image -> 'https://images.unsplash.com/photo-1621263764928-df1444c5e859?auto=format&fit=crop&w=800&q=60'. #ingredients -> #( 'Lemons' 'Sugar' 'Water' 'Mint leaves' ). #tags -> #( 'Drinks' 'Vegan' 'Vegetarian' 'Gluten-free' ) }
+        // ST (WhatToEat.st:1233): )
+        // Smalltalk: allRecipes
+        return listOf<Any?>(ssDict(listOf(TalkDSLSymbol("name") to "Classic Greek Salad", TalkDSLSymbol("url") to "https://www.italianbellavita.com/2022/08/how-to-make-a-classic-greek-salad/", TalkDSLSymbol("image") to "https://www.italianbellavita.com/wp-content/uploads/2022/08/739C7136-CBA2-4DDC-8D56-ECA409F69AB9-3.jpeg", TalkDSLSymbol("ingredients") to listOf<Any?>("Tomatoes", "Cucumbers", "Red onion", "Feta cheese", "Olives", "Olive oil", "Oregano"), TalkDSLSymbol("tags") to listOf<Any?>("Mediterranean", "Salad", "Lunch", "Dinner", "Vegetarian", "Gluten-free", "Balanced"))), ssDict(listOf(TalkDSLSymbol("name") to "Southern Fried Chicken", TalkDSLSymbol("url") to "https://www.tasteofhome.com/recipes/real-southern-fried-chicken/", TalkDSLSymbol("image") to "https://www.tasteofhome.com/wp-content/uploads/2018/01/Crispy-Fried-Chicken_EXPS_TOHJJ22_6445_DR_02_03_11b.jpg", TalkDSLSymbol("ingredients") to listOf<Any?>("Chicken pieces", "Buttermilk", "Flour", "Paprika", "Salt", "Pepper", "Oil for frying"), TalkDSLSymbol("tags") to listOf<Any?>("American", "Dinner", "Lunch", "Balanced"))), ssDict(listOf(TalkDSLSymbol("name") to "Authentic Mexican Tacos", TalkDSLSymbol("url") to "https://thekitchencommunity.org/mexican-tacos/", TalkDSLSymbol("image") to "https://thekitchencommunity.org/wp-content/uploads/2021/11/shutterstock_1690419967.jpg", TalkDSLSymbol("ingredients") to listOf<Any?>("Corn tortillas", "Grilled meat", "Cilantro", "Onions", "Lime", "Salsa"), TalkDSLSymbol("tags") to listOf<Any?>("Mexican", "Dinner", "Lunch", "Gluten-free", "Balanced"))), ssDict(listOf(TalkDSLSymbol("name") to "Easy Pumpkin Pie", TalkDSLSymbol("url") to "https://brooklynfarmgirl.com/easy-pumpkin-pie-recipe/", TalkDSLSymbol("image") to "https://brooklynfarmgirl.com/wp-content/uploads/2019/10/Easy-Pumpkin-Pie-Recipe_3-650x975.jpg", TalkDSLSymbol("ingredients") to listOf<Any?>("Pumpkin puree", "Eggs", "Sugar", "Cinnamon", "Nutmeg", "Pie crust"), TalkDSLSymbol("tags") to listOf<Any?>("American", "Dessert", "Vegetarian", "Balanced"))), ssDict(listOf(TalkDSLSymbol("name") to "Spaghetti Carbonara", TalkDSLSymbol("url") to "https://brooklynfarmgirl.com/baked-spaghetti-casserole/", TalkDSLSymbol("image") to "https://brooklynfarmgirl.com/wp-content/uploads/2022/06/Baked-Spaghetti-Casserole-_13-650x975.jpg", TalkDSLSymbol("ingredients") to listOf<Any?>("Spaghetti", "Eggs", "Pancetta", "Parmesan cheese", "Salt", "Pepper"), TalkDSLSymbol("tags") to listOf<Any?>("Italian", "Dinner", "Balanced"))), ssDict(listOf(TalkDSLSymbol("name") to "Caprese Salad", TalkDSLSymbol("url") to "https://www.acouplecooks.com/caprese-salad/", TalkDSLSymbol("image") to "https://www.acouplecooks.com/wp-content/uploads/2019/07/Mozzarella-Tomato-Basil-Salad-008.jpg", TalkDSLSymbol("ingredients") to listOf<Any?>("Tomatoes", "Mozzarella cheese", "Basil leaves", "Olive oil", "Balsamic vinegar", "Salt"), TalkDSLSymbol("tags") to listOf<Any?>("Italian", "Salad", "Lunch", "Appetizer", "Vegetarian", "Gluten-free", "Balanced", "Keto"))), ssDict(listOf(TalkDSLSymbol("name") to "Meat Lover's Pizza", TalkDSLSymbol("url") to "https://www.jessicagavin.com/meat-lovers-pizza/", TalkDSLSymbol("image") to "https://www.jessicagavin.com/wp-content/uploads/2022/02/meat-lovers-pizza-28.jpg", TalkDSLSymbol("ingredients") to listOf<Any?>("Cheese", "Ground beef", "Tomatoes", "Olive oil", "Eggs"), TalkDSLSymbol("tags") to listOf<Any?>("Italian", "Dinner", "Lunch", "Balanced"))), ssDict(listOf(TalkDSLSymbol("name") to "Vegetarian Buddha Bowl", TalkDSLSymbol("url") to "https://cookieandkate.com/buddha-bowl-recipe/", TalkDSLSymbol("image") to "https://cookieandkate.com/images/2017/10/best-buddha-bowl-recipe-4.jpg", TalkDSLSymbol("ingredients") to listOf<Any?>("Quinoa", "Chickpeas", "Avocado", "Spinach", "Carrots", "Tahini dressing"), TalkDSLSymbol("tags") to listOf<Any?>("International", "Lunch", "Dinner", "Vegetarian", "Vegan", "Balanced", "Gluten-free"))), ssDict(listOf(TalkDSLSymbol("name") to "Honey Garlic Salmon", TalkDSLSymbol("url") to "https://www.wellplated.com/honey-garlic-salmon/", TalkDSLSymbol("image") to "https://www.wellplated.com/wp-content/uploads/2021/02/Easy-Honey-Garlic-Salmon.jpg", TalkDSLSymbol("ingredients") to listOf<Any?>("Salmon fillets", "Honey", "Garlic", "Soy sauce", "Lemon juice", "Olive oil"), TalkDSLSymbol("tags") to listOf<Any?>("Seafood", "Dinner", "Balanced", "Gluten-free", "Keto"))), ssDict(listOf(TalkDSLSymbol("name") to "Cajun Shrimp Pasta", TalkDSLSymbol("url") to "https://www.dinneratthezoo.com/cajun-shrimp-pasta/", TalkDSLSymbol("image") to "https://www.dinneratthezoo.com/wp-content/uploads/2019/05/cajun-shrimp-pasta-4.jpg", TalkDSLSymbol("ingredients") to listOf<Any?>("Shrimp", "Pasta", "Heavy cream", "Garlic", "Parmesan cheese", "Cajun seasoning"), TalkDSLSymbol("tags") to listOf<Any?>("Cajun", "Dinner", "Seafood", "Balanced"))), ssDict(listOf(TalkDSLSymbol("name") to "Creamy Mushroom Risotto", TalkDSLSymbol("url") to "https://www.recipetineats.com/mushroom-risotto/", TalkDSLSymbol("image") to "https://www.recipetineats.com/tachyon/2019/10/Mushroom-Risotto_7.jpg", TalkDSLSymbol("ingredients") to listOf<Any?>("Arborio rice", "Mushrooms", "Onion", "Garlic", "Parmesan cheese", "Chicken broth"), TalkDSLSymbol("tags") to listOf<Any?>("Italian", "Dinner", "Vegetarian", "Balanced", "Gluten-free"))), ssDict(listOf(TalkDSLSymbol("name") to "Teriyaki Chicken", TalkDSLSymbol("url") to "https://www.wellplated.com/teriyaki-chicken/", TalkDSLSymbol("image") to "https://www.wellplated.com/wp-content/uploads/2023/03/Teriyaki-Chicken-Marinade.jpg", TalkDSLSymbol("ingredients") to listOf<Any?>("Chicken thighs", "Soy sauce", "Brown sugar", "Garlic", "Ginger", "Cornstarch"), TalkDSLSymbol("tags") to listOf<Any?>("Asian", "Japanese", "Dinner", "Lunch", "Balanced", "Gluten-free"))), ssDict(listOf(TalkDSLSymbol("name") to "Classic Margherita Pizza", TalkDSLSymbol("url") to "https://www.acouplecooks.com/margherita-pizza/", TalkDSLSymbol("image") to "https://www.acouplecooks.com/wp-content/uploads/2022/10/Margherita-Pizza-082.jpg", TalkDSLSymbol("ingredients") to listOf<Any?>("Pizza dough", "Tomato sauce", "Fresh mozzarella", "Basil", "Olive oil"), TalkDSLSymbol("tags") to listOf<Any?>("Italian", "Dinner", "Lunch", "Vegetarian", "Balanced"))), ssDict(listOf(TalkDSLSymbol("name") to "Homemade Sushi Rolls", TalkDSLSymbol("url") to "https://www.justonecookbook.com/sushi-rolls/", TalkDSLSymbol("image") to "https://www.justonecookbook.com/wp-content/uploads/2020/01/Sushi-Rolls-Maki-Sushi-%E2%80%93-Hosomaki-1106-II.jpg", TalkDSLSymbol("ingredients") to listOf<Any?>("Sushi rice", "Nori sheets", "Salmon", "Avocado", "Cucumber", "Soy sauce"), TalkDSLSymbol("tags") to listOf<Any?>("Japanese", "Asian", "Dinner", "Lunch", "Balanced", "Gluten-free"))), ssDict(listOf(TalkDSLSymbol("name") to "Spicy Thai Basil Chicken", TalkDSLSymbol("url") to "https://www.recipetineats.com/thai-basil-chicken/", TalkDSLSymbol("image") to "https://www.recipetineats.com/tachyon/2017/03/Thai-Chilli-Basil-Chicken_6.jpg", TalkDSLSymbol("ingredients") to listOf<Any?>("Chicken breast", "Thai basil", "Garlic", "Soy sauce", "Oyster sauce", "Chili flakes"), TalkDSLSymbol("tags") to listOf<Any?>("Thai", "Asian", "Dinner", "Spicy", "Balanced", "Gluten-free"))), ssDict(listOf(TalkDSLSymbol("name") to "Chocolate Lava Cake", TalkDSLSymbol("url") to "https://www.sallysbakingaddiction.com/chocolate-lava-cakes/", TalkDSLSymbol("image") to "https://sallysbakingaddiction.com/wp-content/uploads/2017/02/lava-cake.jpg", TalkDSLSymbol("ingredients") to listOf<Any?>("Dark chocolate", "Butter", "Sugar", "Eggs", "Flour", "Cocoa powder"), TalkDSLSymbol("tags") to listOf<Any?>("Dessert", "Vegetarian", "Balanced"))), ssDict(listOf(TalkDSLSymbol("name") to "Teriyaki Beef Stir Fry", TalkDSLSymbol("url") to "https://www.wellplated.com/teriyaki-beef-stir-fry/", TalkDSLSymbol("image") to "https://www.wellplated.com/wp-content/uploads/2020/05/Teriyaki-Beef-Stir-Fry.jpg", TalkDSLSymbol("ingredients") to listOf<Any?>("Beef strips", "Soy sauce", "Ginger", "Garlic", "Bell peppers", "Broccoli"), TalkDSLSymbol("tags") to listOf<Any?>("Asian", "Japanese", "Dinner", "Balanced", "Gluten-free"))), ssDict(listOf(TalkDSLSymbol("name") to "Cheesy Baked Ziti", TalkDSLSymbol("url") to "https://www.spendwithpennies.com/baked-ziti/", TalkDSLSymbol("image") to "https://www.spendwithpennies.com/wp-content/uploads/2023/03/Easy-Baked-Ziti-SpendWithPennies-5-800x1200.jpg", TalkDSLSymbol("ingredients") to listOf<Any?>("Ziti pasta", "Ricotta cheese", "Mozzarella cheese", "Marinara sauce", "Garlic", "Italian seasoning"), TalkDSLSymbol("tags") to listOf<Any?>("Italian", "Dinner", "Vegetarian", "Balanced"))), ssDict(listOf(TalkDSLSymbol("name") to "Avocado Toast with Egg", TalkDSLSymbol("url") to "https://cookieandkate.com/avocado-toast-recipe/", TalkDSLSymbol("image") to "https://cookieandkate.com/images/2012/04/avocado-toast-recipe-3.jpg", TalkDSLSymbol("ingredients") to listOf<Any?>("Bread", "Avocado", "Eggs", "Cherry tomatoes", "Salt", "Pepper", "Olive oil"), TalkDSLSymbol("tags") to listOf<Any?>("Breakfast", "Vegetarian", "Balanced"))), ssDict(listOf(TalkDSLSymbol("name") to "Overnight Oats with Berries", TalkDSLSymbol("url") to "https://www.acouplecooks.com/overnight-oats/", TalkDSLSymbol("image") to "https://images.unsplash.com/photo-1517673132405-a56a62b18caf?auto=format&fit=crop&w=800&q=60", TalkDSLSymbol("ingredients") to listOf<Any?>("Rolled oats", "Milk", "Greek yogurt", "Chia seeds", "Honey", "Mixed berries"), TalkDSLSymbol("tags") to listOf<Any?>("Breakfast", "Vegetarian", "Balanced"))), ssDict(listOf(TalkDSLSymbol("name") to "Quinoa Stuffed Bell Peppers", TalkDSLSymbol("url") to "https://www.wellplated.com/quinoa-stuffed-peppers/", TalkDSLSymbol("image") to "https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=800&q=60", TalkDSLSymbol("ingredients") to listOf<Any?>("Bell peppers", "Quinoa", "Black beans", "Corn", "Tomatoes", "Cheese", "Cumin"), TalkDSLSymbol("tags") to listOf<Any?>("Dinner", "Vegetarian", "Gluten-free", "Balanced"))), ssDict(listOf(TalkDSLSymbol("name") to "Berry Smoothie Bowl", TalkDSLSymbol("url") to "https://cookieandkate.com/acai-bowl-recipe/", TalkDSLSymbol("image") to "https://images.unsplash.com/photo-1494597564530-871f2b93ac55?auto=format&fit=crop&w=800&q=60", TalkDSLSymbol("ingredients") to listOf<Any?>("Frozen mixed berries", "Banana", "Greek yogurt", "Almond milk", "Granola", "Honey"), TalkDSLSymbol("tags") to listOf<Any?>("Breakfast", "Snack", "Vegetarian", "Balanced"))), ssDict(listOf(TalkDSLSymbol("name") to "Keto Bacon and Egg Cups", TalkDSLSymbol("url") to "https://www.wholesomeyum.com/recipes/bacon-egg-muffins-recipe/", TalkDSLSymbol("image") to "https://images.unsplash.com/photo-1482049016688-2d3e1b311543?auto=format&fit=crop&w=800&q=60", TalkDSLSymbol("ingredients") to listOf<Any?>("Eggs", "Bacon", "Cheese", "Bell peppers", "Spinach"), TalkDSLSymbol("tags") to listOf<Any?>("Breakfast", "Keto", "Gluten-free", "Low-carb"))), ssDict(listOf(TalkDSLSymbol("name") to "Vegan Chickpea Curry", TalkDSLSymbol("url") to "https://rainbowplantlife.com/vegan-chickpea-curry/", TalkDSLSymbol("image") to "https://images.unsplash.com/photo-1585937421612-70a008356fbe?auto=format&fit=crop&w=800&q=60", TalkDSLSymbol("ingredients") to listOf<Any?>("Chickpeas", "Coconut milk", "Tomatoes", "Onion", "Garlic", "Curry powder", "Cilantro"), TalkDSLSymbol("tags") to listOf<Any?>("Indian", "Dinner", "Vegan", "Vegetarian", "Gluten-free", "Balanced"))), ssDict(listOf(TalkDSLSymbol("name") to "Kosher Beef Brisket", TalkDSLSymbol("url") to "https://toriavey.com/toris-kitchen/savory-slow-cooker-brisket/", TalkDSLSymbol("image") to "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=800&q=60", TalkDSLSymbol("ingredients") to listOf<Any?>("Beef brisket", "Onions", "Carrots", "Garlic", "Beef broth", "Tomato paste", "Kosher salt"), TalkDSLSymbol("tags") to listOf<Any?>("Jewish", "Dinner", "Kosher", "Gluten-free"))), ssDict(listOf(TalkDSLSymbol("name") to "Homemade Lemonade", TalkDSLSymbol("url") to "https://www.acouplecooks.com/lemonade-recipe/", TalkDSLSymbol("image") to "https://images.unsplash.com/photo-1621263764928-df1444c5e859?auto=format&fit=crop&w=800&q=60", TalkDSLSymbol("ingredients") to listOf<Any?>("Lemons", "Sugar", "Water", "Mint leaves"), TalkDSLSymbol("tags") to listOf<Any?>("Drinks", "Vegan", "Vegetarian", "Gluten-free"))))
+    }
+
+    // Source: WhatToEat.st:1236
+    override fun viewDispatch(model: Any?, dispatch: Any?): Any? {
+        // ST (WhatToEat.st:1237): ((model at: #route) == #detail) ifTrue: [ ^ self detailView: model dispatch: dispatch ].
+        // ST (WhatToEat.st:1238): ((model at: #route) == #results) ifTrue: [ ^ self resultsView: model dispatch: dispatch ].
+        // ST (WhatToEat.st:1239): ((model at: #route) == #cookbook) ifTrue: [ ^ self cookbookView: model dispatch: dispatch ].
+        // ST (WhatToEat.st:1240): ^ self homeView: model dispatch: dispatch
         // Smalltalk: view:dispatch:
-        return run { val _r1: Any? = TalkDSLWidget("ScrollView"); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 8); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r3, "text", "Find the recipe for you"); ssWidgetProp(_r3, "margin", "15,15,15,0"); ssWidgetProp(_r3, "fontSize", 24); ssWidgetFlag(_r3, "bold"); ssWidgetProp(_r3, "color", "{AppThemeBinding Light=Black, Dark=White}"); _r3 }); ssWidgetAdd(_r2, run { val _r4: Any? = TalkDSLWidget("TextField"); ssWidgetProp(_r4, "text", ssAsString(ssAt(model, TalkDSLSymbol("searchQuery")))); ssWidgetProp(_r4, "margin", "0,5,0,5"); ssWidgetProp(_r4, "backgroundColor", "{AppThemeBinding Light=White, Dark=Black}"); ssWidgetProp(_r4, "onChange", { `val`: Any? -> ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("setSearchQuery"), TalkDSLSymbol("value") to `val`))) }); ssWidgetProp(_r4, "placeholder", "Search recipes"); ssWidgetProp(_r4, "fontSize", 14); ssWidgetProp(_r4, "foregroundColor", "{AppThemeBinding Light=Black, Dark=White}"); _r4.placeholderColor("{AppThemeBinding Light=#176515, Dark=LightGray}"); _r4 }); ssWidgetAdd(_r2, run { val _r5: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r5, "spacing", 8); ssWidgetAdd(_r5, run { val _r6: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r6, "text", "Search by meal type"); ssWidgetProp(_r6, "fontSize", 24); ssWidgetFlag(_r6, "bold"); ssWidgetProp(_r6, "color", "{AppThemeBinding Light=Black, Dark=White}"); _r6 }); ssWidgetAdd(_r5, run { val _r7: Any? = TalkDSLWidget("ScrollView"); ssWidgetProp(_r7, "margin", "0,0,0,10"); ssWidgetProp(_r7, "orientation", TalkDSLSymbol("horizontal")); ssWidgetAdd(_r7, run { val _r8: Any? = TalkDSLWidget("HorizontalStack"); ssWidgetProp(_r8, "padding", "0,5"); ssWidgetProp(_r8, "spacing", 10); ssWidgetAdd(_r8, run { val _r9: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r9, "text", "Breakfast"); ssWidgetProp(_r9, "padding", "5,15"); ssWidgetProp(_r9, "backgroundColor", "{AppThemeBinding Light=#F7F7F7, Dark=#2A2A2A}"); ssWidgetProp(_r9, "fontSize", 24); ssWidgetFlag(_r9, "bold"); ssWidgetProp(_r9, "foregroundColor", "{AppThemeBinding Light=#176515, Dark=White}"); ssWidgetProp(_r9, "cornerRadius", 0); ssWidgetProp(_r9, "alignment", TalkDSLSymbol("stretch")); _r9.imageSource("breakfast.png"); ssWidgetProp(_r9, "onTap", { ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("filteredSearch"), TalkDSLSymbol("value") to "mealType=breakfast"))) }); _r9 }); ssWidgetAdd(_r8, run { val _r10: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r10, "text", "Lunch"); ssWidgetProp(_r10, "padding", "5,15"); ssWidgetProp(_r10, "backgroundColor", "{AppThemeBinding Light=#F7F7F7, Dark=#2A2A2A}"); ssWidgetProp(_r10, "fontSize", 24); ssWidgetFlag(_r10, "bold"); ssWidgetProp(_r10, "foregroundColor", "{AppThemeBinding Light=#176515, Dark=White}"); ssWidgetProp(_r10, "cornerRadius", 0); ssWidgetProp(_r10, "alignment", TalkDSLSymbol("stretch")); _r10.imageSource("lunch.png"); ssWidgetProp(_r10, "onTap", { ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("filteredSearch"), TalkDSLSymbol("value") to "mealType=lunch"))) }); _r10 }); ssWidgetAdd(_r8, run { val _r11: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r11, "text", "Dinner"); ssWidgetProp(_r11, "padding", "5,15"); ssWidgetProp(_r11, "backgroundColor", "{AppThemeBinding Light=#F7F7F7, Dark=#2A2A2A}"); ssWidgetProp(_r11, "fontSize", 24); ssWidgetFlag(_r11, "bold"); ssWidgetProp(_r11, "foregroundColor", "{AppThemeBinding Light=#176515, Dark=White}"); ssWidgetProp(_r11, "cornerRadius", 0); ssWidgetProp(_r11, "alignment", TalkDSLSymbol("stretch")); _r11.imageSource("dinner.png"); ssWidgetProp(_r11, "onTap", { ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("filteredSearch"), TalkDSLSymbol("value") to "mealType=dinner"))) }); _r11 }); ssWidgetAdd(_r8, run { val _r12: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r12, "text", "Snack"); ssWidgetProp(_r12, "padding", "5,15"); ssWidgetProp(_r12, "backgroundColor", "{AppThemeBinding Light=#F7F7F7, Dark=#2A2A2A}"); ssWidgetProp(_r12, "fontSize", 24); ssWidgetFlag(_r12, "bold"); ssWidgetProp(_r12, "foregroundColor", "{AppThemeBinding Light=#176515, Dark=White}"); ssWidgetProp(_r12, "cornerRadius", 0); ssWidgetProp(_r12, "alignment", TalkDSLSymbol("stretch")); _r12.imageSource("snack.png"); ssWidgetProp(_r12, "onTap", { ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("filteredSearch"), TalkDSLSymbol("value") to "mealType=snack"))) }); _r12 }); ssWidgetAdd(_r8, run { val _r13: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r13, "text", "Dessert"); ssWidgetProp(_r13, "padding", "5,15"); ssWidgetProp(_r13, "backgroundColor", "{AppThemeBinding Light=#F7F7F7, Dark=#2A2A2A}"); ssWidgetProp(_r13, "fontSize", 24); ssWidgetFlag(_r13, "bold"); ssWidgetProp(_r13, "foregroundColor", "{AppThemeBinding Light=#176515, Dark=White}"); ssWidgetProp(_r13, "cornerRadius", 0); ssWidgetProp(_r13, "alignment", TalkDSLSymbol("stretch")); _r13.imageSource("dessert.png"); ssWidgetProp(_r13, "onTap", { ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("filteredSearch"), TalkDSLSymbol("value") to "dishType=desserts"))) }); _r13 }); ssWidgetAdd(_r8, run { val _r14: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r14, "text", "Drinks"); ssWidgetProp(_r14, "padding", "5,15"); ssWidgetProp(_r14, "backgroundColor", "{AppThemeBinding Light=#F7F7F7, Dark=#2A2A2A}"); ssWidgetProp(_r14, "fontSize", 24); ssWidgetFlag(_r14, "bold"); ssWidgetProp(_r14, "foregroundColor", "{AppThemeBinding Light=#176515, Dark=White}"); ssWidgetProp(_r14, "cornerRadius", 0); ssWidgetProp(_r14, "alignment", TalkDSLSymbol("stretch")); _r14.imageSource("drinks.png"); ssWidgetProp(_r14, "onTap", { ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("filteredSearch"), TalkDSLSymbol("value") to "dishType=drinks"))) }); _r14 }); _r8 }); _r7 }); ssWidgetAdd(_r5, run { val _r15: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r15, "text", "Search by diet"); ssWidgetProp(_r15, "fontSize", 24); ssWidgetFlag(_r15, "bold"); ssWidgetProp(_r15, "color", "{AppThemeBinding Light=Black, Dark=White}"); _r15 }); ssWidgetAdd(_r5, run { val _r16: Any? = TalkDSLWidget("ScrollView"); ssWidgetProp(_r16, "margin", "0,0,0,10"); ssWidgetProp(_r16, "orientation", TalkDSLSymbol("horizontal")); ssWidgetAdd(_r16, run { val _r17: Any? = TalkDSLWidget("HorizontalStack"); ssWidgetProp(_r17, "padding", "0,5"); ssWidgetProp(_r17, "spacing", 10); ssWidgetAdd(_r17, run { val _r18: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r18, "text", "Balanced"); ssWidgetProp(_r18, "padding", "5,15"); ssWidgetProp(_r18, "backgroundColor", "{AppThemeBinding Light=#F7F7F7, Dark=#2A2A2A}"); ssWidgetProp(_r18, "fontSize", 24); ssWidgetFlag(_r18, "bold"); ssWidgetProp(_r18, "foregroundColor", "{AppThemeBinding Light=#176515, Dark=White}"); ssWidgetProp(_r18, "cornerRadius", 0); ssWidgetProp(_r18, "alignment", TalkDSLSymbol("stretch")); _r18.imageSource("balanced.png"); ssWidgetProp(_r18, "onTap", { ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("filteredSearch"), TalkDSLSymbol("value") to "diet=balanced"))) }); _r18 }); ssWidgetAdd(_r17, run { val _r19: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r19, "text", "Vegetarian"); ssWidgetProp(_r19, "padding", "5,15"); ssWidgetProp(_r19, "backgroundColor", "{AppThemeBinding Light=#F7F7F7, Dark=#2A2A2A}"); ssWidgetProp(_r19, "fontSize", 24); ssWidgetFlag(_r19, "bold"); ssWidgetProp(_r19, "foregroundColor", "{AppThemeBinding Light=#176515, Dark=White}"); ssWidgetProp(_r19, "cornerRadius", 0); ssWidgetProp(_r19, "alignment", TalkDSLSymbol("stretch")); _r19.imageSource("vegetarian.png"); ssWidgetProp(_r19, "onTap", { ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("filteredSearch"), TalkDSLSymbol("value") to "health=vegetarian"))) }); _r19 }); ssWidgetAdd(_r17, run { val _r20: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r20, "text", "Vegan"); ssWidgetProp(_r20, "padding", "5,15"); ssWidgetProp(_r20, "backgroundColor", "{AppThemeBinding Light=#F7F7F7, Dark=#2A2A2A}"); ssWidgetProp(_r20, "fontSize", 24); ssWidgetFlag(_r20, "bold"); ssWidgetProp(_r20, "foregroundColor", "{AppThemeBinding Light=#176515, Dark=White}"); ssWidgetProp(_r20, "cornerRadius", 0); ssWidgetProp(_r20, "alignment", TalkDSLSymbol("stretch")); _r20.imageSource("vegan.png"); ssWidgetProp(_r20, "onTap", { ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("filteredSearch"), TalkDSLSymbol("value") to "health=vegan"))) }); _r20 }); ssWidgetAdd(_r17, run { val _r21: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r21, "text", "Kosher"); ssWidgetProp(_r21, "padding", "5,15"); ssWidgetProp(_r21, "backgroundColor", "{AppThemeBinding Light=#F7F7F7, Dark=#2A2A2A}"); ssWidgetProp(_r21, "fontSize", 24); ssWidgetFlag(_r21, "bold"); ssWidgetProp(_r21, "foregroundColor", "{AppThemeBinding Light=#176515, Dark=White}"); ssWidgetProp(_r21, "cornerRadius", 0); ssWidgetProp(_r21, "alignment", TalkDSLSymbol("stretch")); _r21.imageSource("kosher.png"); ssWidgetProp(_r21, "onTap", { ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("filteredSearch"), TalkDSLSymbol("value") to "health=kosher"))) }); _r21 }); ssWidgetAdd(_r17, run { val _r22: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r22, "text", "Gluten-free"); ssWidgetProp(_r22, "padding", "5,15"); ssWidgetProp(_r22, "backgroundColor", "{AppThemeBinding Light=#F7F7F7, Dark=#2A2A2A}"); ssWidgetProp(_r22, "fontSize", 24); ssWidgetFlag(_r22, "bold"); ssWidgetProp(_r22, "foregroundColor", "{AppThemeBinding Light=#176515, Dark=White}"); ssWidgetProp(_r22, "cornerRadius", 0); ssWidgetProp(_r22, "alignment", TalkDSLSymbol("stretch")); _r22.imageSource("gluten_free.png"); ssWidgetProp(_r22, "onTap", { ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("filteredSearch"), TalkDSLSymbol("value") to "health=gluten-free"))) }); _r22 }); ssWidgetAdd(_r17, run { val _r23: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r23, "text", "Keto"); ssWidgetProp(_r23, "padding", "5,15"); ssWidgetProp(_r23, "backgroundColor", "{AppThemeBinding Light=#F7F7F7, Dark=#2A2A2A}"); ssWidgetProp(_r23, "fontSize", 24); ssWidgetFlag(_r23, "bold"); ssWidgetProp(_r23, "foregroundColor", "{AppThemeBinding Light=#176515, Dark=White}"); ssWidgetProp(_r23, "cornerRadius", 0); ssWidgetProp(_r23, "alignment", TalkDSLSymbol("stretch")); _r23.imageSource("keto.png"); ssWidgetProp(_r23, "onTap", { ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("filteredSearch"), TalkDSLSymbol("value") to "health=keto-friendly"))) }); _r23 }); _r17 }); _r16 }); _r5 }); _r2 }); _r1 }
+        if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("route")), TalkDSLSymbol("detail")))) {
+            return this.detailViewDispatch(model, dispatch)
+        }
+        if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("route")), TalkDSLSymbol("results")))) {
+            return this.resultsViewDispatch(model, dispatch)
+        }
+        if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("route")), TalkDSLSymbol("cookbook")))) {
+            return this.cookbookViewDispatch(model, dispatch)
+        }
+        return this.homeViewDispatch(model, dispatch)
+    }
+
+    // Source: WhatToEat.st:1244
+    open fun detailViewDispatch(model: Any?, dispatch: Any?): Any? {
+        // ST (WhatToEat.st:1245): recipe := model at: #selectedRecipe.
+        // ST (WhatToEat.st:1246): ingredients := (recipe at: #ingredients) inject: (VerticalStack new padding: '15,0'; spacing: 4; yourself) into: [ :stack :item |
+        // ST (WhatToEat.st:1247): stack add: (Label new
+        // ST (WhatToEat.st:1248): text: item;
+        // ST (WhatToEat.st:1249): margin: '10,2';
+        // ST (WhatToEat.st:1250): color: '{AppThemeBinding Light=Black, Dark=White}';
+        // ST (WhatToEat.st:1251): yourself)
+        // ST (WhatToEat.st:1252): ].
+        // ST (WhatToEat.st:1253): ^ VerticalStack new
+        // ST (WhatToEat.st:1254): equalChildren: true;
+        // ST (WhatToEat.st:1255): spacing: 0;
+        // ST (WhatToEat.st:1256): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
+        // ST (WhatToEat.st:1257): backgroundColor: '{AppThemeBinding Light=White, Dark=Black}';
+        // ST (WhatToEat.st:1258): add: (Label new
+        // ST (WhatToEat.st:1259): text: '‹ Search';
+        // ST (WhatToEat.st:1260): fontSize: 17;
+        // ST (WhatToEat.st:1261): margin: '12,12,12,0';
+        // ST (WhatToEat.st:1262): color: '{AppThemeBinding Light=#176515, Dark=White}';
+        // ST (WhatToEat.st:1263): onTap: [ dispatch value: #backToResults ];
+        // ST (WhatToEat.st:1264): rowWeight: 0;
+        // ST (WhatToEat.st:1265): yourself);
+        // ST (WhatToEat.st:1266): add: (Label new
+        // ST (WhatToEat.st:1267): text: (recipe at: #name) asString;
+        // ST (WhatToEat.st:1268): alignment: #center;
+        // ST (WhatToEat.st:1269): fontSize: 17;
+        // ST (WhatToEat.st:1270): margin: '12,4,12,8';
+        // ST (WhatToEat.st:1271): color: '{AppThemeBinding Light=#176515, Dark=White}';
+        // ST (WhatToEat.st:1272): rowWeight: 0;
+        // ST (WhatToEat.st:1273): yourself);
+        // ST (WhatToEat.st:1274): add: (Overlay new
+        // ST (WhatToEat.st:1275): height: 280;
+        // ST (WhatToEat.st:1276): margin: '15,0,15,10';
+        // ST (WhatToEat.st:1277): rowWeight: 0;
+        // ST (WhatToEat.st:1278): add: (Image new
+        // ST (WhatToEat.st:1279): source: (recipe at: #image) asString;
+        // ST (WhatToEat.st:1280): height: 280;
+        // ST (WhatToEat.st:1281): aspect: #fill;
+        // ST (WhatToEat.st:1282): alignment: #stretch;
+        // ST (WhatToEat.st:1283): yourself);
+        // ST (WhatToEat.st:1284): add: (Label new
+        // ST (WhatToEat.st:1285): text: (recipe at: #name) asString;
+        // ST (WhatToEat.st:1286): padding: 5;
+        // ST (WhatToEat.st:1287): margin: '15,0';
+        // ST (WhatToEat.st:1288): backgroundColor: '{AppThemeBinding Light=White, Dark=Black}';
+        // ST (WhatToEat.st:1289): alignment: #center;
+        // ST (WhatToEat.st:1290): fontSize: 24;
+        // ST (WhatToEat.st:1291): bold;
+        // ST (WhatToEat.st:1292): color: '{AppThemeBinding Light=Black, Dark=White}';
+        // ST (WhatToEat.st:1293): yourself);
+        // ST (WhatToEat.st:1294): yourself);
+        // ST (WhatToEat.st:1295): add: (ScrollView new
+        // ST (WhatToEat.st:1296): rowWeight: 1;
+        // ST (WhatToEat.st:1297): add: (VerticalStack new
+        // ST (WhatToEat.st:1298): spacing: 0;
+        // ST (WhatToEat.st:1299): add: (Label new
+        // ST (WhatToEat.st:1300): text: 'Ingredients:';
+        // ST (WhatToEat.st:1301): padding: 15;
+        // ST (WhatToEat.st:1302): fontSize: 17;
+        // ST (WhatToEat.st:1303): bold;
+        // ST (WhatToEat.st:1304): color: '{AppThemeBinding Light=#176515, Dark=White}';
+        // ST (WhatToEat.st:1305): yourself);
+        // ST (WhatToEat.st:1306): add: ingredients;
+        // ST (WhatToEat.st:1307): add: (Label new
+        // ST (WhatToEat.st:1308): text: 'Recipe:';
+        // ST (WhatToEat.st:1309): padding: 15;
+        // ST (WhatToEat.st:1310): fontSize: 17;
+        // ST (WhatToEat.st:1311): bold;
+        // ST (WhatToEat.st:1312): color: '{AppThemeBinding Light=#176515, Dark=White}';
+        // ST (WhatToEat.st:1313): yourself);
+        // ST (WhatToEat.st:1314): add: (Button new
+        // ST (WhatToEat.st:1315): text: 'Click here to view full recipe.';
+        // ST (WhatToEat.st:1316): margin: '25,0,15,16';
+        // ST (WhatToEat.st:1317): backgroundColor: '{AppThemeBinding Light=#176515, Dark=White}';
+        // ST (WhatToEat.st:1318): alignment: #start;
+        // ST (WhatToEat.st:1319): fontSize: 14;
+        // ST (WhatToEat.st:1320): foregroundColor: '{AppThemeBinding Light=White, Dark=#176515}';
+        // ST (WhatToEat.st:1321): cornerRadius: 0;
+        // ST (WhatToEat.st:1322): padding: 8;
+        // ST (WhatToEat.st:1323): onTap: [ dispatch value: #{ #type -> #openUrl. #value -> (recipe at: #url) } ];
+        // ST (WhatToEat.st:1324): yourself);
+        // ST (WhatToEat.st:1325): yourself);
+        // ST (WhatToEat.st:1326): yourself);
+        // ST (WhatToEat.st:1327): add: (Label new
+        // ST (WhatToEat.st:1328): text: 'This recipe has been added to your personal recipe collection! Go to the My Recipes tab to view it.';
+        // ST (WhatToEat.st:1329): padding: '16,8';
+        // ST (WhatToEat.st:1330): alignment: #center;
+        // ST (WhatToEat.st:1331): color: '{AppThemeBinding Light=#176515, Dark=White}';
+        // ST (WhatToEat.st:1332): visible: ((model at: #recipeAdded) == true);
+        // ST (WhatToEat.st:1333): rowWeight: 0;
+        // ST (WhatToEat.st:1334): yourself);
+        // ST (WhatToEat.st:1335): add: (Button new
+        // ST (WhatToEat.st:1336): text: (((model at: #recipeAdded) == true) ifTrue: [ 'Added to My Recipes' ] ifFalse: [ 'Add to My Recipes' ]);
+        // ST (WhatToEat.st:1337): margin: '15,0,15,8';
+        // ST (WhatToEat.st:1338): backgroundColor: '{AppThemeBinding Light=#176515, Dark=White}';
+        // ST (WhatToEat.st:1339): bold;
+        // ST (WhatToEat.st:1340): foregroundColor: '{AppThemeBinding Light=White, Dark=#176515}';
+        // ST (WhatToEat.st:1341): cornerRadius: 0;
+        // ST (WhatToEat.st:1342): padding: 12;
+        // ST (WhatToEat.st:1343): alignment: #stretch;
+        // ST (WhatToEat.st:1344): onTap: [ dispatch value: #addRecipe ];
+        // ST (WhatToEat.st:1345): rowWeight: 0;
+        // ST (WhatToEat.st:1346): yourself);
+        // ST (WhatToEat.st:1347): add: (self tabBar: model dispatch: dispatch selected: #none);
+        // ST (WhatToEat.st:1348): yourself
+        // Smalltalk: detailView:dispatch:
+        var recipe: Any? = null
+        var ingredients: Any? = null
+        recipe = ssAt(model, TalkDSLSymbol("selectedRecipe"))
+        ingredients = ssAt(recipe, TalkDSLSymbol("ingredients")).injectInto(run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "padding", "15,0"); ssWidgetProp(_r1, "spacing", 4); _r1 }, { stack: Any?, item: Any? -> ssWidgetAdd(stack, run { val _r2: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r2, "text", item); ssWidgetProp(_r2, "margin", "10,2"); ssWidgetProp(_r2, "color", "{AppThemeBinding Light=Black, Dark=White}"); _r2 }) })
+        return run { val _r3: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r3, "equalChildren", true); ssWidgetProp(_r3, "spacing", 0); ssWidgetProp(_r3, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetProp(_r3, "backgroundColor", "{AppThemeBinding Light=White, Dark=Black}"); ssWidgetAdd(_r3, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", "‹ Search"); ssWidgetProp(_r4, "fontSize", 17); ssWidgetProp(_r4, "margin", "12,12,12,0"); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#176515, Dark=White}"); ssWidgetProp(_r4, "onTap", { ssCallBlock(dispatch, TalkDSLSymbol("backToResults")) }); _r4.rowWeight(0); _r4 }); ssWidgetAdd(_r3, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", ssAsString(ssAt(recipe, TalkDSLSymbol("name")))); ssWidgetProp(_r5, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r5, "fontSize", 17); ssWidgetProp(_r5, "margin", "12,4,12,8"); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#176515, Dark=White}"); _r5.rowWeight(0); _r5 }); ssWidgetAdd(_r3, run { val _r6: Any? = TalkDSLWidget("Overlay"); ssWidgetProp(_r6, "height", 280); ssWidgetProp(_r6, "margin", "15,0,15,10"); _r6.rowWeight(0); ssWidgetAdd(_r6, run { val _r7: Any? = TalkDSLWidget("Image"); ssWidgetProp(_r7, "source", ssAsString(ssAt(recipe, TalkDSLSymbol("image")))); ssWidgetProp(_r7, "height", 280); _r7.aspect(TalkDSLSymbol("fill")); ssWidgetProp(_r7, "alignment", TalkDSLSymbol("stretch")); _r7 }); ssWidgetAdd(_r6, run { val _r8: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r8, "text", ssAsString(ssAt(recipe, TalkDSLSymbol("name")))); ssWidgetProp(_r8, "padding", 5); ssWidgetProp(_r8, "margin", "15,0"); ssWidgetProp(_r8, "backgroundColor", "{AppThemeBinding Light=White, Dark=Black}"); ssWidgetProp(_r8, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r8, "fontSize", 24); ssWidgetFlag(_r8, "bold"); ssWidgetProp(_r8, "color", "{AppThemeBinding Light=Black, Dark=White}"); _r8 }); _r6 }); ssWidgetAdd(_r3, run { val _r9: Any? = TalkDSLWidget("ScrollView"); _r9.rowWeight(1); ssWidgetAdd(_r9, run { val _r10: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r10, "spacing", 0); ssWidgetAdd(_r10, run { val _r11: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r11, "text", "Ingredients:"); ssWidgetProp(_r11, "padding", 15); ssWidgetProp(_r11, "fontSize", 17); ssWidgetFlag(_r11, "bold"); ssWidgetProp(_r11, "color", "{AppThemeBinding Light=#176515, Dark=White}"); _r11 }); ssWidgetAdd(_r10, ingredients); ssWidgetAdd(_r10, run { val _r12: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r12, "text", "Recipe:"); ssWidgetProp(_r12, "padding", 15); ssWidgetProp(_r12, "fontSize", 17); ssWidgetFlag(_r12, "bold"); ssWidgetProp(_r12, "color", "{AppThemeBinding Light=#176515, Dark=White}"); _r12 }); ssWidgetAdd(_r10, run { val _r13: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r13, "text", "Click here to view full recipe."); ssWidgetProp(_r13, "margin", "25,0,15,16"); ssWidgetProp(_r13, "backgroundColor", "{AppThemeBinding Light=#176515, Dark=White}"); ssWidgetProp(_r13, "alignment", TalkDSLSymbol("start")); ssWidgetProp(_r13, "fontSize", 14); ssWidgetProp(_r13, "foregroundColor", "{AppThemeBinding Light=White, Dark=#176515}"); ssWidgetProp(_r13, "cornerRadius", 0); ssWidgetProp(_r13, "padding", 8); ssWidgetProp(_r13, "onTap", { ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("openUrl"), TalkDSLSymbol("value") to ssAt(recipe, TalkDSLSymbol("url"))))) }); _r13 }); _r10 }); _r9 }); ssWidgetAdd(_r3, run { val _r14: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r14, "text", "This recipe has been added to your personal recipe collection! Go to the My Recipes tab to view it."); ssWidgetProp(_r14, "padding", "16,8"); ssWidgetProp(_r14, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r14, "color", "{AppThemeBinding Light=#176515, Dark=White}"); ssWidgetProp(_r14, "visible", ssEq(ssAt(model, TalkDSLSymbol("recipeAdded")), true)); _r14.rowWeight(0); _r14 }); ssWidgetAdd(_r3, run { val _r15: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r15, "text", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("recipeAdded")), true))) ssCallBlock({ "Added to My Recipes" }) else ssCallBlock({ "Add to My Recipes" }))); ssWidgetProp(_r15, "margin", "15,0,15,8"); ssWidgetProp(_r15, "backgroundColor", "{AppThemeBinding Light=#176515, Dark=White}"); ssWidgetFlag(_r15, "bold"); ssWidgetProp(_r15, "foregroundColor", "{AppThemeBinding Light=White, Dark=#176515}"); ssWidgetProp(_r15, "cornerRadius", 0); ssWidgetProp(_r15, "padding", 12); ssWidgetProp(_r15, "alignment", TalkDSLSymbol("stretch")); ssWidgetProp(_r15, "onTap", { ssCallBlock(dispatch, TalkDSLSymbol("addRecipe")) }); _r15.rowWeight(0); _r15 }); ssWidgetAdd(_r3, this.tabBarDispatchSelected(model, dispatch, TalkDSLSymbol("none"))); _r3 }
+    }
+
+    // Source: WhatToEat.st:1353
+    open fun resultsViewDispatch(model: Any?, dispatch: Any?): Any? {
+        // ST (WhatToEat.st:1354): hits := model at: #hits.
+        // ST (WhatToEat.st:1355): column := hits inject: (VerticalStack new spacing: 12; yourself) into: [ :stack :hit |
+        // ST (WhatToEat.st:1356): stack add: (Card new
+        // ST (WhatToEat.st:1357): padding: 0;
+        // ST (WhatToEat.st:1358): cornerRadius: 8;
+        // ST (WhatToEat.st:1359): borderThickness: 0;
+        // ST (WhatToEat.st:1360): backgroundColor: '{AppThemeBinding Light=#F7F7F7, Dark=#2A2A2A}';
+        // ST (WhatToEat.st:1361): add: (Image new
+        // ST (WhatToEat.st:1362): source: (hit at: #image);
+        // ST (WhatToEat.st:1363): height: 220;
+        // ST (WhatToEat.st:1364): aspect: #fill;
+        // ST (WhatToEat.st:1365): alignment: #stretch;
+        // ST (WhatToEat.st:1366): onTap: [ dispatch value: #{ #type -> #openRecipe. #name -> (hit at: #name) } ];
+        // ST (WhatToEat.st:1367): yourself);
+        // ST (WhatToEat.st:1368): add: (Label new
+        // ST (WhatToEat.st:1369): text: (hit at: #name);
+        // ST (WhatToEat.st:1370): padding: '8,10';
+        // ST (WhatToEat.st:1371): alignment: #center;
+        // ST (WhatToEat.st:1372): bold;
+        // ST (WhatToEat.st:1373): fontSize: 16;
+        // ST (WhatToEat.st:1374): color: '{AppThemeBinding Light=Black, Dark=White}';
+        // ST (WhatToEat.st:1375): onTap: [ dispatch value: #{ #type -> #openRecipe. #name -> (hit at: #name) } ];
+        // ST (WhatToEat.st:1376): yourself);
+        // ST (WhatToEat.st:1377): yourself)
+        // ST (WhatToEat.st:1378): ].
+        // ST (WhatToEat.st:1379): ^ VerticalStack new
+        // ST (WhatToEat.st:1380): equalChildren: true;
+        // ST (WhatToEat.st:1381): spacing: 0;
+        // ST (WhatToEat.st:1382): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
+        // ST (WhatToEat.st:1383): backgroundColor: '{AppThemeBinding Light=White, Dark=Black}';
+        // ST (WhatToEat.st:1384): add: (Label new
+        // ST (WhatToEat.st:1385): text: '‹ WhatToEat';
+        // ST (WhatToEat.st:1386): fontSize: 17;
+        // ST (WhatToEat.st:1387): margin: '12,12,12,0';
+        // ST (WhatToEat.st:1388): color: '{AppThemeBinding Light=#176515, Dark=White}';
+        // ST (WhatToEat.st:1389): onTap: [ dispatch value: #back ];
+        // ST (WhatToEat.st:1390): rowWeight: 0;
+        // ST (WhatToEat.st:1391): yourself);
+        // ST (WhatToEat.st:1392): add: (Label new
+        // ST (WhatToEat.st:1393): text: 'Search all recipes';
+        // ST (WhatToEat.st:1394): margin: '15,8,15,0';
+        // ST (WhatToEat.st:1395): fontSize: 24;
+        // ST (WhatToEat.st:1396): bold;
+        // ST (WhatToEat.st:1397): color: '{AppThemeBinding Light=Black, Dark=White}';
+        // ST (WhatToEat.st:1398): rowWeight: 0;
+        // ST (WhatToEat.st:1399): yourself);
+        // ST (WhatToEat.st:1400): add: (Label new
+        // ST (WhatToEat.st:1401): text: (model at: #resultsTitle) asString;
+        // ST (WhatToEat.st:1402): margin: '15,4,15,0';
+        // ST (WhatToEat.st:1403): fontSize: 16;
+        // ST (WhatToEat.st:1404): color: '{AppThemeBinding Light=#176515, Dark=White}';
+        // ST (WhatToEat.st:1405): rowWeight: 0;
+        // ST (WhatToEat.st:1406): yourself);
+        // ST (WhatToEat.st:1407): add: (TextField new
+        // ST (WhatToEat.st:1408): text: (model at: #resultsQuery) asString;
+        // ST (WhatToEat.st:1409): margin: '5,8,5,0';
+        // ST (WhatToEat.st:1410): searchBar;
+        // ST (WhatToEat.st:1411): cornerRadius: 10;
+        // ST (WhatToEat.st:1412): padding: '8,8,12,8';
+        // ST (WhatToEat.st:1413): backgroundColor: '{AppThemeBinding Light=#E9E9EE, Dark=#2C2C2E}';
+        // ST (WhatToEat.st:1414): borderColor: '#00000000';
+        // ST (WhatToEat.st:1415): onChange: [ :val | dispatch value: #{ #type -> #setResultsQuery. #value -> val } ];
+        // ST (WhatToEat.st:1416): onSubmit: [ dispatch value: #searchResults ];
+        // ST (WhatToEat.st:1417): placeholder: 'Search recipes';
+        // ST (WhatToEat.st:1418): fontSize: 14;
+        // ST (WhatToEat.st:1419): foregroundColor: '{AppThemeBinding Light=Black, Dark=White}';
+        // ST (WhatToEat.st:1420): placeholderColor: '{AppThemeBinding Light=#176515, Dark=LightGray}';
+        // ST (WhatToEat.st:1421): rowWeight: 0;
+        // ST (WhatToEat.st:1422): yourself);
+        // ST (WhatToEat.st:1423): add: (Label new
+        // ST (WhatToEat.st:1424): text: (model at: #noResultsLabel) asString;
+        // ST (WhatToEat.st:1425): padding: '20,16';
+        // ST (WhatToEat.st:1426): alignment: #center;
+        // ST (WhatToEat.st:1427): italic;
+        // ST (WhatToEat.st:1428): visible: ((model at: #hits) size = 0);
+        // ST (WhatToEat.st:1429): color: '{AppThemeBinding Light=Black, Dark=White}';
+        // ST (WhatToEat.st:1430): rowWeight: 0;
+        // ST (WhatToEat.st:1431): yourself);
+        // ST (WhatToEat.st:1432): add: (ScrollView new
+        // ST (WhatToEat.st:1433): margin: '12,8,12,12';
+        // ST (WhatToEat.st:1434): rowWeight: 1;
+        // ST (WhatToEat.st:1435): add: column;
+        // ST (WhatToEat.st:1436): yourself);
+        // ST (WhatToEat.st:1437): yourself
+        // Smalltalk: resultsView:dispatch:
+        var hits: Any? = null
+        var column: Any? = null
+        hits = ssAt(model, TalkDSLSymbol("hits"))
+        column = hits.injectInto(run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "spacing", 12); _r1 }, { stack: Any?, hit: Any? -> ssWidgetAdd(stack, run { val _r2: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r2, "padding", 0); ssWidgetProp(_r2, "cornerRadius", 8); ssWidgetProp(_r2, "borderThickness", 0); ssWidgetProp(_r2, "backgroundColor", "{AppThemeBinding Light=#F7F7F7, Dark=#2A2A2A}"); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("Image"); ssWidgetProp(_r3, "source", ssAt(hit, TalkDSLSymbol("image"))); ssWidgetProp(_r3, "height", 220); _r3.aspect(TalkDSLSymbol("fill")); ssWidgetProp(_r3, "alignment", TalkDSLSymbol("stretch")); ssWidgetProp(_r3, "onTap", { ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("openRecipe"), TalkDSLSymbol("name") to ssAt(hit, TalkDSLSymbol("name"))))) }); _r3 }); ssWidgetAdd(_r2, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", ssAt(hit, TalkDSLSymbol("name"))); ssWidgetProp(_r4, "padding", "8,10"); ssWidgetProp(_r4, "alignment", TalkDSLSymbol("center")); ssWidgetFlag(_r4, "bold"); ssWidgetProp(_r4, "fontSize", 16); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=Black, Dark=White}"); ssWidgetProp(_r4, "onTap", { ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("openRecipe"), TalkDSLSymbol("name") to ssAt(hit, TalkDSLSymbol("name"))))) }); _r4 }); _r2 }) })
+        return run { val _r5: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r5, "equalChildren", true); ssWidgetProp(_r5, "spacing", 0); ssWidgetProp(_r5, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetProp(_r5, "backgroundColor", "{AppThemeBinding Light=White, Dark=Black}"); ssWidgetAdd(_r5, run { val _r6: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r6, "text", "‹ WhatToEat"); ssWidgetProp(_r6, "fontSize", 17); ssWidgetProp(_r6, "margin", "12,12,12,0"); ssWidgetProp(_r6, "color", "{AppThemeBinding Light=#176515, Dark=White}"); ssWidgetProp(_r6, "onTap", { ssCallBlock(dispatch, TalkDSLSymbol("back")) }); _r6.rowWeight(0); _r6 }); ssWidgetAdd(_r5, run { val _r7: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r7, "text", "Search all recipes"); ssWidgetProp(_r7, "margin", "15,8,15,0"); ssWidgetProp(_r7, "fontSize", 24); ssWidgetFlag(_r7, "bold"); ssWidgetProp(_r7, "color", "{AppThemeBinding Light=Black, Dark=White}"); _r7.rowWeight(0); _r7 }); ssWidgetAdd(_r5, run { val _r8: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r8, "text", ssAsString(ssAt(model, TalkDSLSymbol("resultsTitle")))); ssWidgetProp(_r8, "margin", "15,4,15,0"); ssWidgetProp(_r8, "fontSize", 16); ssWidgetProp(_r8, "color", "{AppThemeBinding Light=#176515, Dark=White}"); _r8.rowWeight(0); _r8 }); ssWidgetAdd(_r5, run { val _r9: Any? = TalkDSLWidget("TextField"); ssWidgetProp(_r9, "text", ssAsString(ssAt(model, TalkDSLSymbol("resultsQuery")))); ssWidgetProp(_r9, "margin", "5,8,5,0"); _r9.searchBar(); ssWidgetProp(_r9, "cornerRadius", 10); ssWidgetProp(_r9, "padding", "8,8,12,8"); ssWidgetProp(_r9, "backgroundColor", "{AppThemeBinding Light=#E9E9EE, Dark=#2C2C2E}"); ssWidgetProp(_r9, "borderColor", "#00000000"); ssWidgetProp(_r9, "onChange", { `val`: Any? -> ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("setResultsQuery"), TalkDSLSymbol("value") to `val`))) }); ssWidgetProp(_r9, "onSubmit", { ssCallBlock(dispatch, TalkDSLSymbol("searchResults")) }); ssWidgetProp(_r9, "placeholder", "Search recipes"); ssWidgetProp(_r9, "fontSize", 14); ssWidgetProp(_r9, "foregroundColor", "{AppThemeBinding Light=Black, Dark=White}"); _r9.placeholderColor("{AppThemeBinding Light=#176515, Dark=LightGray}"); _r9.rowWeight(0); _r9 }); ssWidgetAdd(_r5, run { val _r10: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r10, "text", ssAsString(ssAt(model, TalkDSLSymbol("noResultsLabel")))); ssWidgetProp(_r10, "padding", "20,16"); ssWidgetProp(_r10, "alignment", TalkDSLSymbol("center")); ssWidgetFlag(_r10, "italic"); ssWidgetProp(_r10, "visible", ssEq(ssSize(ssAt(model, TalkDSLSymbol("hits"))), 0)); ssWidgetProp(_r10, "color", "{AppThemeBinding Light=Black, Dark=White}"); _r10.rowWeight(0); _r10 }); ssWidgetAdd(_r5, run { val _r11: Any? = TalkDSLWidget("ScrollView"); ssWidgetProp(_r11, "margin", "12,8,12,12"); _r11.rowWeight(1); ssWidgetAdd(_r11, column); _r11 }); _r5 }
+    }
+
+    // Source: WhatToEat.st:1442
+    open fun homeViewDispatch(model: Any?, dispatch: Any?): Any? {
+        // ST (WhatToEat.st:1443): ^ VerticalStack new
+        // ST (WhatToEat.st:1444): equalChildren: true;
+        // ST (WhatToEat.st:1445): spacing: 0;
+        // ST (WhatToEat.st:1446): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
+        // ST (WhatToEat.st:1447): backgroundColor: '{AppThemeBinding Light=White, Dark=Black}';
+        // ST (WhatToEat.st:1448): add: (Label new
+        // ST (WhatToEat.st:1449): text: 'WhatToEat';
+        // ST (WhatToEat.st:1450): alignment: #center;
+        // ST (WhatToEat.st:1451): fontSize: 17;
+        // ST (WhatToEat.st:1452): color: '{AppThemeBinding Light=#176515, Dark=White}';
+        // ST (WhatToEat.st:1453): margin: '0,12,0,8';
+        // ST (WhatToEat.st:1454): rowWeight: 0;
+        // ST (WhatToEat.st:1455): yourself);
+        // ST (WhatToEat.st:1456): add: (Card new
+        // ST (WhatToEat.st:1457): height: 1;
+        // ST (WhatToEat.st:1458): padding: 0;
+        // ST (WhatToEat.st:1459): cornerRadius: 0;
+        // ST (WhatToEat.st:1460): borderThickness: 0;
+        // ST (WhatToEat.st:1461): backgroundColor: '{AppThemeBinding Light=#E6E6E6, Dark=#2A2A2A}';
+        // ST (WhatToEat.st:1462): rowWeight: 0;
+        // ST (WhatToEat.st:1463): yourself);
+        // ST (WhatToEat.st:1464): add: (ScrollView new
+        // ST (WhatToEat.st:1465): rowWeight: 1;
+        // ST (WhatToEat.st:1466): add: (VerticalStack new
+        // ST (WhatToEat.st:1467): spacing: 8;
+        // ST (WhatToEat.st:1468): margin: '5,0,5,0';
+        // ST (WhatToEat.st:1469): add: (Label new
+        // ST (WhatToEat.st:1470): text: 'Find the recipe for you';
+        // ST (WhatToEat.st:1471): margin: '15,15,15,0';
+        // ST (WhatToEat.st:1472): fontSize: 24;
+        // ST (WhatToEat.st:1473): bold;
+        // ST (WhatToEat.st:1474): color: '{AppThemeBinding Light=Black, Dark=White}';
+        // ST (WhatToEat.st:1475): yourself);
+        // ST (WhatToEat.st:1476): add: (TextField new
+        // ST (WhatToEat.st:1477): text: (model at: #searchQuery) asString;
+        // ST (WhatToEat.st:1478): margin: '0,5,0,5';
+        // ST (WhatToEat.st:1479): searchBar;
+        // ST (WhatToEat.st:1480): cornerRadius: 10;
+        // ST (WhatToEat.st:1481): padding: '8,8,12,8';
+        // ST (WhatToEat.st:1482): backgroundColor: '{AppThemeBinding Light=#E9E9EE, Dark=#2C2C2E}';
+        // ST (WhatToEat.st:1483): borderColor: '#00000000';
+        // ST (WhatToEat.st:1484): onChange: [ :val | dispatch value: #{ #type -> #setSearchQuery. #value -> val } ];
+        // ST (WhatToEat.st:1485): onSubmit: [ dispatch value: #search ];
+        // ST (WhatToEat.st:1486): placeholder: 'Search recipes';
+        // ST (WhatToEat.st:1487): fontSize: 14;
+        // ST (WhatToEat.st:1488): foregroundColor: '{AppThemeBinding Light=Black, Dark=White}';
+        // ST (WhatToEat.st:1489): placeholderColor: '{AppThemeBinding Light=#176515, Dark=LightGray}';
+        // ST (WhatToEat.st:1490): yourself);
+        // ST (WhatToEat.st:1491): add: (VerticalStack new
+        // ST (WhatToEat.st:1492): spacing: 8;
+        // ST (WhatToEat.st:1493): margin: '20,8,20,8';
+        // ST (WhatToEat.st:1494): add: (Label new text: 'Search by meal type'; fontSize: 24; bold; color: '{AppThemeBinding Light=Black, Dark=White}'; yourself);
+        // ST (WhatToEat.st:1495): add: (ScrollView new
+        // ST (WhatToEat.st:1496): margin: '0,0,0,10';
+        // ST (WhatToEat.st:1497): orientation: #horizontal;
+        // ST (WhatToEat.st:1498): add: (HorizontalStack new
+        // ST (WhatToEat.st:1499): padding: '0,5';
+        // ST (WhatToEat.st:1500): spacing: 10;
+        // ST (WhatToEat.st:1501): add: (Button new
+        // ST (WhatToEat.st:1502): text: 'Breakfast';
+        // ST (WhatToEat.st:1503): padding: '5,15';
+        // ST (WhatToEat.st:1504): backgroundColor: '{AppThemeBinding Light=#F7F7F7, Dark=#2A2A2A}';
+        // ST (WhatToEat.st:1505): fontSize: 24;
+        // ST (WhatToEat.st:1506): bold;
+        // ST (WhatToEat.st:1507): foregroundColor: '{AppThemeBinding Light=#176515, Dark=White}';
+        // ST (WhatToEat.st:1508): cornerRadius: 8;
+        // ST (WhatToEat.st:1509): contentLayout: #top;
+        // ST (WhatToEat.st:1510): contentSpacing: 0;
+        // ST (WhatToEat.st:1511): minimumWidth: 150;
+        // ST (WhatToEat.st:1512): imageWidth: 80;
+        // ST (WhatToEat.st:1513): imageHeight: 80;
+        // ST (WhatToEat.st:1514): alignment: #center;
+        // ST (WhatToEat.st:1515): imageSource: 'breakfast.png';
+        // ST (WhatToEat.st:1516): onTap: [ dispatch value: #{ #type -> #filteredSearch. #value -> 'mealType=breakfast' } ];
+        // ST (WhatToEat.st:1517): yourself);
+        // ST (WhatToEat.st:1518): add: (Button new
+        // ST (WhatToEat.st:1519): text: 'Lunch';
+        // ST (WhatToEat.st:1520): padding: '5,15';
+        // ST (WhatToEat.st:1521): backgroundColor: '{AppThemeBinding Light=#F7F7F7, Dark=#2A2A2A}';
+        // ST (WhatToEat.st:1522): fontSize: 24;
+        // ST (WhatToEat.st:1523): bold;
+        // ST (WhatToEat.st:1524): foregroundColor: '{AppThemeBinding Light=#176515, Dark=White}';
+        // ST (WhatToEat.st:1525): cornerRadius: 8;
+        // ST (WhatToEat.st:1526): contentLayout: #top;
+        // ST (WhatToEat.st:1527): contentSpacing: 0;
+        // ST (WhatToEat.st:1528): minimumWidth: 150;
+        // ST (WhatToEat.st:1529): imageWidth: 80;
+        // ST (WhatToEat.st:1530): imageHeight: 80;
+        // ST (WhatToEat.st:1531): alignment: #center;
+        // ST (WhatToEat.st:1532): imageSource: 'lunch.png';
+        // ST (WhatToEat.st:1533): onTap: [ dispatch value: #{ #type -> #filteredSearch. #value -> 'mealType=lunch' } ];
+        // ST (WhatToEat.st:1534): yourself);
+        // ST (WhatToEat.st:1535): add: (Button new
+        // ST (WhatToEat.st:1536): text: 'Dinner';
+        // ST (WhatToEat.st:1537): padding: '5,15';
+        // ST (WhatToEat.st:1538): backgroundColor: '{AppThemeBinding Light=#F7F7F7, Dark=#2A2A2A}';
+        // ST (WhatToEat.st:1539): fontSize: 24;
+        // ST (WhatToEat.st:1540): bold;
+        // ST (WhatToEat.st:1541): foregroundColor: '{AppThemeBinding Light=#176515, Dark=White}';
+        // ST (WhatToEat.st:1542): cornerRadius: 8;
+        // ST (WhatToEat.st:1543): contentLayout: #top;
+        // ST (WhatToEat.st:1544): contentSpacing: 0;
+        // ST (WhatToEat.st:1545): minimumWidth: 150;
+        // ST (WhatToEat.st:1546): imageWidth: 80;
+        // ST (WhatToEat.st:1547): imageHeight: 80;
+        // ST (WhatToEat.st:1548): alignment: #center;
+        // ST (WhatToEat.st:1549): imageSource: 'dinner.png';
+        // ST (WhatToEat.st:1550): onTap: [ dispatch value: #{ #type -> #filteredSearch. #value -> 'mealType=dinner' } ];
+        // ST (WhatToEat.st:1551): yourself);
+        // ST (WhatToEat.st:1552): add: (Button new
+        // ST (WhatToEat.st:1553): text: 'Snack';
+        // ST (WhatToEat.st:1554): padding: '5,15';
+        // ST (WhatToEat.st:1555): backgroundColor: '{AppThemeBinding Light=#F7F7F7, Dark=#2A2A2A}';
+        // ST (WhatToEat.st:1556): fontSize: 24;
+        // ST (WhatToEat.st:1557): bold;
+        // ST (WhatToEat.st:1558): foregroundColor: '{AppThemeBinding Light=#176515, Dark=White}';
+        // ST (WhatToEat.st:1559): cornerRadius: 8;
+        // ST (WhatToEat.st:1560): contentLayout: #top;
+        // ST (WhatToEat.st:1561): contentSpacing: 0;
+        // ST (WhatToEat.st:1562): minimumWidth: 150;
+        // ST (WhatToEat.st:1563): imageWidth: 80;
+        // ST (WhatToEat.st:1564): imageHeight: 80;
+        // ST (WhatToEat.st:1565): alignment: #center;
+        // ST (WhatToEat.st:1566): imageSource: 'snack.png';
+        // ST (WhatToEat.st:1567): onTap: [ dispatch value: #{ #type -> #filteredSearch. #value -> 'mealType=snack' } ];
+        // ST (WhatToEat.st:1568): yourself);
+        // ST (WhatToEat.st:1569): add: (Button new
+        // ST (WhatToEat.st:1570): text: 'Dessert';
+        // ST (WhatToEat.st:1571): padding: '5,15';
+        // ST (WhatToEat.st:1572): backgroundColor: '{AppThemeBinding Light=#F7F7F7, Dark=#2A2A2A}';
+        // ST (WhatToEat.st:1573): fontSize: 24;
+        // ST (WhatToEat.st:1574): bold;
+        // ST (WhatToEat.st:1575): foregroundColor: '{AppThemeBinding Light=#176515, Dark=White}';
+        // ST (WhatToEat.st:1576): cornerRadius: 8;
+        // ST (WhatToEat.st:1577): contentLayout: #top;
+        // ST (WhatToEat.st:1578): contentSpacing: 0;
+        // ST (WhatToEat.st:1579): minimumWidth: 150;
+        // ST (WhatToEat.st:1580): imageWidth: 80;
+        // ST (WhatToEat.st:1581): imageHeight: 80;
+        // ST (WhatToEat.st:1582): alignment: #center;
+        // ST (WhatToEat.st:1583): imageSource: 'dessert.png';
+        // ST (WhatToEat.st:1584): onTap: [ dispatch value: #{ #type -> #filteredSearch. #value -> 'dishType=desserts' } ];
+        // ST (WhatToEat.st:1585): yourself);
+        // ST (WhatToEat.st:1586): add: (Button new
+        // ST (WhatToEat.st:1587): text: 'Drinks';
+        // ST (WhatToEat.st:1588): padding: '5,15';
+        // ST (WhatToEat.st:1589): backgroundColor: '{AppThemeBinding Light=#F7F7F7, Dark=#2A2A2A}';
+        // ST (WhatToEat.st:1590): fontSize: 24;
+        // ST (WhatToEat.st:1591): bold;
+        // ST (WhatToEat.st:1592): foregroundColor: '{AppThemeBinding Light=#176515, Dark=White}';
+        // ST (WhatToEat.st:1593): cornerRadius: 8;
+        // ST (WhatToEat.st:1594): contentLayout: #top;
+        // ST (WhatToEat.st:1595): contentSpacing: 0;
+        // ST (WhatToEat.st:1596): minimumWidth: 150;
+        // ST (WhatToEat.st:1597): imageWidth: 80;
+        // ST (WhatToEat.st:1598): imageHeight: 80;
+        // ST (WhatToEat.st:1599): alignment: #center;
+        // ST (WhatToEat.st:1600): imageSource: 'drinks.png';
+        // ST (WhatToEat.st:1601): onTap: [ dispatch value: #{ #type -> #filteredSearch. #value -> 'dishType=drinks' } ];
+        // ST (WhatToEat.st:1602): yourself);
+        // ST (WhatToEat.st:1603): yourself);
+        // ST (WhatToEat.st:1604): yourself);
+        // ST (WhatToEat.st:1605): add: (Label new text: 'Search by diet'; fontSize: 24; bold; color: '{AppThemeBinding Light=Black, Dark=White}'; yourself);
+        // ST (WhatToEat.st:1606): add: (ScrollView new
+        // ST (WhatToEat.st:1607): margin: '0,0,0,10';
+        // ST (WhatToEat.st:1608): orientation: #horizontal;
+        // ST (WhatToEat.st:1609): add: (HorizontalStack new
+        // ST (WhatToEat.st:1610): padding: '0,5';
+        // ST (WhatToEat.st:1611): spacing: 10;
+        // ST (WhatToEat.st:1612): add: (Button new
+        // ST (WhatToEat.st:1613): text: 'Balanced';
+        // ST (WhatToEat.st:1614): padding: '5,15';
+        // ST (WhatToEat.st:1615): backgroundColor: '{AppThemeBinding Light=#F7F7F7, Dark=#2A2A2A}';
+        // ST (WhatToEat.st:1616): fontSize: 24;
+        // ST (WhatToEat.st:1617): bold;
+        // ST (WhatToEat.st:1618): foregroundColor: '{AppThemeBinding Light=#176515, Dark=White}';
+        // ST (WhatToEat.st:1619): cornerRadius: 8;
+        // ST (WhatToEat.st:1620): contentLayout: #top;
+        // ST (WhatToEat.st:1621): contentSpacing: 0;
+        // ST (WhatToEat.st:1622): minimumWidth: 150;
+        // ST (WhatToEat.st:1623): imageWidth: 80;
+        // ST (WhatToEat.st:1624): imageHeight: 80;
+        // ST (WhatToEat.st:1625): alignment: #center;
+        // ST (WhatToEat.st:1626): imageSource: 'balanced.png';
+        // ST (WhatToEat.st:1627): onTap: [ dispatch value: #{ #type -> #filteredSearch. #value -> 'diet=balanced' } ];
+        // ST (WhatToEat.st:1628): yourself);
+        // ST (WhatToEat.st:1629): add: (Button new
+        // ST (WhatToEat.st:1630): text: 'Vegetarian';
+        // ST (WhatToEat.st:1631): padding: '5,15';
+        // ST (WhatToEat.st:1632): backgroundColor: '{AppThemeBinding Light=#F7F7F7, Dark=#2A2A2A}';
+        // ST (WhatToEat.st:1633): fontSize: 24;
+        // ST (WhatToEat.st:1634): bold;
+        // ST (WhatToEat.st:1635): foregroundColor: '{AppThemeBinding Light=#176515, Dark=White}';
+        // ST (WhatToEat.st:1636): cornerRadius: 8;
+        // ST (WhatToEat.st:1637): contentLayout: #top;
+        // ST (WhatToEat.st:1638): contentSpacing: 0;
+        // ST (WhatToEat.st:1639): minimumWidth: 150;
+        // ST (WhatToEat.st:1640): imageWidth: 80;
+        // ST (WhatToEat.st:1641): imageHeight: 80;
+        // ST (WhatToEat.st:1642): alignment: #center;
+        // ST (WhatToEat.st:1643): imageSource: 'vegetarian.png';
+        // ST (WhatToEat.st:1644): onTap: [ dispatch value: #{ #type -> #filteredSearch. #value -> 'health=vegetarian' } ];
+        // ST (WhatToEat.st:1645): yourself);
+        // ST (WhatToEat.st:1646): add: (Button new
+        // ST (WhatToEat.st:1647): text: 'Vegan';
+        // ST (WhatToEat.st:1648): padding: '5,15';
+        // ST (WhatToEat.st:1649): backgroundColor: '{AppThemeBinding Light=#F7F7F7, Dark=#2A2A2A}';
+        // ST (WhatToEat.st:1650): fontSize: 24;
+        // ST (WhatToEat.st:1651): bold;
+        // ST (WhatToEat.st:1652): foregroundColor: '{AppThemeBinding Light=#176515, Dark=White}';
+        // ST (WhatToEat.st:1653): cornerRadius: 8;
+        // ST (WhatToEat.st:1654): contentLayout: #top;
+        // ST (WhatToEat.st:1655): contentSpacing: 0;
+        // ST (WhatToEat.st:1656): minimumWidth: 150;
+        // ST (WhatToEat.st:1657): imageWidth: 80;
+        // ST (WhatToEat.st:1658): imageHeight: 80;
+        // ST (WhatToEat.st:1659): alignment: #center;
+        // ST (WhatToEat.st:1660): imageSource: 'vegan.png';
+        // ST (WhatToEat.st:1661): onTap: [ dispatch value: #{ #type -> #filteredSearch. #value -> 'health=vegan' } ];
+        // ST (WhatToEat.st:1662): yourself);
+        // ST (WhatToEat.st:1663): add: (Button new
+        // ST (WhatToEat.st:1664): text: 'Kosher';
+        // ST (WhatToEat.st:1665): padding: '5,15';
+        // ST (WhatToEat.st:1666): backgroundColor: '{AppThemeBinding Light=#F7F7F7, Dark=#2A2A2A}';
+        // ST (WhatToEat.st:1667): fontSize: 24;
+        // ST (WhatToEat.st:1668): bold;
+        // ST (WhatToEat.st:1669): foregroundColor: '{AppThemeBinding Light=#176515, Dark=White}';
+        // ST (WhatToEat.st:1670): cornerRadius: 8;
+        // ST (WhatToEat.st:1671): contentLayout: #top;
+        // ST (WhatToEat.st:1672): contentSpacing: 0;
+        // ST (WhatToEat.st:1673): minimumWidth: 150;
+        // ST (WhatToEat.st:1674): imageWidth: 80;
+        // ST (WhatToEat.st:1675): imageHeight: 80;
+        // ST (WhatToEat.st:1676): alignment: #center;
+        // ST (WhatToEat.st:1677): imageSource: 'kosher.png';
+        // ST (WhatToEat.st:1678): onTap: [ dispatch value: #{ #type -> #filteredSearch. #value -> 'health=kosher' } ];
+        // ST (WhatToEat.st:1679): yourself);
+        // ST (WhatToEat.st:1680): add: (Button new
+        // ST (WhatToEat.st:1681): text: 'Gluten-free';
+        // ST (WhatToEat.st:1682): padding: '5,15';
+        // ST (WhatToEat.st:1683): backgroundColor: '{AppThemeBinding Light=#F7F7F7, Dark=#2A2A2A}';
+        // ST (WhatToEat.st:1684): fontSize: 24;
+        // ST (WhatToEat.st:1685): bold;
+        // ST (WhatToEat.st:1686): foregroundColor: '{AppThemeBinding Light=#176515, Dark=White}';
+        // ST (WhatToEat.st:1687): cornerRadius: 8;
+        // ST (WhatToEat.st:1688): contentLayout: #top;
+        // ST (WhatToEat.st:1689): contentSpacing: 0;
+        // ST (WhatToEat.st:1690): minimumWidth: 150;
+        // ST (WhatToEat.st:1691): imageWidth: 80;
+        // ST (WhatToEat.st:1692): imageHeight: 80;
+        // ST (WhatToEat.st:1693): alignment: #center;
+        // ST (WhatToEat.st:1694): imageSource: 'gluten_free.png';
+        // ST (WhatToEat.st:1695): onTap: [ dispatch value: #{ #type -> #filteredSearch. #value -> 'health=gluten-free' } ];
+        // ST (WhatToEat.st:1696): yourself);
+        // ST (WhatToEat.st:1697): add: (Button new
+        // ST (WhatToEat.st:1698): text: 'Keto';
+        // ST (WhatToEat.st:1699): padding: '5,15';
+        // ST (WhatToEat.st:1700): backgroundColor: '{AppThemeBinding Light=#F7F7F7, Dark=#2A2A2A}';
+        // ST (WhatToEat.st:1701): fontSize: 24;
+        // ST (WhatToEat.st:1702): bold;
+        // ST (WhatToEat.st:1703): foregroundColor: '{AppThemeBinding Light=#176515, Dark=White}';
+        // ST (WhatToEat.st:1704): cornerRadius: 8;
+        // ST (WhatToEat.st:1705): contentLayout: #top;
+        // ST (WhatToEat.st:1706): contentSpacing: 0;
+        // ST (WhatToEat.st:1707): minimumWidth: 150;
+        // ST (WhatToEat.st:1708): imageWidth: 80;
+        // ST (WhatToEat.st:1709): imageHeight: 80;
+        // ST (WhatToEat.st:1710): alignment: #center;
+        // ST (WhatToEat.st:1711): imageSource: 'keto.png';
+        // ST (WhatToEat.st:1712): onTap: [ dispatch value: #{ #type -> #filteredSearch. #value -> 'health=keto-friendly' } ];
+        // ST (WhatToEat.st:1713): yourself);
+        // ST (WhatToEat.st:1714): yourself);
+        // ST (WhatToEat.st:1715): yourself);
+        // ST (WhatToEat.st:1716): yourself);
+        // ST (WhatToEat.st:1717): yourself);
+        // ST (WhatToEat.st:1718): yourself);
+        // ST (WhatToEat.st:1719): add: (self tabBar: model dispatch: dispatch selected: #search);
+        // ST (WhatToEat.st:1720): yourself
+        // Smalltalk: homeView:dispatch:
+        return run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "equalChildren", true); ssWidgetProp(_r1, "spacing", 0); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetProp(_r1, "backgroundColor", "{AppThemeBinding Light=White, Dark=Black}"); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r2, "text", "WhatToEat"); ssWidgetProp(_r2, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r2, "fontSize", 17); ssWidgetProp(_r2, "color", "{AppThemeBinding Light=#176515, Dark=White}"); ssWidgetProp(_r2, "margin", "0,12,0,8"); _r2.rowWeight(0); _r2 }); ssWidgetAdd(_r1, run { val _r3: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r3, "height", 1); ssWidgetProp(_r3, "padding", 0); ssWidgetProp(_r3, "cornerRadius", 0); ssWidgetProp(_r3, "borderThickness", 0); ssWidgetProp(_r3, "backgroundColor", "{AppThemeBinding Light=#E6E6E6, Dark=#2A2A2A}"); _r3.rowWeight(0); _r3 }); ssWidgetAdd(_r1, run { val _r4: Any? = TalkDSLWidget("ScrollView"); _r4.rowWeight(1); ssWidgetAdd(_r4, run { val _r5: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r5, "spacing", 8); ssWidgetProp(_r5, "margin", "5,0,5,0"); ssWidgetAdd(_r5, run { val _r6: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r6, "text", "Find the recipe for you"); ssWidgetProp(_r6, "margin", "15,15,15,0"); ssWidgetProp(_r6, "fontSize", 24); ssWidgetFlag(_r6, "bold"); ssWidgetProp(_r6, "color", "{AppThemeBinding Light=Black, Dark=White}"); _r6 }); ssWidgetAdd(_r5, run { val _r7: Any? = TalkDSLWidget("TextField"); ssWidgetProp(_r7, "text", ssAsString(ssAt(model, TalkDSLSymbol("searchQuery")))); ssWidgetProp(_r7, "margin", "0,5,0,5"); _r7.searchBar(); ssWidgetProp(_r7, "cornerRadius", 10); ssWidgetProp(_r7, "padding", "8,8,12,8"); ssWidgetProp(_r7, "backgroundColor", "{AppThemeBinding Light=#E9E9EE, Dark=#2C2C2E}"); ssWidgetProp(_r7, "borderColor", "#00000000"); ssWidgetProp(_r7, "onChange", { `val`: Any? -> ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("setSearchQuery"), TalkDSLSymbol("value") to `val`))) }); ssWidgetProp(_r7, "onSubmit", { ssCallBlock(dispatch, TalkDSLSymbol("search")) }); ssWidgetProp(_r7, "placeholder", "Search recipes"); ssWidgetProp(_r7, "fontSize", 14); ssWidgetProp(_r7, "foregroundColor", "{AppThemeBinding Light=Black, Dark=White}"); _r7.placeholderColor("{AppThemeBinding Light=#176515, Dark=LightGray}"); _r7 }); ssWidgetAdd(_r5, run { val _r8: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r8, "spacing", 8); ssWidgetProp(_r8, "margin", "20,8,20,8"); ssWidgetAdd(_r8, run { val _r9: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r9, "text", "Search by meal type"); ssWidgetProp(_r9, "fontSize", 24); ssWidgetFlag(_r9, "bold"); ssWidgetProp(_r9, "color", "{AppThemeBinding Light=Black, Dark=White}"); _r9 }); ssWidgetAdd(_r8, run { val _r10: Any? = TalkDSLWidget("ScrollView"); ssWidgetProp(_r10, "margin", "0,0,0,10"); ssWidgetProp(_r10, "orientation", TalkDSLSymbol("horizontal")); ssWidgetAdd(_r10, run { val _r11: Any? = TalkDSLWidget("HorizontalStack"); ssWidgetProp(_r11, "padding", "0,5"); ssWidgetProp(_r11, "spacing", 10); ssWidgetAdd(_r11, run { val _r12: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r12, "text", "Breakfast"); ssWidgetProp(_r12, "padding", "5,15"); ssWidgetProp(_r12, "backgroundColor", "{AppThemeBinding Light=#F7F7F7, Dark=#2A2A2A}"); ssWidgetProp(_r12, "fontSize", 24); ssWidgetFlag(_r12, "bold"); ssWidgetProp(_r12, "foregroundColor", "{AppThemeBinding Light=#176515, Dark=White}"); ssWidgetProp(_r12, "cornerRadius", 8); _r12.contentLayout(TalkDSLSymbol("top")); _r12.contentSpacing(0); _r12.minimumWidth(150); _r12.imageWidth(80); _r12.imageHeight(80); ssWidgetProp(_r12, "alignment", TalkDSLSymbol("center")); _r12.imageSource("breakfast.png"); ssWidgetProp(_r12, "onTap", { ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("filteredSearch"), TalkDSLSymbol("value") to "mealType=breakfast"))) }); _r12 }); ssWidgetAdd(_r11, run { val _r13: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r13, "text", "Lunch"); ssWidgetProp(_r13, "padding", "5,15"); ssWidgetProp(_r13, "backgroundColor", "{AppThemeBinding Light=#F7F7F7, Dark=#2A2A2A}"); ssWidgetProp(_r13, "fontSize", 24); ssWidgetFlag(_r13, "bold"); ssWidgetProp(_r13, "foregroundColor", "{AppThemeBinding Light=#176515, Dark=White}"); ssWidgetProp(_r13, "cornerRadius", 8); _r13.contentLayout(TalkDSLSymbol("top")); _r13.contentSpacing(0); _r13.minimumWidth(150); _r13.imageWidth(80); _r13.imageHeight(80); ssWidgetProp(_r13, "alignment", TalkDSLSymbol("center")); _r13.imageSource("lunch.png"); ssWidgetProp(_r13, "onTap", { ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("filteredSearch"), TalkDSLSymbol("value") to "mealType=lunch"))) }); _r13 }); ssWidgetAdd(_r11, run { val _r14: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r14, "text", "Dinner"); ssWidgetProp(_r14, "padding", "5,15"); ssWidgetProp(_r14, "backgroundColor", "{AppThemeBinding Light=#F7F7F7, Dark=#2A2A2A}"); ssWidgetProp(_r14, "fontSize", 24); ssWidgetFlag(_r14, "bold"); ssWidgetProp(_r14, "foregroundColor", "{AppThemeBinding Light=#176515, Dark=White}"); ssWidgetProp(_r14, "cornerRadius", 8); _r14.contentLayout(TalkDSLSymbol("top")); _r14.contentSpacing(0); _r14.minimumWidth(150); _r14.imageWidth(80); _r14.imageHeight(80); ssWidgetProp(_r14, "alignment", TalkDSLSymbol("center")); _r14.imageSource("dinner.png"); ssWidgetProp(_r14, "onTap", { ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("filteredSearch"), TalkDSLSymbol("value") to "mealType=dinner"))) }); _r14 }); ssWidgetAdd(_r11, run { val _r15: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r15, "text", "Snack"); ssWidgetProp(_r15, "padding", "5,15"); ssWidgetProp(_r15, "backgroundColor", "{AppThemeBinding Light=#F7F7F7, Dark=#2A2A2A}"); ssWidgetProp(_r15, "fontSize", 24); ssWidgetFlag(_r15, "bold"); ssWidgetProp(_r15, "foregroundColor", "{AppThemeBinding Light=#176515, Dark=White}"); ssWidgetProp(_r15, "cornerRadius", 8); _r15.contentLayout(TalkDSLSymbol("top")); _r15.contentSpacing(0); _r15.minimumWidth(150); _r15.imageWidth(80); _r15.imageHeight(80); ssWidgetProp(_r15, "alignment", TalkDSLSymbol("center")); _r15.imageSource("snack.png"); ssWidgetProp(_r15, "onTap", { ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("filteredSearch"), TalkDSLSymbol("value") to "mealType=snack"))) }); _r15 }); ssWidgetAdd(_r11, run { val _r16: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r16, "text", "Dessert"); ssWidgetProp(_r16, "padding", "5,15"); ssWidgetProp(_r16, "backgroundColor", "{AppThemeBinding Light=#F7F7F7, Dark=#2A2A2A}"); ssWidgetProp(_r16, "fontSize", 24); ssWidgetFlag(_r16, "bold"); ssWidgetProp(_r16, "foregroundColor", "{AppThemeBinding Light=#176515, Dark=White}"); ssWidgetProp(_r16, "cornerRadius", 8); _r16.contentLayout(TalkDSLSymbol("top")); _r16.contentSpacing(0); _r16.minimumWidth(150); _r16.imageWidth(80); _r16.imageHeight(80); ssWidgetProp(_r16, "alignment", TalkDSLSymbol("center")); _r16.imageSource("dessert.png"); ssWidgetProp(_r16, "onTap", { ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("filteredSearch"), TalkDSLSymbol("value") to "dishType=desserts"))) }); _r16 }); ssWidgetAdd(_r11, run { val _r17: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r17, "text", "Drinks"); ssWidgetProp(_r17, "padding", "5,15"); ssWidgetProp(_r17, "backgroundColor", "{AppThemeBinding Light=#F7F7F7, Dark=#2A2A2A}"); ssWidgetProp(_r17, "fontSize", 24); ssWidgetFlag(_r17, "bold"); ssWidgetProp(_r17, "foregroundColor", "{AppThemeBinding Light=#176515, Dark=White}"); ssWidgetProp(_r17, "cornerRadius", 8); _r17.contentLayout(TalkDSLSymbol("top")); _r17.contentSpacing(0); _r17.minimumWidth(150); _r17.imageWidth(80); _r17.imageHeight(80); ssWidgetProp(_r17, "alignment", TalkDSLSymbol("center")); _r17.imageSource("drinks.png"); ssWidgetProp(_r17, "onTap", { ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("filteredSearch"), TalkDSLSymbol("value") to "dishType=drinks"))) }); _r17 }); _r11 }); _r10 }); ssWidgetAdd(_r8, run { val _r18: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r18, "text", "Search by diet"); ssWidgetProp(_r18, "fontSize", 24); ssWidgetFlag(_r18, "bold"); ssWidgetProp(_r18, "color", "{AppThemeBinding Light=Black, Dark=White}"); _r18 }); ssWidgetAdd(_r8, run { val _r19: Any? = TalkDSLWidget("ScrollView"); ssWidgetProp(_r19, "margin", "0,0,0,10"); ssWidgetProp(_r19, "orientation", TalkDSLSymbol("horizontal")); ssWidgetAdd(_r19, run { val _r20: Any? = TalkDSLWidget("HorizontalStack"); ssWidgetProp(_r20, "padding", "0,5"); ssWidgetProp(_r20, "spacing", 10); ssWidgetAdd(_r20, run { val _r21: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r21, "text", "Balanced"); ssWidgetProp(_r21, "padding", "5,15"); ssWidgetProp(_r21, "backgroundColor", "{AppThemeBinding Light=#F7F7F7, Dark=#2A2A2A}"); ssWidgetProp(_r21, "fontSize", 24); ssWidgetFlag(_r21, "bold"); ssWidgetProp(_r21, "foregroundColor", "{AppThemeBinding Light=#176515, Dark=White}"); ssWidgetProp(_r21, "cornerRadius", 8); _r21.contentLayout(TalkDSLSymbol("top")); _r21.contentSpacing(0); _r21.minimumWidth(150); _r21.imageWidth(80); _r21.imageHeight(80); ssWidgetProp(_r21, "alignment", TalkDSLSymbol("center")); _r21.imageSource("balanced.png"); ssWidgetProp(_r21, "onTap", { ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("filteredSearch"), TalkDSLSymbol("value") to "diet=balanced"))) }); _r21 }); ssWidgetAdd(_r20, run { val _r22: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r22, "text", "Vegetarian"); ssWidgetProp(_r22, "padding", "5,15"); ssWidgetProp(_r22, "backgroundColor", "{AppThemeBinding Light=#F7F7F7, Dark=#2A2A2A}"); ssWidgetProp(_r22, "fontSize", 24); ssWidgetFlag(_r22, "bold"); ssWidgetProp(_r22, "foregroundColor", "{AppThemeBinding Light=#176515, Dark=White}"); ssWidgetProp(_r22, "cornerRadius", 8); _r22.contentLayout(TalkDSLSymbol("top")); _r22.contentSpacing(0); _r22.minimumWidth(150); _r22.imageWidth(80); _r22.imageHeight(80); ssWidgetProp(_r22, "alignment", TalkDSLSymbol("center")); _r22.imageSource("vegetarian.png"); ssWidgetProp(_r22, "onTap", { ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("filteredSearch"), TalkDSLSymbol("value") to "health=vegetarian"))) }); _r22 }); ssWidgetAdd(_r20, run { val _r23: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r23, "text", "Vegan"); ssWidgetProp(_r23, "padding", "5,15"); ssWidgetProp(_r23, "backgroundColor", "{AppThemeBinding Light=#F7F7F7, Dark=#2A2A2A}"); ssWidgetProp(_r23, "fontSize", 24); ssWidgetFlag(_r23, "bold"); ssWidgetProp(_r23, "foregroundColor", "{AppThemeBinding Light=#176515, Dark=White}"); ssWidgetProp(_r23, "cornerRadius", 8); _r23.contentLayout(TalkDSLSymbol("top")); _r23.contentSpacing(0); _r23.minimumWidth(150); _r23.imageWidth(80); _r23.imageHeight(80); ssWidgetProp(_r23, "alignment", TalkDSLSymbol("center")); _r23.imageSource("vegan.png"); ssWidgetProp(_r23, "onTap", { ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("filteredSearch"), TalkDSLSymbol("value") to "health=vegan"))) }); _r23 }); ssWidgetAdd(_r20, run { val _r24: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r24, "text", "Kosher"); ssWidgetProp(_r24, "padding", "5,15"); ssWidgetProp(_r24, "backgroundColor", "{AppThemeBinding Light=#F7F7F7, Dark=#2A2A2A}"); ssWidgetProp(_r24, "fontSize", 24); ssWidgetFlag(_r24, "bold"); ssWidgetProp(_r24, "foregroundColor", "{AppThemeBinding Light=#176515, Dark=White}"); ssWidgetProp(_r24, "cornerRadius", 8); _r24.contentLayout(TalkDSLSymbol("top")); _r24.contentSpacing(0); _r24.minimumWidth(150); _r24.imageWidth(80); _r24.imageHeight(80); ssWidgetProp(_r24, "alignment", TalkDSLSymbol("center")); _r24.imageSource("kosher.png"); ssWidgetProp(_r24, "onTap", { ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("filteredSearch"), TalkDSLSymbol("value") to "health=kosher"))) }); _r24 }); ssWidgetAdd(_r20, run { val _r25: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r25, "text", "Gluten-free"); ssWidgetProp(_r25, "padding", "5,15"); ssWidgetProp(_r25, "backgroundColor", "{AppThemeBinding Light=#F7F7F7, Dark=#2A2A2A}"); ssWidgetProp(_r25, "fontSize", 24); ssWidgetFlag(_r25, "bold"); ssWidgetProp(_r25, "foregroundColor", "{AppThemeBinding Light=#176515, Dark=White}"); ssWidgetProp(_r25, "cornerRadius", 8); _r25.contentLayout(TalkDSLSymbol("top")); _r25.contentSpacing(0); _r25.minimumWidth(150); _r25.imageWidth(80); _r25.imageHeight(80); ssWidgetProp(_r25, "alignment", TalkDSLSymbol("center")); _r25.imageSource("gluten_free.png"); ssWidgetProp(_r25, "onTap", { ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("filteredSearch"), TalkDSLSymbol("value") to "health=gluten-free"))) }); _r25 }); ssWidgetAdd(_r20, run { val _r26: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r26, "text", "Keto"); ssWidgetProp(_r26, "padding", "5,15"); ssWidgetProp(_r26, "backgroundColor", "{AppThemeBinding Light=#F7F7F7, Dark=#2A2A2A}"); ssWidgetProp(_r26, "fontSize", 24); ssWidgetFlag(_r26, "bold"); ssWidgetProp(_r26, "foregroundColor", "{AppThemeBinding Light=#176515, Dark=White}"); ssWidgetProp(_r26, "cornerRadius", 8); _r26.contentLayout(TalkDSLSymbol("top")); _r26.contentSpacing(0); _r26.minimumWidth(150); _r26.imageWidth(80); _r26.imageHeight(80); ssWidgetProp(_r26, "alignment", TalkDSLSymbol("center")); _r26.imageSource("keto.png"); ssWidgetProp(_r26, "onTap", { ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("filteredSearch"), TalkDSLSymbol("value") to "health=keto-friendly"))) }); _r26 }); _r20 }); _r19 }); _r8 }); _r5 }); _r4 }); ssWidgetAdd(_r1, this.tabBarDispatchSelected(model, dispatch, TalkDSLSymbol("search"))); _r1 }
     }
 }
 
