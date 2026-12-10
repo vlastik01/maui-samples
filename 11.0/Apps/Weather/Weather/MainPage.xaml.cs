@@ -20,7 +20,15 @@ public partial class MainPage : ContentPage
         if (!string.IsNullOrWhiteSpace(_cityEntry.Text))
         {
             string requestUri = GenerateRequestUri(Constants.OpenWeatherMapEndpoint);
-            WeatherData? weatherData = await _restService.GetWeatherData(requestUri);
+            var (weatherData, error) = await _restService.GetWeatherData(requestUri);
+            if (weatherData is null)
+            {
+                emptyLabel.Text = error ?? "Could not load weather for that city.";
+                BindingContext = null;
+                return;
+            }
+
+            emptyLabel.Text = "Search for a city to see its current weather.";
             BindingContext = weatherData;
         }
     }
@@ -36,7 +44,7 @@ public partial class MainPage : ContentPage
     string GenerateRequestUri(string endpoint)
     {
         string requestUri = endpoint;
-        requestUri += $"?q={_cityEntry.Text}";
+        requestUri += $"?q={Uri.EscapeDataString(_cityEntry.Text)}";
         requestUri += "&units=imperial"; // or units=metric
         requestUri += $"&appid={Constants.OpenWeatherMapAPIKey}"; // changed to lowercase 'appid'
         return requestUri;

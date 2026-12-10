@@ -41,7 +41,8 @@
                     <Image Source="weather_few_clouds.png"
                            WidthRequest="140"
                            HeightRequest="140" />
-                    <Label Text="Search for a city to see its current weather."
+                    <Label x:Name="emptyLabel"
+                           Text="Search for a city to see its current weather."
                            Style="{StaticResource Conditions}" />
                 </VerticalStackLayout>
 

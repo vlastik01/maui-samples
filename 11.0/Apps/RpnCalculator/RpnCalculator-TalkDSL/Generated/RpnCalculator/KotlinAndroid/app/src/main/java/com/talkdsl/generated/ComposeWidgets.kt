@@ -1,0 +1,1401 @@
+package com.talkdsl.generated
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.Easing
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.rememberDrawerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.Image
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import java.util.concurrent.ConcurrentHashMap
+import kotlin.random.Random
+
+/**
+ * When true (Overlay layer with alignment:#center), stacks/buttons stay content-sized —
+ * Live Avalonia must NOT stretch ribbons into a full-bleed banner.
+ */
+private val LocalTalkDSLOverlayCentered = compositionLocalOf { false }
+
+/**
+ * Bridges `Cmd animate:` → Compose widgets with matching `animationKey:`.
+ * request() may run off the UI thread; flush() bumps [tick] after the MVU tree posts.
+ */
+object TalkDSLAnimationBus {
+    private val pending = ConcurrentHashMap.newKeySet<String>()
+    var tick by mutableIntStateOf(0)
+        private set
+
+    fun request(key: String) {
+        if (key.isBlank()) return
+        pending.add(key)
+    }
+
+    fun consume(key: String): Boolean = pending.remove(key)
+
+    fun flush() {
+        tick++
+    }
+}
+
+/**
+ * Survives MVU recompositions that remount AnimChrome (timer / play-again tree rebuilds).
+ * Without this, scaleTo from:0 remounts at 0 and TOO BAD stays a speck forever.
+ */
+object TalkDSLAnimRetention {
+    private val scale = ConcurrentHashMap<String, Float>()
+    private val played = ConcurrentHashMap.newKeySet<String>()
+
+    fun retainedScale(key: String, fallback: Float): Float = scale[key] ?: fallback
+
+    fun putScale(key: String, value: Float) {
+        scale[key] = value
+    }
+
+    fun markPlayed(key: String) {
+        played.add(key)
+    }
+
+    fun wasPlayed(key: String): Boolean = played.contains(key)
+
+    fun clear(key: String) {
+        scale.remove(key)
+        played.remove(key)
+        TalkDSLAnimationBus.consume(key)
+    }
+
+    fun clearEndGame() {
+        clear("consolationRibbon")
+        clear("congratsRibbon")
+        clear("playAgainBtn")
+    }
+}
+
+private fun talkdslAnimKind(spec: Any?): String =
+    ssKeyString(ssAt(spec, "kind") ?: "scalePulse").trimStart('#').lowercase()
+
+private fun talkdslAnimFloat(spec: Any?, name: String, default: Float): Float {
+    val raw = ssAt(spec, name) ?: return default
+    return ssDouble(raw).toFloat()
+}
+
+private fun talkdslAnimMs(spec: Any?): Int =
+    maxOf(1, ssInt(ssAt(spec, "ms") ?: ssAt(spec, "length") ?: 100))
+
+private fun talkdslAnimKids(spec: Any?): List<Any?> {
+    val raw = ssAt(spec, "anims") ?: return emptyList()
+    return ssCoerceList(raw)
+}
+
+/** MAUI / Live Penner BackOut (s=1.70158) — duration-based, not physics spring. */
+private val TalkDSLSpringOutEasing = Easing { t ->
+    val p = t - 1f
+    1f + 2.70158f * p * p * p + 1.70158f * p * p
+}
+
+/** MAUI / Live Penner BackIn (s=1.70158). */
+private val TalkDSLSpringInEasing = Easing { t ->
+    t * t * (2.70158f * t - 1.70158f)
+}
+
+private fun talkdslAnimEasing(spec: Any?): Easing {
+    val name = ssKeyString(ssAt(spec, "easing") ?: "Linear").trimStart('#').lowercase()
+    return when {
+        name.contains("springout") || name == "spring" -> TalkDSLSpringOutEasing
+        name.contains("springin") -> TalkDSLSpringInEasing
+        name.contains("cubicout") || name == "cubic" -> CubicBezierEasing(0.33f, 1f, 0.68f, 1f)
+        name.contains("cubicin") -> CubicBezierEasing(0.32f, 0f, 0.67f, 0f)
+        name.contains("sinout") || name.contains("sineout") -> CubicBezierEasing(0.39f, 0.575f, 0.565f, 1f)
+        name.contains("linear") -> LinearEasing
+        else -> FastOutSlowInEasing
+    }
+}
+
+private fun talkdslAnimInitialScale(spec: Any?): Float {
+    if (spec == null) return 1f
+    when (talkdslAnimKind(spec)) {
+        "scaleto" -> return talkdslAnimFloat(spec, "from", 1f)
+        "parallel", "sequence" -> {
+            for (kid in talkdslAnimKids(spec)) {
+                if (talkdslAnimKind(kid) == "scaleto")
+                    return talkdslAnimFloat(kid, "from", 1f)
+            }
+        }
+    }
+    return 1f
+}
+
+private fun talkdslAnimTargetScale(spec: Any?): Float {
+    if (spec == null) return 1f
+    when (talkdslAnimKind(spec)) {
+        "scaleto" -> return talkdslAnimFloat(spec, "to", 1f)
+        "parallel", "sequence" -> {
+            for (kid in talkdslAnimKids(spec)) {
+                if (talkdslAnimKind(kid) == "scaleto")
+                    return talkdslAnimFloat(kid, "to", 1f)
+            }
+        }
+    }
+    return 1f
+}
+
+private fun talkdslAnimInitialRotation(spec: Any?): Float {
+    if (spec == null) return 0f
+    when (talkdslAnimKind(spec)) {
+        "rotateto" -> return talkdslAnimFloat(spec, "from", 0f)
+        "parallel", "sequence" -> {
+            for (kid in talkdslAnimKids(spec)) {
+                if (talkdslAnimKind(kid) == "rotateto")
+                    return talkdslAnimFloat(kid, "from", 0f)
+            }
+        }
+    }
+    return 0f
+}
+
+private fun talkdslAnimInitialAlpha(spec: Any?): Float {
+    if (spec == null) return 1f
+    when (talkdslAnimKind(spec)) {
+        "fadeto" -> return talkdslAnimFloat(spec, "from", 1f)
+        "parallel", "sequence" -> {
+            for (kid in talkdslAnimKids(spec)) {
+                if (talkdslAnimKind(kid) == "fadeto")
+                    return talkdslAnimFloat(kid, "from", 1f)
+            }
+        }
+    }
+    return 1f
+}
+
+private suspend fun talkdslAnimTo(
+    anim: Animatable<Float, *>,
+    target: Float,
+    spec: Any?
+) {
+    // Always duration-based (Live / MAUI). SpringOut is Penner BackOver ms — not physics spring.
+    val ms = talkdslAnimMs(spec)
+    anim.animateTo(target, tween(durationMillis = ms, easing = talkdslAnimEasing(spec)))
+}
+
+private suspend fun talkdslPlayAnim(
+    spec: Any?,
+    scale: Animatable<Float, *>,
+    rotation: Animatable<Float, *>,
+    alpha: Animatable<Float, *>,
+    scaleToOverride: Float? = null
+) {
+    if (spec == null) return
+    when (talkdslAnimKind(spec)) {
+        "scalepulse" -> {
+            val to = talkdslAnimFloat(spec, "to", 1.2f)
+            talkdslAnimTo(scale, to, spec)
+            talkdslAnimTo(scale, 1f, spec)
+        }
+        "scaleto" -> {
+            val from = talkdslAnimFloat(spec, "from", scale.value)
+            val to = scaleToOverride ?: talkdslAnimFloat(spec, "to", 1f)
+            scale.snapTo(from)
+            talkdslAnimTo(scale, to, spec)
+        }
+        "fadepulse" -> {
+            val to = talkdslAnimFloat(spec, "to", 0.2f)
+            val original = alpha.value
+            talkdslAnimTo(alpha, to, spec)
+            talkdslAnimTo(alpha, original, spec)
+        }
+        "fadeto" -> {
+            val from = talkdslAnimFloat(spec, "from", alpha.value)
+            val to = talkdslAnimFloat(spec, "to", 1f)
+            alpha.snapTo(from)
+            talkdslAnimTo(alpha, to, spec)
+        }
+        "rotateto" -> {
+            val from = talkdslAnimFloat(spec, "from", rotation.value)
+            val to = talkdslAnimFloat(spec, "to", 0f)
+            rotation.snapTo(from)
+            talkdslAnimTo(rotation, to, spec)
+        }
+        "parallel" -> {
+            coroutineScope {
+                for (kid in talkdslAnimKids(spec)) {
+                    launch { talkdslPlayAnim(kid, scale, rotation, alpha, scaleToOverride) }
+                }
+            }
+        }
+        "sequence" -> {
+            for (kid in talkdslAnimKids(spec)) {
+                talkdslPlayAnim(kid, scale, rotation, alpha, scaleToOverride)
+            }
+        }
+        else -> {
+            // Unknown kind: gentle scale pulse so chrome still reacts.
+            talkdslAnimTo(scale, 1.15f, spec)
+            talkdslAnimTo(scale, 1f, spec)
+        }
+    }
+}
+
+@Composable
+fun TalkDSLAnimChrome(animKey: String, animSpec: Any?, content: @Composable () -> Unit) {
+    val overlayCentered = LocalTalkDSLOverlayCentered.current
+    val specTo = talkdslAnimTargetScale(animSpec)
+    val fromScale = talkdslAnimInitialScale(animSpec)
+    var parentW by remember(animKey) { mutableStateOf(0) }
+    var contentW by remember(animKey) { mutableStateOf(0) }
+    // MAUI: maxScale = (0.9 * board.Width / ribbonWidth) or (board.Width / playAgainWidth).
+    val fitTo = if (overlayCentered && parentW > 0 && contentW > 0) {
+        val factor = if (animKey.contains("play", ignoreCase = true)) 1f else 0.9f
+        factor * parentW.toFloat() / contentW.toFloat()
+    } else 0f
+    val targetScale = maxOf(specTo, fitTo, 1f)
+    // NEVER default to scale 0 after a completed enter — Play again must stay readable if
+    // Cmd animate: is lost. Pending enter-from-zero stays at fromScale (invisible) until playOnce.
+    val resting = TalkDSLAnimRetention.retainedScale(animKey, targetScale)
+    val alreadyDone = TalkDSLAnimRetention.wasPlayed(animKey)
+    val scale = remember(animKey) {
+        Animatable(
+            when {
+                alreadyDone -> resting
+                fromScale < 0.05f -> fromScale
+                else -> maxOf(specTo, 1f)
+            }
+        )
+    }
+    val rotation = remember(animKey) { Animatable(if (alreadyDone) 0f else talkdslAnimInitialRotation(animSpec)) }
+    val alpha = remember(animKey) { Animatable(1f) }
+    val tick = TalkDSLAnimationBus.tick
+    var started by remember(animKey) { mutableStateOf(alreadyDone) }
+    var finished by remember(animKey) { mutableStateOf(alreadyDone) }
+    val measured = !overlayCentered || (parentW > 0 && contentW > 0)
+
+    suspend fun playOnce(to: Float) {
+        if (started) return
+        started = true
+        finished = false
+        TalkDSLAnimRetention.markPlayed(animKey)
+        try {
+            scale.snapTo(fromScale)
+            rotation.snapTo(talkdslAnimInitialRotation(animSpec))
+            talkdslPlayAnim(animSpec, scale, rotation, alpha, scaleToOverride = to)
+            val end = maxOf(scale.value, to, 1f)
+            scale.snapTo(end)
+            TalkDSLAnimRetention.putScale(animKey, end)
+            finished = true
+        } catch (ex: kotlinx.coroutines.CancellationException) {
+            // Fit-measure / tick restarted this effect after snapTo(0) — do not leave chrome invisible.
+            val end = maxOf(to, 1f)
+            scale.snapTo(end)
+            rotation.snapTo(0f)
+            TalkDSLAnimRetention.putScale(animKey, end)
+            finished = true
+            throw ex
+        }
+    }
+
+    // Do NOT key on targetScale — that cancelled enter anims mid-flight (Play again stuck at 0).
+    LaunchedEffect(animKey, tick, measured) {
+        if (!measured || started) return@LaunchedEffect
+        val busHit = TalkDSLAnimationBus.consume(animKey)
+        if (busHit || fromScale < 0.05f) playOnce(targetScale)
+    }
+    // Late MAUI fit only AFTER enter completes — never snap mid Linear/SpringOut
+    // (was jumping TOO BAD from speck → full board as soon as scale crossed 1).
+    LaunchedEffect(animKey, targetScale, measured, finished) {
+        if (!measured || !finished || targetScale <= 1.01f) return@LaunchedEffect
+        if (targetScale > scale.value + 0.05f) {
+            scale.snapTo(targetScale)
+            TalkDSLAnimRetention.putScale(animKey, targetScale)
+        }
+    }
+
+    // Content-sized chrome (MAUI Center + Margin). Read parent width via coordinates —
+    // do NOT fillMaxWidth here (that turned Play again into a full-bleed slab under the board).
+    Box(
+        modifier = Modifier
+            .wrapContentSize()
+            .onGloballyPositioned { coords ->
+                if (overlayCentered) {
+                    val pw = coords.parentLayoutCoordinates?.size?.width ?: 0
+                    if (pw > 0) parentW = pw
+                }
+            }
+            .onSizeChanged { contentW = it.width }
+            .graphicsLayer {
+                scaleX = scale.value
+                scaleY = scale.value
+                rotationZ = rotation.value
+                this.alpha = alpha.value
+                clip = false
+                transformOrigin = TransformOrigin.Center
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        content()
+    }
+}
+
+@Composable
+fun RenderWidget(node: TalkDSLWidget, onChanged: () -> Unit) {
+    val vis = node.prop("visible")
+    if (vis != null && !ssBool(vis)) return
+    val animKeyRaw = node.prop("animationKey")
+    val animSpec = node.prop("animate")
+    if (animKeyRaw != null && animSpec != null) {
+        TalkDSLAnimChrome(ssKeyString(animKeyRaw), animSpec) {
+            RenderWidgetBody(node, onChanged)
+        }
+    } else {
+        RenderWidgetBody(node, onChanged)
+    }
+}
+
+@Composable
+private fun RenderWidgetBody(node: TalkDSLWidget, onChanged: () -> Unit) {
+    // Parity with Live: userAppTheme: drives AppThemeBinding Light/Dark resolution in ssColor.
+    node.prop("userAppTheme")?.let { theme ->
+        TalkDSLTheme.isDark = ssKeyString(theme).trimStart('#').equals("dark", ignoreCase = true)
+    }
+    when (node.kind) {
+        "ScrollView" -> {
+            val bg = parseComposeColor(node.colorProp("backgroundColor")) ?: Color(0xFFF6F5FA)
+            val pad = node.doubleProp("padding", 0.0).dp
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(bg)
+                    .padding(pad)
+                    .verticalScroll(rememberScrollState())
+            ) {
+                node.children.forEach { child -> RenderWidget(child, onChanged) }
+            }
+        }
+        "VerticalStack", "Card", "Border" -> {
+            val spacing = node.doubleProp("spacing", 8.0).dp
+            val pad = node.doubleProp("padding", 0.0).dp
+            val bg = parseComposeColor(node.colorProp("backgroundColor")) ?: Color.Transparent
+            val border = parseComposeColor(node.colorProp("borderColor") ?: node.colorProp("stroke"))
+            val borderWidth = if (node.prop("borderThickness") != null)
+                node.doubleProp("borderThickness", 0.0)
+            else
+                node.doubleProp("strokeThickness", 1.0)
+            val defaultRadius = if (node.kind == "Card" || node.kind == "Border") 10.0 else 0.0
+            val radius = node.doubleProp("cornerRadius", defaultRadius).dp
+            val opacity = node.doubleProp("opacity", 1.0).toFloat().coerceIn(0f, 1f)
+            val shape = RoundedCornerShape(radius)
+            val fixedTile = node.prop("width") != null && node.prop("height") != null
+            // Explicit width (e.g. 64dp ID tile) must not stretch to the row.
+            val widthMod = if (node.prop("width") != null) Modifier else Modifier.fillMaxWidth()
+            Column(
+                modifier = Modifier
+                    .then(widthMod)
+                    .then(node.boxSize())
+                    .alpha(opacity)
+                    .then(
+                        if (border != null && borderWidth > 0.0) Modifier.border(
+                            width = borderWidth.dp,
+                            color = border,
+                            shape = shape
+                        ) else Modifier
+                    )
+                    .background(bg, shape)
+                    .padding(pad),
+                verticalArrangement = if (fixedTile) Arrangement.Center else Arrangement.spacedBy(spacing),
+                horizontalAlignment = if (fixedTile) Alignment.CenterHorizontally else Alignment.Start
+            ) {
+                node.children.forEach { child -> RenderWidget(child, onChanged) }
+            }
+        }
+        "HorizontalStack" -> {
+            val spacing = node.doubleProp("spacing", 8.0).dp
+            val bg = parseComposeColor(node.colorProp("backgroundColor")) ?: Color.Transparent
+            val alignRaw = node.stringProp("alignment").lowercase()
+            val overlayCentered = LocalTalkDSLOverlayCentered.current
+            // Overlay center layers (ribbons) stay content-sized — do not paint a full-bleed bar.
+            val fillWidth = !overlayCentered
+            val arrangement = when {
+                alignRaw.contains("center") ->
+                    if (fillWidth) Arrangement.spacedBy(spacing, Alignment.CenterHorizontally)
+                    else Arrangement.spacedBy(spacing)
+                alignRaw.contains("end") || alignRaw.contains("right") ->
+                    Arrangement.spacedBy(spacing, Alignment.End)
+                else -> Arrangement.spacedBy(spacing)
+            }
+            Row(
+                modifier = Modifier
+                    .then(if (fillWidth) Modifier.fillMaxWidth() else Modifier)
+                    .then(node.marginMod())
+                    .background(bg)
+                    .then(node.paddingMod()),
+                horizontalArrangement = arrangement,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                node.children.forEach { child -> RenderWidget(child, onChanged) }
+            }
+        }
+        "Overlay" -> {
+            // Live parity: base layers size the cell; center layers matchParentSize + center
+            // (BugSweeper ribbons / Play again). Do NOT fillMaxWidth — that made the overlay
+            // page-wide while the garden Card stayed board-sized, so MAUI fit scale
+            // (board.Width / content) blew Play again past the brown frame. Wrap to base.
+            // Never fillMaxSize base under unbounded Column (TOO BAD speck in a tile).
+            fun isCentered(child: TalkDSLWidget): Boolean {
+                val a = child.stringProp("alignment").lowercase()
+                return a.contains("center") || a.contains("middle")
+            }
+            Box(
+                modifier = Modifier
+                    .wrapContentSize(align = Alignment.Center)
+                    .then(node.boxSize())
+            ) {
+                node.children.filterNot(::isCentered).forEach { child ->
+                    RenderWidget(child, onChanged)
+                }
+                node.children.filter(::isCentered).forEach { child ->
+                    Box(
+                        modifier = Modifier.matchParentSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CompositionLocalProvider(LocalTalkDSLOverlayCentered provides true) {
+                            RenderWidget(child, onChanged)
+                        }
+                    }
+                }
+            }
+        }
+        "BugBoard" -> TalkDSLBugBoard(node, onChanged)
+        "LifeBoard" -> TalkDSLLifeBoard(node, onChanged)
+        "Label" -> {
+            val text = node.stringProp("text", "")
+            val size = node.doubleProp("fontSize", 16.0).sp
+            val color = parseComposeColor(node.colorProp("foregroundColor") ?: node.colorProp("color"))
+                ?: Color(0xFF1C1C1E)
+            val bold = node.boolProp("bold")
+            val italic = node.boolProp("italic")
+            val pad = node.doubleProp("padding", 0.0).dp
+            val alignRaw = node.stringProp("alignment").lowercase()
+            val textAlign = when {
+                alignRaw.contains("center") -> TextAlign.Center
+                alignRaw.contains("end") || alignRaw.contains("right") -> TextAlign.End
+                else -> TextAlign.Start
+            }
+            // Overlay-centered ribbons must wrap text — fillMaxWidth under matchParentSize
+            // turns TOO BAD into a full-bleed strip.
+            val overlayCentered = LocalTalkDSLOverlayCentered.current
+            val stretchLabel = !overlayCentered && textAlign != TextAlign.Start
+            Text(
+                text = text,
+                fontSize = size,
+                color = color,
+                fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
+                fontStyle = if (italic) FontStyle.Italic else FontStyle.Normal,
+                textAlign = textAlign,
+                modifier = Modifier
+                    .then(if (stretchLabel) Modifier.fillMaxWidth() else Modifier)
+                    .padding(pad)
+            )
+        }
+        "Image" -> {
+            val source = node.stringProp("source", "")
+            val leaf = source.substringAfterLast('/').substringAfterLast('\\')
+            val drawableName = leaf
+                .substringBeforeLast('.')
+                .lowercase()
+                .replace('-', '_')
+                .replace(Regex("[^a-z0-9_]"), "_")
+            val w = node.doubleProp("width", 44.0).dp
+            val h = node.doubleProp("height", 44.0).dp
+            val ctx = LocalContext.current
+            val resId = remember(drawableName) {
+                if (drawableName.isEmpty()) 0
+                else ctx.resources.getIdentifier(drawableName, "drawable", ctx.packageName)
+            }
+            if (resId != 0) {
+                Image(
+                    painter = painterResource(id = resId),
+                    contentDescription = leaf.ifEmpty { null },
+                    modifier = Modifier.width(w).height(h)
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .width(w)
+                        .height(h)
+                        .background(Color(0xFFE3E0EC), RoundedCornerShape(8.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("IMG", color = Color(0xFF5B5670), fontSize = 10.sp)
+                }
+            }
+        }
+        "Button" -> {
+            val text = node.stringProp("text", "Button")
+            val bg = parseComposeColor(node.colorProp("backgroundColor"))
+            val fg = parseComposeColor(node.colorProp("foregroundColor") ?: node.colorProp("color"))
+                ?: Color(0xFF007AFF)
+            val transparent = bg == null || bg.alpha < 0.05f
+            val onTap = node.prop("onTap")
+            val shape = RoundedCornerShape(node.doubleProp("cornerRadius", if (transparent) 0.0 else 8.0).dp)
+            // padding may be '20,0' (Play again) — use PaddingValues from the same parser as marginMod.
+            val padValues = node.paddingValues(default = 8f)
+            val stretch = node.stringProp("alignment").contains("stretch")
+            val edge = node.dockEdge()
+            val fontSize = node.doubleProp("fontSize", 0.0)
+            // Margin must be OUTSIDE height/width — Compose chain is outer→inner; height then
+            // padding(top:110) collapses Play again to 0×0 (110 > 44).
+            val buttonMod = when (edge) {
+                "left", "right" ->
+                    node.marginMod().then(Modifier.fillMaxHeight()).then(node.boxSize())
+                "top", "bottom" ->
+                    node.marginMod().then(Modifier.fillMaxWidth()).then(node.boxSize())
+                else ->
+                    node.marginMod()
+                        .then(if (stretch) Modifier.fillMaxWidth() else Modifier.wrapContentWidth())
+                        .then(node.boxSize())
+            }
+            val label = @Composable {
+                Text(
+                    text = text,
+                    color = fg,
+                    fontSize = (if (fontSize > 0.0) fontSize else 16.0).sp,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center
+                )
+            }
+            if (transparent) {
+                TextButton(
+                    onClick = {
+                        if (onTap != null) ssCallBlock(onTap)
+                        onChanged()
+                    },
+                    modifier = buttonMod,
+                    contentPadding = padValues
+                ) { label() }
+            } else {
+                Button(
+                    onClick = {
+                        if (onTap != null) ssCallBlock(onTap)
+                        onChanged()
+                    },
+                    modifier = buttonMod,
+                    contentPadding = padValues,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = bg ?: Color(0xFF512BD4),
+                        contentColor = fg
+                    ),
+                    shape = shape
+                ) { label() }
+            }
+        }
+        "TextField" -> {
+            val modelText = node.stringProp("text", "")
+            val onChange = node.prop("onChange")
+            val onSubmit = node.prop("onSubmit")
+            val selectAll = node.boolProp("selectAllOnFocus")
+            val idleBorder = parseComposeColor(node.colorProp("borderColor") ?: node.colorProp("stroke"))
+            val focusBorderProp = parseComposeColor(node.colorProp("focusBorderColor"))
+            // MAUI Entry BorderStyle.None: no idle stroke; dark focus ring unless focusBorderColor: set.
+            val idleBorderless = idleBorder == null
+            val focusBorder = focusBorderProp ?: if (idleBorderless) Color(0xFF1C1C1E) else Color(0xFF007AFF)
+            val focusManager = LocalFocusManager.current
+            val keyboard = LocalSoftwareKeyboardController.current
+            var tfv by remember {
+                mutableStateOf(TextFieldValue(modelText, TextRange(modelText.length)))
+            }
+            var focused by remember { mutableStateOf(false) }
+            val activeBorder = if (focused) focusBorder else idleBorder
+            // Always hide Material underline — TalkDSL owns the stroke (focus-only by default).
+            val hideIndicator = true
+            // Keep Compose text in sync when MVU model text changes (without clobbering selection).
+            LaunchedEffect(modelText) {
+                if (modelText != tfv.text) {
+                    tfv = TextFieldValue(modelText, TextRange(modelText.length))
+                }
+            }
+            // Select-all must run after focus settles; onFocusChanged alone is flaky on Android.
+            LaunchedEffect(focused, selectAll, modelText) {
+                if (focused && selectAll && tfv.text.isNotEmpty()) {
+                    delay(16)
+                    tfv = tfv.copy(selection = TextRange(0, tfv.text.length))
+                }
+            }
+            fun fireSubmit() {
+                if (onSubmit == null) return
+                ssCallBlock(onSubmit)
+                keyboard?.hide()
+                focusManager.clearFocus()
+                onChanged()
+            }
+            fun isSubmitKey(e: androidx.compose.ui.input.key.KeyEvent): Boolean =
+                (e.key == Key.Enter || e.key == Key.NumPadEnter) &&
+                    (e.type == KeyEventType.KeyUp || e.type == KeyEventType.KeyDown)
+            TextField(
+                value = tfv,
+                onValueChange = { incoming ->
+                    // Soft keyboards / adb sometimes insert '\n' instead of IME Done.
+                    if (incoming.text.contains('\n') || incoming.text.contains('\r')) {
+                        val cleaned = incoming.text.replace("\r", "").replace("\n", "")
+                        tfv = incoming.copy(text = cleaned, selection = TextRange(cleaned.length))
+                        if (onChange != null) ssCallBlock(onChange, cleaned)
+                        onChanged()
+                        fireSubmit()
+                        return@TextField
+                    }
+                    tfv = incoming
+                    if (onChange != null) ssCallBlock(onChange, incoming.text)
+                    onChanged()
+                },
+                placeholder = {
+                    val ph = node.stringProp("placeholder", "")
+                    if (ph.isNotEmpty()) Text(ph)
+                },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(
+                    imeAction = ImeAction.Done,
+                    keyboardType = KeyboardType.Text
+                ),
+                keyboardActions = KeyboardActions(
+                    onDone = { fireSubmit() },
+                    onGo = { fireSubmit() },
+                    onSend = { fireSubmit() },
+                    onSearch = { fireSubmit() }
+                ),
+                // borderColor: idle; focusBorderColor: focused. Hide Material indicator under custom stroke.
+                colors = if (hideIndicator) {
+                    TextFieldDefaults.colors(
+                        focusedIndicatorColor = Color.Transparent,
+                        unfocusedIndicatorColor = Color.Transparent,
+                        disabledIndicatorColor = Color.Transparent
+                    )
+                } else {
+                    TextFieldDefaults.colors()
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onFocusChanged { st -> focused = st.isFocused }
+                    .onPreviewKeyEvent { e ->
+                        if (isSubmitKey(e)) {
+                            if (e.type == KeyEventType.KeyUp) fireSubmit()
+                            true
+                        } else false
+                    }
+                    .onKeyEvent { e ->
+                        if (isSubmitKey(e)) {
+                            if (e.type == KeyEventType.KeyUp) fireSubmit()
+                            true
+                        } else false
+                    }
+                    .then(
+                        if (activeBorder != null)
+                            Modifier.border(
+                                when {
+                                    focused && focusBorderProp != null -> 3.dp
+                                    focused && idleBorderless -> 1.dp
+                                    focused -> 2.dp
+                                    else -> 2.dp
+                                },
+                                activeBorder,
+                                RoundedCornerShape(8.dp)
+                            )
+                        else Modifier
+                    )
+            )
+        }
+        "Switch" -> {
+            var on by remember(node) { mutableStateOf(node.boolProp("isOn")) }
+            val label = node.stringProp("text", "")
+            val onChange = node.prop("onChange")
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (label.isNotEmpty()) {
+                    Text(label, modifier = Modifier.padding(end = 8.dp))
+                }
+                Switch(checked = on, onCheckedChange = {
+                    on = it
+                    if (onChange != null) ssCallBlock(onChange, it)
+                    onChanged()
+                })
+            }
+        }
+        "Spacer" -> {
+            val min = node.doubleProp("minLength", 12.0).dp
+            Spacer(modifier = Modifier.width(min).height(min))
+        }
+        "ListView" -> {
+            val items = (node.prop("items") as? List<*>) ?: emptyList<Any?>()
+            val selected = ssAsString(node.prop("selectedItem"))
+            val onSelect = node.prop("onSelect") ?: node.prop("onTap")
+            val itemFg = parseComposeColor(node.colorProp("foregroundColor") ?: node.colorProp("color"))
+                ?: Color(0xFF1C1C1E)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(width = 1.dp, color = Color(0xFFC6C6C8))
+                    .background(Color.White)
+            ) {
+                items.forEachIndexed { idx, item ->
+                    val label = ssAsString(item)
+                    val isSelected = selected.isNotEmpty() && label == selected
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(if (isSelected) Color(0xFFD1D1D6) else Color.White)
+                            .clickable {
+                                if (onSelect != null) ssCallBlock(onSelect, item)
+                                onChanged()
+                            }
+                            .padding(horizontal = 16.dp, vertical = 12.dp)
+                            .then(
+                                if (idx == items.lastIndex) Modifier
+                                else Modifier.border(width = 0.dp, color = Color.Transparent)
+                            )
+                    ) {
+                        Column {
+                            Text(text = label, color = itemFg, fontSize = 17.sp)
+                            if (idx != items.lastIndex) {
+                                Spacer(modifier = Modifier.height(0.dp))
+                            }
+                        }
+                    }
+                    if (idx != items.lastIndex) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(1.dp)
+                                .background(Color(0xFFC6C6C8))
+                        )
+                    }
+                }
+            }
+        }
+        "DockPanel" -> TalkDSLDock(node, onChanged)
+        "Flyout" -> TalkDSLFlyout(node, onChanged)
+        else -> {
+            // Unknown widgets still paint children so pages aren't blank (e.g. future containers).
+            if (node.children.isNotEmpty()) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    node.children.forEach { child -> RenderWidget(child, onChanged) }
+                }
+            } else {
+                Text("[${node.kind}]", color = Color.Gray)
+            }
+        }
+    }
+}
+
+private enum class BugTileStatus { Hidden, Flagged, Exposed }
+
+private data class BugTileState(
+    var status: BugTileStatus = BugTileStatus.Hidden,
+    var isBug: Boolean = false,
+    var surrounding: Int = 0
+)
+
+@Composable
+fun TalkDSLBugBoard(node: TalkDSLWidget, onChanged: () -> Unit) {
+    val rows = node.doubleProp("rows", 9.0).toInt().coerceAtLeast(1)
+    val cols = node.doubleProp("cols", 9.0).toInt().coerceAtLeast(1)
+    val bugs = node.doubleProp("bugs", 10.0).toInt().coerceAtLeast(0)
+    val boardKey = ssAsString(node.prop("boardKey") ?: "board")
+    val generation = ssInt(ssAsString(node.prop("boardGeneration") ?: 0))
+    val heightDp = node.doubleProp("height", 360.0).dp
+    val onFlagged = node.prop("onFlagged")
+    val onStarted = node.prop("onStarted")
+    val onEnded = node.prop("onEnded")
+
+    var tiles by remember(boardKey, generation, rows, cols) {
+        mutableStateOf(Array(rows) { Array(cols) { BugTileState() } })
+    }
+    var started by remember(boardKey, generation) { mutableStateOf(false) }
+    var initialized by remember(boardKey, generation) { mutableStateOf(false) }
+    var ended by remember(boardKey, generation) { mutableStateOf(false) }
+
+    // Only clear on a real generation bump (Play again) — NOT on every BugBoard remount,
+    // which was wiping pending Cmd animate: / retention and leaving chrome at scale 0.
+    var prevGeneration by remember(boardKey) { mutableStateOf(generation) }
+    LaunchedEffect(generation) {
+        if (generation != prevGeneration) {
+            TalkDSLAnimRetention.clearEndGame()
+            prevGeneration = generation
+        }
+    }
+
+    fun fireFlagged() {
+        var count = 0
+        for (r in 0 until rows) for (c in 0 until cols)
+            if (tiles[r][c].status == BugTileStatus.Flagged) count++
+        if (onFlagged != null) {
+            ssCallBlock(onFlagged, count)
+            onChanged()
+        }
+    }
+
+    fun endGame(won: Boolean) {
+        if (ended) return
+        ended = true
+        if (onEnded != null) {
+            ssCallBlock(onEnded, won)
+            onChanged()
+        }
+    }
+
+    fun ensureStarted() {
+        if (started) return
+        started = true
+        if (onStarted != null) {
+            ssCallBlock(onStarted)
+            onChanged()
+        }
+    }
+
+    fun neighbors(r: Int, c: Int, action: (Int, Int) -> Unit) {
+        for (nr in (r - 1).coerceAtLeast(0)..(r + 1).coerceAtMost(rows - 1)) {
+            for (nc in (c - 1).coerceAtLeast(0)..(c + 1).coerceAtMost(cols - 1)) {
+                if (nr == r && nc == c) continue
+                action(nr, nc)
+            }
+        }
+    }
+
+    fun defineBoard(safeR: Int, safeC: Int) {
+        var placed = 0
+        var guard = 0
+        while (placed < bugs && guard++ < bugs * 200) {
+            val r = Random.nextInt(rows)
+            val c = Random.nextInt(cols)
+            if (tiles[r][c].isBug) continue
+            if (r in (safeR - 1)..(safeR + 1) && c in (safeC - 1)..(safeC + 1)) continue
+            tiles[r][c].isBug = true
+            neighbors(r, c) { nr, nc -> tiles[nr][nc].surrounding++ }
+            placed++
+        }
+    }
+
+    fun checkWin() {
+        var hasWon = true
+        for (r in 0 until rows) for (c in 0 until cols) {
+            val t = tiles[r][c]
+            if (t.isBug && t.status != BugTileStatus.Flagged) hasWon = false
+            if (!t.isBug && t.status != BugTileStatus.Exposed) hasWon = false
+        }
+        if (hasWon) endGame(true)
+    }
+
+    fun snapshot() {
+        tiles = tiles.map { row -> row.map { it.copy() }.toTypedArray() }.toTypedArray()
+    }
+
+    fun exposeAt(startR: Int, startC: Int) {
+        if (ended) return
+        val start = tiles[startR][startC]
+        if (start.status == BugTileStatus.Exposed) return
+        ensureStarted()
+        if (!initialized) {
+            defineBoard(startR, startC)
+            initialized = true
+        }
+        val stack = ArrayDeque<Pair<Int, Int>>()
+        stack.add(startR to startC)
+        while (stack.isNotEmpty()) {
+            val (r, c) = stack.removeLast()
+            val tile = tiles[r][c]
+            if (tile.status == BugTileStatus.Exposed || tile.status == BugTileStatus.Flagged) continue
+            tile.status = BugTileStatus.Exposed
+            if (tile.isBug) {
+                endGame(false)
+                snapshot()
+                return
+            }
+            if (tile.surrounding == 0) {
+                neighbors(r, c) { nr, nc ->
+                    if (tiles[nr][nc].status == BugTileStatus.Hidden)
+                        stack.add(nr to nc)
+                }
+            }
+        }
+        fireFlagged()
+        checkWin()
+        snapshot()
+    }
+
+    fun toggleFlag(r: Int, c: Int) {
+        if (ended) return
+        val tile = tiles[r][c]
+        if (tile.status == BugTileStatus.Exposed) return
+        tile.status = if (tile.status == BugTileStatus.Hidden) BugTileStatus.Flagged else BugTileStatus.Hidden
+        ensureStarted()
+        fireFlagged()
+        checkWin()
+        snapshot()
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(heightDp)
+            .clip(RoundedCornerShape(13.dp))
+            .background(Color(0xFFA9D66E))
+            .padding(2.dp)
+    ) {
+        for (r in 0 until rows) {
+            Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                for (c in 0 until cols) {
+                    val tile = tiles[r][c]
+                    val label = when (tile.status) {
+                        BugTileStatus.Hidden -> ""
+                        BugTileStatus.Flagged -> "🚩"
+                        BugTileStatus.Exposed -> when {
+                            tile.isBug -> "🐞"
+                            tile.surrounding > 0 -> tile.surrounding.toString()
+                            else -> ""
+                        }
+                    }
+                    val bg = when (tile.status) {
+                        BugTileStatus.Hidden -> Color(0xFF7CB342)
+                        BugTileStatus.Flagged -> Color(0xFF8BC34A)
+                        BugTileStatus.Exposed -> if (tile.isBug) Color(0xFFE57373) else Color(0xFFDCEDC8)
+                    }
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .padding(1.dp)
+                            .background(bg, RoundedCornerShape(4.dp))
+                            .pointerInput(r, c, ended, generation) {
+                                detectTapGestures(
+                                    onTap = { if (!ended) toggleFlag(r, c) },
+                                    onDoubleTap = { if (!ended) exposeAt(r, c) }
+                                )
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (label.isNotEmpty()) {
+                            Text(label, fontSize = 14.sp, color = Color(0xFF1E3518))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun TalkDSLLifeBoard(node: TalkDSLWidget, onChanged: () -> Unit) {
+    val boardKey = ssAsString(node.prop("boardKey") ?: "life")
+    val generation = ssInt(ssAsString(node.prop("boardGeneration") ?: 0))
+    val isRunning = node.boolProp("isRunning")
+    val tickMs = node.doubleProp("tickMs", 250.0).toLong().coerceAtLeast(50L)
+    val heightDp = node.doubleProp("height", 360.0).dp
+    val live = parseComposeColor(node.colorProp("liveColor")) ?: Color(0xFF1F8A4C)
+    val dead = parseComposeColor(node.colorProp("deadColor")) ?: Color(0xFFE9F1DF)
+    val onStopped = node.prop("onStopped")
+    val cols = 12
+    val rows = 12
+
+    var alive by remember(boardKey, generation) {
+        mutableStateOf(setOf<Pair<Int, Int>>())
+    }
+
+    fun neighbors(x: Int, y: Int): Int {
+        var count = 0
+        for (xi in (x - 1)..(x + 1)) for (yi in (y - 1)..(y + 1)) {
+            if (xi in 0 until cols && yi in 0 until rows && (xi to yi) in alive) count++
+        }
+        return count
+    }
+
+    fun tickOnce(): Boolean {
+        val next = mutableSetOf<Pair<Int, Int>>()
+        for (x in 0 until cols) for (y in 0 until rows) {
+            val count = neighbors(x, y)
+            val on = (x to y) in alive
+            if (count == 3 || (count == 4 && on)) next.add(x to y)
+        }
+        alive = next
+        return next.isNotEmpty()
+    }
+
+    LaunchedEffect(boardKey, generation, isRunning, tickMs) {
+        if (!isRunning) return@LaunchedEffect
+        while (true) {
+            delay(tickMs)
+            val left = tickOnce()
+            if (!left) {
+                if (onStopped != null) {
+                    ssCallBlock(onStopped)
+                    onChanged()
+                }
+                break
+            }
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(heightDp)
+    ) {
+        for (y in 0 until rows) {
+            Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                for (x in 0 until cols) {
+                    val on = (x to y) in alive
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .padding(1.dp)
+                            .background(if (on) live else dead, RoundedCornerShape(4.dp))
+                            .clickable {
+                                alive = if (on) alive - (x to y) else alive + (x to y)
+                            }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun TalkDSLFlyout(node: TalkDSLWidget, onChanged: () -> Unit) {
+    val isOpen = node.boolProp("isOpen")
+    val paneWidth = node.doubleProp("paneWidth", 250.0).dp
+    val pane = node.children.getOrNull(0)
+    val detail = node.children.getOrNull(1)
+    val onDismiss = node.prop("onDismiss")
+    val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
+    // Same race as Avalonia SplitView: the Open-menu tap lands on the scrim as the drawer
+    // opens and would immediately dismiss. Arm scrim/gesture dismiss only after open settles.
+    var dismissArmed by remember { mutableStateOf(false) }
+
+    LaunchedEffect(isOpen) {
+        if (isOpen) {
+            dismissArmed = false
+            if (drawerState.targetValue != DrawerValue.Open) {
+                drawerState.open()
+            }
+            // Let the opening pointer-up finish before scrim clicks can close.
+            delay(50)
+            dismissArmed = true
+        } else {
+            dismissArmed = false
+            if (drawerState.targetValue != DrawerValue.Closed) {
+                drawerState.close()
+            }
+        }
+    }
+    LaunchedEffect(drawerState.currentValue, isOpen, dismissArmed) {
+        if (isOpen && dismissArmed && drawerState.currentValue == DrawerValue.Closed) {
+            dismissArmed = false
+            if (onDismiss != null) {
+                ssCallBlock(onDismiss)
+                onChanged()
+            }
+        }
+    }
+
+    ModalNavigationDrawer(
+        drawerState = drawerState,
+        // Scrim close is gated on gesturesEnabled in Material3; keep off until armed.
+        gesturesEnabled = isOpen && dismissArmed,
+        drawerContent = {
+            ModalDrawerSheet(modifier = Modifier.width(paneWidth)) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .verticalScroll(rememberScrollState())
+                        .background(Color.White)
+                ) {
+                    if (pane != null && pane.kind.isNotEmpty()) RenderWidget(pane, onChanged)
+                }
+            }
+        }
+    ) {
+        Box(modifier = Modifier.fillMaxSize().background(Color.White)) {
+            if (detail != null && detail.kind.isNotEmpty()) RenderWidget(detail, onChanged)
+        }
+    }
+}
+
+private fun TalkDSLWidget.boxSize(): Modifier {
+    var m: Modifier = Modifier
+    if (prop("width") != null) m = m.width(doubleProp("width").dp)
+    if (prop("height") != null) m = m.height(doubleProp("height").dp)
+    return m
+}
+
+/** MAUI / Avalonia margin: number or 'left,top,right,bottom' / 'h,v'. */
+private fun TalkDSLWidget.marginMod(): Modifier {
+    val raw = prop("margin") ?: return Modifier
+    val parts = ssAsString(raw).split(',').mapNotNull { it.trim().toFloatOrNull() }
+    return when (parts.size) {
+        1 -> Modifier.padding(parts[0].dp)
+        2 -> Modifier.padding(horizontal = parts[0].dp, vertical = parts[1].dp)
+        4 -> Modifier.padding(
+            start = parts[0].dp,
+            top = parts[1].dp,
+            end = parts[2].dp,
+            bottom = parts[3].dp
+        )
+        else -> Modifier
+    }
+}
+
+/** Same shape as marginMod — HorizontalStack / ribbon padding often uses 'h,v'. */
+private fun TalkDSLWidget.paddingMod(): Modifier {
+    val raw = prop("padding") ?: return Modifier
+    val parts = ssAsString(raw).split(',').mapNotNull { it.trim().toFloatOrNull() }
+    return when (parts.size) {
+        1 -> Modifier.padding(parts[0].dp)
+        2 -> Modifier.padding(horizontal = parts[0].dp, vertical = parts[1].dp)
+        4 -> Modifier.padding(
+            start = parts[0].dp,
+            top = parts[1].dp,
+            end = parts[2].dp,
+            bottom = parts[3].dp
+        )
+        else -> Modifier
+    }
+}
+
+private fun TalkDSLWidget.paddingValues(default: Float = 0f): PaddingValues {
+    val raw = prop("padding")
+    if (raw == null) return PaddingValues(default.dp)
+    val parts = ssAsString(raw).split(',').mapNotNull { it.trim().toFloatOrNull() }
+    return when (parts.size) {
+        1 -> PaddingValues(parts[0].dp)
+        2 -> PaddingValues(horizontal = parts[0].dp, vertical = parts[1].dp)
+        4 -> PaddingValues(
+            start = parts[0].dp,
+            top = parts[1].dp,
+            end = parts[2].dp,
+            bottom = parts[3].dp
+        )
+        else -> PaddingValues(default.dp)
+    }
+}
+
+private fun TalkDSLWidget.dockEdge(): String? {
+    val raw = prop("dock") ?: return null
+    val name = when (raw) {
+        is TalkDSLSymbol -> raw.name
+        else -> ssAsString(raw).removePrefix("#")
+    }.lowercase()
+    return when (name) {
+        "top", "bottom", "left", "right" -> name
+        else -> null
+    }
+}
+
+@Composable
+fun TalkDSLDock(node: TalkDSLWidget, onChanged: () -> Unit) {
+    // equalChildren: true → MAUI Grid * columns (side-by-side equal width).
+    if (node.boolProp("equalChildren")) {
+        val eqGap = node.doubleProp("spacing", 5.0).dp
+        Row(
+            modifier = Modifier.fillMaxWidth().then(node.boxSize()),
+            horizontalArrangement = Arrangement.spacedBy(eqGap),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            node.children.forEach { child ->
+                val kind = child.kind
+                val align = when (kind) {
+                    "Label", "Image", "ImageButton" -> Alignment.CenterStart
+                    else -> Alignment.TopStart
+                }
+                Box(
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    contentAlignment = align
+                ) {
+                    RenderWidget(child, onChanged)
+                }
+            }
+        }
+        return
+    }
+    val lastFill = node.prop("lastChildFill")?.let { ssBool(it) } ?: true
+    val gap = node.doubleProp("spacing", 0.0)
+    val hGap = node.doubleProp("horizontalSpacing", if (gap > 0.0) gap else 15.0).dp
+    val vGap = node.doubleProp("verticalSpacing", if (gap > 0.0) gap else 10.0).dp
+    Layout(
+        modifier = Modifier.fillMaxWidth().then(node.boxSize()),
+        content = {
+            node.children.forEach { child -> RenderWidget(child, onChanged) }
+        }
+    ) { measurables, constraints ->
+        val hGapPx = hGap.roundToPx()
+        val vGapPx = vGap.roundToPx()
+        val maxW = if (constraints.hasBoundedWidth) constraints.maxWidth else constraints.minWidth
+        val maxH = if (constraints.hasBoundedHeight) constraints.maxHeight else constraints.minHeight
+        var left = 0
+        var top = 0
+        var right = maxW.coerceAtLeast(0)
+        var bottom = maxH.coerceAtLeast(0)
+        val positions = ArrayList<Triple<androidx.compose.ui.layout.Placeable, Int, Int>>(measurables.size)
+        measurables.forEachIndexed { index, measurable ->
+            val child = node.children.getOrNull(index)
+            val edge = child?.dockEdge()
+            val remainW = (right - left).coerceAtLeast(0)
+            val remainH = (bottom - top).coerceAtLeast(0)
+            val isLast = index == measurables.lastIndex
+            val childConstraints = when (edge) {
+                "top", "bottom" -> {
+                    // An explicit height wins. Otherwise wrap the content; do not
+                    // hand the whole remainder to the first top or bottom chip.
+                    val fixedH = child?.prop("height")?.let { it.dpSizePx(this) }
+                    if (fixedH != null) {
+                        Constraints(
+                            minWidth = remainW,
+                            maxWidth = remainW,
+                            minHeight = fixedH,
+                            maxHeight = fixedH
+                        )
+                    } else {
+                        Constraints(
+                            minWidth = remainW,
+                            maxWidth = remainW,
+                            minHeight = 0,
+                            maxHeight = remainH
+                        )
+                    }
+                }
+                "left", "right" -> {
+                    val fixedW = child?.prop("width")?.let { it.dpSizePx(this) }
+                    val w = fixedW ?: remainW
+                    Constraints(
+                        minWidth = w,
+                        maxWidth = w,
+                        minHeight = remainH,
+                        maxHeight = remainH
+                    )
+                }
+                else -> if (isLast && lastFill) {
+                    Constraints.fixed(remainW, remainH)
+                } else {
+                    Constraints(maxWidth = remainW, maxHeight = remainH)
+                }
+            }
+            val placeable = measurable.measure(childConstraints)
+            when (edge) {
+                "top" -> {
+                    positions.add(Triple(placeable, left, top))
+                    top += placeable.height + vGapPx
+                }
+                "bottom" -> {
+                    // Gap sits above the bar, matching Avalonia's bottom margin.
+                    bottom -= placeable.height
+                    positions.add(Triple(placeable, left, bottom.coerceAtLeast(top)))
+                    bottom -= vGapPx
+                }
+                "left" -> {
+                    positions.add(Triple(placeable, left, top))
+                    left += placeable.width + hGapPx
+                }
+                "right" -> {
+                    // Gap sits to the left of the bar, between it and the center.
+                    right -= placeable.width
+                    positions.add(Triple(placeable, right.coerceAtLeast(left), top))
+                    right -= hGapPx
+                }
+                else -> {
+                    positions.add(Triple(placeable, left, top))
+                    if (!isLast || !lastFill) top += placeable.height + vGapPx
+                }
+            }
+        }
+        layout(maxW.coerceAtLeast(0), maxH.coerceAtLeast(0)) {
+            positions.forEach { (placeable, x, y) -> placeable.placeRelative(x, y) }
+        }
+    }
+}
+
+private fun Any?.dpSizePx(scope: androidx.compose.ui.layout.MeasureScope): Int {
+    val dp = ssDouble(this).dp
+    return with(scope) { dp.roundToPx() }
+}
+
+private fun parseComposeColor(color: TalkDSLColor?): Color? {
+    if (color == null) return null
+    val a = ((color.argb ushr 24) and 0xFF).toInt()
+    val r = ((color.argb ushr 16) and 0xFF).toInt()
+    val g = ((color.argb ushr 8) and 0xFF).toInt()
+    val b = (color.argb and 0xFF).toInt()
+    return Color(red = r / 255f, green = g / 255f, blue = b / 255f, alpha = a / 255f)
+}

@@ -1,0 +1,102 @@
+package com.talkdsl.generated
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import android.content.Context
+
+/** Host Application context for Platforms/Android Kotlin bridges. */
+object TalkDSLAndroid {
+    @JvmField
+    @Volatile
+    var hostContext: Context? = null
+}
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        TalkDSLAndroid.hostContext = applicationContext
+        try {
+            TalkDSLDevInspector.connect(hostIp = intent?.getStringExtra("inspectorHost") ?: "10.0.2.2")
+        } catch (_: Throwable) {
+        }
+        setContent {
+            MaterialTheme {
+                TalkDSLRoot(entryApp = "RpnCalculatorApp")
+            }
+        }
+    }
+}
+
+@Composable
+fun TalkDSLRoot(entryApp: String) {
+    val app = remember { ssCreateMvuApp(entryApp) }
+    if (app == null) {
+        Text("No MVU app named '$entryApp'")
+        return
+    }
+    val store = remember { TalkDSLMVUStore(app) }
+    var model by remember { mutableStateOf(store.model) }
+    var tree by remember { mutableStateOf(store.render()) }
+    val mainHandler = remember { android.os.Handler(android.os.Looper.getMainLooper()) }
+
+    fun refresh() {
+        model = store.model
+        tree = store.render()
+    }
+
+    // Cmd delay: / OfMsg / Task complete on worker threads — subscribe so Compose refreshes.
+    // Cmd animate: queues animationKey targets; flush after the tree posts so chrome can play.
+    DisposableEffect(store) {
+        TalkDSLAnimateHook.handler = { key -> TalkDSLAnimationBus.request(key) }
+        val unsubscribe = store.subscribe { nextModel, nextTree ->
+            mainHandler.post {
+                model = nextModel
+                tree = nextTree ?: store.render()
+                TalkDSLAnimationBus.flush()
+            }
+        }
+        onDispose {
+            TalkDSLAnimateHook.handler = null
+            unsubscribe()
+            store.dispose()
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.White)
+    ) {
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+        ) {
+            val root = tree
+            if (root != null) {
+                RenderWidget(root) { refresh() }
+            }
+        }
+        // Debug model strip omitted — keep MAUI-like chrome.
+    }
+}
+

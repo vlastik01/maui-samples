@@ -1,0 +1,4115 @@
+// Auto-generated TalkDSL Desktop Avalonia + CLR Runtime Host
+#nullable enable
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Dynamic;
+using System.Linq;
+using System.Net.Http;
+using System.Reflection;
+using System.Threading;
+using System.Threading.Tasks;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Controls.Primitives;
+using Avalonia.Input;
+using Avalonia.Layout;
+using Avalonia.Controls.Shapes;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using Avalonia.Styling;
+using Avalonia.Themes.Fluent;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using System.IO;
+
+namespace TalkDSL.Desktop;
+
+public class SmalltalkDynamicObject : DynamicObject
+{
+    public virtual object? Yourself() => this;
+    public virtual object? DoesNotUnderstand(string selector, object?[] args)
+        => throw new MissingMethodException($"{GetType().Name} did not understand #{selector}");
+}
+
+public abstract class SmalltalkMVUAppBase : SmalltalkDynamicObject
+{
+    public virtual object? Init() => TalkDSLRuntime.Dict();
+    public virtual object? UpdateModel(object? msg, object? model) => model;
+    public virtual object? ViewDispatch(object? model, object? dispatch) => new TalkDSLWidget("VerticalStack");
+    public virtual object? Subscriptions(object? model) => TalkDSLSub.None;
+}
+
+public readonly record struct TalkDSLSymbol(string Name)
+{
+    public override string ToString() => $"#{Name}";
+}
+
+public sealed class TalkDSLWidget
+{
+    public string Kind { get; }
+    public Dictionary<string, object?> Props { get; } = new(StringComparer.Ordinal);
+    public List<TalkDSLWidget> Children { get; } = new();
+
+    public TalkDSLWidget(string kind) => Kind = kind;
+
+    public object? GetProp(string key)
+    {
+        if (Props.TryGetValue(key, out var exact)) return exact;
+        foreach (var kv in Props)
+        {
+            if (string.Equals(kv.Key, key, StringComparison.OrdinalIgnoreCase))
+                return kv.Value;
+        }
+        return null;
+    }
+
+    public string StringProp(string key, string fallback = "")
+        => GetProp(key) is { } v ? TalkDSLRuntime.AsString(v) : fallback;
+
+    public double DoubleProp(string key, double fallback = 0.0)
+        => GetProp(key) is { } v ? TalkDSLRuntime.Double(v) : fallback;
+
+    public bool TryGetDoubleProp(string key, out double value)
+    {
+        var raw = GetProp(key);
+        if (raw is not null)
+        {
+            value = TalkDSLRuntime.Double(raw);
+            return true;
+        }
+        value = 0.0;
+        return false;
+    }
+
+    public bool BoolProp(string key) => TalkDSLRuntime.Bool(GetProp(key));
+
+    public override string ToString() => $"a {Kind}(children: {Children.Count})";
+}
+
+public static class TalkDSLRuntime
+{
+    public static object? WidgetProp(object? target, string key, object? value)
+    {
+        if (target is TalkDSLWidget w)
+        {
+            w.Props[key] = value;
+            return w;
+        }
+        return target;
+    }
+
+    public static object? WidgetFlag(object? target, string flag)
+    {
+        if (target is TalkDSLWidget w)
+        {
+            w.Props[flag] = true;
+            return w;
+        }
+        return target;
+    }
+
+    public static object? WidgetAdd(object? target, object? child)
+    {
+        if (target is TalkDSLWidget w && child is TalkDSLWidget c)
+        {
+            w.Children.Add(c);
+            return w;
+        }
+        return target;
+    }
+
+    public static object? WidgetSetChild(object? target, int index, object? child)
+    {
+        if (target is TalkDSLWidget w && child is TalkDSLWidget c)
+        {
+            while (w.Children.Count <= index)
+                w.Children.Add(new TalkDSLWidget(""));
+            w.Children[index] = c;
+            return w;
+        }
+        return target;
+    }
+
+    public static Dictionary<string, object?> Dict(params (object? Key, object? Value)[] pairs)
+    {
+        var result = new Dictionary<string, object?>(StringComparer.Ordinal);
+        foreach (var (k, v) in pairs)
+            result[KeyString(k)] = v;
+        return result;
+    }
+
+    public static string KeyString(object? key) => key switch
+    {
+        TalkDSLSymbol sym => sym.Name,
+        string s => s,
+        _ => AsString(key)
+    };
+
+    public static object? At(object? collection, object? key)
+    {
+        if (collection is IDictionary<string, object?> sdict)
+            return sdict.TryGetValue(KeyString(key), out var val) ? val : null;
+        if (collection is System.Collections.IDictionary dict)
+        {
+            var k = KeyString(key);
+            return dict.Contains(k) ? dict[k] : null;
+        }
+        if (collection is IList<object?> list)
+        {
+            var idx = Int(key) - 1;
+            if (idx >= 0 && idx < list.Count) return list[idx];
+        }
+        return null;
+    }
+
+    public static Dictionary<string, object?> AtPutImmutable(object? collection, object? key, object? value)
+    {
+        var copy = new Dictionary<string, object?>(StringComparer.Ordinal);
+        if (collection is IDictionary<string, object?> sdict)
+        {
+            foreach (var kv in sdict)
+                copy[kv.Key] = kv.Value;
+        }
+        else if (collection is System.Collections.IDictionary dict)
+        {
+            foreach (System.Collections.DictionaryEntry entry in dict)
+                copy[KeyString(entry.Key)] = entry.Value;
+        }
+        copy[KeyString(key)] = value;
+        return copy;
+    }
+
+    public static List<object?> AddImmutable(object? collection, object? item)
+    {
+        var copy = collection is IEnumerable<object?> seq ? new List<object?>(seq) : new List<object?>();
+        copy.Add(item);
+        return copy;
+    }
+
+    public static List<object?> RemoveAtImmutable(object? collection, object? index)
+    {
+        var copy = collection is IEnumerable<object?> seq ? new List<object?>(seq) : new List<object?>();
+        var idx = Int(index) - 1;
+        if (idx >= 0 && idx < copy.Count) copy.RemoveAt(idx);
+        return copy;
+    }
+
+    public static int Size(object? collection) => collection switch
+    {
+        ICollection<object?> list => list.Count,
+        IDictionary<string, object?> dict => dict.Count,
+        System.Collections.ICollection col => col.Count,
+        string s => s.Length,
+        _ => 0
+    };
+
+    public static int Int(object? value) => value switch
+    {
+        int i => i,
+        long l => (int)l,
+        double d => (int)d,
+        float f => (int)f,
+        decimal m => (int)m,
+        string s when int.TryParse(s, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var parsed) => parsed,
+        _ => 0
+    };
+
+    public static double Double(object? value) => value switch
+    {
+        double d => d,
+        float f => f,
+        int i => i,
+        long l => l,
+        decimal m => (double)m,
+        string s when double.TryParse(s, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var parsed) => parsed,
+        _ => 0.0
+    };
+
+    public static bool Bool(object? value) => value is true;
+
+    public static string AsString(object? value) => value switch
+    {
+        null => "nil",
+        string s => s,
+        TalkDSLSymbol sym => sym.ToString(),
+        int i => i.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        long l => l.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        double d => d.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        bool b => b ? "true" : "false",
+        _ => value.ToString() ?? ""
+    };
+
+    /// <summary>BugSweeper timer label "m:ss" → next second (capped at 99:59).</summary>
+    public static string BugTimerNextSecond(object? value)
+    {
+        var raw = AsString(value);
+        var parts = raw.Split(':');
+        var total = 0;
+        if (parts.Length == 2 &&
+            int.TryParse(parts[0], out var m) &&
+            int.TryParse(parts[1], out var s))
+            total = m * 60 + s;
+        total = Math.Min(total + 1, 99 * 60 + 59);
+        return $"{total / 60}:{total % 60:D2}";
+    }
+
+    public static string FormatValue(object? value) => value switch
+    {
+        null => "nil",
+        string s => $"'{s}'",
+        TalkDSLSymbol sym => sym.ToString(),
+        bool b => b ? "true" : "false",
+        IDictionary<string, object?> dict => "#{ " + string.Join(". ", dict.Select(kv => $"#{kv.Key} -> {FormatValue(kv.Value)}")) + " }",
+        IList<object?> list => "#( " + string.Join(" ", list.Select(FormatValue)) + " )",
+        _ => AsString(value)
+    };
+
+    public static string Concat(object? lhs, object? rhs) => AsString(lhs) + AsString(rhs);
+
+    public static object Add(object? lhs, object? rhs)
+    {
+        if (lhs is int a && rhs is int b) return a + b;
+        return Double(lhs) + Double(rhs);
+    }
+
+    public static object Sub(object? lhs, object? rhs)
+    {
+        if (lhs is int a && rhs is int b) return a - b;
+        return Double(lhs) - Double(rhs);
+    }
+
+    public static object Mul(object? lhs, object? rhs)
+    {
+        if (lhs is int a && rhs is int b) return a * b;
+        return Double(lhs) * Double(rhs);
+    }
+
+    public static object Div(object? lhs, object? rhs)
+    {
+        var r = Double(rhs);
+        if (r == 0.0) return 0.0;
+        return Double(lhs) / r;
+    }
+
+    public static bool Eq(object? lhs, object? rhs)
+    {
+        if (lhs is null && rhs is null) return true;
+        if (lhs is null || rhs is null) return false;
+        if (ReferenceEquals(lhs, rhs)) return true;
+        if (lhs is TalkDSLOption oa && rhs is TalkDSLOption ob)
+            return oa.IsSome == ob.IsSome && (!oa.IsSome || Eq(oa.Value, ob.Value));
+        if (lhs is TalkDSLResult ra && rhs is TalkDSLResult rb)
+            return ra.IsOk == rb.IsOk && (ra.IsOk ? Eq(ra.Value, rb.Value) : Eq(ra.Error, rb.Error));
+        if (lhs is TalkDSLSymbol sa && rhs is TalkDSLSymbol sb) return sa == sb;
+        if (lhs is string a && rhs is string b) return string.Equals(a, b, StringComparison.Ordinal);
+        if (lhs is int ia && rhs is int ib) return ia == ib;
+        if (lhs is double da && rhs is double db) return da == db;
+        if (lhs is (int or long or double or float or decimal) && rhs is (int or long or double or float or decimal))
+            return Double(lhs) == Double(rhs);
+        if (lhs is bool ba && rhs is bool bb) return ba == bb;
+        return string.Equals(AsString(lhs), AsString(rhs), StringComparison.Ordinal);
+    }
+
+    public static bool Lt(object? lhs, object? rhs) => Double(lhs) < Double(rhs);
+    public static bool Gt(object? lhs, object? rhs) => Double(lhs) > Double(rhs);
+    public static bool Le(object? lhs, object? rhs) => Double(lhs) <= Double(rhs);
+    public static bool Ge(object? lhs, object? rhs) => Double(lhs) >= Double(rhs);
+
+    public static object? CallBlock(object? block) => block switch
+    {
+        TalkDSLOption opt => opt.IsSome ? opt.Value : null,
+        TalkDSLResult res => res.IsOk ? res.Value : null,
+        Func<object?> fn0 => fn0(),
+        Func<object?, object?> fn1 => fn1(null),
+        Action act0 => InvokeAction(act0),
+        _ => block
+    };
+
+    public static object? CallBlock(object? block, object? arg) => block switch
+    {
+        Func<object?, object?> fn1 => fn1(arg),
+        Func<object?> fn0 => fn0(),
+        Action<object?> act1 => InvokeAction(() => act1(arg)),
+        _ => block
+    };
+
+    public static object? CallBlock(object? block, object? arg1, object? arg2) => block switch
+    {
+        Func<object?, object?, object?> fn2 => fn2(arg1, arg2),
+        Func<object?, object?> fn1 => fn1(arg1),
+        Func<object?> fn0 => fn0(),
+        _ => block
+    };
+
+    private static object? InvokeAction(Action action)
+    {
+        action();
+        return null;
+    }
+
+    public static object? Match(object? subject, params (object? Pattern, object? Branch)[] cases)
+    {
+        if (subject is TalkDSLOption opt)
+        {
+            var tag = opt.IsSome ? "some" : "none";
+            foreach (var (pattern, branch) in cases)
+            {
+                if (pattern is TalkDSLSymbol sym && sym.Name == tag)
+                    return opt.IsSome ? CallBlock(branch, opt.Value) : CallBlock(branch);
+            }
+        }
+        else if (subject is TalkDSLResult res)
+        {
+            var tag = res.IsOk ? "ok" : "error";
+            foreach (var (pattern, branch) in cases)
+            {
+                if (pattern is TalkDSLSymbol sym && sym.Name == tag)
+                    return res.IsOk ? CallBlock(branch, res.Value) : CallBlock(branch, res.Error);
+            }
+        }
+        object? wildcard = null;
+        foreach (var (pattern, branch) in cases)
+        {
+            if (pattern is TalkDSLSymbol sym && sym.Name == "_")
+            {
+                wildcard = branch;
+                continue;
+            }
+            if (Eq(subject, pattern))
+                return CallBlock(branch, subject);
+        }
+        return wildcard is not null ? CallBlock(wildcard, subject) : null;
+    }
+
+    public static TalkDSLOption CoerceOption(object? val) => val switch
+    {
+        TalkDSLOption o => o,
+        null => TalkDSLOption.None,
+        _ => TalkDSLOption.Some(val)
+    };
+
+    public static TalkDSLResult CoerceResult(object? val) => val switch
+    {
+        TalkDSLResult r => r,
+        _ => TalkDSLResult.Ok(val)
+    };
+
+    public static List<object?> CoerceList(object? val) => val switch
+    {
+        List<object?> list => new List<object?>(list),
+        IEnumerable<object?> seq when val is not string => seq.ToList(),
+        null => new List<object?>(),
+        _ => new List<object?> { val }
+    };
+
+    public static object? MonadBind(object? builder, object? m, object? fn)
+        => builder is ComputationBuilder b ? b.BindDo(m, fn) : CallBlock(fn, m);
+    public static object? MonadReturn(object? builder, object? value)
+        => builder is ComputationBuilder b ? b.Return(value) : value;
+    public static object? MonadReturnFrom(object? builder, object? m)
+        => builder is ComputationBuilder b ? b.ReturnFrom(m) : m;
+    public static object? MonadZero(object? builder)
+        => builder is ComputationBuilder b ? b.Zero() : null;
+    public static object? MonadYield(object? builder, object? value)
+        => builder is ComputationBuilder b ? b.Yield(value) : value;
+    public static object? MonadYieldFrom(object? builder, object? m)
+        => builder is ComputationBuilder b ? b.YieldFrom(m) : m;
+    public static object? MonadCombine(object? builder, object? first, object? secondBlock)
+        => builder is ComputationBuilder b ? b.CombineWith(first, secondBlock) : CallBlock(secondBlock);
+    public static object? MonadFor(object? builder, object? collection, object? bodyBlock)
+        => builder is ComputationBuilder b ? b.ForDo(collection, bodyBlock) : null;
+    public static object? MonadMerge(object? builder, object? first, object? second, object? fn)
+        => builder is ComputationBuilder b ? b.MergeWithDo(first, second, fn) : CallBlock(fn, first, second);
+
+    public static bool IsSome(object? x) => x is TalkDSLOption o && o.IsSome;
+    public static bool IsNone(object? x) => x is TalkDSLOption o ? !o.IsSome : x is null;
+    public static bool IsOk(object? x) => x is TalkDSLResult r && r.IsOk;
+    public static bool IsError(object? x) => x is TalkDSLResult r && !r.IsOk;
+    public static object? ErrorValue(object? x) => x is TalkDSLResult r ? r.Error : null;
+
+    public static object? DefaultValue(object? x, object? fallback) => x switch
+    {
+        TalkDSLOption o => o.IsSome ? o.Value : fallback,
+        TalkDSLResult r => r.IsOk ? r.Value : fallback,
+        _ => x ?? fallback
+    };
+
+    public static object? DefaultWith(object? x, object? fn) => x switch
+    {
+        TalkDSLOption o => o.IsSome ? o.Value : CallBlock(fn),
+        TalkDSLResult r => r.IsOk ? r.Value : CallBlock(fn, r.Error),
+        _ => x ?? CallBlock(fn)
+    };
+
+    public static object? Map(object? x, object? fn) => x switch
+    {
+        TalkDSLOption o => o.IsSome ? TalkDSLOption.Some(CallBlock(fn, o.Value)) : TalkDSLOption.None,
+        TalkDSLResult r => r.IsOk ? TalkDSLResult.Ok(CallBlock(fn, r.Value)) : r,
+        IEnumerable<object?> seq when x is not string => seq.Select(item => CallBlock(fn, item)).ToList(),
+        _ => x
+    };
+
+    public static object? MapError(object? x, object? fn)
+        => x is TalkDSLResult r && !r.IsOk ? TalkDSLResult.Fail(CallBlock(fn, r.Error)) : x;
+
+    public static object? Bind(object? x, object? fn) => x switch
+    {
+        TalkDSLOption o => o.IsSome ? CoerceOption(CallBlock(fn, o.Value)) : TalkDSLOption.None,
+        TalkDSLResult r => r.IsOk ? CoerceResult(CallBlock(fn, r.Value)) : r,
+        IEnumerable<object?> seq when x is not string => FlatMap(seq, fn),
+        _ => x
+    };
+
+    public static object? Filter(object? x, object? fn) => x switch
+    {
+        TalkDSLOption o => o.IsSome && Bool(CallBlock(fn, o.Value)) ? o : TalkDSLOption.None,
+        IEnumerable<object?> seq when x is not string => seq.Where(item => Bool(CallBlock(fn, item))).ToList(),
+        _ => x
+    };
+
+    public static object? MatchSomeNone(object? x, object? someFn, object? noneFn)
+    {
+        var o = CoerceOption(x);
+        return o.IsSome ? CallBlock(someFn, o.Value) : CallBlock(noneFn);
+    }
+
+    public static object? MatchOkError(object? x, object? okFn, object? errFn)
+    {
+        var r = CoerceResult(x);
+        return r.IsOk ? CallBlock(okFn, r.Value) : CallBlock(errFn, r.Error);
+    }
+
+    public static List<object?> Collect(object? x, object? fn)
+        => CoerceList(x).Select(item => CallBlock(fn, item)).ToList();
+
+    public static List<object?> Select(object? x, object? fn)
+        => CoerceList(x).Where(item => Bool(CallBlock(fn, item))).ToList();
+
+    public static List<object?> FlatMap(object? x, object? fn)
+    {
+        var acc = new List<object?>();
+        foreach (var item in CoerceList(x))
+        {
+            var mapped = CallBlock(fn, item);
+            if (mapped is IEnumerable<object?> seq && mapped is not string) acc.AddRange(seq);
+            else if (mapped is not null) acc.Add(mapped);
+        }
+        return acc;
+    }
+
+    public static List<object?> ListConcat(object? first, object? second)
+    {
+        var acc = CoerceList(first);
+        if (second is IEnumerable<object?> seq && second is not string) acc.AddRange(seq);
+        else if (second is not null) acc.Add(second);
+        return acc;
+    }
+
+    public static TalkDSLTransition WithCmd(object? model, object? cmd)
+        => new(model, cmd as TalkDSLCmd ?? TalkDSLCmd.None);
+
+    public static object? TaskThen(object? task, object? fn)
+        => task is TalkDSLTask t ? t.Then(fn) : TalkDSLTask.Resolved(task).Then(fn);
+
+    public static object? TaskCatch(object? task, object? fn)
+        => task is TalkDSLTask t ? t.Catch(fn) : TalkDSLTask.Resolved(task);
+
+    public static object? TaskFinally(object? task, object? fn)
+        => task is TalkDSLTask t ? t.Finally(fn) : TalkDSLTask.Resolved(task).Finally(fn);
+
+    public static object? TaskCancel(object? task)
+    {
+        if (task is TalkDSLTask t) t.Cancel();
+        return task;
+    }
+
+    public static object? TaskAwait(object? task)
+        => task is TalkDSLTask t ? t.Await() : task;
+
+    public static TalkDSLCmd TaskToCmd(object? task, object? key, object? onSuccess, object? onError)
+    {
+        var t = task as TalkDSLTask ?? TalkDSLTask.Resolved(task);
+        var keyStr = key is null ? null : KeyString(key);
+        return TalkDSLCmd.FromTask(t, keyStr, onSuccess, onError);
+    }
+}
+
+public sealed class TalkDSLTaskException : Exception
+{
+    public object? ErrorValue { get; }
+    public TalkDSLTaskException(object? errorValue)
+        : base(errorValue is null ? "Task failed" : TalkDSLRuntime.AsString(errorValue))
+        => ErrorValue = errorValue;
+}
+
+public sealed class TalkDSLTask
+{
+    public Task<object?> InnerTask { get; }
+    public CancellationTokenSource Cts { get; }
+
+    internal TalkDSLTask(Task<object?> innerTask, CancellationTokenSource cts)
+    {
+        InnerTask = innerTask;
+        Cts = cts;
+    }
+
+    public static TalkDSLTask Resolved(object? value)
+        => new(Task.FromResult(value), new CancellationTokenSource());
+
+    public static TalkDSLTask Rejected(object? error)
+        => new(Task.FromException<object?>(new TalkDSLTaskException(error)), new CancellationTokenSource());
+
+    public static TalkDSLTask Delay(object? ms)
+    {
+        var cts = new CancellationTokenSource();
+        var delayMs = Math.Max(0, TalkDSLRuntime.Int(ms));
+        return new TalkDSLTask(RunDelayAsync(delayMs, cts.Token), cts);
+    }
+
+    private static async Task<object?> RunDelayAsync(int delayMs, CancellationToken ct)
+    {
+        await Task.Delay(delayMs, ct).ConfigureAwait(false);
+        return null;
+    }
+
+    public static TalkDSLTask Run(object? block)
+    {
+        var cts = new CancellationTokenSource();
+        var ct = cts.Token;
+        var task = Task.Run<object?>(() =>
+        {
+            ct.ThrowIfCancellationRequested();
+            return TalkDSLRuntime.CallBlock(block);
+        }, ct);
+        return new TalkDSLTask(task, cts);
+    }
+
+    public static TalkDSLTask All(object? items)
+    {
+        var cts = new CancellationTokenSource();
+        var list = TalkDSLRuntime.CoerceList(items);
+        var tasks = list.Select(it => it is TalkDSLTask t ? t.InnerTask : Task.FromResult(it)).ToArray();
+        return new TalkDSLTask(RunAllAsync(tasks, cts.Token), cts);
+    }
+
+    private static async Task<object?> RunAllAsync(Task<object?>[] tasks, CancellationToken ct)
+    {
+        var results = await Task.WhenAll(tasks).WaitAsync(ct).ConfigureAwait(false);
+        return results.ToList<object?>();
+    }
+
+    public TalkDSLTask Then(object? block)
+    {
+        var childCts = CancellationTokenSource.CreateLinkedTokenSource(Cts.Token);
+        return new TalkDSLTask(RunThenAsync(InnerTask, block, childCts.Token), childCts);
+    }
+
+    private static async Task<object?> RunThenAsync(Task<object?> antecedent, object? block, CancellationToken ct)
+    {
+        var val = await antecedent.WaitAsync(ct).ConfigureAwait(false);
+        ct.ThrowIfCancellationRequested();
+        var next = TalkDSLRuntime.CallBlock(block, val);
+        if (next is TalkDSLTask nested)
+            return await nested.InnerTask.WaitAsync(ct).ConfigureAwait(false);
+        return next;
+    }
+
+    public TalkDSLTask Catch(object? errorBlock)
+    {
+        var childCts = CancellationTokenSource.CreateLinkedTokenSource(Cts.Token);
+        return new TalkDSLTask(RunCatchAsync(InnerTask, errorBlock, childCts.Token), childCts);
+    }
+
+    private static async Task<object?> RunCatchAsync(Task<object?> antecedent, object? errorBlock, CancellationToken ct)
+    {
+        try
+        {
+            return await antecedent.WaitAsync(ct).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            ct.ThrowIfCancellationRequested();
+            var next = TalkDSLRuntime.CallBlock(errorBlock, UnwrapError(ex));
+            if (next is TalkDSLTask nested)
+                return await nested.InnerTask.WaitAsync(ct).ConfigureAwait(false);
+            return next;
+        }
+    }
+
+    public TalkDSLTask Finally(object? cleanupBlock)
+    {
+        var childCts = CancellationTokenSource.CreateLinkedTokenSource(Cts.Token);
+        return new TalkDSLTask(RunFinallyAsync(InnerTask, cleanupBlock, childCts.Token), childCts);
+    }
+
+    private static async Task<object?> RunFinallyAsync(Task<object?> antecedent, object? cleanupBlock, CancellationToken ct)
+    {
+        try
+        {
+            return await antecedent.WaitAsync(ct).ConfigureAwait(false);
+        }
+        finally
+        {
+            _ = TalkDSLRuntime.CallBlock(cleanupBlock);
+        }
+    }
+
+    public void Cancel()
+    {
+        try { Cts.Cancel(); } catch (ObjectDisposedException) { }
+    }
+
+    public object? Await()
+    {
+        try { return InnerTask.GetAwaiter().GetResult(); }
+        catch (TalkDSLTaskException ex) { throw new InvalidOperationException(ex.Message, ex); }
+    }
+
+    public static object? UnwrapError(Exception ex)
+    {
+        var cur = ex is AggregateException agg && agg.InnerExceptions.Count == 1 ? agg.InnerExceptions[0] : ex;
+        return cur is TalkDSLTaskException ste ? (ste.ErrorValue ?? ste.Message) : cur.Message;
+    }
+
+    public override string ToString() => InnerTask.Status switch
+    {
+        TaskStatus.RanToCompletion => "a Task(resolved)",
+        TaskStatus.Faulted => "a Task(rejected)",
+        TaskStatus.Canceled => "a Task(cancelled)",
+        _ => "a Task(pending)"
+    };
+}
+
+public static class TalkDSLHttp
+{
+    private static readonly HttpClient SharedClient = new()
+    {
+        Timeout = TimeSpan.FromSeconds(15)
+    };
+
+    public static TalkDSLTask Get(object? urlObj)
+    {
+        var url = TalkDSLRuntime.AsString(urlObj);
+        var cts = new CancellationTokenSource();
+        return new TalkDSLTask(RunGetAsync(url, cts.Token), cts);
+    }
+
+    public static TalkDSLTask GetBytes(object? urlObj)
+    {
+        var url = TalkDSLRuntime.AsString(urlObj);
+        var cts = new CancellationTokenSource();
+        return new TalkDSLTask(RunGetBytesAsync(url, cts.Token), cts);
+    }
+
+    private static async Task<object?> RunGetAsync(string url, CancellationToken ct)
+    {
+        using var resp = await SharedClient.GetAsync(url, ct).ConfigureAwait(false);
+        if (!resp.IsSuccessStatusCode)
+            throw new TalkDSLTaskException($"HTTP {(int)resp.StatusCode} {resp.ReasonPhrase} ({url})");
+        return await resp.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+    }
+
+    private static async Task<object?> RunGetBytesAsync(string url, CancellationToken ct)
+    {
+        using var resp = await SharedClient.GetAsync(url, ct).ConfigureAwait(false);
+        if (!resp.IsSuccessStatusCode)
+            throw new TalkDSLTaskException($"HTTP {(int)resp.StatusCode} {resp.ReasonPhrase} ({url})");
+        var bytes = await resp.Content.ReadAsByteArrayAsync(ct).ConfigureAwait(false);
+        return Convert.ToBase64String(bytes);
+    }
+}
+
+public enum TalkDSLCmdKind { None, OfMsg, Delay, Batch, Cancel, RunTask, RunBlock, Animate }
+
+public sealed class TalkDSLCmd
+{
+    public static readonly TalkDSLCmd None = new(TalkDSLCmdKind.None);
+
+    public TalkDSLCmdKind Kind { get; }
+    public object? Message { get; }
+    public int DelayMs { get; }
+    public string? Key { get; }
+    public IReadOnlyList<TalkDSLCmd> Commands { get; }
+    public TalkDSLTask? Task { get; }
+    public object? WorkBlock { get; }
+    public object? OnSuccess { get; }
+    public object? OnError { get; }
+
+    private TalkDSLCmd(
+        TalkDSLCmdKind kind,
+        object? message = null,
+        int delayMs = 0,
+        string? key = null,
+        IReadOnlyList<TalkDSLCmd>? commands = null,
+        TalkDSLTask? task = null,
+        object? workBlock = null,
+        object? onSuccess = null,
+        object? onError = null)
+    {
+        Kind = kind;
+        Message = message;
+        DelayMs = delayMs;
+        Key = key;
+        Commands = commands ?? Array.Empty<TalkDSLCmd>();
+        Task = task;
+        WorkBlock = workBlock;
+        OnSuccess = onSuccess;
+        OnError = onError;
+    }
+
+    public static TalkDSLCmd OfMsg(object? msg) => new(TalkDSLCmdKind.OfMsg, message: msg);
+
+    public static TalkDSLCmd Delay(object? ms, object? msg, object? key = null)
+        => new(TalkDSLCmdKind.Delay, message: msg, delayMs: Math.Max(0, TalkDSLRuntime.Int(ms)), key: key is null ? null : TalkDSLRuntime.KeyString(key));
+
+    public static TalkDSLCmd Batch(object? items)
+    {
+        var list = TalkDSLRuntime.CoerceList(items).OfType<TalkDSLCmd>().Where(c => c.Kind != TalkDSLCmdKind.None).ToList();
+        return list.Count == 0 ? None : new TalkDSLCmd(TalkDSLCmdKind.Batch, commands: list);
+    }
+
+    public static TalkDSLCmd Cancel(object? key)
+        => new(TalkDSLCmdKind.Cancel, key: TalkDSLRuntime.KeyString(key));
+
+    /// <summary>Host chrome animation by key (Live Avalonia); no-op on hosts without AnimateKeyHandler.</summary>
+    public static TalkDSLCmd Animate(object? animationKey)
+        => new(TalkDSLCmdKind.Animate, key: TalkDSLRuntime.KeyString(animationKey));
+
+    public static TalkDSLCmd FromTask(TalkDSLTask task, string? key, object? onSuccess, object? onError)
+        => new(TalkDSLCmdKind.RunTask, key: key, task: task, onSuccess: onSuccess, onError: onError);
+
+    public static TalkDSLCmd Run(object? workBlock, object? onSuccess, object? onError, object? key = null)
+        => new(TalkDSLCmdKind.RunBlock, key: key is null ? null : TalkDSLRuntime.KeyString(key), workBlock: workBlock, onSuccess: onSuccess, onError: onError);
+
+    public override string ToString() => Kind switch
+    {
+        TalkDSLCmdKind.None => "Cmd none",
+        TalkDSLCmdKind.OfMsg => $"Cmd ofMsg: {TalkDSLRuntime.FormatValue(Message)}",
+        TalkDSLCmdKind.Delay => $"Cmd delay: {DelayMs}",
+        TalkDSLCmdKind.Batch => $"Cmd batch: ({Commands.Count})",
+        TalkDSLCmdKind.Cancel => $"Cmd cancel: #{Key}",
+        TalkDSLCmdKind.RunTask => Key is null ? "Cmd task" : $"Cmd task(#{Key})",
+        TalkDSLCmdKind.RunBlock => Key is null ? "Cmd run" : $"Cmd run(#{Key})",
+        TalkDSLCmdKind.Animate => $"Cmd animate: #{Key}",
+        _ => "Cmd"
+    };
+}
+
+public enum TalkDSLSubKind { None, Batch, Every }
+
+public sealed class TalkDSLSub
+{
+    public static readonly TalkDSLSub None = new(TalkDSLSubKind.None);
+
+    public TalkDSLSubKind Kind { get; }
+    public string Key { get; }
+    public int IntervalMs { get; }
+    public object? Message { get; }
+    public IReadOnlyList<TalkDSLSub> Subscriptions { get; }
+
+    private TalkDSLSub(
+        TalkDSLSubKind kind,
+        string key = "",
+        int intervalMs = 0,
+        object? message = null,
+        IReadOnlyList<TalkDSLSub>? subscriptions = null)
+    {
+        Kind = kind;
+        Key = key;
+        IntervalMs = intervalMs;
+        Message = message;
+        Subscriptions = subscriptions ?? Array.Empty<TalkDSLSub>();
+    }
+
+    public static TalkDSLSub Every(object? key, object? ms, object? msg)
+    {
+        var k = TalkDSLRuntime.KeyString(key);
+        if (string.IsNullOrWhiteSpace(k)) k = "__sub_every";
+        return new TalkDSLSub(TalkDSLSubKind.Every, key: k, intervalMs: Math.Max(10, TalkDSLRuntime.Int(ms)), message: msg);
+    }
+
+    public static TalkDSLSub Batch(object? items)
+    {
+        var list = TalkDSLRuntime.CoerceList(items).OfType<TalkDSLSub>().Where(s => s.Kind != TalkDSLSubKind.None).ToList();
+        return list.Count == 0 ? None : new TalkDSLSub(TalkDSLSubKind.Batch, subscriptions: list);
+    }
+
+    public Dictionary<string, TalkDSLSub> FlattenByKey()
+    {
+        var acc = new Dictionary<string, TalkDSLSub>(StringComparer.Ordinal);
+        Collect(this, acc);
+        return acc;
+    }
+
+    private static void Collect(TalkDSLSub sub, Dictionary<string, TalkDSLSub> acc)
+    {
+        switch (sub.Kind)
+        {
+            case TalkDSLSubKind.Every:
+                acc[sub.Key] = sub;
+                break;
+            case TalkDSLSubKind.Batch:
+                foreach (var child in sub.Subscriptions)
+                    Collect(child, acc);
+                break;
+        }
+    }
+
+    public override string ToString() => Kind switch
+    {
+        TalkDSLSubKind.None => "Sub none",
+        TalkDSLSubKind.Batch => $"Sub batch: ({Subscriptions.Count})",
+        TalkDSLSubKind.Every => $"Sub key: #{Key} every: {IntervalMs} dispatch: {TalkDSLRuntime.FormatValue(Message)}",
+        _ => "Sub"
+    };
+}
+
+public sealed record TalkDSLTransition(object? Model, TalkDSLCmd Cmd)
+{
+    public static (object? Model, TalkDSLCmd Cmd) Unwrap(object? value)
+        => value is TalkDSLTransition t ? (t.Model, t.Cmd) : (value, TalkDSLCmd.None);
+}
+
+public sealed class TalkDSLCmdRunner : IDisposable
+{
+    private sealed record ActiveSubEntry(int IntervalMs, string MessageSignature, CancellationTokenSource Cts);
+
+    private readonly Action<object?> _dispatch;
+    private readonly CancellationTokenSource _lifetimeCts = new();
+    private readonly ConcurrentDictionary<string, CancellationTokenSource> _active = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, ActiveSubEntry> _activeSubs = new(StringComparer.Ordinal);
+    private readonly object _subLock = new();
+    private int _inFlight;
+    private volatile bool _disposed;
+
+    public TalkDSLCmdRunner(Action<object?> dispatch) => _dispatch = dispatch;
+
+    /// <summary>Optional host hook for <see cref="TalkDSLCmdKind.Animate"/> (Live Avalonia / desktop chrome).</summary>
+    public Action<string>? AnimateKeyHandler { get; set; }
+
+    public int InFlightCount => Volatile.Read(ref _inFlight);
+
+    public int ActiveSubscriptionCount
+    {
+        get
+        {
+            lock (_subLock)
+                return _activeSubs.Count;
+        }
+    }
+
+    public event Action? StateChanged;
+
+    public void Execute(TalkDSLCmd cmd)
+    {
+        if (_disposed || cmd.Kind == TalkDSLCmdKind.None) return;
+
+        switch (cmd.Kind)
+        {
+            case TalkDSLCmdKind.OfMsg:
+                _dispatch(cmd.Message);
+                break;
+
+            case TalkDSLCmdKind.Batch:
+                foreach (var child in cmd.Commands)
+                    Execute(child);
+                break;
+
+            case TalkDSLCmdKind.Animate:
+                // Desktop/native hosts may wire AnimateKeyHandler; default is a safe no-op.
+                if (!string.IsNullOrEmpty(cmd.Key))
+                    AnimateKeyHandler?.Invoke(cmd.Key);
+                break;
+
+            case TalkDSLCmdKind.Cancel:
+                if (!string.IsNullOrEmpty(cmd.Key) && _active.TryRemove(cmd.Key, out var existing))
+                {
+                    try { existing.Cancel(); } catch (ObjectDisposedException) { }
+                    try { existing.Dispose(); } catch (ObjectDisposedException) { }
+                    StateChanged?.Invoke();
+                }
+                break;
+
+            case TalkDSLCmdKind.Delay:
+            {
+                var cts = Register(cmd.Key, out var trackKey);
+                var ct = cts.Token;
+                Interlocked.Increment(ref _inFlight);
+                StateChanged?.Invoke();
+                _ = Task.Run(async () =>
+                {
+                    try
+                    {
+                        await Task.Delay(cmd.DelayMs, ct).ConfigureAwait(false);
+                        if (!ct.IsCancellationRequested && !_disposed)
+                            _dispatch(cmd.Message);
+                    }
+                    catch (OperationCanceledException) { }
+                    finally
+                    {
+                        Interlocked.Decrement(ref _inFlight);
+                        Release(trackKey, cts);
+                    }
+                }, ct);
+                break;
+            }
+
+            case TalkDSLCmdKind.RunBlock when cmd.WorkBlock is not null:
+            {
+                var cts = Register(cmd.Key, out var trackKey);
+                var ct = cts.Token;
+                Interlocked.Increment(ref _inFlight);
+                StateChanged?.Invoke();
+                _ = Task.Run(() =>
+                {
+                    try
+                    {
+                        ct.ThrowIfCancellationRequested();
+                        var val = TalkDSLRuntime.CallBlock(cmd.WorkBlock);
+                        if (!ct.IsCancellationRequested && !_disposed && cmd.OnSuccess is not null)
+                        {
+                            var msg = TalkDSLRuntime.CallBlock(cmd.OnSuccess, val);
+                            if (!ct.IsCancellationRequested && !_disposed && msg is not null)
+                                _dispatch(msg);
+                        }
+                    }
+                    catch (OperationCanceledException) { }
+                    catch (Exception ex)
+                    {
+                        if (!ct.IsCancellationRequested && !_disposed && cmd.OnError is not null)
+                        {
+                            var msg = TalkDSLRuntime.CallBlock(cmd.OnError, TalkDSLTask.UnwrapError(ex));
+                            if (!ct.IsCancellationRequested && !_disposed && msg is not null)
+                                _dispatch(msg);
+                        }
+                    }
+                    finally
+                    {
+                        Interlocked.Decrement(ref _inFlight);
+                        Release(trackKey, cts);
+                    }
+                });
+                break;
+            }
+
+            case TalkDSLCmdKind.RunTask when cmd.Task is not null:
+            {
+                var task = cmd.Task;
+                var cts = Register(cmd.Key, out var trackKey);
+                var ct = cts.Token;
+                var reg = ct.Register(() => task.Cancel());
+                Interlocked.Increment(ref _inFlight);
+                StateChanged?.Invoke();
+                _ = Task.Run(async () =>
+                {
+                    try
+                    {
+                        var val = await task.InnerTask.WaitAsync(ct).ConfigureAwait(false);
+                        if (!ct.IsCancellationRequested && !_disposed && cmd.OnSuccess is not null)
+                        {
+                            var msg = TalkDSLRuntime.CallBlock(cmd.OnSuccess, val);
+                            if (!ct.IsCancellationRequested && !_disposed && msg is not null)
+                                _dispatch(msg);
+                        }
+                    }
+                    catch (OperationCanceledException) { }
+                    catch (Exception ex)
+                    {
+                        if (!ct.IsCancellationRequested && !_disposed && cmd.OnError is not null)
+                        {
+                            var msg = TalkDSLRuntime.CallBlock(cmd.OnError, TalkDSLTask.UnwrapError(ex));
+                            if (!ct.IsCancellationRequested && !_disposed && msg is not null)
+                                _dispatch(msg);
+                        }
+                    }
+                    finally
+                    {
+                        reg.Dispose();
+                        Interlocked.Decrement(ref _inFlight);
+                        Release(trackKey, cts);
+                    }
+                });
+                break;
+            }
+        }
+    }
+
+    public void ReconcileSubscriptions(object? rawSub)
+    {
+        if (_disposed) return;
+
+        var sub = rawSub as TalkDSLSub ?? TalkDSLSub.None;
+        var desired = sub.FlattenByKey();
+        bool changed = false;
+
+        lock (_subLock)
+        {
+            if (_disposed) return;
+
+            var toRemove = _activeSubs.Keys.Where(k => !desired.ContainsKey(k)).ToList();
+            foreach (var key in toRemove)
+            {
+                if (_activeSubs.Remove(key, out var removed))
+                {
+                    try { removed.Cts.Cancel(); } catch (ObjectDisposedException) { }
+                    try { removed.Cts.Dispose(); } catch (ObjectDisposedException) { }
+                    changed = true;
+                }
+            }
+
+            foreach (var (key, spec) in desired)
+            {
+                var sig = TalkDSLRuntime.FormatValue(spec.Message);
+                if (_activeSubs.TryGetValue(key, out var existing))
+                {
+                    if (existing.IntervalMs == spec.IntervalMs && string.Equals(existing.MessageSignature, sig, StringComparison.Ordinal))
+                        continue;
+
+                    try { existing.Cts.Cancel(); } catch (ObjectDisposedException) { }
+                    try { existing.Cts.Dispose(); } catch (ObjectDisposedException) { }
+                    _activeSubs.Remove(key);
+                }
+
+                var cts = CancellationTokenSource.CreateLinkedTokenSource(_lifetimeCts.Token);
+                _activeSubs[key] = new ActiveSubEntry(spec.IntervalMs, sig, cts);
+                StartEverySubscription(spec, cts.Token);
+                changed = true;
+            }
+        }
+
+        if (changed)
+            StateChanged?.Invoke();
+    }
+
+    private void StartEverySubscription(TalkDSLSub spec, CancellationToken ct)
+    {
+        _ = Task.Run(async () =>
+        {
+            using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(spec.IntervalMs));
+            try
+            {
+                while (await timer.WaitForNextTickAsync(ct).ConfigureAwait(false))
+                {
+                    if (ct.IsCancellationRequested || _disposed) break;
+                    _dispatch(spec.Message);
+                }
+            }
+            catch (OperationCanceledException) { }
+        }, ct);
+    }
+
+    private CancellationTokenSource Register(string? key, out string trackKey)
+    {
+        trackKey = string.IsNullOrEmpty(key) ? $"__anon_{Guid.NewGuid():N}" : key;
+        var cts = CancellationTokenSource.CreateLinkedTokenSource(_lifetimeCts.Token);
+        if (!string.IsNullOrEmpty(key) && _active.TryGetValue(key, out var prev))
+        {
+            try { prev.Cancel(); } catch (ObjectDisposedException) { }
+        }
+        _active[trackKey] = cts;
+        return cts;
+    }
+
+    private void Release(string trackKey, CancellationTokenSource cts)
+    {
+        if (_active.TryGetValue(trackKey, out var cur) && ReferenceEquals(cur, cts))
+            _active.TryRemove(trackKey, out _);
+        try { cts.Dispose(); } catch (ObjectDisposedException) { }
+        StateChanged?.Invoke();
+    }
+
+    public void CancelAll()
+    {
+        foreach (var kv in _active.ToArray())
+        {
+            if (_active.TryRemove(kv.Key, out var cts))
+            {
+                try { cts.Cancel(); } catch (ObjectDisposedException) { }
+                try { cts.Dispose(); } catch (ObjectDisposedException) { }
+            }
+        }
+        lock (_subLock)
+        {
+            foreach (var entry in _activeSubs.Values)
+            {
+                try { entry.Cts.Cancel(); } catch (ObjectDisposedException) { }
+                try { entry.Cts.Dispose(); } catch (ObjectDisposedException) { }
+            }
+            _activeSubs.Clear();
+        }
+    }
+
+    public void Dispose()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        CancelAll();
+        try { _lifetimeCts.Cancel(); } catch (ObjectDisposedException) { }
+        try { _lifetimeCts.Dispose(); } catch (ObjectDisposedException) { }
+    }
+}
+
+public sealed class TalkDSLOption
+{
+    public bool IsSome { get; }
+    public object? Value { get; }
+    public static readonly TalkDSLOption None = new(false, null);
+    private TalkDSLOption(bool isSome, object? value) { IsSome = isSome; Value = value; }
+    public static TalkDSLOption Some(object? value) => new(true, value);
+    public static TalkDSLOption OfNullable(object? value) => value is null ? None : Some(value);
+    public override string ToString() => IsSome ? $"Some({TalkDSLRuntime.AsString(Value)})" : "None";
+}
+
+public sealed class TalkDSLResult
+{
+    public bool IsOk { get; }
+    public object? Value { get; }
+    public object? Error { get; }
+    private TalkDSLResult(bool isOk, object? value, object? error) { IsOk = isOk; Value = value; Error = error; }
+    public static TalkDSLResult Ok(object? value) => new(true, value, null);
+    public static TalkDSLResult Fail(object? error) => new(false, null, error);
+    public override string ToString() => IsOk ? $"Ok({TalkDSLRuntime.AsString(Value)})" : $"Error({TalkDSLRuntime.AsString(Error)})";
+}
+
+public class ComputationBuilder
+{
+    public virtual object? Yourself() => this;
+    public virtual object? BindDo(object? m, object? fn) => TalkDSLRuntime.CallBlock(fn, m);
+    public virtual object? Return(object? value) => value;
+    public virtual object? ReturnFrom(object? m) => m;
+    public virtual object? Zero() => null;
+    public virtual object? Yield(object? value) => Return(value);
+    public virtual object? YieldFrom(object? m) => ReturnFrom(m);
+    public virtual object? CombineWith(object? first, object? secondBlock)
+        => BindDo(first, (Func<object?, object?>)(_ => TalkDSLRuntime.CallBlock(secondBlock)));
+    public virtual object? ForDo(object? collection, object? bodyBlock)
+    {
+        object? acc = Zero();
+        foreach (var item in TalkDSLRuntime.CoerceList(collection))
+        {
+            var cur = item;
+            acc = CombineWith(acc, (Func<object?>)(() => TalkDSLRuntime.CallBlock(bodyBlock, cur)));
+        }
+        return acc;
+    }
+    public virtual object? MergeWithDo(object? first, object? second, object? fn)
+        => BindDo(first, (Func<object?, object?>)(a => BindDo(second, (Func<object?, object?>)(b => TalkDSLRuntime.CallBlock(fn, a, b)))));
+}
+
+public class OptionBuilder : ComputationBuilder
+{
+    public static readonly OptionBuilder Shared = new();
+    public override object? BindDo(object? m, object? fn)
+    {
+        var opt = TalkDSLRuntime.CoerceOption(m);
+        return opt.IsSome ? TalkDSLRuntime.CallBlock(fn, opt.Value) : TalkDSLOption.None;
+    }
+    public override object? Return(object? value) => TalkDSLOption.Some(value);
+    public override object? ReturnFrom(object? m) => TalkDSLRuntime.CoerceOption(m);
+    public override object? Zero() => TalkDSLOption.None;
+    public override object? CombineWith(object? first, object? secondBlock)
+    {
+        var opt = TalkDSLRuntime.CoerceOption(first);
+        return opt.IsSome ? opt : TalkDSLRuntime.CallBlock(secondBlock);
+    }
+    public override object? MergeWithDo(object? first, object? second, object? fn)
+    {
+        var o1 = TalkDSLRuntime.CoerceOption(first);
+        var o2 = TalkDSLRuntime.CoerceOption(second);
+        return o1.IsSome && o2.IsSome ? TalkDSLRuntime.CallBlock(fn, o1.Value, o2.Value) : TalkDSLOption.None;
+    }
+}
+
+public class ResultBuilder : ComputationBuilder
+{
+    public static readonly ResultBuilder Shared = new();
+    public override object? BindDo(object? m, object? fn)
+    {
+        var res = TalkDSLRuntime.CoerceResult(m);
+        return res.IsOk ? TalkDSLRuntime.CallBlock(fn, res.Value) : res;
+    }
+    public override object? Return(object? value) => TalkDSLResult.Ok(value);
+    public override object? ReturnFrom(object? m) => TalkDSLRuntime.CoerceResult(m);
+    public override object? Zero() => TalkDSLResult.Ok(null);
+    public override object? CombineWith(object? first, object? secondBlock)
+        => first is TalkDSLResult r && !r.IsOk ? r : TalkDSLRuntime.CallBlock(secondBlock);
+    public override object? MergeWithDo(object? first, object? second, object? fn)
+    {
+        var r1 = TalkDSLRuntime.CoerceResult(first);
+        var r2 = TalkDSLRuntime.CoerceResult(second);
+        if (!r1.IsOk) return r1;
+        if (!r2.IsOk) return r2;
+        return TalkDSLRuntime.CallBlock(fn, r1.Value, r2.Value);
+    }
+}
+
+public class ListBuilder : ComputationBuilder
+{
+    public static readonly ListBuilder Shared = new();
+    public override object? BindDo(object? m, object? fn) => TalkDSLRuntime.FlatMap(m, fn);
+    public override object? Return(object? value) => new List<object?> { value };
+    public override object? ReturnFrom(object? m) => TalkDSLRuntime.CoerceList(m);
+    public override object? Zero() => new List<object?>();
+    public override object? Yield(object? value) => new List<object?> { value };
+    public override object? YieldFrom(object? m) => TalkDSLRuntime.CoerceList(m);
+    public override object? CombineWith(object? first, object? secondBlock)
+        => TalkDSLRuntime.ListConcat(first, TalkDSLRuntime.CallBlock(secondBlock));
+    public override object? ForDo(object? collection, object? bodyBlock) => TalkDSLRuntime.FlatMap(collection, bodyBlock);
+    public override object? MergeWithDo(object? first, object? second, object? fn)
+    {
+        var acc = new List<object?>();
+        var list2 = TalkDSLRuntime.CoerceList(second);
+        foreach (var a in TalkDSLRuntime.CoerceList(first))
+        {
+            foreach (var b in list2)
+            {
+                var mapped = TalkDSLRuntime.CallBlock(fn, a, b);
+                if (mapped is IEnumerable<object?> seq && mapped is not string) acc.AddRange(seq);
+                else if (mapped is not null) acc.Add(mapped);
+            }
+        }
+        return acc;
+    }
+}
+
+public class OfflineSyncEngine
+{
+    public string EndpointUrl { get; }
+    public OfflineSyncEngine(string endpointUrl = "https://api.example.com") => EndpointUrl = endpointUrl;
+
+    public string EnqueueRecord(object? entityId, object? payloadJson)
+        => $"QUEUED[{TalkDSLRuntime.AsString(entityId)}] -> {EndpointUrl} ({TalkDSLRuntime.AsString(payloadJson)})";
+}
+
+public static class SmalltalkClrRuntime
+{
+    public static object? SendDynamic(object? receiver, string methodName, params object?[] args)
+    {
+        if (receiver is null) return null;
+        var method = receiver.GetType().GetMethod(methodName, BindingFlags.Public | BindingFlags.Instance);
+        if (method is not null)
+            return method.Invoke(receiver, args);
+        throw new MissingMethodException($"{receiver.GetType().Name}.{methodName}");
+    }
+}
+public static class TalkDSLAppRegistry
+{
+    public static readonly string[] AvailableApps = new[] { "CalculatorApp" };
+    public static SmalltalkMVUAppBase? Create(string name) => name switch
+    {
+        "CalculatorApp" => new CalculatorApp(),
+        _ => null
+    };
+}
+
+public static class Program
+{
+    [STAThread]
+    public static void Main(string[] args)
+    {
+        var initialApp = args.FirstOrDefault(a => !a.StartsWith("--")) ?? "CalculatorApp";
+        if (args.Contains("--smoke-test"))
+        {
+            RunSmokeTest(initialApp);
+            return;
+        }
+        AppBuilder.Configure(() => new DesktopHostApp(initialApp))
+            .UsePlatformDetect()
+            .WithInterFont()
+            .StartWithClassicDesktopLifetime(args);
+    }
+
+    private static void RunSmokeTest(string appName)
+    {
+        if (TalkDSLAppRegistry.Create(appName) is { } app)
+        {
+            var (model, initCmd) = TalkDSLTransition.Unwrap(app.Init());
+            TalkDSLCmdRunner? runner = null;
+            Func<object?, object?> dispatch = null!;
+            dispatch = msg => { var (m, c) = TalkDSLTransition.Unwrap(app.UpdateModel(msg, model)); model = m; runner?.ReconcileSubscriptions(app.Subscriptions(model)); runner?.Execute(c); return null; };
+            using var cmdRunner = new TalkDSLCmdRunner(msg => _ = dispatch(msg));
+            runner = cmdRunner;
+            cmdRunner.ReconcileSubscriptions(app.Subscriptions(model));
+            cmdRunner.Execute(initCmd);
+            var tree = app.ViewDispatch(model, dispatch) as TalkDSLWidget;
+            Console.WriteLine($"[Desktop:{appName}] init={TalkDSLRuntime.FormatValue(model)} root={tree}");
+            var btn = FindLastButton(tree);
+            if (btn is not null)
+            {
+                TalkDSLRuntime.CallBlock(btn.GetProp("onTap"));
+                Console.WriteLine($"[Desktop:{appName}] after tap={TalkDSLRuntime.FormatValue(model)}");
+            }
+        }
+    }
+
+    private static TalkDSLWidget? FindLastButton(TalkDSLWidget? node)
+    {
+        if (node is null) return null;
+        TalkDSLWidget? found = node.Kind == "Button" ? node : null;
+        foreach (var child in node.Children)
+        {
+            if (FindLastButton(child) is { } b) found = b;
+        }
+        return found;
+    }
+}
+
+public class DesktopHostApp : Application
+{
+    private readonly string _initialApp;
+    public DesktopHostApp(string initialApp) => _initialApp = initialApp;
+    public override void Initialize() => Styles.Add(new FluentTheme());
+
+    public override void OnFrameworkInitializationCompleted()
+    {
+        // Light Fluent chrome matches MAUI ContentPage defaults.
+        RequestedThemeVariant = ThemeVariant.Light;
+        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+        {
+            desktop.MainWindow = new TalkDSLMvuWindow("Calculator", _initialApp);
+        }
+        base.OnFrameworkInitializationCompleted();
+    }
+}
+
+public sealed class TalkDSLMvuWindow : Window, IDisposable
+{
+    private readonly string _projectName;
+    private readonly Border _host = new()
+    {
+        Padding = new Thickness(0),
+        Background = new SolidColorBrush(Color.Parse("#FFFFFF"))
+    };
+    private readonly TextBlock _stateBar = new()
+    {
+        FontFamily = new FontFamily("Menlo, Consolas, monospace"),
+        FontSize = 12,
+        Foreground = new SolidColorBrush(Color.Parse("#3A3A3C"))
+    };
+    private SmalltalkMVUAppBase? _app;
+    private object? _model;
+    private TalkDSLCmdRunner? _cmdRunner;
+    private volatile bool _isClosed;
+    /// <summary>Survives full-tree rebuilds so overlay light-dismiss stays armed while the pane stays open.</summary>
+    private bool _flyoutDismissArmed;
+    private bool _flyoutWasOpen;
+    private readonly Dictionary<string, TextBox> _textFieldsByFocusKey = new(StringComparer.OrdinalIgnoreCase);
+    private string? _forceFocusKey;
+    private readonly List<Vector> _retainScrollOffsets = new();
+    private string? _scrollNavKey;
+    private int _scrollRestoreIndex;
+    private int _scrollRestoreGeneration;
+    /// <summary>TalkDSL userAppTheme: — resolve AppThemeBinding without flipping Fluent chrome.</summary>
+    private bool _userAppThemeIsDark;
+    /// <summary>DrawingView canvases survive MVU rebuilds (pointer capture / strokes must not reset mid-drag).</summary>
+    private readonly Dictionary<string, DesktopDrawingSurfaceState> _drawingSurfaces =
+        new(StringComparer.OrdinalIgnoreCase);
+
+    public TalkDSLMvuWindow(string projectName, string initialApp)
+    {
+        _projectName = projectName;
+        Width = 860;
+        Height = 620;
+        Background = new SolidColorBrush(Color.Parse("#FFFFFF"));
+
+        Closed += (_, _) => Dispose();
+
+        var selector = new ComboBox
+        {
+            ItemsSource = TalkDSLAppRegistry.AvailableApps,
+            SelectedItem = TalkDSLAppRegistry.AvailableApps.Contains(initialApp)
+                ? initialApp
+                : TalkDSLAppRegistry.AvailableApps.FirstOrDefault(),
+            MinWidth = 200
+        };
+        selector.SelectionChanged += (_, _) =>
+        {
+            if (selector.SelectedItem is string name)
+                LoadApp(name);
+        };
+
+        var header = new Border
+        {
+            Background = new SolidColorBrush(Color.Parse("#F2F2F7")),
+            BorderBrush = new SolidColorBrush(Color.Parse("#C6C6C8")),
+            BorderThickness = new Thickness(0, 0, 0, 1),
+            Padding = new Thickness(14, 10),
+            Child = new DockPanel
+            {
+                Children =
+                {
+                    new TextBlock
+                    {
+                        Text = $"{projectName} — Native C# Desktop",
+                        FontWeight = FontWeight.SemiBold,
+                        FontSize = 15,
+                        Foreground = new SolidColorBrush(Color.Parse("#1C1C1E")),
+                        VerticalAlignment = VerticalAlignment.Center
+                    },
+                    selector
+                }
+            }
+        };
+        DockPanel.SetDock(selector, Dock.Right);
+
+        var footer = new Border
+        {
+            Background = new SolidColorBrush(Color.Parse("#F2F2F7")),
+            BorderBrush = new SolidColorBrush(Color.Parse("#C6C6C8")),
+            BorderThickness = new Thickness(0, 1, 0, 0),
+            Padding = new Thickness(14, 8),
+            Child = _stateBar
+        };
+
+        var root = new DockPanel();
+        DockPanel.SetDock(header, Dock.Top);
+        DockPanel.SetDock(footer, Dock.Bottom);
+        root.Children.Add(header);
+        root.Children.Add(footer);
+        root.Children.Add(_host);
+        Content = root;
+
+        var startName = selector.SelectedItem as string ?? initialApp;
+        LoadApp(startName);
+    }
+
+    public void Dispose()
+    {
+        if (_isClosed && _cmdRunner is null) return;
+        _isClosed = true;
+        _cmdRunner?.Dispose();
+        _cmdRunner = null;
+    }
+
+    private void LoadApp(string appName)
+    {
+        if (_isClosed) return;
+        _cmdRunner?.Dispose();
+        _cmdRunner = null;
+        _flyoutDismissArmed = false;
+        _flyoutWasOpen = false;
+        _app = TalkDSLAppRegistry.Create(appName);
+        Title = $"{_projectName} — Native Desktop Build ({appName})";
+        if (_app is null)
+        {
+            _host.Child = new TextBlock
+            {
+                Text = $"No MVU app named '{appName}' found.",
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            _stateBar.Text = "State: (none)";
+            return;
+        }
+        _cmdRunner = new TalkDSLCmdRunner(msg =>
+            Dispatcher.UIThread.Post(() => DispatchMessage(msg)));
+        _cmdRunner.StateChanged += RefreshStateBar;
+        var (initModel, initCmd) = TalkDSLTransition.Unwrap(_app.Init());
+        _model = initModel;
+        _cmdRunner.ReconcileSubscriptions(_app.Subscriptions(_model));
+        RenderCurrentModel();
+        _cmdRunner.Execute(initCmd);
+    }
+
+    private void DispatchMessage(object? msg)
+    {
+        if (_isClosed || _app is null) return;
+        var (nextModel, nextCmd) = TalkDSLTransition.Unwrap(_app.UpdateModel(msg, _model));
+        _model = nextModel;
+        _cmdRunner?.ReconcileSubscriptions(_app.Subscriptions(_model));
+        RenderCurrentModel();
+        _cmdRunner?.Execute(nextCmd);
+    }
+
+    private string FormatStateBarText()
+    {
+        var baseText = "State: " + TalkDSLRuntime.FormatValue(_model);
+        var tasks = _cmdRunner?.InFlightCount ?? 0;
+        var subs = _cmdRunner?.ActiveSubscriptionCount ?? 0;
+        return (tasks > 0 || subs > 0)
+            ? $"{baseText}  |  Tasks: {tasks}, Subs: {subs}"
+            : baseText;
+    }
+
+    private void RefreshStateBar()
+    {
+        if (_isClosed) return;
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (_isClosed) return;
+            _stateBar.Text = FormatStateBarText();
+        });
+    }
+
+    private void RenderCurrentModel()
+    {
+        if (_isClosed || _app is null) return;
+        Func<object?, object?> dispatch = msg =>
+        {
+            DispatchMessage(msg);
+            return null;
+        };
+
+        var view = _app.ViewDispatch(_model, dispatch);
+        CaptureScrollOffsets();
+        _scrollRestoreIndex = 0;
+        _scrollRestoreGeneration++;
+        _textFieldsByFocusKey.Clear();
+        _host.Child = view is TalkDSLWidget widget
+            ? BuildControl(widget)
+            : new TextBlock { Text = TalkDSLRuntime.FormatValue(view) };
+        _stateBar.Text = FormatStateBarText();
+        RestoreScrollOffsets(_scrollRestoreGeneration);
+    }
+
+    private void CaptureScrollOffsets()
+    {
+        _retainScrollOffsets.Clear();
+        var navKey = GetScrollNavigationKey(_model);
+        if (!string.Equals(navKey, _scrollNavKey, StringComparison.Ordinal))
+        {
+            _scrollNavKey = navKey;
+            return;
+        }
+
+        if (_host.Child is null) return;
+        foreach (var sv in _host.GetVisualDescendants().OfType<ScrollViewer>())
+            _retainScrollOffsets.Add(sv.Offset);
+    }
+
+    private void ApplyRetainedScrollOffset(ScrollViewer sv)
+    {
+        if (_scrollRestoreIndex >= _retainScrollOffsets.Count) return;
+        var offset = _retainScrollOffsets[_scrollRestoreIndex++];
+        sv.Offset = offset;
+        void OnLayout(object? sender, EventArgs e)
+        {
+            sv.LayoutUpdated -= OnLayout;
+            if (_isClosed) return;
+            if (sv.Offset != offset)
+                sv.Offset = offset;
+        }
+        sv.LayoutUpdated += OnLayout;
+    }
+
+    private void RestoreScrollOffsets(int generation)
+    {
+        if (_retainScrollOffsets.Count == 0) return;
+        var offsets = _retainScrollOffsets.ToArray();
+        ApplyScrollOffsetsNow(offsets);
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (_isClosed || generation != _scrollRestoreGeneration) return;
+            ApplyScrollOffsetsNow(offsets);
+        }, DispatcherPriority.Render);
+    }
+
+    private void ApplyScrollOffsetsNow(IReadOnlyList<Vector> offsets)
+    {
+        if (_host.Child is null) return;
+        var i = 0;
+        foreach (var sv in _host.GetVisualDescendants().OfType<ScrollViewer>())
+        {
+            if (i >= offsets.Count) break;
+            var offset = offsets[i++];
+            if (sv.Offset != offset)
+                sv.Offset = offset;
+        }
+    }
+
+    private static string GetScrollNavigationKey(object? model)
+    {
+        if (model is not Dictionary<object, object?> dict)
+            return model?.GetType().Name ?? "";
+
+        static string Lookup(Dictionary<object, object?> d, string name)
+        {
+            foreach (var kv in d)
+            {
+                var k = kv.Key?.ToString()?.TrimStart('#') ?? "";
+                if (string.Equals(k, name, StringComparison.OrdinalIgnoreCase))
+                    return kv.Value?.ToString() ?? "";
+            }
+            return "";
+        }
+
+        return Lookup(dict, "route") + "|" + Lookup(dict, "sample");
+    }
+
+    private Control BuildControl(TalkDSLWidget node)
+    {
+        ApplyUserAppThemeFromNode(node);
+
+        Control control;
+        bool handlesOwnBoxStyles = false;
+
+        switch (node.Kind)
+        {
+            case "VerticalStack":
+            {
+                if (node.BoolProp("equalChildren") || node.GetProp("equalChildren") is true)
+                {
+                    var vGap = node.DoubleProp("spacing", 8);
+                    var eq = new Grid
+                    {
+                        HorizontalAlignment = HorizontalAlignment.Stretch,
+                        VerticalAlignment = VerticalAlignment.Stretch,
+                        RowDefinitions = new RowDefinitions()
+                    };
+                    for (var i = 0; i < node.Children.Count; i++)
+                    {
+                        if (i > 0)
+                            eq.RowDefinitions.Add(new RowDefinition(new GridLength(vGap, GridUnitType.Pixel)));
+                        var weight = node.Children[i].TryGetDoubleProp("rowWeight", out var rw) && rw > 0 ? rw : 1.0;
+                        eq.RowDefinitions.Add(new RowDefinition(new GridLength(weight, GridUnitType.Star)));
+                    }
+                    var row = 0;
+                    foreach (var c in node.Children)
+                    {
+                        var child = BuildControl(c);
+                        child.HorizontalAlignment = HorizontalAlignment.Stretch;
+                        child.VerticalAlignment = VerticalAlignment.Stretch;
+                        Grid.SetRow(child, row);
+                        eq.Children.Add(child);
+                        row += 2;
+                    }
+                    control = eq;
+                    break;
+                }
+                var sp = new StackPanel
+                {
+                    Orientation = Orientation.Vertical,
+                    Spacing = node.DoubleProp("spacing", 8)
+                };
+                ApplyStackAlignment(sp, node, isVertical: true);
+                foreach (var c in node.Children) sp.Children.Add(BuildControl(c));
+                control = sp;
+                break;
+            }
+            case "HorizontalStack":
+            case "ResponsiveStack":
+            {
+                var sp = new StackPanel
+                {
+                    Orientation = Orientation.Horizontal,
+                    Spacing = node.DoubleProp("spacing", 8)
+                };
+                ApplyStackAlignment(sp, node, isVertical: false);
+                foreach (var c in node.Children) sp.Children.Add(BuildControl(c));
+                control = sp;
+                break;
+            }
+            case "WrapStack":
+            {
+                var gap = node.DoubleProp("spacing", 8);
+                var wrap = new WrapPanel
+                {
+                    Orientation = Orientation.Horizontal,
+                    ItemSpacing = gap,
+                    LineSpacing = gap
+                };
+                foreach (var c in node.Children)
+                    wrap.Children.Add(BuildControl(c));
+                control = wrap;
+                break;
+            }
+            case "Overlay":
+            {
+                // Sized Overlay = MAUI same-cell Grid (AvatarView badges).
+                // Unsized: full-bleed z-stack, or BugSweeper Board cell — center layers
+                // with alignment:#center (ribbons / Play again) stay content-sized.
+                var hasSize = node.TryGetDoubleProp("width", out var ow) |
+                              node.TryGetDoubleProp("height", out var oh);
+                var grid = new Grid
+                {
+                    ClipToBounds = false,
+                    HorizontalAlignment = hasSize
+                        ? HorizontalAlignment.Center
+                        : HorizontalAlignment.Stretch,
+                    VerticalAlignment = hasSize ? VerticalAlignment.Center : VerticalAlignment.Stretch
+                };
+                if (node.TryGetDoubleProp("width", out ow)) grid.Width = ow;
+                if (node.TryGetDoubleProp("height", out oh)) grid.Height = oh;
+                foreach (var c in node.Children)
+                {
+                    var layer = BuildControl(c);
+                    var alignRaw = c.GetProp("alignment") is TalkDSLSymbol asym
+                        ? asym.Name
+                        : c.GetProp("alignment")?.ToString()?.TrimStart('#');
+                    var valignRaw = c.GetProp("verticalAlignment") is TalkDSLSymbol vsym
+                        ? vsym.Name
+                        : (c.GetProp("verticalAlignment") ?? c.GetProp("vAlign"))?.ToString()?.TrimStart('#');
+                    var align = (alignRaw ?? "").ToLowerInvariant();
+                    var valign = (valignRaw ?? "").ToLowerInvariant();
+                    if (align is "center" or "middle")
+                    {
+                        layer.HorizontalAlignment = HorizontalAlignment.Center;
+                        layer.VerticalAlignment = valign switch
+                        {
+                            "top" or "start" => VerticalAlignment.Top,
+                            "bottom" or "end" => VerticalAlignment.Bottom,
+                            _ => VerticalAlignment.Center
+                        };
+                    }
+                    else if (hasSize)
+                    {
+                        layer.HorizontalAlignment = align switch
+                        {
+                            "end" or "trailing" or "right" => HorizontalAlignment.Right,
+                            "start" or "leading" or "left" => HorizontalAlignment.Left,
+                            _ => HorizontalAlignment.Stretch
+                        };
+                        layer.VerticalAlignment = valign switch
+                        {
+                            "top" or "start" => VerticalAlignment.Top,
+                            "bottom" or "end" => VerticalAlignment.Bottom,
+                            "center" => VerticalAlignment.Center,
+                            _ => VerticalAlignment.Stretch
+                        };
+                    }
+                    else
+                    {
+                        layer.HorizontalAlignment = HorizontalAlignment.Stretch;
+                        layer.VerticalAlignment = VerticalAlignment.Stretch;
+                    }
+                    Grid.SetRow(layer, 0);
+                    Grid.SetColumn(layer, 0);
+                    grid.Children.Add(layer);
+                }
+                control = grid;
+                handlesOwnBoxStyles = true;
+                break;
+            }
+            case "ModalLayer":
+            {
+                // Scrim + sheet as siblings so onDismiss light-dismiss does not swallow sheet taps.
+                var scrim = ParseBrush(node.GetProp("backgroundColor"))
+                    ?? new SolidColorBrush(Color.Parse("#66000000"));
+                var root = new Grid
+                {
+                    HorizontalAlignment = HorizontalAlignment.Stretch,
+                    VerticalAlignment = VerticalAlignment.Stretch,
+                    ClipToBounds = false
+                };
+                var dim = new Border
+                {
+                    Background = scrim,
+                    HorizontalAlignment = HorizontalAlignment.Stretch,
+                    VerticalAlignment = VerticalAlignment.Stretch,
+                    IsHitTestVisible = true
+                };
+                root.Children.Add(dim);
+                var onDismiss = node.GetProp("onDismiss");
+                if (onDismiss is not null)
+                {
+                    dim.PointerPressed += (_, e) =>
+                    {
+                        e.Handled = true;
+                        Dispatcher.UIThread.Post(() => TalkDSLRuntime.CallBlock(onDismiss));
+                    };
+                }
+                if (node.Children.Count > 0)
+                {
+                    var sheetNode = node.Children[0];
+                    var sheet = BuildControl(sheetNode);
+                    static string? AlignName(object? raw) =>
+                        raw is TalkDSLSymbol sym ? sym.Name : raw?.ToString()?.TrimStart('#');
+                    var hRaw = (AlignName(node.GetProp("horizontalAlignment"))
+                        ?? AlignName(node.GetProp("hAlign"))
+                        ?? AlignName(sheetNode.GetProp("alignment"))
+                        ?? "center").ToLowerInvariant();
+                    var vRaw = (AlignName(node.GetProp("verticalAlignment"))
+                        ?? AlignName(node.GetProp("vAlign"))
+                        ?? AlignName(sheetNode.GetProp("verticalAlignment"))
+                        ?? "center").ToLowerInvariant();
+                    sheet.HorizontalAlignment = hRaw switch
+                    {
+                        "start" or "leading" or "left" => HorizontalAlignment.Left,
+                        "end" or "trailing" or "right" => HorizontalAlignment.Right,
+                        "stretch" => HorizontalAlignment.Stretch,
+                        _ => HorizontalAlignment.Center
+                    };
+                    sheet.VerticalAlignment = vRaw switch
+                    {
+                        "start" or "top" => VerticalAlignment.Top,
+                        "end" or "bottom" => VerticalAlignment.Bottom,
+                        "stretch" => VerticalAlignment.Stretch,
+                        _ => VerticalAlignment.Center
+                    };
+                    sheet.PointerPressed += (_, e) => e.Handled = true;
+                    root.Children.Add(sheet);
+                }
+                control = root;
+                handlesOwnBoxStyles = true;
+                break;
+            }
+            case "Card":
+            {
+                Control cardContent;
+                if (node.Children.Count == 1)
+                {
+                    var only = node.Children[0];
+                    cardContent = BuildControl(only);
+                    if (only.TryGetDoubleProp("width", out _))
+                        cardContent.HorizontalAlignment = HorizontalAlignment.Left;
+                    else
+                        cardContent.HorizontalAlignment = HorizontalAlignment.Stretch;
+                    if (!only.TryGetDoubleProp("height", out _))
+                        cardContent.VerticalAlignment = VerticalAlignment.Stretch;
+                }
+                else
+                {
+                    var sp = new StackPanel
+                    {
+                        Orientation = Orientation.Vertical,
+                        Spacing = node.DoubleProp("spacing", 8)
+                    };
+                    foreach (var c in node.Children)
+                    {
+                        var built = BuildControl(c);
+                        if (c.TryGetDoubleProp("width", out _))
+                            built.HorizontalAlignment = HorizontalAlignment.Left;
+                        sp.Children.Add(built);
+                    }
+                    cardContent = sp;
+                }
+                control = new Border
+                {
+                    Background = ParseDesktopCardBackgroundBrush(node)
+                        ?? new SolidColorBrush(Color.Parse("#FFFFFF")),
+                    Padding = new Thickness(node.DoubleProp("padding", 16)),
+                    CornerRadius = new CornerRadius(node.DoubleProp("cornerRadius", 10)),
+                    BorderBrush = node.GetProp("borderColor") is null && node.GetProp("borderThickness") is null
+                        ? new SolidColorBrush(Color.Parse("#C6C6C8"))
+                        : ParseBrush(node.GetProp("borderColor")) ?? Brushes.Transparent,
+                    BorderThickness = new Thickness(node.TryGetDoubleProp("borderThickness", out var cardBt)
+                        ? cardBt
+                        : (node.GetProp("borderColor") is null ? 1 : 0)),
+                    Child = cardContent
+                };
+                if (TryBuildDesktopAvatarBoxShadow(node, out var cardShadow) && control is Border cardFace)
+                {
+                    cardFace.BoxShadow = cardShadow;
+                    cardFace.ClipToBounds = false;
+                    if (TryParseDesktopThickness(node.GetProp("margin"), out var cardMargin))
+                        cardFace.Margin = cardMargin;
+                }
+                else if (control is Border cardEdge && TryParseDesktopThickness(node.GetProp("margin"), out var edgeMargin))
+                    cardEdge.Margin = edgeMargin;
+                handlesOwnBoxStyles = true;
+                break;
+            }
+            case "ScrollView":
+            {
+                var orient = node.GetProp("orientation")?.ToString()?.TrimStart('#');
+                var isHoriz = string.Equals(orient, "horizontal", StringComparison.OrdinalIgnoreCase);
+                var sp = new StackPanel
+                {
+                    Orientation = isHoriz ? Orientation.Horizontal : Orientation.Vertical,
+                    Spacing = node.DoubleProp("spacing", 8)
+                };
+                foreach (var c in node.Children) sp.Children.Add(BuildControl(c));
+                var pageScroll = new ScrollViewer
+                {
+                    HorizontalAlignment = HorizontalAlignment.Stretch,
+                    VerticalAlignment = VerticalAlignment.Stretch,
+                    HorizontalScrollBarVisibility = isHoriz
+                        ? Avalonia.Controls.Primitives.ScrollBarVisibility.Auto
+                        : Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled,
+                    VerticalScrollBarVisibility = isHoriz
+                        ? Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled
+                        : Avalonia.Controls.Primitives.ScrollBarVisibility.Auto,
+                    Content = sp
+                };
+                ApplyRetainedScrollOffset(pageScroll);
+                control = pageScroll;
+                break;
+            }
+            case "Label":
+            {
+                var wrapText = DesktopLabelWraps(node);
+                var tb = new TextBlock
+                {
+                    Text = node.StringProp("text", ""),
+                    FontSize = node.DoubleProp("fontSize", 16),
+                    FontWeight = node.BoolProp("bold") ? FontWeight.Bold : FontWeight.Normal,
+                    FontStyle = node.BoolProp("italic") ? FontStyle.Italic : FontStyle.Normal,
+                    TextWrapping = wrapText ? TextWrapping.Wrap : TextWrapping.NoWrap,
+                    HorizontalAlignment = wrapText ? HorizontalAlignment.Stretch : HorizontalAlignment.Left,
+                    Foreground = ParseBrush(node.GetProp("foregroundColor") ?? node.GetProp("color"))
+                        ?? new SolidColorBrush(Color.Parse("#1C1C1E"))
+                };
+                var alignObj = node.GetProp("alignment");
+                var alignRaw = alignObj is TalkDSLSymbol asym
+                    ? asym.Name
+                    : alignObj?.ToString()?.TrimStart('#');
+                var centerAlign = false;
+                if (!string.IsNullOrWhiteSpace(alignRaw))
+                {
+                    switch (alignRaw.ToLowerInvariant())
+                    {
+                        case "center":
+                            tb.TextAlignment = TextAlignment.Center;
+                            tb.HorizontalAlignment = HorizontalAlignment.Stretch;
+                            tb.VerticalAlignment = VerticalAlignment.Center;
+                            centerAlign = true;
+                            break;
+                        case "end":
+                        case "right":
+                        case "trailing":
+                            tb.TextAlignment = TextAlignment.Right;
+                            tb.HorizontalAlignment = HorizontalAlignment.Stretch;
+                            break;
+                        case "start":
+                        case "left":
+                        case "leading":
+                            tb.TextAlignment = TextAlignment.Left;
+                            break;
+                    }
+                }
+                Control labelBody = centerAlign
+                    ? new Grid { Children = { tb } }
+                    : tb;
+                var labelTap = node.GetProp("onTap");
+                var labelAnim = node.GetProp("animateOnTap");
+                if (labelAnim is not null)
+                {
+                    // Animate-only label: pulse on tap, no list-style gray chrome.
+                    var hit = new Border
+                    {
+                        Background = Brushes.Transparent,
+                        Child = labelBody,
+                        Cursor = new Cursor(StandardCursorType.Hand)
+                    };
+                    hit.PointerPressed += (_, e) =>
+                    {
+                        if (!e.GetCurrentPoint(hit).Properties.IsLeftButtonPressed) return;
+                        PlayWidgetAnimation(hit, labelAnim);
+                        if (labelTap is not null) TalkDSLRuntime.CallBlock(labelTap);
+                        e.Handled = true;
+                    };
+                    control = hit;
+                    handlesOwnBoxStyles = true;
+                }
+                else if (labelTap is not null)
+                {
+                    var hit = new Border
+                    {
+                        Background = Brushes.Transparent,
+                        Child = labelBody,
+                        Cursor = new Cursor(StandardCursorType.Hand)
+                    };
+                    var hoverBg = new SolidColorBrush(Color.Parse("#F2F2F7"));
+                    hit.PointerEntered += (_, _) => hit.Background = hoverBg;
+                    hit.PointerExited += (_, _) => hit.Background = Brushes.Transparent;
+                    hit.PointerPressed += (_, e) =>
+                    {
+                        if (!e.GetCurrentPoint(hit).Properties.IsLeftButtonPressed) return;
+                        if (labelTap is not null) TalkDSLRuntime.CallBlock(labelTap);
+                        e.Handled = true;
+                    };
+                    control = hit;
+                    handlesOwnBoxStyles = true;
+                }
+                else
+                {
+                    control = labelBody;
+                }
+                break;
+            }
+            case "Button":
+            {
+                // Border-based control — Avalonia.Button Fluent :pointerover hides custom fills.
+                var bg = ParseBrush(node.GetProp("backgroundColor"));
+                var fg = ParseBrush(node.GetProp("foregroundColor") ?? node.GetProp("color"));
+                var isTransparent = bg is null || (bg is SolidColorBrush tscb && tscb.Color.A < 8);
+                var isWhiteFill = bg is SolidColorBrush wscb && wscb.Color.A > 200 &&
+                    wscb.Color.R > 240 && wscb.Color.G > 240 && wscb.Color.B > 240 && !isTransparent;
+                var bgBrush = bg ?? Brushes.Transparent;
+                var fgBrush = fg ?? new SolidColorBrush(Color.Parse("#007AFF"));
+                var borderBrush = isWhiteFill
+                    ? (IBrush)new SolidColorBrush(Color.Parse("#C6C6C8"))
+                    : Brushes.Transparent;
+                var btnText = node.StringProp("text", "Button");
+                var imageSource = node.StringProp("imageSource", "");
+                var hasImage = !string.IsNullOrWhiteSpace(imageSource);
+                Control btnContent;
+                if (hasImage)
+                {
+                    var iconW = node.DoubleProp("imageWidth", 48);
+                    var iconH = node.DoubleProp("imageHeight", 48);
+                    var icon = BuildDesktopImageVisual(imageSource, iconW, iconH);
+                    if (string.IsNullOrWhiteSpace(btnText))
+                    {
+                        btnContent = icon;
+                    }
+                    else
+                    {
+                        var label = new TextBlock
+                        {
+                            Text = btnText,
+                            Foreground = fgBrush,
+                            VerticalAlignment = VerticalAlignment.Center
+                        };
+                        var row = new StackPanel
+                        {
+                            Orientation = Orientation.Horizontal,
+                            Spacing = 10,
+                            HorizontalAlignment = HorizontalAlignment.Center,
+                            VerticalAlignment = VerticalAlignment.Center
+                        };
+                        row.Children.Add(icon);
+                        row.Children.Add(label);
+                        btnContent = row;
+                    }
+                }
+                else
+                {
+                    btnContent = new TextBlock
+                    {
+                        Text = btnText,
+                        Foreground = fgBrush,
+                        HorizontalAlignment = HorizontalAlignment.Center,
+                        VerticalAlignment = VerticalAlignment.Center
+                    };
+                }
+                var btn = new Border
+                {
+                    Background = bgBrush,
+                    BorderBrush = borderBrush,
+                    BorderThickness = isWhiteFill ? new Thickness(1) : new Thickness(0),
+                    CornerRadius = node.TryGetDoubleProp("cornerRadius", out var cr)
+                        ? new CornerRadius(cr)
+                        : new CornerRadius(isWhiteFill || isTransparent ? 8 : 0),
+                    Padding = node.TryGetDoubleProp("padding", out var pad)
+                        ? new Thickness(pad)
+                        : new Thickness(8, 6),
+                    // MAUI Button stretches; ImageSource content is centered inside.
+                    HorizontalAlignment = HorizontalAlignment.Stretch,
+                    MinHeight = hasImage ? 56 : 44,
+                    Cursor = new Cursor(StandardCursorType.Hand),
+                    Child = btnContent
+                };
+                var onTap = node.GetProp("onTap");
+                var hoverBg = isTransparent || isWhiteFill
+                    ? (IBrush)new SolidColorBrush(Color.Parse("#F2F2F7"))
+                    : DarkenBrush(bgBrush, 0.12);
+                var pressedBg = DarkenBrush(hoverBg, 0.08);
+                btn.PointerEntered += (_, _) => btn.Background = hoverBg;
+                btn.PointerExited += (_, _) => btn.Background = bgBrush;
+                btn.PointerPressed += (_, e) =>
+                {
+                    if (e.GetCurrentPoint(btn).Properties.IsLeftButtonPressed)
+                    {
+                        btn.Background = pressedBg;
+                        e.Handled = true;
+                    }
+                };
+                btn.PointerReleased += (_, e) =>
+                {
+                    btn.Background = btn.IsPointerOver ? hoverBg : bgBrush;
+                    if (e.InitialPressMouseButton == MouseButton.Left && onTap is not null)
+                        TalkDSLRuntime.CallBlock(onTap);
+                    e.Handled = true;
+                };
+                control = btn;
+                handlesOwnBoxStyles = true;
+                break;
+            }
+            case "ImageButton":
+            {
+                goto case "Image";
+            }
+            case "AvatarView":
+            {
+                var src = node.StringProp("source", "");
+                if (string.IsNullOrWhiteSpace(src))
+                    src = node.StringProp("imageSource", "");
+                var text = node.StringProp("text", "");
+                var w = node.DoubleProp("width", 128);
+                var h = node.DoubleProp("height", 128);
+                var borderWidth = Math.Max(0, node.DoubleProp("borderWidth", 2));
+                var contentPad = Math.Max(0, node.DoubleProp("padding", 0));
+                var corners = ParseDesktopCornerRadius(node.GetProp("cornerRadius"), 32);
+                IBrush fill;
+                var fillStartRaw = node.StringProp("backgroundBrushStart", "");
+                var fillEndRaw = node.StringProp("backgroundBrushEnd", "");
+                if (!string.IsNullOrWhiteSpace(fillStartRaw) && !string.IsNullOrWhiteSpace(fillEndRaw) &&
+                    ParseBrush(fillStartRaw) is SolidColorBrush fillStartBrush &&
+                    ParseBrush(fillEndRaw) is SolidColorBrush fillEndBrush)
+                {
+                    fill = new LinearGradientBrush
+                    {
+                        StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+                        EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
+                        GradientStops =
+                        {
+                            new GradientStop(fillStartBrush.Color, 0.1),
+                            new GradientStop(fillEndBrush.Color, 1.0)
+                        }
+                    };
+                }
+                else
+                {
+                    fill = ParseBrush(node.GetProp("backgroundColor")) ?? Brushes.Transparent;
+                }
+                var startRaw = node.StringProp("borderBrushStart", "");
+                var endRaw = node.StringProp("borderBrushEnd", "");
+                var hasGradient = !string.IsNullOrWhiteSpace(startRaw) && !string.IsNullOrWhiteSpace(endRaw);
+                if (hasGradient && borderWidth > 0 && borderWidth < 3)
+                    borderWidth = 3;
+                IBrush stroke;
+                if (hasGradient &&
+                    ParseBrush(startRaw) is SolidColorBrush startBrush &&
+                    ParseBrush(endRaw) is SolidColorBrush endBrush)
+                {
+                    stroke = new LinearGradientBrush
+                    {
+                        StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+                        EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
+                        GradientStops =
+                        {
+                            new GradientStop(startBrush.Color, 0.1),
+                            new GradientStop(endBrush.Color, 1.0)
+                        }
+                    };
+                }
+                else
+                {
+                    stroke = ParseBrush(node.GetProp("borderColor") ?? node.GetProp("stroke"))
+                             ?? new SolidColorBrush(Color.Parse("#2196F3"));
+                }
+                Control BuildInitials()
+                {
+                    var bold = node.GetProp("bold") is true or "true" or "True";
+                    var italic = node.GetProp("italic") is true or "true" or "True";
+                    return new TextBlock
+                    {
+                        Text = text,
+                        FontSize = node.DoubleProp("fontSize", 14),
+                        FontWeight = bold ? FontWeight.Bold : FontWeight.Normal,
+                        FontStyle = italic ? FontStyle.Italic : FontStyle.Normal,
+                        Foreground = ParseBrush(node.GetProp("textColor") ?? node.GetProp("foregroundColor") ?? node.GetProp("color"))
+                                     ?? Brushes.White,
+                        HorizontalAlignment = HorizontalAlignment.Center,
+                        VerticalAlignment = VerticalAlignment.Center,
+                        TextAlignment = TextAlignment.Center,
+                        TextWrapping = TextWrapping.NoWrap
+                    };
+                }
+
+                Control content;
+                if (!string.IsNullOrWhiteSpace(src))
+                {
+                    var visual = BuildDesktopImageVisual(src, Math.Max(1, w - borderWidth * 2), Math.Max(1, h - borderWidth * 2));
+                    // Placeholder Border = unresolved source; prefer initials like Live AvatarView.
+                    content = visual is Border ? BuildInitials() : visual;
+                }
+                else
+                {
+                    content = BuildInitials();
+                }
+                if (hasGradient)
+                {
+                    var innerCorners = new CornerRadius(
+                        Math.Max(0, corners.TopLeft - borderWidth),
+                        Math.Max(0, corners.TopRight - borderWidth),
+                        Math.Max(0, corners.BottomRight - borderWidth),
+                        Math.Max(0, corners.BottomLeft - borderWidth));
+                    control = new Border
+                    {
+                        Width = w,
+                        Height = h,
+                        CornerRadius = corners,
+                        Background = stroke,
+                        ClipToBounds = true,
+                        Padding = new Thickness(borderWidth),
+                        HorizontalAlignment = HorizontalAlignment.Center,
+                        Child = new Border
+                        {
+                            CornerRadius = innerCorners,
+                            ClipToBounds = true,
+                            Background = fill,
+                            Padding = contentPad > 0 ? new Thickness(contentPad) : new Thickness(0),
+                            Child = content
+                        }
+                    };
+                }
+                else
+                {
+                    control = new Border
+                    {
+                        Width = w,
+                        Height = h,
+                        CornerRadius = corners,
+                        Background = fill,
+                        BorderBrush = stroke,
+                        BorderThickness = new Thickness(borderWidth),
+                        ClipToBounds = true,
+                        Padding = contentPad > 0 ? new Thickness(contentPad) : new Thickness(0),
+                        HorizontalAlignment = HorizontalAlignment.Center,
+                        Child = content
+                    };
+                }
+
+                var strokeShape = node.StringProp("strokeShape", "");
+                if (string.IsNullOrWhiteSpace(strokeShape))
+                    strokeShape = node.StringProp("StrokeShape", "");
+                Geometry? shapeClip = null;
+                if (TryBuildDesktopPolylineGeometry(strokeShape, out var polyClip))
+                    shapeClip = polyClip;
+                if (node.TryGetDoubleProp("clipWidth", out var clipW) && clipW > 0 && clipW < w)
+                {
+                    var half = new RectangleGeometry(new Rect(0, 0, clipW, h));
+                    shapeClip = shapeClip is null
+                        ? half
+                        : new CombinedGeometry(GeometryCombineMode.Intersect, shapeClip, half);
+                }
+                if (shapeClip is not null && control is Border clipBorder)
+                    clipBorder.Clip = shapeClip;
+
+                if (TryBuildDesktopAvatarBoxShadow(node, out var boxShadow) && control is Border face)
+                {
+                    face.Width = w;
+                    face.Height = h;
+                    face.HorizontalAlignment = HorizontalAlignment.Stretch;
+                    face.VerticalAlignment = VerticalAlignment.Stretch;
+                    control = new Border
+                    {
+                        Width = w,
+                        Height = h,
+                        Background = Brushes.Transparent,
+                        CornerRadius = corners,
+                        BoxShadow = boxShadow,
+                        ClipToBounds = false,
+                        HorizontalAlignment = HorizontalAlignment.Center,
+                        Child = face
+                    };
+                }
+
+                if (node.TryGetDoubleProp("rotation", out var degrees) && Math.Abs(degrees) > 0.01)
+                {
+                    control.RenderTransformOrigin = new RelativePoint(0.5, 0.5, RelativeUnit.Relative);
+                    control.RenderTransform = new RotateTransform(degrees);
+                }
+
+                handlesOwnBoxStyles = true;
+                break;
+            }
+            case "DrawingView":
+            case "CanvasView":
+            {
+                control = BuildDesktopDrawingView(node);
+                handlesOwnBoxStyles = true;
+                break;
+            }
+            case "DrawingPreview":
+            {
+                control = BuildDesktopDrawingPreview(node);
+                handlesOwnBoxStyles = true;
+                break;
+            }
+            case "Path":
+            {
+                control = BuildDesktopPathControl(node);
+                handlesOwnBoxStyles = true;
+                break;
+            }
+            case "EasingCard":
+            {
+                // Gallery chrome: curve + title; Live host owns full tap/axis/box parity.
+                var title = node.StringProp("title", "Easing");
+                var pathData = node.StringProp("pathData", "");
+                var w = node.DoubleProp("width", 140);
+                var h = node.DoubleProp("height", 140);
+                var pathNode = new TalkDSLWidget("Path");
+                pathNode.Props["data"] = pathData;
+                pathNode.Props["stroke"] = node.StringProp("pathStroke", "#EC4899");
+                pathNode.Props["width"] = w - 20;
+                pathNode.Props["height"] = Math.Max(40, h - 48);
+                var stack = new StackPanel { Spacing = 4 };
+                stack.Children.Add(BuildDesktopPathControl(pathNode));
+                stack.Children.Add(new TextBlock
+                {
+                    Text = title,
+                    FontSize = 13,
+                    HorizontalAlignment = HorizontalAlignment.Center
+                });
+                control = new Border
+                {
+                    Width = w,
+                    Height = h,
+                    Padding = new Thickness(6),
+                    Background = ParseBrush(node.GetProp("backgroundColor")) ?? Brushes.White,
+                    BorderBrush = ParseBrush(node.GetProp("borderColor")) ?? new SolidColorBrush(Color.Parse("#E3E0EC")),
+                    BorderThickness = new Thickness(1),
+                    CornerRadius = new CornerRadius(16),
+                    Child = stack
+                };
+                var dbl = node.GetProp("onDoubleTap");
+                if (dbl is not null)
+                {
+                    control.DoubleTapped += (_, _) => TalkDSLRuntime.CallBlock(dbl);
+                }
+                handlesOwnBoxStyles = true;
+                break;
+            }
+            case "EasingTrack":
+            {
+                control = new Border
+                {
+                    Height = node.DoubleProp("height", 80),
+                    Background = new SolidColorBrush(Color.Parse("#F3F0F7")),
+                    Child = new Border
+                    {
+                        Width = 60,
+                        Height = 60,
+                        CornerRadius = new CornerRadius(14),
+                        Background = new SolidColorBrush(Color.Parse("#EC4899")),
+                        HorizontalAlignment = HorizontalAlignment.Left,
+                        VerticalAlignment = VerticalAlignment.Center,
+                        Margin = new Thickness(8)
+                    }
+                };
+                handlesOwnBoxStyles = true;
+                break;
+            }
+            case "Picker":
+            {
+                var pickItems = new List<string>();
+                if (node.GetProp("items") is IEnumerable<object?> rawPickItems)
+                {
+                    foreach (var item in rawPickItems)
+                    {
+                        var label = TalkDSLRuntime.AsString(item);
+                        if (!string.IsNullOrEmpty(label))
+                            pickItems.Add(label);
+                    }
+                }
+                var pickSelected = node.GetProp("selectedItem")?.ToString() ?? "";
+                var combo = new ComboBox
+                {
+                    ItemsSource = pickItems,
+                    HorizontalAlignment = HorizontalAlignment.Stretch,
+                    MinHeight = 40,
+                    MinWidth = 180,
+                    Margin = new Thickness(0, 4)
+                };
+                if (!string.IsNullOrEmpty(pickSelected))
+                {
+                    var idx = pickItems.FindIndex(i => string.Equals(i, pickSelected, StringComparison.Ordinal));
+                    if (idx >= 0) combo.SelectedIndex = idx;
+                }
+                var onPick = node.GetProp("onSelect");
+                if (onPick is not null)
+                {
+                    combo.SelectionChanged += (_, _) =>
+                    {
+                        if (combo.SelectedItem is not string pick) return;
+                        if (string.Equals(pick, pickSelected, StringComparison.Ordinal)) return;
+                        pickSelected = pick;
+                        TalkDSLRuntime.CallBlock(onPick, pick);
+                    };
+                }
+                control = combo;
+                handlesOwnBoxStyles = true;
+                break;
+            }
+            case "DatePicker":
+            {
+                // Composed field + Calendar popup (CalendarDatePicker collapses under StackPanel).
+                var raw = node.StringProp("value", "") is { Length: > 0 } v
+                    ? v
+                    : node.StringProp("date", "");
+                DateTime? selected = null;
+                if (DateTime.TryParseExact(
+                        raw.Trim(),
+                        new[] { "yyyy-MM-dd", "M/d/yyyy", "MM/dd/yyyy" },
+                        System.Globalization.CultureInfo.InvariantCulture,
+                        System.Globalization.DateTimeStyles.None,
+                        out var parsed) ||
+                    DateTime.TryParse(raw, System.Globalization.CultureInfo.InvariantCulture,
+                        System.Globalization.DateTimeStyles.None, out parsed))
+                    selected = parsed.Date;
+                var enUs = System.Globalization.CultureInfo.GetCultureInfo("en-US");
+                var display = new TextBlock
+                {
+                    Text = selected is { } d ? d.ToString("M/d/yyyy", enUs) : "",
+                    VerticalAlignment = VerticalAlignment.Center,
+                    FontSize = 14,
+                    Foreground = new SolidColorBrush(Color.Parse("#1C1C1E")),
+                    TextWrapping = TextWrapping.NoWrap
+                };
+                var caret = new TextBlock
+                {
+                    Text = "▾",
+                    FontSize = 12,
+                    Foreground = new SolidColorBrush(Color.Parse("#3A3A3C")),
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Margin = new Thickness(8, 0, 0, 0)
+                };
+                DockPanel.SetDock(caret, Dock.Right);
+                var row = new DockPanel { LastChildFill = true };
+                row.Children.Add(caret);
+                row.Children.Add(display);
+                var calendar = new Calendar
+                {
+                    SelectionMode = CalendarSelectionMode.SingleDate,
+                    Width = 280,
+                    Height = 300
+                };
+                if (selected is { } sel)
+                {
+                    calendar.SelectedDate = sel;
+                    calendar.DisplayDate = sel;
+                }
+                var popup = new Avalonia.Controls.Primitives.Popup
+                {
+                    Placement = PlacementMode.Bottom,
+                    IsLightDismissEnabled = true,
+                    Child = new Border
+                    {
+                        Background = new SolidColorBrush(Color.Parse("#FFFFFF")),
+                        BorderBrush = new SolidColorBrush(Color.Parse("#C6C6C8")),
+                        BorderThickness = new Thickness(1),
+                        CornerRadius = new CornerRadius(8),
+                        Padding = new Thickness(4),
+                        Child = calendar
+                    }
+                };
+                var field = new Border
+                {
+                    Background = new SolidColorBrush(Color.Parse("#FFFFFF")),
+                    BorderBrush = new SolidColorBrush(Color.Parse("#8E8E93")),
+                    BorderThickness = new Thickness(1),
+                    CornerRadius = new CornerRadius(6),
+                    Padding = new Thickness(12, 8),
+                    MinHeight = 40,
+                    MinWidth = 220,
+                    Width = 260,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    Margin = new Thickness(16, 8),
+                    Cursor = new Cursor(StandardCursorType.Hand),
+                    Child = row
+                };
+                popup.PlacementTarget = field;
+                var root = new Panel
+                {
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    Children = { field, popup }
+                };
+                field.PointerPressed += (_, e) =>
+                {
+                    popup.IsOpen = !popup.IsOpen;
+                    e.Handled = true;
+                };
+                var onChange = node.GetProp("onChange");
+                var last = selected?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) ?? "";
+                calendar.SelectedDatesChanged += (_, _) =>
+                {
+                    var nowDate = calendar.SelectedDate;
+                    var now = nowDate?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) ?? "";
+                    if (string.Equals(now, last, StringComparison.Ordinal))
+                    {
+                        popup.IsOpen = false;
+                        return;
+                    }
+                    last = now;
+                    display.Text = nowDate is { } nd ? nd.ToString("M/d/yyyy", enUs) : "";
+                    popup.IsOpen = false;
+                    if (onChange is not null)
+                        TalkDSLRuntime.CallBlock(onChange, now);
+                };
+                control = root;
+                handlesOwnBoxStyles = true;
+                break;
+            }
+            case "TextField":
+            {
+                var tb = new TextBox
+                {
+                    Text = node.StringProp("text", ""),
+                    Watermark = node.StringProp("placeholder", ""),
+                    MinHeight = 40,
+                    HorizontalAlignment = HorizontalAlignment.Stretch
+                };
+                var bg = ParseBrush(node.GetProp("backgroundColor"));
+                IBrush surface = bg is null || IsTransparentBrush(bg)
+                    ? new SolidColorBrush(Color.Parse("#FFFFFF"))
+                    : bg;
+                // Keep declared fill on hover/focus — do not invent shade colors.
+                PinTextFieldSurface(tb, surface);
+                var fg = ParseBrush(node.GetProp("foregroundColor") ?? node.GetProp("color"));
+                if (fg is not null) tb.Foreground = fg;
+                else tb.Foreground = new SolidColorBrush(Color.Parse("#1C1C1E"));
+                // borderColor: = idle; focusBorderColor: = focused (FocusBorderEffect).
+                // Undeclared / transparent idle → MAUI Entry BorderStyle.None: no ring until focus.
+                var idleBorder = ParseBrush(node.GetProp("borderColor") ?? node.GetProp("stroke"));
+                var focusBorder = ParseBrush(node.GetProp("focusBorderColor"));
+                var idleBorderless = idleBorder is null || IsTransparentBrush(idleBorder);
+                idleBorder ??= Brushes.Transparent;
+                focusBorder ??= idleBorderless
+                    ? new SolidColorBrush(Color.Parse("#1C1C1E"))
+                    : new SolidColorBrush(Color.Parse("#007AFF"));
+                var idleThickness = node.TryGetDoubleProp("borderThickness", out var fieldBt)
+                    ? fieldBt
+                    : (idleBorderless ? 0 : 1);
+                var focusThickness = idleBorderless ? Math.Max(1, idleThickness) : Math.Max(2, idleThickness);
+                void ApplyTextFieldBorder(bool focused)
+                {
+                    tb.BorderBrush = focused ? focusBorder : idleBorder;
+                    tb.BorderThickness = new Avalonia.Thickness(focused ? focusThickness : idleThickness);
+                }
+                ApplyTextFieldBorder(false);
+                tb.GotFocus += (_, _) => ApplyTextFieldBorder(true);
+                tb.LostFocus += (_, _) => ApplyTextFieldBorder(false);
+                var onChange = node.GetProp("onChange");
+                if (onChange is not null)
+                {
+                    // Skip duplicate TextChanged (realization / rebuild) so bound text: + onChange:
+                    // cannot flood the MVU queue and freeze the window.
+                    var lastDispatched = tb.Text ?? "";
+                    tb.TextChanged += (_, _) =>
+                    {
+                        var now = tb.Text ?? "";
+                        if (string.Equals(now, lastDispatched, StringComparison.Ordinal))
+                            return;
+                        lastDispatched = now;
+                        TalkDSLRuntime.CallBlock(onChange, now);
+                    };
+                }
+                RegisterTextFieldFocusKey(tb, node);
+                var onSubmit = node.GetProp("onSubmit");
+                var nextFocusKey = node.StringProp("nextFocusKey", "").Trim().TrimStart('#');
+                if (onSubmit is not null || nextFocusKey.Length > 0)
+                {
+                    void OnSubmitKey(object? _, KeyEventArgs e)
+                    {
+                        if (e.Key != Avalonia.Input.Key.Enter && e.Key != Avalonia.Input.Key.Return)
+                            return;
+                        if (tb.AcceptsReturn) return;
+                        e.Handled = true;
+                        if (onSubmit is not null)
+                            TalkDSLRuntime.CallBlock(onSubmit);
+                        if (nextFocusKey.Length > 0)
+                            FocusTextFieldByKey(nextFocusKey);
+                    }
+                    tb.AddHandler(InputElement.KeyDownEvent, OnSubmitKey,
+                        RoutingStrategies.Tunnel, handledEventsToo: true);
+                }
+                var tapAnim = node.GetProp("animateOnTap");
+                var onTap = node.GetProp("onTap");
+                if (onTap is not null || tapAnim is not null)
+                {
+                    tb.AddHandler(InputElement.PointerPressedEvent, (_, e) =>
+                    {
+                        if (!e.GetCurrentPoint(tb).Properties.IsLeftButtonPressed) return;
+                        if (tapAnim is not null) PlayWidgetAnimation(tb, tapAnim);
+                        if (onTap is not null) TalkDSLRuntime.CallBlock(onTap);
+                    }, RoutingStrategies.Tunnel, handledEventsToo: true);
+                }
+                if (node.BoolProp("multiline") || node.BoolProp("acceptsReturn"))
+                {
+                    tb.AcceptsReturn = true;
+                    tb.TextWrapping = TextWrapping.Wrap;
+                    if (!node.TryGetDoubleProp("height", out _))
+                        tb.MinHeight = 120;
+                }
+                if (node.BoolProp("selectAllOnFocus"))
+                {
+                    tb.GotFocus += (_, _) =>
+                    {
+                        Dispatcher.UIThread.Post(() =>
+                        {
+                            if (!tb.IsFocused) return;
+                            if (string.IsNullOrEmpty(tb.Text)) return;
+                            tb.SelectAll();
+                        }, DispatcherPriority.Input);
+                    };
+                }
+                control = tb;
+                handlesOwnBoxStyles = true;
+                break;
+            }
+            case "CameraView":
+            {
+                // Generated desktop runtime: dark preview chrome. Live Mac host uses FlashCap.
+                var camH = Math.Max(120, node.DoubleProp("height", 280));
+                var previewing = node.BoolProp("isPreviewing");
+                var camName = node.StringProp("cameraName", "Camera");
+                control = new Border
+                {
+                    Background = new SolidColorBrush(Color.Parse("#1C1C1E")),
+                    CornerRadius = new CornerRadius(12),
+                    Height = camH,
+                    HorizontalAlignment = HorizontalAlignment.Stretch,
+                    Child = new TextBlock
+                    {
+                        Text = previewing
+                            ? ("Camera preview (desktop stub) · " + camName)
+                            : ("Preview off · " + camName),
+                        Foreground = new SolidColorBrush(Color.Parse("#90CAF9")),
+                        FontSize = 13,
+                        HorizontalAlignment = HorizontalAlignment.Center,
+                        VerticalAlignment = VerticalAlignment.Center,
+                        TextAlignment = TextAlignment.Center,
+                        TextWrapping = TextWrapping.Wrap,
+                        Margin = new Thickness(12)
+                    }
+                };
+                handlesOwnBoxStyles = true;
+                break;
+            }
+            case "BugBoard":
+            {
+                // Generated desktop: static grass checkerboard chrome (Live host is interactive).
+                var boardH = Math.Max(200, node.DoubleProp("height", 360));
+                var rows = Math.Max(1, (int)Math.Round(node.DoubleProp("rows", 9)));
+                var cols = Math.Max(1, (int)Math.Round(node.DoubleProp("cols", 9)));
+                var grid = new Grid
+                {
+                    HorizontalAlignment = HorizontalAlignment.Stretch,
+                    VerticalAlignment = VerticalAlignment.Stretch
+                };
+                for (var r = 0; r < rows; r++)
+                    grid.RowDefinitions.Add(new RowDefinition(GridLength.Star));
+                for (var c = 0; c < cols; c++)
+                    grid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+                for (var r = 0; r < rows; r++)
+                {
+                    for (var c = 0; c < cols; c++)
+                    {
+                        var alt = (r + c) % 2 == 1;
+                        var cell = new Border
+                        {
+                            Background = new SolidColorBrush(Color.Parse(alt ? "#9CCB61" : "#A9D66E"))
+                        };
+                        Grid.SetRow(cell, r);
+                        Grid.SetColumn(cell, c);
+                        grid.Children.Add(cell);
+                    }
+                }
+                control = new Border
+                {
+                    Background = new SolidColorBrush(Color.Parse("#9C6B3F")),
+                    CornerRadius = new CornerRadius(20),
+                    Padding = new Thickness(7),
+                    Height = boardH,
+                    MaxWidth = boardH + 14,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    ClipToBounds = true,
+                    Child = new Border
+                    {
+                        CornerRadius = new CornerRadius(13),
+                        ClipToBounds = true,
+                        Child = grid
+                    }
+                };
+                handlesOwnBoxStyles = true;
+                break;
+            }
+            case "ProgressBar":
+            {
+                var min = node.DoubleProp("min", 0);
+                var max = node.DoubleProp("max", 1);
+                if (max < min) (min, max) = (max, min);
+                var progress = node.TryGetDoubleProp("progress", out var progV)
+                    ? progV
+                    : node.DoubleProp("value", min);
+                progress = Math.Clamp(progress, min, max);
+                var barHeight = node.DoubleProp("height", 8);
+                var bar = new ProgressBar
+                {
+                    Minimum = min,
+                    Maximum = max,
+                    Value = progress,
+                    Height = Math.Max(4, barHeight),
+                    MinHeight = Math.Max(4, barHeight),
+                    HorizontalAlignment = HorizontalAlignment.Stretch,
+                    IsHitTestVisible = false
+                };
+                var fill = ParseBrush(node.GetProp("foregroundColor") ?? node.GetProp("color"));
+                if (fill is not null) bar.Foreground = fill;
+                if (node.DoubleProp("width", 0) is double barW && barW > 0)
+                {
+                    bar.Width = barW;
+                    bar.HorizontalAlignment = HorizontalAlignment.Center;
+                }
+                control = bar;
+                handlesOwnBoxStyles = true;
+                break;
+            }
+            case "Slider":
+            {
+                var min = node.DoubleProp("min", 0);
+                var max = node.DoubleProp("max", 1);
+                if (max < min) (min, max) = (max, min);
+                var value = Math.Clamp(node.DoubleProp("value", min), min, max);
+                var slider = new Slider
+                {
+                    Minimum = min,
+                    Maximum = max,
+                    Value = value,
+                    MinHeight = 44,
+                    HorizontalAlignment = HorizontalAlignment.Stretch,
+                    Focusable = true
+                };
+                var accent = ParseBrush(node.GetProp("foregroundColor") ?? node.GetProp("color"));
+                if (accent is not null) slider.Foreground = accent;
+                // Defer MVU onChange until pointer release — rebuild mid-drag kills the thumb.
+                var onChange = node.GetProp("onChange");
+                if (onChange is not null)
+                {
+                    var dragging = false;
+                    var lastCommitted = value;
+                    void CommitIfChanged()
+                    {
+                        if (Math.Abs(slider.Value - lastCommitted) < 0.0001) return;
+                        lastCommitted = slider.Value;
+                        TalkDSLRuntime.CallBlock(onChange, slider.Value);
+                    }
+                    slider.AddHandler(InputElement.PointerPressedEvent, (_, e) =>
+                    {
+                        if (e.GetCurrentPoint(slider).Properties.IsLeftButtonPressed ||
+                            e.Pointer.Type == PointerType.Touch ||
+                            e.Pointer.Type == PointerType.Pen)
+                            dragging = true;
+                    }, RoutingStrategies.Tunnel, handledEventsToo: true);
+                    slider.AddHandler(InputElement.PointerReleasedEvent, (_, _) =>
+                    {
+                        if (!dragging) return;
+                        dragging = false;
+                        CommitIfChanged();
+                    }, RoutingStrategies.Tunnel, handledEventsToo: true);
+                    slider.AddHandler(InputElement.PointerCaptureLostEvent, (_, _) =>
+                    {
+                        if (!dragging) return;
+                        dragging = false;
+                        CommitIfChanged();
+                    }, RoutingStrategies.Bubble, handledEventsToo: true);
+                    slider.ValueChanged += (_, _) =>
+                    {
+                        if (dragging) return;
+                        CommitIfChanged();
+                    };
+                }
+                control = slider;
+                handlesOwnBoxStyles = true;
+                break;
+            }
+            case "Stepper":
+            {
+                var min = node.DoubleProp("min", 0);
+                var max = node.DoubleProp("max", 1);
+                if (max < min) (min, max) = (max, min);
+                var step = node.DoubleProp("increment", 1);
+                if (step <= 0) step = 1;
+                var value = Math.Clamp(node.DoubleProp("value", min), min, max);
+                var valueLabel = new TextBlock
+                {
+                    Text = Math.Round(value, 4).ToString("0.####", System.Globalization.CultureInfo.InvariantCulture),
+                    MinWidth = 48,
+                    VerticalAlignment = VerticalAlignment.Center,
+                    HorizontalAlignment = HorizontalAlignment.Center
+                };
+                var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+                Button MakeStep(string caption) => new() { Content = caption, MinWidth = 36, MinHeight = 32, Padding = new Thickness(8, 4) };
+                var minus = MakeStep("−");
+                var plus = MakeStep("+");
+                void EmitStep(double next)
+                {
+                    next = Math.Clamp(next, min, max);
+                    value = next;
+                    valueLabel.Text = Math.Round(value, 4).ToString("0.####", System.Globalization.CultureInfo.InvariantCulture);
+                    var onChange = node.GetProp("onChange");
+                    if (onChange is not null) TalkDSLRuntime.CallBlock(onChange, value);
+                }
+                minus.Click += (_, _) => EmitStep(value - step);
+                plus.Click += (_, _) => EmitStep(value + step);
+                row.Children.Add(minus);
+                row.Children.Add(valueLabel);
+                row.Children.Add(plus);
+                control = row;
+                handlesOwnBoxStyles = true;
+                break;
+            }
+            case "Switch":
+            {
+                var ts = new ToggleSwitch
+                {
+                    IsChecked = node.BoolProp("isOn")
+                };
+                var label = node.StringProp("text", "");
+                if (!string.IsNullOrEmpty(label))
+                {
+                    ts.OnContent = label;
+                    ts.OffContent = label;
+                }
+                var fg = ParseBrush(node.GetProp("foregroundColor") ?? node.GetProp("color"));
+                if (fg is not null) ts.Foreground = fg;
+                var onChange = node.GetProp("onChange");
+                if (onChange is not null)
+                    ts.IsCheckedChanged += (_, _) => TalkDSLRuntime.CallBlock(onChange, ts.IsChecked == true);
+                control = ts;
+                handlesOwnBoxStyles = true;
+                break;
+            }
+            case "CheckBox":
+            {
+                var isChecked = node.BoolProp("isChecked") || node.BoolProp("isOn");
+                var cb = new CheckBox
+                {
+                    IsChecked = isChecked,
+                    Content = node.StringProp("text", "")
+                };
+                var cbFg = ParseBrush(node.GetProp("foregroundColor") ?? node.GetProp("color"));
+                if (cbFg is not null) cb.Foreground = cbFg;
+                var cbChange = node.GetProp("onChange");
+                if (cbChange is not null)
+                    cb.IsCheckedChanged += (_, _) => TalkDSLRuntime.CallBlock(cbChange, cb.IsChecked == true);
+                control = cb;
+                handlesOwnBoxStyles = true;
+                break;
+            }
+            case "RadioButton":
+            {
+                var isChecked = node.BoolProp("isChecked") || node.BoolProp("isOn");
+                var rb = new RadioButton
+                {
+                    IsChecked = isChecked,
+                    Content = node.StringProp("text", ""),
+                    VerticalAlignment = VerticalAlignment.Center
+                };
+                var group = node.StringProp("group", "");
+                if (string.IsNullOrWhiteSpace(group))
+                    group = node.StringProp("groupName", "");
+                if (!string.IsNullOrWhiteSpace(group))
+                    rb.GroupName = group;
+                var rbFg = ParseBrush(node.GetProp("foregroundColor") ?? node.GetProp("color"));
+                if (rbFg is not null) rb.Foreground = rbFg;
+                var rbChange = node.GetProp("onChange");
+                if (rbChange is not null)
+                {
+                    rb.IsCheckedChanged += (_, _) =>
+                    {
+                        if (rb.IsChecked != true) return;
+                        TalkDSLRuntime.CallBlock(rbChange, true);
+                    };
+                }
+                control = rb;
+                handlesOwnBoxStyles = true;
+                break;
+            }
+            case "ListView":
+            {
+                var sp = new StackPanel { Spacing = 0 };
+                var onSelect = node.GetProp("onSelect") ?? node.GetProp("onTap");
+                var selected = node.GetProp("selectedItem")?.ToString();
+                var itemFg = ParseBrush(node.GetProp("foregroundColor") ?? node.GetProp("color"))
+                    ?? new SolidColorBrush(Color.Parse("#1C1C1E"));
+                if (node.GetProp("items") is IEnumerable<object?> items)
+                {
+                    var list = items.ToList();
+                    for (var i = 0; i < list.Count; i++)
+                    {
+                        var item = list[i];
+                        var label = TalkDSLRuntime.AsString(item);
+                        var isSelected = !string.IsNullOrEmpty(selected) &&
+                            string.Equals(label, selected, StringComparison.Ordinal);
+                        var idleBg = new SolidColorBrush(Color.Parse(isSelected ? "#D1D1D6" : "#FFFFFF"));
+                        var hoverBg = new SolidColorBrush(Color.Parse(isSelected ? "#C7C7CC" : "#F2F2F7"));
+                        var pressedBg = DarkenBrush(hoverBg, 0.08);
+                        var row = new Border
+                        {
+                            Background = idleBg,
+                            BorderBrush = new SolidColorBrush(Color.Parse("#C6C6C8")),
+                            BorderThickness = new Thickness(0, 0, 0, i == list.Count - 1 ? 0 : 1),
+                            Padding = new Thickness(16, 12),
+                            MinHeight = 44,
+                            HorizontalAlignment = HorizontalAlignment.Stretch,
+                            Child = new TextBlock
+                            {
+                                Text = label,
+                                FontSize = 17,
+                                Foreground = itemFg,
+                                VerticalAlignment = VerticalAlignment.Center
+                            }
+                        };
+                        row.PointerEntered += (_, _) => row.Background = hoverBg;
+                        row.PointerExited += (_, _) => row.Background = idleBg;
+                        if (onSelect is not null)
+                        {
+                            var captured = item;
+                            row.Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand);
+                            row.PointerPressed += (_, e) =>
+                            {
+                                if (e.GetCurrentPoint(row).Properties.IsLeftButtonPressed)
+                                {
+                                    row.Background = pressedBg;
+                                    e.Handled = true;
+                                }
+                            };
+                            row.PointerReleased += (_, e) =>
+                            {
+                                row.Background = row.IsPointerOver ? hoverBg : idleBg;
+                                if (e.InitialPressMouseButton == MouseButton.Left)
+                                    TalkDSLRuntime.CallBlock(onSelect, captured);
+                                e.Handled = true;
+                            };
+                        }
+                        sp.Children.Add(row);
+                    }
+                }
+                var listScroll = new ScrollViewer
+                {
+                    HorizontalAlignment = HorizontalAlignment.Stretch,
+                    VerticalAlignment = VerticalAlignment.Stretch,
+                    HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled,
+                    VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto,
+                    Content = new Border
+                    {
+                        Background = new SolidColorBrush(Color.Parse("#FFFFFF")),
+                        BorderBrush = new SolidColorBrush(Color.Parse("#C6C6C8")),
+                        BorderThickness = new Thickness(0, 1, 0, 1),
+                        CornerRadius = new CornerRadius(0),
+                        ClipToBounds = true,
+                        Child = sp
+                    }
+                };
+                ApplyRetainedScrollOffset(listScroll);
+                control = listScroll;
+                handlesOwnBoxStyles = true;
+                break;
+            }
+            case "Flyout":
+            {
+                var paneWidth = node.DoubleProp("paneWidth", 250);
+                var isOpen = node.BoolProp("isOpen");
+                var paneNode = node.Children.ElementAtOrDefault(0);
+                var detailNode = node.Children.ElementAtOrDefault(1);
+                var detail = detailNode is { Kind: not "" } ? BuildControl(detailNode) : null;
+                var split = new SplitView
+                {
+                    OpenPaneLength = paneWidth,
+                    CompactPaneLength = 0,
+                    // Locked: always Overlay + shade. Never Inline (that pushes the detail).
+                    DisplayMode = SplitViewDisplayMode.Overlay,
+                    IsPaneOpen = isOpen,
+                    UseLightDismissOverlayMode = true,
+                    PaneBackground = new SolidColorBrush(Color.Parse("#FFFFFF")),
+                    Pane = paneNode is { Kind: not "" } ? BuildControl(paneNode) : null,
+                    Content = new Border
+                    {
+                        Background = new SolidColorBrush(Color.Parse("#FFFFFF")),
+                        HorizontalAlignment = HorizontalAlignment.Stretch,
+                        VerticalAlignment = VerticalAlignment.Stretch,
+                        Child = detail
+                    },
+                    HorizontalAlignment = HorizontalAlignment.Stretch,
+                    VerticalAlignment = VerticalAlignment.Stretch
+                };
+                // Light-dismiss can fire on the same pointer release that opened the pane.
+                // Arm once on closed→open; keep the flag across MVU rebuilds while still open.
+                if (!isOpen)
+                {
+                    _flyoutWasOpen = false;
+                    _flyoutDismissArmed = false;
+                }
+                else if (!_flyoutWasOpen)
+                {
+                    _flyoutDismissArmed = false;
+                    Dispatcher.UIThread.Post(() => _flyoutDismissArmed = true);
+                }
+                _flyoutWasOpen = isOpen;
+                var onDismiss = node.GetProp("onDismiss");
+                if (onDismiss is not null)
+                {
+                    split.PaneClosing += (_, e) =>
+                    {
+                        if (!isOpen) return;
+                        if (!_flyoutDismissArmed)
+                        {
+                            e.Cancel = true;
+                            return;
+                        }
+                        Dispatcher.UIThread.Post(() => TalkDSLRuntime.CallBlock(onDismiss));
+                    };
+                }
+                control = split;
+                handlesOwnBoxStyles = true;
+                break;
+            }
+            case "DockPanel":
+            {
+                if (node.BoolProp("equalChildren"))
+                {
+                    var eqGap = node.DoubleProp("spacing", 5);
+                    var eq = new Grid
+                    {
+                        HorizontalAlignment = HorizontalAlignment.Stretch,
+                        ColumnDefinitions = new ColumnDefinitions()
+                    };
+                    for (var i = 0; i < node.Children.Count; i++)
+                    {
+                        if (i > 0)
+                            eq.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(eqGap, GridUnitType.Pixel)));
+                        eq.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+                    }
+                    var col = 0;
+                    foreach (var c in node.Children)
+                    {
+                        var child = BuildControl(c);
+                        var defaultHa = string.Equals(c.Kind, "Image", StringComparison.OrdinalIgnoreCase)
+                            || string.Equals(c.Kind, "ImageButton", StringComparison.OrdinalIgnoreCase)
+                            || string.Equals(c.Kind, "Label", StringComparison.OrdinalIgnoreCase)
+                            ? HorizontalAlignment.Center
+                            : HorizontalAlignment.Stretch;
+                        child.HorizontalAlignment = ResolveHorizontalAlignment(c, defaultHa);
+                        child.VerticalAlignment = VerticalAlignment.Center;
+                        Grid.SetColumn(child, col);
+                        eq.Children.Add(child);
+                        col += 2;
+                    }
+                    control = eq;
+                    break;
+                }
+                var lastFill = node.GetProp("lastChildFill") is not false;
+                var gap = node.DoubleProp("spacing", 0);
+                var hGap = node.DoubleProp("horizontalSpacing", gap > 0 ? gap : 15);
+                var vGap = node.DoubleProp("verticalSpacing", gap > 0 ? gap : 10);
+                var panel = new DockPanel
+                {
+                    LastChildFill = lastFill,
+                    HorizontalAlignment = HorizontalAlignment.Stretch,
+                    VerticalAlignment = VerticalAlignment.Stretch
+                };
+                foreach (var c in node.Children)
+                {
+                    var child = BuildControl(c);
+                    var dockRaw = c.GetProp("dock");
+                    var dockName = dockRaw is TalkDSLSymbol sym
+                        ? sym.Name
+                        : dockRaw?.ToString()?.TrimStart('#');
+                    Dock? edge = null;
+                    if (!string.IsNullOrWhiteSpace(dockName) &&
+                        !dockName.Equals("fill", StringComparison.OrdinalIgnoreCase) &&
+                        !dockName.Equals("center", StringComparison.OrdinalIgnoreCase))
+                    {
+                        edge = dockName.ToLowerInvariant() switch
+                        {
+                            "top" => Dock.Top,
+                            "bottom" => Dock.Bottom,
+                            "left" => Dock.Left,
+                            "right" => Dock.Right,
+                            _ => null
+                        };
+                        if (edge is { } d)
+                        {
+                            DockPanel.SetDock(child, d);
+                            // MAUI DockLayout: Left/Right fill the same height band as Center.
+                            if (d is Dock.Left or Dock.Right)
+                            {
+                                child.VerticalAlignment = ResolveDockSideVerticalAlignment(c);
+                                child.HorizontalAlignment = HorizontalAlignment.Stretch;
+                            }
+                            else if (d is Dock.Top or Dock.Bottom)
+                            {
+                                child.HorizontalAlignment = HorizontalAlignment.Stretch;
+                            }
+                        }
+                    }
+                    else
+                    {
+                        child.HorizontalAlignment = HorizontalAlignment.Stretch;
+                        child.VerticalAlignment = VerticalAlignment.Stretch;
+                    }
+
+                    child.Margin = edge switch
+                    {
+                        Dock.Top => new Thickness(0, 0, 0, vGap),
+                        Dock.Bottom => new Thickness(0, vGap, 0, 0),
+                        Dock.Left => new Thickness(0, 0, hGap, 0),
+                        Dock.Right => new Thickness(hGap, 0, 0, 0),
+                        _ => new Thickness(0)
+                    };
+                    panel.Children.Add(child);
+                }
+                control = panel;
+                break;
+            }
+            case "Image":
+            {
+                var src = node.StringProp("source", "");
+                var w = node.DoubleProp("width", 56);
+                var h = node.DoubleProp("height", 56);
+                var tint = ParseBrush(node.GetProp("tintColor") ?? node.GetProp("color"));
+                Bitmap? bmp = null;
+                try
+                {
+                    if (src.StartsWith("data:image", StringComparison.OrdinalIgnoreCase))
+                    {
+                        const string marker = ";base64,";
+                        var idx = src.IndexOf(marker, StringComparison.OrdinalIgnoreCase);
+                        if (idx >= 0)
+                        {
+                            var bytes = Convert.FromBase64String(src[(idx + marker.Length)..].Trim());
+                            using var ms = new MemoryStream(bytes);
+                            bmp = new Bitmap(ms);
+                        }
+                    }
+                    else if (Uri.TryCreate(src, UriKind.Absolute, out var uri) &&
+                        (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps) &&
+                        !src.EndsWith(".svg", StringComparison.OrdinalIgnoreCase))
+                    {
+                        var bytes = new HttpClient { Timeout = TimeSpan.FromSeconds(8) }.GetByteArrayAsync(uri).GetAwaiter().GetResult();
+                        using var ms = new MemoryStream(bytes);
+                        bmp = new Bitmap(ms);
+                    }
+                    else
+                    {
+                        var name = System.IO.Path.GetFileName(src);
+                        var candidates = new[]
+                        {
+                            System.IO.Path.Combine(AppContext.BaseDirectory, "Resources", name),
+                            System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", name),
+                            System.IO.Path.Combine(Directory.GetCurrentDirectory(), "Assets", name),
+                            src
+                        };
+                        var path = candidates.FirstOrDefault(File.Exists);
+                        if (path is not null) bmp = new Bitmap(path);
+                    }
+                }
+                catch { /* keep placeholder */ }
+
+                if (bmp is null)
+                {
+                    control = new Border
+                    {
+                        Width = w, Height = h,
+                        Background = new SolidColorBrush(Color.Parse("#E5E5EA")),
+                        Child = new TextBlock { Text = "[Image]", FontSize = 10, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }
+                    };
+                }
+                else if (tint is null)
+                {
+                    control = new Avalonia.Controls.Image { Source = bmp, Width = w, Height = h, Stretch = Stretch.Uniform };
+                }
+                else
+                {
+                    control = new Avalonia.Controls.Shapes.Rectangle
+                    {
+                        Width = w, Height = h, Fill = tint,
+                        OpacityMask = new ImageBrush(bmp) { Stretch = Stretch.Uniform }
+                    };
+                }
+                handlesOwnBoxStyles = true;
+                break;
+            }
+            case "Spacer":
+            {
+                var minLen = node.DoubleProp("minLength", 12);
+                control = new Border { MinWidth = minLen, MinHeight = minLen };
+                break;
+            }
+            default:
+                control = new TextBlock { Text = $"[{node.Kind}]" };
+                break;
+        }
+
+        Control result = control;
+        if (!handlesOwnBoxStyles)
+        {
+            var bg = ParseBrush(node.GetProp("backgroundColor"));
+            var hasPadding = node.TryGetDoubleProp("padding", out var padding);
+            var hasCornerRadius = node.TryGetDoubleProp("cornerRadius", out var cornerRadius);
+            if (bg is not null || hasPadding || hasCornerRadius)
+            {
+                var wrapper = new Border { Child = control };
+                if (bg is not null) wrapper.Background = bg;
+                if (hasPadding) wrapper.Padding = new Thickness(padding);
+                if (hasCornerRadius) wrapper.CornerRadius = new CornerRadius(cornerRadius);
+                result = wrapper;
+            }
+        }
+
+        if (node.TryGetDoubleProp("width", out var width)) result.Width = width;
+        if (node.TryGetDoubleProp("height", out var height)) result.Height = height;
+        if (node.TryGetDoubleProp("opacity", out var opacity)) result.Opacity = Math.Clamp(opacity, 0.0, 1.0);
+        if (node.GetProp("visible") is bool vis)
+            result.IsVisible = vis;
+        else if (node.GetProp("visible") is string visStr && bool.TryParse(visStr, out var visParsed))
+            result.IsVisible = visParsed;
+        return result;
+    }
+
+    private void ApplyUserAppThemeFromNode(TalkDSLWidget node)
+    {
+        var raw = node.StringProp("userAppTheme", "").Trim().TrimStart('#');
+        if (raw.Length == 0) return;
+        if (raw.Equals("dark", StringComparison.OrdinalIgnoreCase) ||
+            raw.Equals("true", StringComparison.OrdinalIgnoreCase))
+            _userAppThemeIsDark = true;
+        else if (raw.Equals("light", StringComparison.OrdinalIgnoreCase) ||
+                 raw.Equals("false", StringComparison.OrdinalIgnoreCase))
+            _userAppThemeIsDark = false;
+    }
+
+    private static string ResolveAppThemeBinding(string raw, bool isDark)
+    {
+        raw = raw.Trim().Trim('\'', '"');
+        if (!raw.Contains("AppThemeBinding", StringComparison.OrdinalIgnoreCase))
+            return raw;
+        string? light = null, dark = null, def = null;
+        foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(
+                     raw,
+                     @"(Light|Dark|Default)\s*=\s*(\{[^{}]*\}|[^\{\},]+)",
+                     System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+        {
+            var name = m.Groups[1].Value;
+            var value = m.Groups[2].Value.Trim();
+            if (name.Equals("Light", StringComparison.OrdinalIgnoreCase)) light = value;
+            else if (name.Equals("Dark", StringComparison.OrdinalIgnoreCase)) dark = value;
+            else def = value;
+        }
+        var picked = isDark ? (dark ?? def ?? light) : (light ?? def ?? dark);
+        if (string.IsNullOrWhiteSpace(picked)) return raw;
+        picked = picked.Trim();
+        if (picked.StartsWith("{StaticResource", StringComparison.OrdinalIgnoreCase) ||
+            picked.StartsWith("{DynamicResource", StringComparison.OrdinalIgnoreCase))
+        {
+            var inner = picked.Trim('{', '}').Trim();
+            var sp = inner.IndexOfAny(new[] { ' ', '\t' });
+            if (sp >= 0) picked = inner[(sp + 1)..].Trim().Trim('\'', '"');
+        }
+        return picked;
+    }
+
+    private IBrush? ParseDesktopCardBackgroundBrush(TalkDSLWidget node)
+    {
+        var start = node.StringProp("backgroundBrushStart", "");
+        var end = node.StringProp("backgroundBrushEnd", "");
+        if (!string.IsNullOrWhiteSpace(start) && !string.IsNullOrWhiteSpace(end) &&
+            ParseBrush(start) is SolidColorBrush startBrush &&
+            ParseBrush(end) is SolidColorBrush endBrush)
+        {
+            var kind = node.StringProp("fillKind", node.StringProp("backgroundBrushKind", ""))
+                .Trim().TrimStart('#');
+            if (string.Equals(kind, "radial", StringComparison.OrdinalIgnoreCase))
+            {
+                return new RadialGradientBrush
+                {
+                    Center = new RelativePoint(0.5, 0.5, RelativeUnit.Relative),
+                    GradientOrigin = new RelativePoint(0.5, 0.5, RelativeUnit.Relative),
+                    RadiusX = new RelativeScalar(0.5, RelativeUnit.Relative),
+                    RadiusY = new RelativeScalar(0.5, RelativeUnit.Relative),
+                    GradientStops =
+                    {
+                        new GradientStop(startBrush.Color, 0),
+                        new GradientStop(endBrush.Color, 1.0)
+                    }
+                };
+            }
+
+            return new LinearGradientBrush
+            {
+                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+                EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
+                GradientStops =
+                {
+                    new GradientStop(startBrush.Color, 0),
+                    new GradientStop(endBrush.Color, 1.0)
+                }
+            };
+        }
+
+        return ParseBrush(node.GetProp("backgroundColor"));
+    }
+
+    private IBrush? ParseBrush(object? value)
+    {
+        if (value is null) return null;
+        var raw = value is TalkDSLSymbol sym ? sym.Name : TalkDSLRuntime.AsString(value);
+        if (string.IsNullOrWhiteSpace(raw)) return null;
+        raw = ResolveAppThemeBinding(raw.Trim(), _userAppThemeIsDark);
+        if (raw.Contains("AppThemeBinding", StringComparison.OrdinalIgnoreCase) ||
+            raw.Contains("StaticResource", StringComparison.OrdinalIgnoreCase) ||
+            raw.Contains("DynamicResource", StringComparison.OrdinalIgnoreCase))
+            return null;
+        if (string.Equals(raw, "transparent", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(raw, "clear", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(raw, "#00000000", StringComparison.OrdinalIgnoreCase))
+            return Brushes.Transparent;
+        if (string.Equals(raw, "Green", StringComparison.OrdinalIgnoreCase))
+            return new SolidColorBrush(Color.Parse("#008000"));
+        if (string.Equals(raw, "Red", StringComparison.OrdinalIgnoreCase))
+            return new SolidColorBrush(Color.Parse("#FF0000"));
+        if (string.Equals(raw, "Blue", StringComparison.OrdinalIgnoreCase))
+            return new SolidColorBrush(Color.Parse("#0000FF"));
+        if (Color.TryParse(raw, out var color)) return new SolidColorBrush(color);
+        if (!raw.StartsWith('#') && Color.TryParse("#" + raw, out color)) return new SolidColorBrush(color);
+        return null;
+    }
+
+    private static bool TryParseDesktopThickness(object? raw, out Thickness thickness)
+    {
+        thickness = default;
+        if (raw is null || raw is bool) return false;
+        try
+        {
+            if (raw is not string)
+            {
+                thickness = new Thickness(Convert.ToDouble(raw));
+                return true;
+            }
+        }
+        catch
+        {
+            return false;
+        }
+
+        var parts = raw.ToString()!.Split(new[] { ',', ' ' },
+            StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        double P(string s) => double.Parse(s, System.Globalization.NumberStyles.Float,
+            System.Globalization.CultureInfo.InvariantCulture);
+        try
+        {
+            thickness = parts.Length switch
+            {
+                1 => new Thickness(P(parts[0])),
+                2 => new Thickness(P(parts[0]), P(parts[1])),
+                4 => new Thickness(P(parts[0]), P(parts[1]), P(parts[2]), P(parts[3])),
+                _ => default
+            };
+            return parts.Length is 1 or 2 or 4;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private static bool DesktopLabelWraps(TalkDSLWidget node)
+    {
+        if (!node.Props.TryGetValue("wrap", out var raw) || raw is null) return true;
+        if (raw is bool b) return b;
+        var text = raw.ToString()?.Trim().TrimStart('#') ?? "";
+        return !text.Equals("false", StringComparison.OrdinalIgnoreCase)
+               && !text.Equals("0", StringComparison.OrdinalIgnoreCase)
+               && !text.Equals("no", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool TryBuildDesktopAvatarBoxShadow(TalkDSLWidget node, out BoxShadows shadows)
+    {
+        shadows = default;
+        var colorRaw = node.StringProp("shadowColor", "");
+        if (string.IsNullOrWhiteSpace(colorRaw))
+            colorRaw = node.StringProp("ssShadowBrush", "");
+        if (string.IsNullOrWhiteSpace(colorRaw))
+            colorRaw = node.StringProp("shadowBrush", "");
+        var hasRadius = node.TryGetDoubleProp("shadowRadius", out var radius) ||
+                        node.TryGetDoubleProp("ssShadowRadius", out radius);
+        var hasOpacity = node.TryGetDoubleProp("shadowOpacity", out var opacity) ||
+                         node.TryGetDoubleProp("ssShadowOpacity", out opacity);
+        var offsetRaw = node.StringProp("shadowOffset", "");
+        if (string.IsNullOrWhiteSpace(offsetRaw))
+            offsetRaw = node.StringProp("ssShadowOffset", "");
+        var hasOffsetX = node.TryGetDoubleProp("shadowOffsetX", out var ox);
+        var hasOffsetY = node.TryGetDoubleProp("shadowOffsetY", out var oy);
+        if (string.IsNullOrWhiteSpace(colorRaw) && !hasRadius && !hasOpacity &&
+            string.IsNullOrWhiteSpace(offsetRaw) && !hasOffsetX && !hasOffsetY)
+            return false;
+
+        if (!hasRadius) radius = 10;
+        if (!hasOpacity) opacity = 0.5;
+        if (!string.IsNullOrWhiteSpace(offsetRaw))
+        {
+            var parts = offsetRaw.Split(new[] { ',', ' ' },
+                StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length >= 2 &&
+                double.TryParse(parts[0], System.Globalization.NumberStyles.Float,
+                    System.Globalization.CultureInfo.InvariantCulture, out var px) &&
+                double.TryParse(parts[1], System.Globalization.NumberStyles.Float,
+                    System.Globalization.CultureInfo.InvariantCulture, out var py))
+            {
+                ox = px;
+                oy = py;
+                hasOffsetX = hasOffsetY = true;
+            }
+        }
+        if (!hasOffsetX) ox = 10;
+        if (!hasOffsetY) oy = 10;
+
+        var baseColor = Colors.Black;
+        if (!string.IsNullOrWhiteSpace(colorRaw))
+        {
+            if (string.Equals(colorRaw, "Brown", StringComparison.OrdinalIgnoreCase))
+                baseColor = Color.Parse("#A52A2A");
+            else if (string.Equals(colorRaw, "Teal", StringComparison.OrdinalIgnoreCase))
+                baseColor = Color.Parse("#008080");
+            else if (string.Equals(colorRaw, "Red", StringComparison.OrdinalIgnoreCase))
+                baseColor = Color.Parse("#FF0000");
+            else if (string.Equals(colorRaw, "Green", StringComparison.OrdinalIgnoreCase))
+                baseColor = Color.Parse("#008000");
+            else if (string.Equals(colorRaw, "Blue", StringComparison.OrdinalIgnoreCase))
+                baseColor = Color.Parse("#0000FF");
+            else if (Color.TryParse(colorRaw, out var parsed))
+                baseColor = parsed;
+        }
+        var alpha = (byte)Math.Clamp((int)Math.Round(Math.Clamp(opacity, 0, 1) * baseColor.A), 0, 255);
+        shadows = new BoxShadows(new BoxShadow
+        {
+            OffsetX = ox,
+            OffsetY = oy,
+            Blur = Math.Max(0, radius),
+            Spread = 0,
+            Color = Color.FromArgb(alpha, baseColor.R, baseColor.G, baseColor.B)
+        });
+        return true;
+    }
+
+    private sealed class DesktopDrawingSurfaceState
+    {
+        public required Border Root { get; init; }
+        public required Canvas Canvas { get; init; }
+        public required Border PreviewRoot { get; init; }
+        public required Avalonia.Controls.Image PreviewImage { get; init; }
+        public Polyline? Current { get; set; }
+        public IBrush LineBrush { get; set; } = Brushes.Green;
+        public double LineWidth { get; set; } = 5;
+        public bool MultiLine { get; set; } = true;
+        public bool ClearOnFinish { get; set; }
+        public int ClearEpoch { get; set; }
+        public int SeedNonce { get; set; }
+        public int PreviewNonce { get; set; }
+        public object? OnLineStarted { get; set; }
+        public object? OnLineCompleted { get; set; }
+        public object? OnLineCancelled { get; set; }
+        public object? OnPoint { get; set; }
+        public bool HandlersWired { get; set; }
+    }
+
+    private static void DetachDesktopFromVisualParent(Control control)
+    {
+        switch (control.Parent)
+        {
+            case Panel panel:
+                panel.Children.Remove(control);
+                break;
+            case Decorator decorator when ReferenceEquals(decorator.Child, control):
+                decorator.Child = null;
+                break;
+            case ContentControl content when ReferenceEquals(content.Content, control):
+                content.Content = null;
+                break;
+        }
+    }
+
+    private Control BuildDesktopDrawingView(TalkDSLWidget node)
+    {
+        var key = node.StringProp("drawingKey", "drawing").Trim().TrimStart('#');
+        if (string.IsNullOrWhiteSpace(key)) key = "drawing";
+
+        var w = node.DoubleProp("width", 300);
+        var h = node.DoubleProp("height", 200);
+        var lineWidth = Math.Max(1, node.DoubleProp("lineWidth", 5));
+        var lineBrush = ParseBrush(node.GetProp("lineColor") ?? node.GetProp("stroke")) ?? Brushes.Green;
+        var clearEpoch = (int)node.DoubleProp("clearEpoch", node.DoubleProp("canvasEpoch", 0));
+        var seedNonce = (int)node.DoubleProp("seedNonce", 0);
+        var previewNonce = (int)node.DoubleProp("previewNonce", 0);
+        var previewMode = node.StringProp("previewMode", "snapshot").Trim().TrimStart('#');
+        var multiLineRaw = node.GetProp("multiLine") ?? node.GetProp("isMultiLineModeEnabled");
+        var multiLine = multiLineRaw is null || TalkDSLRuntime.Bool(multiLineRaw);
+        var clearOnFinish = node.BoolProp("clearOnFinish") || node.BoolProp("shouldClearOnFinish");
+
+        IBrush fill = Brushes.White;
+        var fillStartRaw = node.StringProp("backgroundBrushStart", "");
+        var fillEndRaw = node.StringProp("backgroundBrushEnd", "");
+        if (!string.IsNullOrWhiteSpace(fillStartRaw) && !string.IsNullOrWhiteSpace(fillEndRaw) &&
+            ParseBrush(fillStartRaw) is SolidColorBrush fillStartBrush &&
+            ParseBrush(fillEndRaw) is SolidColorBrush fillEndBrush)
+        {
+            fill = new LinearGradientBrush
+            {
+                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+                EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
+                GradientStops =
+                {
+                    new GradientStop(fillStartBrush.Color, 0.1),
+                    new GradientStop(fillEndBrush.Color, 1.0)
+                }
+            };
+        }
+        else
+        {
+            fill = ParseBrush(node.GetProp("backgroundColor"))
+                   ?? new SolidColorBrush(Color.Parse("#FAFAFA"));
+        }
+
+        if (!_drawingSurfaces.TryGetValue(key, out var state))
+        {
+            var canvas = new Canvas
+            {
+                Width = w,
+                Height = h,
+                Background = Brushes.Transparent,
+                ClipToBounds = true
+            };
+            var root = new Border
+            {
+                Width = w,
+                Height = h,
+                Background = fill,
+                CornerRadius = new CornerRadius(0),
+                BorderBrush = Brushes.Transparent,
+                BorderThickness = new Thickness(0),
+                ClipToBounds = true,
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                Child = canvas
+            };
+            var previewImage = new Avalonia.Controls.Image { Stretch = Stretch.Uniform };
+            var previewRoot = new Border
+            {
+                Width = w,
+                Height = h,
+                Background = new SolidColorBrush(Color.Parse("#9E9E9E")),
+                ClipToBounds = true,
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                Child = previewImage
+            };
+            state = new DesktopDrawingSurfaceState
+            {
+                Root = root,
+                Canvas = canvas,
+                PreviewRoot = previewRoot,
+                PreviewImage = previewImage
+            };
+            _drawingSurfaces[key] = state;
+        }
+
+        DetachDesktopFromVisualParent(state.Root);
+        state.Root.Width = w;
+        state.Root.Height = h;
+        state.Root.Background = fill;
+        state.Canvas.Width = w;
+        state.Canvas.Height = h;
+        state.PreviewRoot.Width = w;
+        state.PreviewRoot.Height = h;
+        state.LineBrush = lineBrush;
+        state.LineWidth = lineWidth;
+        state.MultiLine = multiLine;
+        state.ClearOnFinish = clearOnFinish;
+        state.OnLineStarted = node.GetProp("onLineStarted");
+        state.OnLineCompleted = node.GetProp("onLineCompleted");
+        state.OnLineCancelled = node.GetProp("onLineCancelled");
+        state.OnPoint = node.GetProp("onPoint") ?? node.GetProp("onPointDrawn");
+
+        if (state.ClearEpoch != clearEpoch)
+        {
+            state.Canvas.Children.Clear();
+            state.Current = null;
+            state.ClearEpoch = clearEpoch;
+        }
+
+        if (state.SeedNonce != seedNonce)
+        {
+            var delta = seedNonce - state.SeedNonce;
+            state.SeedNonce = seedNonce;
+            if (seedNonce > 0 && delta > 0)
+            {
+                var count = Math.Clamp(delta, 1, 8);
+                for (var i = 0; i < count; i++)
+                    SeedDesktopDrawingLine(state, w, h, randomColor: true);
+            }
+        }
+
+        if (state.PreviewNonce != previewNonce)
+        {
+            state.PreviewNonce = previewNonce;
+            if (previewNonce > 0)
+            {
+                if (string.Equals(previewMode, "random", StringComparison.OrdinalIgnoreCase))
+                    RenderDesktopRandomLinesToPreview(state, w, h);
+                else
+                    SnapshotDesktopDrawingCanvasToPreview(state);
+            }
+        }
+
+        if (!state.HandlersWired)
+        {
+            WireDesktopDrawingSurface(state);
+            state.HandlersWired = true;
+        }
+
+        return state.Root;
+    }
+
+    private Control BuildDesktopDrawingPreview(TalkDSLWidget node)
+    {
+        var key = node.StringProp("drawingKey", node.StringProp("previewKey", "drawing")).Trim().TrimStart('#');
+        if (string.IsNullOrWhiteSpace(key)) key = "drawing";
+        var w = node.DoubleProp("width", 300);
+        var h = node.DoubleProp("height", 200);
+        var fill = ParseBrush(node.GetProp("backgroundColor")) ?? new SolidColorBrush(Color.Parse("#9E9E9E"));
+        if (!_drawingSurfaces.TryGetValue(key, out var state))
+        {
+            var canvas = new Canvas { Width = w, Height = h, Background = Brushes.Transparent, ClipToBounds = true };
+            var root = new Border { Width = w, Height = h, Child = canvas, ClipToBounds = true };
+            var previewImage = new Avalonia.Controls.Image { Stretch = Stretch.Uniform };
+            var previewRoot = new Border
+            {
+                Width = w,
+                Height = h,
+                Background = fill,
+                ClipToBounds = true,
+                Child = previewImage
+            };
+            state = new DesktopDrawingSurfaceState
+            {
+                Root = root,
+                Canvas = canvas,
+                PreviewRoot = previewRoot,
+                PreviewImage = previewImage
+            };
+            _drawingSurfaces[key] = state;
+        }
+        DetachDesktopFromVisualParent(state.PreviewRoot);
+        state.PreviewRoot.Width = w;
+        state.PreviewRoot.Height = h;
+        state.PreviewRoot.Background = fill;
+        return state.PreviewRoot;
+    }
+
+    private static Control BuildDesktopPathControl(TalkDSLWidget node)
+    {
+        var data = node.StringProp("data", node.StringProp("pathData", ""));
+        var stroke = ParseBrush(node.GetProp("stroke") ?? node.GetProp("pathStroke"))
+                     ?? new SolidColorBrush(Color.Parse("#EC4899"));
+        var thickness = node.DoubleProp("strokeThickness", 2.5);
+        var w = node.DoubleProp("width", 124);
+        var h = node.DoubleProp("height", 84);
+        Geometry? geo = null;
+        if (!string.IsNullOrWhiteSpace(data))
+        {
+            try { geo = StreamGeometry.Parse(data); }
+            catch { /* ignore */ }
+        }
+
+        return new Border
+        {
+            Width = w,
+            Height = h,
+            Background = Brushes.Transparent,
+            Child = new Avalonia.Controls.Shapes.Path
+            {
+                Data = geo,
+                Stroke = stroke,
+                StrokeThickness = thickness,
+                Stretch = Stretch.Uniform,
+                Width = w,
+                Height = h
+            }
+        };
+    }
+
+    private static void WireDesktopDrawingSurface(DesktopDrawingSurfaceState state)
+    {
+        var canvas = state.Canvas;
+        canvas.Cursor = new Cursor(StandardCursorType.Cross);
+
+        canvas.PointerPressed += (_, e) =>
+        {
+            if (!e.GetCurrentPoint(canvas).Properties.IsLeftButtonPressed)
+                return;
+            e.Handled = true;
+            e.Pointer.Capture(canvas);
+            var pt = e.GetPosition(canvas);
+            if (!state.MultiLine)
+                canvas.Children.Clear();
+            state.Current = new Polyline
+            {
+                Stroke = state.LineBrush,
+                StrokeThickness = state.LineWidth,
+                StrokeLineCap = PenLineCap.Round,
+                StrokeJoin = PenLineJoin.Round,
+                Points = new List<Avalonia.Point> { pt }
+            };
+            canvas.Children.Add(state.Current);
+            // Skip mid-stroke MVU dispatch — rebuild reparents the cached Border and drops capture.
+        };
+
+        canvas.PointerMoved += (_, e) =>
+        {
+            if (state.Current is null) return;
+            if (!e.GetCurrentPoint(canvas).Properties.IsLeftButtonPressed) return;
+            e.Handled = true;
+            state.Current.Points.Add(e.GetPosition(canvas));
+        };
+
+        canvas.PointerReleased += (_, e) =>
+        {
+            var stroke = state.Current;
+            if (stroke is null) return;
+            e.Handled = true;
+            // Clear Current before Capture(null) — release fires CaptureLost, which must not NRE / cancel.
+            var count = stroke.Points?.Count ?? 0;
+            state.Current = null;
+            e.Pointer.Capture(null);
+            if (state.ClearOnFinish)
+                canvas.Children.Clear();
+            SnapshotDesktopDrawingCanvasToPreview(state);
+            if (state.OnLineCompleted is not null)
+                Dispatcher.UIThread.Post(() => TalkDSLRuntime.CallBlock(state.OnLineCompleted, count));
+        };
+
+        canvas.PointerCaptureLost += (_, _) =>
+        {
+            if (state.Current is null) return;
+            state.Current = null;
+            if (state.OnLineCancelled is not null)
+                Dispatcher.UIThread.Post(() => TalkDSLRuntime.CallBlock(state.OnLineCancelled));
+        };
+    }
+
+    private static void SeedDesktopDrawingLine(DesktopDrawingSurfaceState state, double w, double h, bool randomColor = false)
+    {
+        var pts = new List<Avalonia.Point>(10);
+        var padW = Math.Max(1, w - 10);
+        var padH = Math.Max(1, h - 10);
+        for (var i = 0; i < 10; i++)
+        {
+            pts.Add(new Avalonia.Point(
+                1 + Random.Shared.NextDouble() * padW,
+                1 + Random.Shared.NextDouble() * padH));
+        }
+        IBrush stroke = state.LineBrush;
+        if (randomColor)
+        {
+            stroke = new SolidColorBrush(Color.FromRgb(
+                (byte)Random.Shared.Next(40, 230),
+                (byte)Random.Shared.Next(40, 230),
+                (byte)Random.Shared.Next(40, 230)));
+        }
+        state.Canvas.Children.Add(new Polyline
+        {
+            Stroke = stroke,
+            StrokeThickness = Math.Max(state.LineWidth, 10),
+            StrokeLineCap = PenLineCap.Round,
+            StrokeJoin = PenLineJoin.Round,
+            Points = pts
+        });
+    }
+
+    private static void SnapshotDesktopDrawingCanvasToPreview(DesktopDrawingSurfaceState state)
+    {
+        try
+        {
+            var root = state.Root;
+            var pixelW = Math.Max(1, (int)Math.Ceiling(Math.Max(root.Bounds.Width, root.Width > 0 ? root.Width : 300)));
+            var pixelH = Math.Max(1, (int)Math.Ceiling(Math.Max(root.Bounds.Height, root.Height > 0 ? root.Height : 200)));
+            var bitmap = new RenderTargetBitmap(new PixelSize(pixelW, pixelH), new Vector(96, 96));
+            root.Measure(new Size(pixelW, pixelH));
+            root.Arrange(new Rect(0, 0, pixelW, pixelH));
+            bitmap.Render(root);
+            state.PreviewImage.Source = bitmap;
+        }
+        catch { /* preview best-effort */ }
+    }
+
+    private static void RenderDesktopRandomLinesToPreview(DesktopDrawingSurfaceState state, double w, double h)
+    {
+        try
+        {
+            var pixelW = Math.Max(1, (int)Math.Ceiling(w > 0 ? w : 300));
+            var pixelH = Math.Max(1, (int)Math.Ceiling(h > 0 ? h : 200));
+            var canvas = new Canvas
+            {
+                Width = pixelW,
+                Height = pixelH,
+                Background = new SolidColorBrush(Color.Parse("#9E9E9E"))
+            };
+            for (var line = 0; line < 2; line++)
+            {
+                var pts = new List<Avalonia.Point>(10);
+                var padW = Math.Max(1, pixelW - 10);
+                var padH = Math.Max(1, pixelH - 10);
+                for (var i = 0; i < 10; i++)
+                {
+                    pts.Add(new Avalonia.Point(
+                        1 + Random.Shared.NextDouble() * padW,
+                        1 + Random.Shared.NextDouble() * padH));
+                }
+                canvas.Children.Add(new Polyline
+                {
+                    Stroke = new SolidColorBrush(Color.FromRgb(
+                        (byte)Random.Shared.Next(40, 230),
+                        (byte)Random.Shared.Next(40, 230),
+                        (byte)Random.Shared.Next(40, 230))),
+                    StrokeThickness = 10,
+                    StrokeLineCap = PenLineCap.Round,
+                    StrokeJoin = PenLineJoin.Round,
+                    Points = pts
+                });
+            }
+            var host = new Border
+            {
+                Width = pixelW,
+                Height = pixelH,
+                Background = new SolidColorBrush(Color.Parse("#9E9E9E")),
+                Child = canvas
+            };
+            var bitmap = new RenderTargetBitmap(new PixelSize(pixelW, pixelH), new Vector(96, 96));
+            host.Measure(new Size(pixelW, pixelH));
+            host.Arrange(new Rect(0, 0, pixelW, pixelH));
+            bitmap.Render(host);
+            state.PreviewImage.Source = bitmap;
+        }
+        catch { /* preview best-effort */ }
+    }
+
+    private static bool TryBuildDesktopPolylineGeometry(string? raw, out Geometry? geometry)
+    {
+        geometry = null;
+        if (string.IsNullOrWhiteSpace(raw))
+            return false;
+        raw = raw.Trim().Trim('\'', '"');
+        const string prefix = "Polyline";
+        if (!raw.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            return false;
+        var body = raw[prefix.Length..].Trim();
+        var tokens = body.Split(new[] { ' ', ',' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (tokens.Length < 4 || tokens.Length % 2 != 0)
+            return false;
+        var points = new List<Avalonia.Point>(tokens.Length / 2);
+        for (var i = 0; i + 1 < tokens.Length; i += 2)
+        {
+            if (!double.TryParse(tokens[i], System.Globalization.NumberStyles.Float,
+                    System.Globalization.CultureInfo.InvariantCulture, out var x) ||
+                !double.TryParse(tokens[i + 1], System.Globalization.NumberStyles.Float,
+                    System.Globalization.CultureInfo.InvariantCulture, out var y))
+                return false;
+            points.Add(new Avalonia.Point(x, y));
+        }
+
+        if (points.Count < 3)
+            return false;
+
+        var geo = new StreamGeometry();
+        using (var ctx = geo.Open())
+        {
+            ctx.BeginFigure(points[0], isFilled: true);
+            for (var i = 1; i < points.Count; i++)
+                ctx.LineTo(points[i]);
+            ctx.EndFigure(isClosed: true);
+        }
+
+        geometry = geo;
+        return true;
+    }
+
+    private static Control BuildDesktopImageVisual(string source, double width, double height)
+    {
+        Bitmap? bmp = null;
+        try
+        {
+            if (source.StartsWith("data:image", StringComparison.OrdinalIgnoreCase))
+            {
+                const string marker = ";base64,";
+                var idx = source.IndexOf(marker, StringComparison.OrdinalIgnoreCase);
+                if (idx >= 0)
+                {
+                    var bytes = Convert.FromBase64String(source[(idx + marker.Length)..].Trim());
+                    using var ms = new MemoryStream(bytes);
+                    bmp = new Bitmap(ms);
+                }
+            }
+            else if (Uri.TryCreate(source, UriKind.Absolute, out var uri) &&
+                     (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps) &&
+                     !source.EndsWith(".svg", StringComparison.OrdinalIgnoreCase))
+            {
+                var bytes = new HttpClient { Timeout = TimeSpan.FromSeconds(8) }.GetByteArrayAsync(uri).GetAwaiter().GetResult();
+                using var ms = new MemoryStream(bytes);
+                bmp = new Bitmap(ms);
+            }
+            else if (!string.IsNullOrWhiteSpace(source))
+            {
+                var name = System.IO.Path.GetFileName(source);
+                var candidates = new[]
+                {
+                    System.IO.Path.Combine(AppContext.BaseDirectory, "Resources", name),
+                    System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", name),
+                    System.IO.Path.Combine(Directory.GetCurrentDirectory(), "Assets", name),
+                    source
+                };
+                var path = candidates.FirstOrDefault(File.Exists);
+                if (path is not null) bmp = new Bitmap(path);
+            }
+        }
+        catch { /* placeholder */ }
+
+        if (bmp is null)
+        {
+            return new Border
+            {
+                Width = width,
+                Height = height,
+                Background = new SolidColorBrush(Color.Parse("#E5E5EA")),
+                Child = new TextBlock
+                {
+                    Text = "[Image]",
+                    FontSize = 10,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center
+                }
+            };
+        }
+
+        return new Avalonia.Controls.Image
+        {
+            Source = bmp,
+            Width = width,
+            Height = height,
+            Stretch = Stretch.Uniform
+        };
+    }
+
+    private static CornerRadius ParseDesktopCornerRadius(object? raw, double fallback)
+    {
+        if (raw is null) return new CornerRadius(fallback);
+        if (raw is double or float or int or long or decimal)
+            return new CornerRadius(Math.Max(0, Convert.ToDouble(raw)));
+        var s = raw is TalkDSLSymbol sym ? sym.Name : raw.ToString() ?? "";
+        s = s.Trim().Trim('\'', '"');
+        if (string.IsNullOrWhiteSpace(s)) return new CornerRadius(fallback);
+        var parts = s.Split(new[] { ',', ' ' }, StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 1 && double.TryParse(parts[0], System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.InvariantCulture, out var uniform))
+            return new CornerRadius(Math.Max(0, uniform));
+        if (parts.Length >= 4 &&
+            double.TryParse(parts[0], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var tl) &&
+            double.TryParse(parts[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var tr) &&
+            double.TryParse(parts[2], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var br) &&
+            double.TryParse(parts[3], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var bl))
+            return new CornerRadius(Math.Max(0, tl), Math.Max(0, tr), Math.Max(0, br), Math.Max(0, bl));
+        return new CornerRadius(fallback);
+    }
+
+    private static bool IsTransparentBrush(IBrush brush)
+        => brush is SolidColorBrush scb && scb.Color.A < 8;
+
+    /// <summary>
+    /// Fluent TextBox swaps Background on :pointerover/:focus. Keep the TalkDSL surface only.
+    /// Do not use Nesting() styles here — they throw without a parent selector and break MVU.
+    /// </summary>
+    private static void PinTextFieldSurface(TextBox tb, IBrush surface)
+    {
+        tb.Background = surface;
+        void Reassert(object? _, EventArgs __) => tb.Background = surface;
+        tb.PointerEntered += Reassert;
+        tb.PointerExited += Reassert;
+        tb.GotFocus += Reassert;
+        tb.LostFocus += Reassert;
+    }
+
+    private void RegisterTextFieldFocusKey(TextBox tb, TalkDSLWidget node)
+    {
+        var key = node.StringProp("focusKey", "").Trim().TrimStart('#');
+        if (key.Length == 0) return;
+        tb.Tag = key;
+        _textFieldsByFocusKey[key] = tb;
+    }
+
+    private void FocusTextFieldByKey(string key)
+    {
+        key = key.Trim().TrimStart('#');
+        if (key.Length == 0) return;
+        _forceFocusKey = key;
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (_isClosed) return;
+            if (!_textFieldsByFocusKey.TryGetValue(key, out var nextTb))
+                return;
+            nextTb.Focus();
+            var len = nextTb.Text?.Length ?? 0;
+            nextTb.CaretIndex = len;
+            nextTb.SelectionStart = len;
+            nextTb.SelectionEnd = len;
+            _forceFocusKey = null;
+        }, DispatcherPriority.Input);
+    }
+
+    private static IBrush DarkenBrush(IBrush brush, double amount)
+    {
+        if (brush is not SolidColorBrush scb) return brush;
+        var c = scb.Color;
+        byte Darken(byte channel) => (byte)Math.Clamp((int)(channel * (1.0 - amount)), 0, 255);
+        return new SolidColorBrush(Color.FromArgb(c.A, Darken(c.R), Darken(c.G), Darken(c.B)));
+    }
+
+    private static VerticalAlignment ResolveDockSideVerticalAlignment(TalkDSLWidget node)
+    {
+        var raw = node.GetProp("alignment") is TalkDSLSymbol sym
+            ? sym.Name
+            : node.GetProp("alignment")?.ToString()?.TrimStart('#');
+        if (string.IsNullOrWhiteSpace(raw))
+            return VerticalAlignment.Stretch;
+        return raw.ToLowerInvariant() switch
+        {
+            "top" or "start" => VerticalAlignment.Top,
+            "center" or "middle" => VerticalAlignment.Center,
+            "bottom" or "end" => VerticalAlignment.Bottom,
+            "stretch" or "fill" => VerticalAlignment.Stretch,
+            _ => VerticalAlignment.Stretch
+        };
+    }
+
+    private static void ApplyStackAlignment(StackPanel sp, TalkDSLWidget node, bool isVertical)
+    {
+        var raw = node.GetProp("alignment") is TalkDSLSymbol sym
+            ? sym.Name
+            : node.GetProp("alignment")?.ToString()?.TrimStart('#');
+        if (string.IsNullOrWhiteSpace(raw)) return;
+
+        if (isVertical)
+        {
+            sp.HorizontalAlignment = raw.ToLowerInvariant() switch
+            {
+                "leading" or "start" or "left" => HorizontalAlignment.Left,
+                "center" => HorizontalAlignment.Center,
+                "trailing" or "end" or "right" => HorizontalAlignment.Right,
+                "stretch" => HorizontalAlignment.Stretch,
+                _ => sp.HorizontalAlignment
+            };
+        }
+        else
+        {
+            switch (raw.ToLowerInvariant())
+            {
+                case "leading" or "start" or "left":
+                    sp.HorizontalAlignment = HorizontalAlignment.Left;
+                    break;
+                case "center":
+                    sp.HorizontalAlignment = HorizontalAlignment.Center;
+                    sp.VerticalAlignment = VerticalAlignment.Center;
+                    break;
+                case "trailing" or "end" or "right":
+                    sp.HorizontalAlignment = HorizontalAlignment.Right;
+                    break;
+                case "stretch" or "fill":
+                    sp.HorizontalAlignment = HorizontalAlignment.Stretch;
+                    break;
+                case "top":
+                    sp.VerticalAlignment = VerticalAlignment.Top;
+                    break;
+                case "bottom":
+                    sp.VerticalAlignment = VerticalAlignment.Bottom;
+                    break;
+            }
+        }
+    }
+}
