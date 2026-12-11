@@ -9,11 +9,19 @@
 /* Begin PBXBuildFile section */
 		A10000000000000000000001 /* iOSApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000001 /* iOSApp.swift */; };
 		A10000000000000000000002 /* DeveloperBalance.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000002 /* DeveloperBalance.swift */; };
+		F10000000000000000000001 /* FluentSystemIcons-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000001 /* FluentSystemIcons-Regular.ttf */; };
+		F10000000000000000000002 /* OpenSans-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000002 /* OpenSans-Regular.ttf */; };
+		F10000000000000000000003 /* OpenSans-Semibold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000003 /* OpenSans-Semibold.ttf */; };
+		F10000000000000000000004 /* SegoeUI-Semibold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000004 /* SegoeUI-Semibold.ttf */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		A20000000000000000000001 /* iOSApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iOSApp.swift; sourceTree = "<group>"; };
 		A20000000000000000000002 /* DeveloperBalance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DeveloperBalance.swift"; sourceTree = "<group>"; };
+		F20000000000000000000001 /* FluentSystemIcons-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "FluentSystemIcons-Regular.ttf"; sourceTree = "<group>"; };
+		F20000000000000000000002 /* OpenSans-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "OpenSans-Regular.ttf"; sourceTree = "<group>"; };
+		F20000000000000000000003 /* OpenSans-Semibold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "OpenSans-Semibold.ttf"; sourceTree = "<group>"; };
+		F20000000000000000000004 /* SegoeUI-Semibold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "SegoeUI-Semibold.ttf"; sourceTree = "<group>"; };
 
 		A30000000000000000000001 /* DeveloperBalance.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "DeveloperBalance.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		A30000000000000000000002 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -34,6 +42,7 @@
 			isa = PBXGroup;
 			children = (
 				A50000000000000000000002 /* Sources */,
+				F50000000000000000000001 /* Fonts */,
 				A30000000000000000000002 /* Info.plist */,
 				A50000000000000000000003 /* Products */,
 			);
@@ -46,6 +55,17 @@
 				A20000000000000000000002 /* DeveloperBalance.swift */,
 			);
 			path = Sources;
+			sourceTree = "<group>";
+		};
+		F50000000000000000000001 /* Fonts */ = {
+			isa = PBXGroup;
+			children = (
+				F20000000000000000000001 /* FluentSystemIcons-Regular.ttf */,
+				F20000000000000000000002 /* OpenSans-Regular.ttf */,
+				F20000000000000000000003 /* OpenSans-Semibold.ttf */,
+				F20000000000000000000004 /* SegoeUI-Semibold.ttf */,
+			);
+			path = Fonts;
 			sourceTree = "<group>";
 		};
 		A50000000000000000000003 /* Products */ = {
@@ -64,6 +84,7 @@
 			buildConfigurationList = A80000000000000000000003 /* Build configuration list for PBXNativeTarget "DeveloperBalance" */;
 			buildPhases = (
 				A70000000000000000000001 /* Sources */,
+				F70000000000000000000001 /* Resources */,
 				A40000000000000000000001 /* Frameworks */,
 			);
 			buildRules = (
@@ -114,6 +135,20 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXResourcesBuildPhase section */
+		F70000000000000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F10000000000000000000001 /* FluentSystemIcons-Regular.ttf in Resources */,
+				F10000000000000000000002 /* OpenSans-Regular.ttf in Resources */,
+				F10000000000000000000003 /* OpenSans-Semibold.ttf in Resources */,
+				F10000000000000000000004 /* SegoeUI-Semibold.ttf in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
 
 /* Begin XCBuildConfiguration section */
 		A80000000000000000000011 /* Debug */ = {
