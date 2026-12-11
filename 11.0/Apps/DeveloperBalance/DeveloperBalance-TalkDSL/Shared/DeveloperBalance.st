@@ -450,21 +450,12 @@ DeveloperBalanceApp >> pageShell: model title: title dispatch: dispatch body: bo
                 verticalAlignment: #center;
                 color: '{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}';
                 yourself);
-            add: (Card new
-                width: 36;
-                height: 36;
-                cornerRadius: 18;
-                padding: '9,11';
-                margin: '12,0,0,0';
-                spacing: 4;
-                borderThickness: 0;
-                backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#222228}';
+            add: (Hamburger new
+                color: '{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}';
+                margin: '4,0,0,0';
                 alignment: #start;
                 verticalAlignment: #center;
                 onTap: [ dispatch value: #toggleFlyout ];
-                add: (Card new height: 2; width: 18; padding: 0; borderThickness: 0; cornerRadius: 1; alignment: #center; backgroundColor: '{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}'; yourself);
-                add: (Card new height: 2; width: 18; padding: 0; borderThickness: 0; cornerRadius: 1; alignment: #center; backgroundColor: '{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}'; yourself);
-                add: (Card new height: 2; width: 18; padding: 0; borderThickness: 0; cornerRadius: 1; alignment: #center; backgroundColor: '{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}'; yourself);
                 yourself);
             add: (Button new
                 text: 'Reset App';
@@ -523,13 +514,6 @@ DeveloperBalanceApp >> dashboardView: model dispatch: dispatch [
         add: (VerticalStack new
             spacing: 16;
             margin: '16,8,16,80';
-            add: (Button new
-                text: 'Refresh';
-                backgroundColor: '#00000000';
-                foregroundColor: '#512BD4';
-                alignment: #end;
-                onTap: [ dispatch value: #refresh ];
-                yourself);
             add: (Label new text: 'Task Categories'; fontSize: 20; bold; color: '{AppThemeBinding Light=#404040, Dark=#919191}'; yourself);
             add: (self categoryChart: categories projects: projects);
             add: (Label new text: 'Projects'; fontSize: 20; bold; color: '{AppThemeBinding Light=#404040, Dark=#919191}'; yourself);
@@ -548,7 +532,7 @@ DeveloperBalanceApp >> dashboardView: model dispatch: dispatch [
             yourself);
         yourself.
     ^ Overlay new
-        add: (self pageShell: model title: 'Thursday, Dec 10' dispatch: dispatch body: body);
+        add: (self pageShell: model title: ('' headingDateString) dispatch: dispatch body: body);
         add: (Button new
             text: '+';
             fontSize: 28;
@@ -573,10 +557,16 @@ DeveloperBalanceApp >> categoryChart: categories projects: projects [
         count := (projects select: [ :project | (project at: #category) = title ]) inject: 0 into: [ :n :project | n + ((project at: #tasks) size) ].
         #{ #title -> title. #value -> count. #color -> (category at: #color) }
     ].
-    ^ DoughnutChart new
-        width: 560;
-        height: 250;
-        slices: slices;
+    ^ Card new
+        height: 200;
+        cornerRadius: 20;
+        borderThickness: 0;
+        padding: 0;
+        backgroundColor: '{AppThemeBinding Light=#E0E0E0, Dark=#222228}';
+        add: (DoughnutChart new
+            height: 200;
+            slices: slices;
+            yourself);
         yourself
 ]
 
@@ -585,35 +575,36 @@ DeveloperBalanceApp >> projectCard: project dispatch: dispatch [
     tags := (project at: #tags) inject: (HorizontalStack new spacing: 6; yourself) into: [ :row :tag |
         row add: (Label new
             text: (tag at: #title);
-            padding: '10,4';
-            cornerRadius: 12;
-            fontSize: 13;
+            padding: '12,6';
+            cornerRadius: 16;
+            fontSize: 14;
             backgroundColor: (tag at: #color);
             color: '#FFFFFF';
             yourself)
     ].
     ^ Card new
         width: 200;
-        padding: 16;
-        cornerRadius: 12;
+        padding: 15;
+        spacing: 15;
+        cornerRadius: 20;
         borderThickness: 0;
-        backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#222228}';
+        backgroundColor: '{AppThemeBinding Light=#E0E0E0, Dark=#222228}';
         onTap: [ dispatch value: #{ #type -> #openProject. #value -> (project at: #id) } ];
         add: (Label new
             text: (self iconOf: project);
             fontFamily: 'FluentSystemIcons';
             fontSize: 22;
-            color: (project at: #color);
+            color: '{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}';
             yourself);
-        add: (Label new text: (project at: #name); fontSize: 14; bold; color: '{AppThemeBinding Light=#404040, Dark=#919191}'; yourself);
-        add: (Label new text: (project at: #description); fontSize: 14; color: '{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}'; yourself);
+        add: (Label new text: ((project at: #name) asString) asUppercase; fontSize: 14; color: '{AppThemeBinding Light=#404040, Dark=#919191}'; yourself);
+        add: (Label new text: (project at: #description); fontSize: 16; color: '{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}'; yourself);
         add: tags;
         yourself
 ]
 
 DeveloperBalanceApp >> taskRow: task dispatch: dispatch [
     ^ Card new
-        padding: '12,8';
+        padding: 15;
         cornerRadius: 20;
         borderThickness: 0;
         backgroundColor: '{AppThemeBinding Light=#E0E0E0, Dark=#222228}';
@@ -1171,9 +1162,12 @@ ProjectDetailPageApp >> view: model dispatch: dispatch [
                 add: (VerticalStack new
                     padding: 30;
                     spacing: 15;
-                    add: (Label new text: '[Unsupported MAUI control: SfTextInputLayout]'; fontSize: 13; color: #gray; yourself);
-                    add: (Label new text: '[Unsupported MAUI control: SfTextInputLayout]'; fontSize: 13; color: #gray; yourself);
-                    add: (Label new text: '[Unsupported MAUI control: SfTextInputLayout]'; fontSize: 13; color: #gray; yourself);
+                    add: (Label new text: 'Name'; fontSize: 13; color: '#6E6E73'; yourself);
+                    add: (TextField new text: (model at: #name); placeholder: 'Name'; onChange: [ :val | dispatch value: #{ #type -> #setName. #value -> val } ]; yourself);
+                    add: (Label new text: 'Description'; fontSize: 13; color: '#6E6E73'; yourself);
+                    add: (TextField new text: (model at: #description); placeholder: 'Description'; onChange: [ :val | dispatch value: #{ #type -> #setDescription. #value -> val } ]; yourself);
+                    add: (Label new text: 'Category'; fontSize: 13; color: '#6E6E73'; yourself);
+                    add: (TextField new text: (model at: #category); placeholder: 'Category'; onChange: [ :val | dispatch value: #{ #type -> #setCategory. #value -> val } ]; yourself);
                     add: (Label new
                         text: 'Icon';
                         fontSize: 22;
@@ -1235,7 +1229,19 @@ ProjectDetailPageApp >> view: model dispatch: dispatch [
                         yourself);
                     yourself);
                 yourself);
-            add: (Label new text: '[Unsupported MAUI control: AddButton]'; fontSize: 13; color: #gray; yourself);
+            add: (Button new
+                text: '+';
+                width: 60;
+                height: 60;
+                cornerRadius: 30;
+                fontSize: 28;
+                backgroundColor: '#512BD4';
+                foregroundColor: '#FFFFFF';
+                alignment: #end;
+                verticalAlignment: #end;
+                margin: 30;
+                onTap: [ dispatch value: #addProject ];
+                yourself);
         yourself);
         yourself
 ]
@@ -1282,7 +1288,19 @@ ProjectListPageApp >> view: model dispatch: dispatch [
         spacing: 8;
         add: (Overlay new
             add: (ListView new items: (model at: #projects); margin: 30; spacing: 8; selectedItem: (model at: #selectedProject); yourself);
-            add: (Label new text: '[Unsupported MAUI control: AddButton]'; fontSize: 13; color: #gray; yourself);
+            add: (Button new
+                text: '+';
+                width: 60;
+                height: 60;
+                cornerRadius: 30;
+                fontSize: 28;
+                backgroundColor: '#512BD4';
+                foregroundColor: '#FFFFFF';
+                alignment: #end;
+                verticalAlignment: #end;
+                margin: 30;
+                onTap: [ dispatch value: #addProject ];
+                yourself);
         yourself);
         yourself
 ]
@@ -1360,9 +1378,12 @@ TaskDetailPageApp >> view: model dispatch: dispatch [
             add: (VerticalStack new
                 padding: 30;
                 spacing: 15;
-                add: (Label new text: '[Unsupported MAUI control: SfTextInputLayout]'; fontSize: 13; color: #gray; yourself);
-                add: (Label new text: '[Unsupported MAUI control: SfTextInputLayout]'; fontSize: 13; color: #gray; yourself);
-                add: (Label new text: '[Unsupported MAUI control: SfTextInputLayout]'; fontSize: 13; color: #gray; yourself);
+                add: (Label new text: 'Task'; fontSize: 13; color: '#6E6E73'; yourself);
+                add: (TextField new text: (model at: #title); placeholder: 'Task'; onChange: [ :val | dispatch value: #{ #type -> #setTitle. #value -> val } ]; yourself);
+                add: (Label new text: 'Completed'; fontSize: 13; color: '#6E6E73'; yourself);
+                add: (Switch new isOn: ((model at: #isCompleted) == true); onChange: [ :val | dispatch value: #{ #type -> #switch_Toggled. #value -> val } ]; yourself);
+                add: (Label new text: 'Project'; fontSize: 13; color: '#6E6E73'; yourself);
+                add: (TextField new text: (model at: #project); placeholder: 'Project'; onChange: [ :val | dispatch value: #{ #type -> #selectProject. #value -> val } ]; yourself);
                 add: (Button new
                     text: 'Save';
                     padding: '14,10';

@@ -11,6 +11,6 @@ TipCalcProject class >> spec [
         #targets -> #( #swift #kotlin #csharp #csharpDesktop ).
         #excludeProtocols -> #( 'tests' 'dev-playground' 'project-spec' ).
         #interopLibraries -> #( ).
-        #assets -> #( 'dotnet_bot.png' 'plate.png' )
+        #assets -> #( 'dotnet_bot.png' 'plate.png' 'Lobster-Regular.ttf' 'CourierPrime-Regular.ttf' 'CourierPrime-Bold.ttf' )
     }
 ]

@@ -942,12 +942,162 @@ SmalltalkMVUApp subclass: #HomePageApp
 
 HomePageApp >> init [
     <protocol: 'mvu-lifecycle'>
+    "AppData noodles, plus a starter ticket so the order column is not empty."
     ^ #{
-        #products -> #( ).
-        #category -> ''.
-        #status -> 'Light theme'.
-        #isDarkTheme -> false
+        #query -> ''.
+        #category -> 'Noodles'.
+        #orderType -> 'Dine In'.
+        #products -> #(
+            #{ #title -> 'Japchae'. #price -> 13.99. #image -> 'japchae.png'. #category -> 'Noodles' }
+            #{ #title -> 'Jajangmyeon'. #price -> 14.99. #image -> 'jajangmyeon.png'. #category -> 'Noodles' }
+            #{ #title -> 'Janchi Guksu'. #price -> 12.99. #image -> 'janchi_guksu.png'. #category -> 'Noodles' }
+            #{ #title -> 'Budae Jjigae'. #price -> 14.99. #image -> 'budae_jjigae.png'. #category -> 'Noodles' }
+            #{ #title -> 'Naengmyeon'. #price -> 12.99. #image -> 'naengmyeon.png'. #category -> 'Noodles' }
+            #{ #title -> 'Soda'. #price -> 2.50. #image -> 'soda.png'. #category -> 'Beverages' }
+            #{ #title -> 'Iced Tea'. #price -> 3.50. #image -> 'iced_tea.png'. #category -> 'Beverages' }
+            #{ #title -> 'Hot Tea'. #price -> 4.00. #image -> 'tea.png'. #category -> 'Beverages' }
+            #{ #title -> 'Coffee'. #price -> 4.00. #image -> 'coffee.png'. #category -> 'Beverages' }
+            #{ #title -> 'Milk'. #price -> 5.00. #image -> 'milk.png'. #category -> 'Beverages' }
+            #{ #title -> 'Juice'. #price -> 50.00. #image -> 'juice.png'. #category -> 'Beverages' }
+        ).
+        #cart -> #(
+            #{ #title -> 'Japchae'. #price -> 13.99. #image -> 'japchae.png'. #qty -> 1 }
+            #{ #title -> 'Jajangmyeon'. #price -> 14.99. #image -> 'jajangmyeon.png'. #qty -> 1 }
+        ).
+        #status -> ''.
+        #isDarkTheme -> true
     }
+]
+
+HomePageApp >> visibleProducts: model [
+    | category query |
+    category := (model at: #category) asString.
+    query := ((model at: #query) asString) asLowercase.
+    ^ (model at: #products) select: [ :item |
+        | name ok |
+        name := ((item at: #title) asString) asLowercase.
+        ok := ((item at: #category) asString) = category.
+        (query isEmpty) ifFalse: [ ok := ok and: [ name includesSubstring: query ] ].
+        ok
+    ]
+]
+
+HomePageApp >> dishCard: item dispatch: dispatch [
+    ^ Card new
+        width: 200;
+        height: 230;
+        padding: 12;
+        cornerRadius: 16;
+        borderThickness: 0;
+        backgroundColor: '#1F1D2B';
+        onTap: [ dispatch value: #{ #type -> #addDish. #value -> item } ];
+        add: (VerticalStack new
+            spacing: 6;
+            alignment: #center;
+            add: (Image new source: (item at: #image); width: 140; height: 120; alignment: #center; yourself);
+            add: (Label new text: (item at: #title); fontSize: 16; fontFamily: 'OpenSansSemiBold'; color: '#FFFFFF'; alignment: #center; yourself);
+            add: (Label new text: ((item at: #price) asCurrency); fontSize: 14; color: '#FFFFFF'; alignment: #center; yourself);
+            yourself);
+        yourself
+]
+
+HomePageApp >> dishes: model dispatch: dispatch [
+    ^ (self visibleProducts: model) inject: (WrapStack new spacing: 20; yourself) into: [ :wrap :item |
+        wrap add: (self dishCard: item dispatch: dispatch).
+        wrap
+    ]
+]
+
+HomePageApp >> categoryTab: name model: model dispatch: dispatch [
+    | selected color |
+    selected := ((model at: #category) asString) = name.
+    color := selected ifTrue: [ '#EA7C69' ] ifFalse: [ '#FFFFFF' ].
+    ^ VerticalStack new
+        spacing: 4;
+        onTap: [ dispatch value: #{ #type -> #setCategory. #value -> name } ];
+        add: (Label new text: name; fontSize: 16; color: color; yourself);
+        add: (Card new height: 4; width: 48; cornerRadius: 0; borderThickness: 0; backgroundColor: (selected ifTrue: [ '#EA7C69' ] ifFalse: [ '#00000000' ]); yourself);
+        yourself
+]
+
+HomePageApp >> cartRow: item [
+    ^ Grid new
+        columns: 3;
+        columnWidths: '*,50,70';
+        spacing: 8;
+        add: (HorizontalStack new
+            spacing: 8;
+            column: 0;
+            add: (Image new source: (item at: #image); width: 40; height: 40; yourself);
+            add: (VerticalStack new
+                spacing: 0;
+                add: (Label new text: (item at: #title); fontSize: 14; fontFamily: 'OpenSansSemiBold'; color: '#FFFFFF'; yourself);
+                add: (Label new text: ((item at: #price) asCurrency); fontSize: 12; color: '#ABBBC2'; yourself);
+                yourself);
+            yourself);
+        add: (Label new text: ((item at: #qty) asString); fontSize: 16; color: '#FFFFFF'; alignment: #center; column: 1; yourself);
+        add: (Label new text: ((item at: #price) asCurrency); fontSize: 14; color: '#FFFFFF'; alignment: #end; column: 2; yourself);
+        yourself
+]
+
+HomePageApp >> orderCart: model dispatch: dispatch [
+    | rows |
+    rows := (model at: #cart) inject: (VerticalStack new spacing: 12; yourself) into: [ :col :item |
+        col add: (self cartRow: item).
+        col
+    ].
+    ^ VerticalStack new
+        spacing: 0;
+        backgroundColor: '#1F1D2B';
+        add: (ScrollView new
+            rowWeight: 1;
+            add: (VerticalStack new
+                spacing: 16;
+                padding: 24;
+                add: (Label new text: 'Order #4773'; fontSize: 20; fontFamily: 'OpenSansSemiBold'; color: '#FFFFFF'; yourself);
+                add: (HorizontalStack new
+                    spacing: 8;
+                    add: (self orderType: 'Dine In' model: model dispatch: dispatch);
+                    add: (self orderType: 'Carry Out' model: model dispatch: dispatch);
+                    add: (self orderType: 'Delivery' model: model dispatch: dispatch);
+                    yourself);
+                add: (Grid new
+                    columns: 3;
+                    columnWidths: '*,50,70';
+                    add: (Label new text: 'Item'; fontSize: 14; fontFamily: 'OpenSansSemiBold'; color: '#FFFFFF'; column: 0; yourself);
+                    add: (Label new text: 'Qty'; fontSize: 14; fontFamily: 'OpenSansSemiBold'; color: '#FFFFFF'; column: 1; yourself);
+                    add: (Label new text: 'Price'; fontSize: 14; fontFamily: 'OpenSansSemiBold'; color: '#FFFFFF'; column: 2; alignment: #end; yourself);
+                    yourself);
+                add: (Spacer new height: 2; backgroundColor: '#393C49'; yourself);
+                add: rows;
+                yourself);
+            yourself);
+        add: (Button new
+            text: 'Place Order';
+            margin: 24;
+            padding: 14;
+            cornerRadius: 8;
+            backgroundColor: '#EA7C69';
+            foregroundColor: '#FFFFFF';
+            onTap: [ dispatch value: #placeOrder ];
+            yourself);
+        yourself
+]
+
+HomePageApp >> orderType: name model: model dispatch: dispatch [
+    | selected bg |
+    selected := ((model at: #orderType) asString) = name.
+    bg := selected ifTrue: [ '#EA7C69' ] ifFalse: [ '#252836' ].
+    ^ Button new
+        text: name;
+        padding: '12,8';
+        cornerRadius: 8;
+        borderThickness: 1;
+        borderColor: '#393C49';
+        backgroundColor: bg;
+        foregroundColor: '#FFFFFF';
+        onTap: [ dispatch value: #{ #type -> #setOrderType. #value -> name } ];
+        yourself
 ]
 
 HomePageApp >> update: msg model: model [
@@ -956,69 +1106,76 @@ HomePageApp >> update: msg model: model [
     rawType := msg at: #type.
     msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
     ^ msgType match: #{
-        #preferences -> [
-            "TODO (MAUI line 33): await Shell.Current.GoToAsync($'{nameof(SettingsPage)}?sub=appearance');"
-            model at: #status putImmutable: 'preferences fired'
+        #setQuery -> [ model at: #query putImmutable: ((msg at: #value) asString) ].
+        #setCategory -> [ model at: #category putImmutable: ((msg at: #value) asString) ].
+        #setOrderType -> [ model at: #orderType putImmutable: ((msg at: #value) asString) ].
+        #addDish -> [
+            | item cart |
+            item := msg at: #value.
+            cart := (model at: #cart) addImmutable: #{
+                #title -> (item at: #title).
+                #price -> (item at: #price).
+                #image -> (item at: #image).
+                #qty -> 1
+            }.
+            model at: #cart putImmutable: cart
         ].
-        #addProduct -> [
-            "TODO (MAUI line 39): WeakReferenceMessenger.Default.Send<AddProductMessage>(new AddProductMessage(true));"
-            model at: #status putImmutable: 'addProduct fired'
-        ].
-        #gesture_DropGestureRecognizer -> [
-            "TODO (MAUI line 185): // hoisted from DropGestureRecognizer"
-            model at: #status putImmutable: 'gesture_DropGestureRecognizer fired'
-        ].
-        #switch_Toggled -> [
-            | next dark |
-            dark := (msg at: #value) == true.
-            next := model at: #isDarkTheme putImmutable: dark.
-            next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
-        ].
+        #placeOrder -> [ model at: #status putImmutable: 'Order placed' ].
+        #preferences -> [ model at: #status putImmutable: 'preferences fired' ].
         #_ -> [ model ]
     }
 ]
 
 HomePageApp >> view: model dispatch: dispatch [
     <protocol: 'ui-views'>
-    ^ VerticalStack new
-        equalChildren: true;
-        spacing: 10;
-        userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
-        add: (DockPanel new
-            equalChildren: true;
-            spacing: 8;
-            rowWeight: 0;
-            add: (Spacer new margin: -24; opacity: 0; alignment: #stretch; minLength: 12; yourself);
-            add: (Label new text: '[Unsupported MAUI control: OrderCartView]'; fontSize: 13; color: #gray; yourself);
-            add: (Label new text: ''; yourself);
-            add: (Label new text: ''; yourself);
-            yourself);
+    ^ Grid new
+        columns: 2;
+        columnWidths: '*,400';
+        backgroundColor: '#252836';
+        userAppTheme: #dark;
         add: (VerticalStack new
             spacing: 8;
-            rowWeight: 0;
-            add: (Overlay new
-                add: (Spacer new
-                    margin: '0,0,0,0';
-                    height: 2;
-                    alignment: #end;
-                    height: 2;
-                    minLength: 2;
+            padding: '24,16,16,16';
+            column: 0;
+            add: (Grid new
+                columns: 2;
+                columnWidths: '*,300';
+                height: 72;
+                add: (VerticalStack new
+                    spacing: 2;
+                    column: 0;
+                    add: (Label new text: 'Main Menu'; fontSize: 30; fontFamily: 'OpenSansSemiBold'; color: '#FFFFFF'; yourself);
+                    add: (Label new text: ('' todayDateString); fontSize: 14; color: '#ABBBC2'; yourself);
                     yourself);
-                add: (HorizontalStack new
-                    spacing: 20;
-                    alignment: #end;
+                add: (TextField new
+                    column: 1;
+                    text: (model at: #query);
+                    placeholder: 'Search for food, coffee, etc.';
+                    placeholderColor: '#ABBBC2';
+                    foregroundColor: '#FFFFFF';
+                    backgroundColor: '#252836';
+                    borderColor: '#393C49';
+                    cornerRadius: 8;
+                    fontSize: 14;
+                    height: 48;
+                    onChange: [ :text | dispatch value: #{ #type -> #setQuery. #value -> text } ];
                     yourself);
-            yourself);
-            yourself);
-        add: (ScrollView new
-            rowWeight: 1;
-            add: (VerticalStack new
-                equalChildren: true;
-                spacing: 8;
-                add: (Label new text: 'Choose Dishes'; fontSize: 20; fontFamily: 'OpenSansSemiBold'; color: '#1C1C1E'; rowWeight: 0; yourself);
-                add: (Label new text: '[Unsupported MAUI control: HorizontalWrapLayout]'; fontSize: 13; color: #gray; rowWeight: 1; yourself);
+                yourself);
+            add: (HorizontalStack new
+                spacing: 20;
+                add: (self categoryTab: 'Noodles' model: model dispatch: dispatch);
+                add: (self categoryTab: 'Rice' model: model dispatch: dispatch);
+                add: (self categoryTab: 'Appetizers' model: model dispatch: dispatch);
+                add: (self categoryTab: 'Desserts' model: model dispatch: dispatch);
+                add: (self categoryTab: 'Beverages' model: model dispatch: dispatch);
+                yourself);
+            add: (Label new text: 'Choose Dishes'; fontSize: 20; fontFamily: 'OpenSansSemiBold'; color: '#FFFFFF'; yourself);
+            add: (ScrollView new
+                rowWeight: 1;
+                add: (self dishes: model dispatch: dispatch);
                 yourself);
             yourself);
+        add: ((self orderCart: model dispatch: dispatch) column: 1);
         yourself
 ]
 
@@ -1183,5 +1340,83 @@ SettingsPageApp >> view: model dispatch: dispatch [
                     yourself);
                 yourself);
             yourself);
+        yourself
+]
+
+"Locked icon rail from AppShell.xaml. A Grid column, not an overlay Flyout."
+SmalltalkMVUApp subclass: #PointOfSaleShellApp
+    instanceVariableNames: ''
+    classVariableNames: ''.
+
+PointOfSaleShellApp >> init [
+    <protocol: 'mvu-lifecycle'>
+    ^ #{
+        #route -> #home.
+        #pageModel -> (HomePageApp new init)
+    }
+]
+
+PointOfSaleShellApp >> pageFor: route [
+    (route == #home) ifTrue: [ ^ HomePageApp new init ].
+    (route == #dashboard) ifTrue: [ ^ DashboardPageApp new init ].
+    (route == #settings) ifTrue: [ ^ SettingsPageApp new init ].
+    ^ EmptyPageApp new init
+]
+
+PointOfSaleShellApp >> update: msg model: model [
+    <protocol: 'mvu-lifecycle'>
+    | rawType msgType route page pageModel |
+    rawType := msg at: #type.
+    msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
+    (msgType == #openRoute) ifTrue: [
+        route := msg at: #value.
+        page := self pageFor: route.
+        ^ (model at: #route putImmutable: route) at: #pageModel putImmutable: page
+    ].
+    page := self pageFor: (model at: #route).
+    pageModel := page update: msg model: (model at: #pageModel).
+    ^ model at: #pageModel putImmutable: pageModel
+]
+
+PointOfSaleShellApp >> railButton: route icon: icon model: model dispatch: dispatch [
+    | selected bg |
+    selected := (model at: #route) == route.
+    bg := selected ifTrue: [ '#252836' ] ifFalse: [ '#00000000' ].
+    ^ Card new
+        width: 88;
+        height: 70;
+        cornerRadius: 12;
+        borderThickness: 0;
+        backgroundColor: bg;
+        onTap: [ dispatch value: #{ #type -> #openRoute. #value -> route } ];
+        add: (Image new source: icon; width: 28; height: 28; alignment: #center; yourself);
+        yourself
+]
+
+PointOfSaleShellApp >> view: model dispatch: dispatch [
+    <protocol: 'ui-views'>
+    | route page |
+    route := model at: #route.
+    page := self pageFor: route.
+    ^ Grid new
+        columns: 2;
+        columnWidths: '104,*';
+        backgroundColor: '#252836';
+        userAppTheme: #dark;
+        add: (VerticalStack new
+            spacing: 8;
+            padding: '0,12,0,12';
+            backgroundColor: '#1F1D2B';
+            column: 0;
+            add: (Image new source: 'logo.svg'; width: 56; height: 56; alignment: #center; yourself);
+            add: (self railButton: #home icon: 'home.svg' model: model dispatch: dispatch);
+            add: (self railButton: #dashboard icon: 'graph.svg' model: model dispatch: dispatch);
+            add: (self railButton: #settings icon: 'setting.svg' model: model dispatch: dispatch);
+            add: (self railButton: #discount icon: 'discount.svg' model: model dispatch: dispatch);
+            add: (self railButton: #message icon: 'message.svg' model: model dispatch: dispatch);
+            add: (self railButton: #notification icon: 'notification.svg' model: model dispatch: dispatch);
+            add: (Image new source: 'logout.svg'; width: 28; height: 28; alignment: #center; yourself);
+            yourself);
+        add: ((page view: (model at: #pageModel) dispatch: dispatch) column: 1);
         yourself
 ]

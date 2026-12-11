@@ -1,5 +1,6 @@
 ﻿using CommunityToolkit.Maui.Alerts;
 using CommunityToolkit.Maui.Core;
+using Syncfusion.Maui.Toolkit.SegmentedControl;
 using Font = Microsoft.Maui.Font;
 namespace DeveloperBalance;
 
@@ -8,11 +9,23 @@ public partial class AppShell : Shell
 	public AppShell()
 	{
 		InitializeComponent();
-		var currentTheme = Application.Current!.RequestedTheme;
-		ThemeSegmentedControl.SelectedIndex = currentTheme == AppTheme.Light ? 0 : 1;
 #if ANDROID || WINDOWS
 		SemanticProperties.SetDescription(ThemeSegmentedControl, "Theme selection");
 #endif
+	}
+
+	private void ThemeSegmentedControl_Loaded(object? sender, EventArgs e)
+	{
+		if (ThemeSegmentedControl.ItemsSource != null)
+			return;
+
+		var resources = Application.Current!.Resources;
+		var light = new SfSegmentItem { ImageSource = (ImageSource)resources["IconLight"] };
+		var dark = new SfSegmentItem { ImageSource = (ImageSource)resources["IconDark"] };
+		SemanticProperties.SetDescription(light, "Light mode");
+		SemanticProperties.SetDescription(dark, "Dark mode");
+		ThemeSegmentedControl.ItemsSource = new[] { light, dark };
+		ThemeSegmentedControl.SelectedIndex = Application.Current.RequestedTheme == AppTheme.Light ? 0 : 1;
 	}
 	public static async Task DisplaySnackbarAsync(string message)
 	{

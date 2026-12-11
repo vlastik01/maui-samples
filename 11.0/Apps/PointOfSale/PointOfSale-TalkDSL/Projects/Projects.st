@@ -6,7 +6,7 @@ PointOfSaleProject class >> spec [
     <protocol: 'project-spec'>
     ^ #{
         #name -> 'PointOfSale'.
-        #entryClass -> #HomePageApp.
+        #entryClass -> #PointOfSaleShellApp.
         #packages -> #( ).
         #targets -> #( #swift #kotlin #csharp #csharpDesktop ).
         #excludeProtocols -> #( 'tests' 'dev-playground' 'project-spec' ).

@@ -7,21 +7,8 @@
 
 ## Implemented Smalltalk
 
-MAUI `Path` icon chrome → small rounded `Card` + glyph `Label` until vector paths exist.
-
-```smalltalk
-"In view:dispatch: (replaces [Unsupported MAUI control: Path])"
-add: (Card new
-    width: 24;
-    height: 24;
-    cornerRadius: 12;
-    backgroundColor: '#E3F2FD';
-    padding: 4;
-    add: (Label new text: '◎'; alignment: #center; fontSize: 12; color: '#1565C0'; yourself);
-    yourself).
-```
+TipCalc torn edge is a filled `Path` under the paper check. See `TipCalcPageApp >> view:`.
 
 ## Host / emitter notes
 
-- Prefer declarative `Card` chrome over Skia/shape interop for sample pages.
-- Pair with bundled `AvatarView.md` when Path decorates avatars.
+- Fill is paper `#FFFDF6` / `#2E2B26`. Height 10, no stroke, stretched to the check width.

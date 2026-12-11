@@ -14,13 +14,17 @@ public static class Program
 {
     public static void Main(string[] args)
     {
-        Console.WriteLine("=== TalkDSL C# NativeAOT Runner: PointOfSale (Entry: HomePageApp) ===");
-        var appName = args.FirstOrDefault(a => !a.StartsWith("--")) ?? "HomePageApp";
+        Console.WriteLine("=== TalkDSL C# NativeAOT Runner: PointOfSale (Entry: PointOfSaleShellApp) ===");
+        var appName = args.FirstOrDefault(a => !a.StartsWith("--")) ?? "PointOfSaleShellApp";
         var smokeTest = args.Contains("--smoke-test");
 
         TalkDSLMVUApp? CreateMvuApp(string name) => name switch
         {
+            "DashboardPageApp" => new DashboardPageApp(),
+            "EmptyPageApp" => new EmptyPageApp(),
             "HomePageApp" => new HomePageApp(),
+            "SettingsPageApp" => new SettingsPageApp(),
+            "PointOfSaleShellApp" => new PointOfSaleShellApp(),
             _ => null
         };
 
@@ -30,7 +34,7 @@ public static class Program
             return;
         }
 
-        RunMvuConsole(new HomePageApp(), "HomePageApp", smokeTest);
+        RunMvuConsole(new PointOfSaleShellApp(), "PointOfSaleShellApp", smokeTest);
     }
 
     private static void RunMvuConsole(TalkDSLMVUApp app, string name, bool smokeTest)

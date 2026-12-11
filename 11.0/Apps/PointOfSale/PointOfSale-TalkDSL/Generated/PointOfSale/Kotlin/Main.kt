@@ -28,10 +28,14 @@ import javax.swing.SwingUtilities
 import javax.swing.event.DocumentEvent
 import javax.swing.event.DocumentListener
 
-private val ssAvailableApps = listOf("HomePageApp")
+private val ssAvailableApps = listOf("DashboardPageApp", "EmptyPageApp", "HomePageApp", "SettingsPageApp", "PointOfSaleShellApp")
 
 private fun ssCreateMvuApp(name: String): TalkDSLMVUApp? = when (name) {
+    "DashboardPageApp" -> DashboardPageApp()
+    "EmptyPageApp" -> EmptyPageApp()
     "HomePageApp" -> HomePageApp()
+    "SettingsPageApp" -> SettingsPageApp()
+    "PointOfSaleShellApp" -> PointOfSaleShellApp()
     else -> null
 }
 
@@ -324,7 +328,7 @@ fun TalkDSLFlyout(
 """
 
 fun main(args: Array<String>) {
-    val selectedApp = args.firstOrNull { !it.startsWith("--") } ?: "HomePageApp"
+    val selectedApp = args.firstOrNull { !it.startsWith("--") } ?: "PointOfSaleShellApp"
     val smokeTest = args.contains("--smoke-test") || args.contains("--headless")
     val inspectorHost = args.firstOrNull { it.startsWith("--inspector-host=") }?.substringAfter("=")
     if (!smokeTest) {

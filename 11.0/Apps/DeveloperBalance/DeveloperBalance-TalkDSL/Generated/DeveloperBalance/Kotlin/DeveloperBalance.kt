@@ -41,13 +41,13 @@ class TalkDSLWidget(val kind: String) {
     val props: MutableMap<String, Any?> = linkedMapOf()
     val children: MutableList<TalkDSLWidget> = mutableListOf()
 
-    fun prop(key: String): Any? = props[key]
+    fun prop(key: String): Any? = ssResolveIdiomValue(props[key])
     fun stringProp(key: String, default: String = ""): String =
-        props[key]?.let { ssAsString(it) } ?: default
+        prop(key)?.let { ssAsString(it) } ?: default
     fun doubleProp(key: String, default: Double = 0.0): Double =
-        props[key]?.let { ssDouble(it) } ?: default
-    fun boolProp(key: String): Boolean = ssBool(props[key])
-    fun colorProp(key: String): TalkDSLColor? = ssColor(props[key])
+        prop(key)?.let { ssDouble(it) } ?: default
+    fun boolProp(key: String): Boolean = ssBool(prop(key))
+    fun colorProp(key: String): TalkDSLColor? = ssColor(prop(key))
 
     override fun toString(): String = "a $kind(children: ${children.size})"
 }
@@ -61,6 +61,38 @@ data class TalkDSLColor(val argb: Long)
 object TalkDSLTheme {
     @Volatile
     var isDark: Boolean = false
+}
+
+/** MAUI DeviceIdiom.Phone is smallest width under 600dp. Android sets this before the tree is built. */
+object TalkDSLIdiom {
+    @Volatile
+    var isPhone: Boolean = false
+}
+
+fun ssResolveIdiomValue(value: Any?): Any? {
+    if (value !is String || !value.contains("OnIdiom", ignoreCase = true)) return value
+    val body = Regex("(?i)\\{\\s*OnIdiom\\s*(.*)\\}").find(value.trim().trim('\'', '"'))?.groupValues?.get(1)
+        ?: return value
+    val args = linkedMapOf<String, String>()
+    val named = Regex("(?i)(Phone|Tablet|Desktop|Default|TV|Watch)\\s*=\\s*('[^']*'|\"[^\"]*\"|\\{[^{}]*\\}|[^,\\s]+)")
+    for (match in named.findAll(body)) {
+        var picked = match.groupValues[2].trim()
+        if (picked.length >= 2 && ((picked.startsWith("'") && picked.endsWith("'")) || (picked.startsWith("\"") && picked.endsWith("\""))))
+            picked = picked.substring(1, picked.length - 1)
+        args[match.groupValues[1].lowercase()] = picked
+    }
+    val chosen = (if (TalkDSLIdiom.isPhone)
+        args["phone"] ?: args["default"] ?: args["desktop"]
+    else
+        args["desktop"] ?: args["default"] ?: args["tablet"] ?: args["phone"])
+        ?: return value
+    return when {
+        chosen.equals("true", ignoreCase = true) -> true
+        chosen.equals("false", ignoreCase = true) -> false
+        !chosen.contains(',') && !chosen.contains('*') && !chosen.contains(' ') ->
+            chosen.toDoubleOrNull() ?: chosen
+        else -> chosen
+    }
 }
 
 /** Pick Light/Dark/Default from MAUI AppThemeBinding markup (parity with AppThemeBindingResolver). */
@@ -649,6 +681,22 @@ fun ssAt(collection: Any?, key: Any?): Any? {
     return null
 }
 
+fun ssAtPut(target: Any?, key: Any?, value: Any?): Any? {
+    val map = target as? MutableMap<Any?, Any?> ?: return value
+    map[ssKeyString(key)] = value
+    return value
+}
+
+fun ssNot(value: Any?): Boolean = !ssBool(value)
+
+fun ssSend(target: Any?, name: String, vararg args: Any?): Any? {
+    if (name == "not" && args.isEmpty()) return ssNot(target)
+    if (target == null) return null
+    val method = target.javaClass.methods.firstOrNull { it.name == name && it.parameterCount == args.size }
+        ?: return null
+    return method.invoke(target, *args)
+}
+
 fun ssAtPutImmutable(collection: Any?, key: Any?, value: Any?): Map<String, Any?> {
     val copy = linkedMapOf<String, Any?>()
     if (collection is Map<*, *>) {
@@ -709,7 +757,7 @@ fun ssAsString(value: Any?): String = when (value) {
     is String -> value
     is TalkDSLSymbol -> value.toString()
     is Int -> value.toString()
-    is Double -> value.toString()
+    is Double -> if (value % 1.0 == 0.0 && value.isFinite()) value.toLong().toString() else value.toString()
     is Boolean -> if (value) "true" else "false"
     else -> value.toString()
 }
@@ -729,6 +777,51 @@ fun ssBugTimerNextSecond(value: Any?): String {
 }
 
 fun ssConcat(lhs: Any?, rhs: Any?): String = ssAsString(lhs) + ssAsString(rhs)
+
+fun ssAsLowercase(value: Any?): String = ssAsString(value).lowercase()
+
+/** MAUI NumericValidationBehavior / Double.TryParse. nil when the text is not a number. */
+fun ssTryParseFloat(value: Any?): Double? =
+    ssAsString(value).trim().toDoubleOrNull()
+
+/** MAUI StringFormat='{0:C}' (en-US). */
+fun ssAsCurrency(value: Any?): String =
+    java.text.NumberFormat.getCurrencyInstance(java.util.Locale.US).format(ssDouble(value))
+
+/** MAUI DoubleToIntConverter — (int)Math.Round(value * ratio). */
+fun ssDoubleToIntRatio(value: Any?, ratio: Any?): Int =
+    kotlin.math.round(ssDouble(value) * ssDouble(ratio)).toInt()
+
+fun ssIncludesSubstring(haystack: Any?, needle: Any?): Boolean =
+    ssAsString(haystack).contains(ssAsString(needle))
+
+fun ssCopyFromTo(value: Any?, start: Any?, endInclusive: Any?): String {
+    val text = ssAsString(value)
+    var from = ssInt(start) - 1
+    var to = ssInt(endInclusive)
+    if (from < 0) from = 0
+    if (to > text.length) to = text.length
+    if (to <= from || from >= text.length) return ""
+    return text.substring(from, to)
+}
+
+fun ssTodayDateString(value: Any?): String = java.time.LocalDate.now().toString()
+
+fun ssHeadingDateString(value: Any?): String =
+    java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("EEEE, MMM d", java.util.Locale.US))
+
+fun ssAsUppercase(value: Any?): String = ssAsString(value).uppercase()
+
+fun ssOr(lhs: Any?, rhs: Any?): Boolean = ssBool(lhs) || ssBool(ssCallBlock(rhs))
+
+fun ssAnd(lhs: Any?, rhs: Any?): Boolean = ssBool(lhs) && ssBool(ssCallBlock(rhs))
+
+fun ssInject(collection: Any?, initial: Any?, fn: Any?): Any? {
+    var acc = initial
+    for (item in ssCoerceList(collection))
+        acc = ssCallBlock(fn, acc, item)
+    return acc
+}
 
 fun ssAdd(lhs: Any?, rhs: Any?): Any {
     if (lhs is Int && rhs is Int) return lhs + rhs
@@ -1246,7 +1339,7 @@ open class DeveloperBalanceApp : TalkDSLMVUApp() {
         var msgType: Any? = null
         rawType = ssAt(msg, TalkDSLSymbol("type"))
         msgType = (if (ssBool(ssEq(rawType, null))) ssCallBlock({ msg }) else ssCallBlock({ rawType }))
-        return ssMatch(msgType, listOf(TalkDSLSymbol("toggleFlyout") to { ssAtPutImmutable(model, TalkDSLSymbol("isFlyoutOpen"), ssEq(ssAt(model, TalkDSLSymbol("isFlyoutOpen")), true).not()) }, TalkDSLSymbol("closeFlyout") to { ssAtPutImmutable(model, TalkDSLSymbol("isFlyoutOpen"), false) }, TalkDSLSymbol("showDashboard") to { this.goModel(TalkDSLSymbol("dashboard"), model) }, TalkDSLSymbol("showProjects") to { this.goModel(TalkDSLSymbol("projects"), model) }, TalkDSLSymbol("showManage") to { this.goModel(TalkDSLSymbol("manage"), model) }, TalkDSLSymbol("switchTheme") to { var next: Any? = null; next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true).not()); ssAtPutImmutable(next, TalkDSLSymbol("isFlyoutOpen"), false) }, TalkDSLSymbol("openProject") to { this.openProjectIdModel(ssAt(msg, TalkDSLSymbol("value")), model) }, TalkDSLSymbol("openTask") to { this.openTaskIdModel(ssAt(msg, TalkDSLSymbol("value")), model) }, TalkDSLSymbol("addTask") to { this.beginTaskOn(model) }, TalkDSLSymbol("addProject") to { this.beginProjectOn(model) }, TalkDSLSymbol("toggleTask") to { var next: Any? = null; next = ssAtPutImmutable(model, TalkDSLSymbol("projects"), this.projectsSetTaskDone(ssAt(model, TalkDSLSymbol("projects")), ssAt(msg, TalkDSLSymbol("value")), ssEq(ssAt(msg, TalkDSLSymbol("done")), true))); ssAtPutImmutable(next, TalkDSLSymbol("toast"), "") }, TalkDSLSymbol("cleanTasks") to { var next: Any? = null; next = ssAtPutImmutable(model, TalkDSLSymbol("projects"), this.projectsWithoutCompleted(ssAt(model, TalkDSLSymbol("projects")))); ssAtPutImmutable(next, TalkDSLSymbol("toast"), "All cleaned up!") }, TalkDSLSymbol("setDraftName") to { ssAtPutImmutable(model, TalkDSLSymbol("draftName"), ssAt(msg, TalkDSLSymbol("value"))) }, TalkDSLSymbol("setDraftDescription") to { ssAtPutImmutable(model, TalkDSLSymbol("draftDescription"), ssAt(msg, TalkDSLSymbol("value"))) }, TalkDSLSymbol("setDraftTitle") to { ssAtPutImmutable(model, TalkDSLSymbol("draftTitle"), ssAt(msg, TalkDSLSymbol("value"))) }, TalkDSLSymbol("setDraftDone") to { ssAtPutImmutable(model, TalkDSLSymbol("draftDone"), ssEq(ssAt(msg, TalkDSLSymbol("value")), true)) }, TalkDSLSymbol("setDraftCategory") to { ssAtPutImmutable(model, TalkDSLSymbol("draftCategory"), ssAt(msg, TalkDSLSymbol("value"))) }, TalkDSLSymbol("setDraftProject") to { ssAtPutImmutable(model, TalkDSLSymbol("draftProjectId"), ssAt(msg, TalkDSLSymbol("value"))) }, TalkDSLSymbol("refresh") to { ssAtPutImmutable(model, TalkDSLSymbol("toast"), "Refreshed") }, TalkDSLSymbol("iconSelected") to { var next: Any? = null; next = ssAtPutImmutable(model, TalkDSLSymbol("draftIcon"), ssAt(msg, TalkDSLSymbol("value"))); ssAtPutImmutable(next, TalkDSLSymbol("toast"), ssAt(msg, TalkDSLSymbol("announce"))) }, TalkDSLSymbol("toggleTag") to { this.toggleDraftTagModel(ssAt(msg, TalkDSLSymbol("value")), model) }, TalkDSLSymbol("selectionChanged") to { this.toggleDraftTagModel(ssAt(msg, TalkDSLSymbol("value")), model) }, TalkDSLSymbol("saveProject") to { this.saveProjectOn(model) }, TalkDSLSymbol("deleteProject") to { this.deleteProjectOn(model) }, TalkDSLSymbol("saveTask") to { this.saveTaskOn(model) }, TalkDSLSymbol("deleteTask") to { this.deleteTaskOn(model) }, TalkDSLSymbol("back") to { this.goModel(TalkDSLSymbol("dashboard"), model) }, TalkDSLSymbol("addCategory") to { this.addMetaModel(TalkDSLSymbol("categories"), model) }, TalkDSLSymbol("addTag") to { this.addMetaModel(TalkDSLSymbol("tags"), model) }, TalkDSLSymbol("saveCategories") to { ssAtPutImmutable(model, TalkDSLSymbol("toast"), "Categories saved") }, TalkDSLSymbol("saveTags") to { ssAtPutImmutable(model, TalkDSLSymbol("toast"), "Tags saved") }, TalkDSLSymbol("deleteCategory") to { this.deleteMetaIdModel(TalkDSLSymbol("categories"), ssAt(msg, TalkDSLSymbol("value")), model) }, TalkDSLSymbol("deleteTag") to { this.deleteMetaIdModel(TalkDSLSymbol("tags"), ssAt(msg, TalkDSLSymbol("value")), model) }, TalkDSLSymbol("setMetaTitle") to { this.setMetaIdFieldValueModel(ssAt(msg, TalkDSLSymbol("list")), ssAt(msg, TalkDSLSymbol("id")), TalkDSLSymbol("title"), ssAt(msg, TalkDSLSymbol("value")), model) }, TalkDSLSymbol("setMetaColor") to { this.setMetaIdFieldValueModel(ssAt(msg, TalkDSLSymbol("list")), ssAt(msg, TalkDSLSymbol("id")), TalkDSLSymbol("color"), ssAt(msg, TalkDSLSymbol("value")), model) }, TalkDSLSymbol("resetApp") to { var fresh: Any? = null; fresh = this.freshModel(); ssAtPutImmutable(fresh, TalkDSLSymbol("toast"), "App reset") }, TalkDSLSymbol("_") to { model }))
+        return ssMatch(msgType, listOf(TalkDSLSymbol("toggleFlyout") to { ssAtPutImmutable(model, TalkDSLSymbol("isFlyoutOpen"), ssNot(ssEq(ssAt(model, TalkDSLSymbol("isFlyoutOpen")), true))) }, TalkDSLSymbol("closeFlyout") to { ssAtPutImmutable(model, TalkDSLSymbol("isFlyoutOpen"), false) }, TalkDSLSymbol("showDashboard") to { ssSend(this, "goModel", TalkDSLSymbol("dashboard"), model) }, TalkDSLSymbol("showProjects") to { ssSend(this, "goModel", TalkDSLSymbol("projects"), model) }, TalkDSLSymbol("showManage") to { ssSend(this, "goModel", TalkDSLSymbol("manage"), model) }, TalkDSLSymbol("switchTheme") to { var next: Any? = null; next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), ssNot(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))); ssAtPutImmutable(next, TalkDSLSymbol("isFlyoutOpen"), false) }, TalkDSLSymbol("openProject") to { ssSend(this, "openProjectIdModel", ssAt(msg, TalkDSLSymbol("value")), model) }, TalkDSLSymbol("openTask") to { ssSend(this, "openTaskIdModel", ssAt(msg, TalkDSLSymbol("value")), model) }, TalkDSLSymbol("addTask") to { ssSend(this, "beginTaskOn", model) }, TalkDSLSymbol("addProject") to { ssSend(this, "beginProjectOn", model) }, TalkDSLSymbol("toggleTask") to { var next: Any? = null; next = ssAtPutImmutable(model, TalkDSLSymbol("projects"), ssSend(this, "projectsSetTaskDone", ssAt(model, TalkDSLSymbol("projects")), ssAt(msg, TalkDSLSymbol("value")), ssEq(ssAt(msg, TalkDSLSymbol("done")), true))); ssAtPutImmutable(next, TalkDSLSymbol("toast"), "") }, TalkDSLSymbol("cleanTasks") to { var next: Any? = null; next = ssAtPutImmutable(model, TalkDSLSymbol("projects"), ssSend(this, "projectsWithoutCompleted", ssAt(model, TalkDSLSymbol("projects")))); ssAtPutImmutable(next, TalkDSLSymbol("toast"), "All cleaned up!") }, TalkDSLSymbol("setDraftName") to { ssAtPutImmutable(model, TalkDSLSymbol("draftName"), ssAt(msg, TalkDSLSymbol("value"))) }, TalkDSLSymbol("setDraftDescription") to { ssAtPutImmutable(model, TalkDSLSymbol("draftDescription"), ssAt(msg, TalkDSLSymbol("value"))) }, TalkDSLSymbol("setDraftTitle") to { ssAtPutImmutable(model, TalkDSLSymbol("draftTitle"), ssAt(msg, TalkDSLSymbol("value"))) }, TalkDSLSymbol("setDraftDone") to { ssAtPutImmutable(model, TalkDSLSymbol("draftDone"), ssEq(ssAt(msg, TalkDSLSymbol("value")), true)) }, TalkDSLSymbol("setDraftCategory") to { ssAtPutImmutable(model, TalkDSLSymbol("draftCategory"), ssAt(msg, TalkDSLSymbol("value"))) }, TalkDSLSymbol("setDraftProject") to { ssAtPutImmutable(model, TalkDSLSymbol("draftProjectId"), ssAt(msg, TalkDSLSymbol("value"))) }, TalkDSLSymbol("refresh") to { ssAtPutImmutable(model, TalkDSLSymbol("toast"), "Refreshed") }, TalkDSLSymbol("iconSelected") to { var next: Any? = null; next = ssAtPutImmutable(model, TalkDSLSymbol("draftIcon"), ssAt(msg, TalkDSLSymbol("value"))); ssAtPutImmutable(next, TalkDSLSymbol("toast"), ssAt(msg, TalkDSLSymbol("announce"))) }, TalkDSLSymbol("toggleTag") to { ssSend(this, "toggleDraftTagModel", ssAt(msg, TalkDSLSymbol("value")), model) }, TalkDSLSymbol("selectionChanged") to { ssSend(this, "toggleDraftTagModel", ssAt(msg, TalkDSLSymbol("value")), model) }, TalkDSLSymbol("saveProject") to { ssSend(this, "saveProjectOn", model) }, TalkDSLSymbol("deleteProject") to { ssSend(this, "deleteProjectOn", model) }, TalkDSLSymbol("saveTask") to { ssSend(this, "saveTaskOn", model) }, TalkDSLSymbol("deleteTask") to { ssSend(this, "deleteTaskOn", model) }, TalkDSLSymbol("back") to { ssSend(this, "goModel", TalkDSLSymbol("dashboard"), model) }, TalkDSLSymbol("addCategory") to { ssSend(this, "addMetaModel", TalkDSLSymbol("categories"), model) }, TalkDSLSymbol("addTag") to { ssSend(this, "addMetaModel", TalkDSLSymbol("tags"), model) }, TalkDSLSymbol("saveCategories") to { ssAtPutImmutable(model, TalkDSLSymbol("toast"), "Categories saved") }, TalkDSLSymbol("saveTags") to { ssAtPutImmutable(model, TalkDSLSymbol("toast"), "Tags saved") }, TalkDSLSymbol("deleteCategory") to { ssSend(this, "deleteMetaIdModel", TalkDSLSymbol("categories"), ssAt(msg, TalkDSLSymbol("value")), model) }, TalkDSLSymbol("deleteTag") to { ssSend(this, "deleteMetaIdModel", TalkDSLSymbol("tags"), ssAt(msg, TalkDSLSymbol("value")), model) }, TalkDSLSymbol("setMetaTitle") to { ssSend(this, "setMetaIdFieldValueModel", ssAt(msg, TalkDSLSymbol("list")), ssAt(msg, TalkDSLSymbol("id")), TalkDSLSymbol("title"), ssAt(msg, TalkDSLSymbol("value")), model) }, TalkDSLSymbol("setMetaColor") to { ssSend(this, "setMetaIdFieldValueModel", ssAt(msg, TalkDSLSymbol("list")), ssAt(msg, TalkDSLSymbol("id")), TalkDSLSymbol("color"), ssAt(msg, TalkDSLSymbol("value")), model) }, TalkDSLSymbol("resetApp") to { var fresh: Any? = null; fresh = this.freshModel(); ssAtPutImmutable(fresh, TalkDSLSymbol("toast"), "App reset") }, TalkDSLSymbol("_") to { model }))
     }
 
     // Source: DeveloperBalance.st:146
@@ -1285,7 +1378,7 @@ open class DeveloperBalanceApp : TalkDSLMVUApp() {
         // ST (DeveloperBalance.st:166): ]
         // ST (DeveloperBalance.st:167): ]
         // Smalltalk: findTaskId:in:
-        return projects.injectInto(null, { found: Any?, project: Any? -> ssEq(found, null).ifFalseIfTrue({ found }, { var tasks: Any? = null; tasks = ssSelect(ssAt(project, TalkDSLSymbol("tasks")), { task: Any? -> ssEq(ssAt(task, TalkDSLSymbol("id")), id) }); if (ssBool(ssEq(ssSize(tasks), 0))) {;     null; } else {;     ssAt(tasks, 1); } }) })
+        return ssInject(projects, null, { found: Any?, project: Any? -> ssSend(ssEq(found, null), "ifFalseIfTrue", { found }, { var tasks: Any? = null; tasks = ssSelect(ssAt(project, TalkDSLSymbol("tasks")), { task: Any? -> ssEq(ssAt(task, TalkDSLSymbol("id")), id) }); if (ssBool(ssEq(ssSize(tasks), 0))) {;     null; } else {;     ssAt(tasks, 1); } }) })
     }
 
     // Source: DeveloperBalance.st:170
@@ -1318,7 +1411,7 @@ open class DeveloperBalanceApp : TalkDSLMVUApp() {
         // ST (DeveloperBalance.st:190): ]
         // ST (DeveloperBalance.st:191): ]
         // Smalltalk: hasCompleted:
-        return projects.injectInto(false, { any: Any?, project: Any? -> if (ssBool(ssEq(any, true))) {;     true; } else {;     ssGt(ssSize(ssSelect(ssAt(project, TalkDSLSymbol("tasks")), { task: Any? -> ssEq(ssAt(task, TalkDSLSymbol("done")), true) })), 0); } })
+        return ssInject(projects, false, { any: Any?, project: Any? -> if (ssBool(ssEq(any, true))) {;     true; } else {;     ssGt(ssSize(ssSelect(ssAt(project, TalkDSLSymbol("tasks")), { task: Any? -> ssEq(ssAt(task, TalkDSLSymbol("done")), true) })), 0); } })
     }
 
     // Source: DeveloperBalance.st:194
@@ -1327,7 +1420,7 @@ open class DeveloperBalanceApp : TalkDSLMVUApp() {
         // ST (DeveloperBalance.st:196): acc concat: (project at: #tasks)
         // ST (DeveloperBalance.st:197): ]
         // Smalltalk: allTasks:
-        return projects.injectInto(emptyList<Any?>(), { acc: Any?, project: Any? -> ssListConcat(acc, ssAt(project, TalkDSLSymbol("tasks"))) })
+        return ssInject(projects, emptyList<Any?>(), { acc: Any?, project: Any? -> ssListConcat(acc, ssAt(project, TalkDSLSymbol("tasks"))) })
     }
 
     // Source: DeveloperBalance.st:200
@@ -1417,15 +1510,15 @@ open class DeveloperBalanceApp : TalkDSLMVUApp() {
         var next: Any? = null
         var toast: Any? = null
         tags = ssAt(model, TalkDSLSymbol("draftTags"))
-        on = this.findTagTitleIn(title, tags).notNil()
-        catalog = this.findTagTitleIn(title, ssAt(model, TalkDSLSymbol("tags")))
+        on = ssSend(ssSend(this, "findTagTitleIn", title, tags), "notNil")
+        catalog = ssSend(this, "findTagTitleIn", title, ssAt(model, TalkDSLSymbol("tags")))
         if (ssBool(ssEq(catalog, null))) {
             return model
         }
-        kept = (if (ssBool(on)) ssCallBlock({ ssSelect(tags, { tag: Any? -> ssEq(ssAt(tag, TalkDSLSymbol("title")), title).not() }) }) else ssCallBlock({ ssAddImmutable(tags, catalog) }))
+        kept = (if (ssBool(on)) ssCallBlock({ ssSelect(tags, { tag: Any? -> ssNot(ssEq(ssAt(tag, TalkDSLSymbol("title")), title)) }) }) else ssCallBlock({ ssAddImmutable(tags, catalog) }))
         next = ssAtPutImmutable(model, TalkDSLSymbol("draftTags"), kept)
         toast = (if (ssBool(on)) ssCallBlock({ "Tag unselected" }) else ssCallBlock({ "Tag selected" }))
-        return (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("draftId")), 0))) ssCallBlock({ ssAtPutImmutable(next, TalkDSLSymbol("toast"), toast) }) else ssCallBlock({ var saved: Any? = null; saved = ssAtPutImmutable(next, TalkDSLSymbol("projects"), this.projectsSetTagsId(ssAt(next, TalkDSLSymbol("projects")), kept, ssAt(model, TalkDSLSymbol("draftId")))); ssAtPutImmutable(saved, TalkDSLSymbol("toast"), toast) }))
+        return (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("draftId")), 0))) ssCallBlock({ ssAtPutImmutable(next, TalkDSLSymbol("toast"), toast) }) else ssCallBlock({ var saved: Any? = null; saved = ssAtPutImmutable(next, TalkDSLSymbol("projects"), ssSend(this, "projectsSetTagsId", ssAt(next, TalkDSLSymbol("projects")), kept, ssAt(model, TalkDSLSymbol("draftId")))); ssAtPutImmutable(saved, TalkDSLSymbol("toast"), toast) }))
     }
 
     // Source: DeveloperBalance.st:255
@@ -1458,7 +1551,7 @@ open class DeveloperBalanceApp : TalkDSLMVUApp() {
         // Smalltalk: openProjectId:model:
         var project: Any? = null
         var next: Any? = null
-        project = this.findProjectIdIn(id, ssAt(model, TalkDSLSymbol("projects")))
+        project = ssSend(this, "findProjectIdIn", id, ssAt(model, TalkDSLSymbol("projects")))
         if (ssBool(ssEq(project, null))) {
             return model
         }
@@ -1468,7 +1561,7 @@ open class DeveloperBalanceApp : TalkDSLMVUApp() {
         next = ssAtPutImmutable(next, TalkDSLSymbol("draftName"), ssAt(project, TalkDSLSymbol("name")))
         next = ssAtPutImmutable(next, TalkDSLSymbol("draftDescription"), ssAt(project, TalkDSLSymbol("description")))
         next = ssAtPutImmutable(next, TalkDSLSymbol("draftCategory"), ssAt(project, TalkDSLSymbol("category")))
-        next = ssAtPutImmutable(next, TalkDSLSymbol("draftIcon"), this.iconOf(project))
+        next = ssAtPutImmutable(next, TalkDSLSymbol("draftIcon"), ssSend(this, "iconOf", project))
         next = ssAtPutImmutable(next, TalkDSLSymbol("draftTags"), ssAt(project, TalkDSLSymbol("tags")))
         return ssAtPutImmutable(next, TalkDSLSymbol("toast"), "")
     }
@@ -1487,7 +1580,7 @@ open class DeveloperBalanceApp : TalkDSLMVUApp() {
         // Smalltalk: openTaskId:model:
         var task: Any? = null
         var next: Any? = null
-        task = this.findTaskIdIn(id, ssAt(model, TalkDSLSymbol("projects")))
+        task = ssSend(this, "findTaskIdIn", id, ssAt(model, TalkDSLSymbol("projects")))
         if (ssBool(ssEq(task, null))) {
             return model
         }
@@ -1589,7 +1682,7 @@ open class DeveloperBalanceApp : TalkDSLMVUApp() {
         name = ssAsString(ssAt(model, TalkDSLSymbol("draftName")))
         description = ssAsString(ssAt(model, TalkDSLSymbol("draftDescription")))
         category = ssAsString(ssAt(model, TalkDSLSymbol("draftCategory")))
-        color = this.colorForIn(category, ssAt(model, TalkDSLSymbol("categories")))
+        color = ssSend(this, "colorForIn", category, ssAt(model, TalkDSLSymbol("categories")))
         projects = ssAt(model, TalkDSLSymbol("projects"))
         if (ssBool(ssEq(id, 0))) {
             var project: Any? = null
@@ -1615,7 +1708,7 @@ open class DeveloperBalanceApp : TalkDSLMVUApp() {
         var id: Any? = null
         var next: Any? = null
         id = ssAt(model, TalkDSLSymbol("draftId"))
-        next = ssAtPutImmutable(model, TalkDSLSymbol("projects"), ssSelect(ssAt(model, TalkDSLSymbol("projects")), { project: Any? -> ssEq(ssAt(project, TalkDSLSymbol("id")), id).not() }))
+        next = ssAtPutImmutable(model, TalkDSLSymbol("projects"), ssSelect(ssAt(model, TalkDSLSymbol("projects")), { project: Any? -> ssNot(ssEq(ssAt(project, TalkDSLSymbol("id")), id)) }))
         next = ssAtPutImmutable(next, TalkDSLSymbol("route"), TalkDSLSymbol("projects"))
         return ssAtPutImmutable(next, TalkDSLSymbol("toast"), "Project deleted")
     }
@@ -1653,12 +1746,12 @@ open class DeveloperBalanceApp : TalkDSLMVUApp() {
         if (ssBool(ssEq(id, 0))) {
             id = ssAt(model, TalkDSLSymbol("nextId"))
             next = ssAtPutImmutable(model, TalkDSLSymbol("nextId"), ssAdd(id, 1))
-            next = ssAtPutImmutable(next, TalkDSLSymbol("projects"), this.projectsAddTaskIdTitleDoneProjectId(projects, id, title, done, projectId))
+            next = ssAtPutImmutable(next, TalkDSLSymbol("projects"), ssSend(this, "projectsAddTaskIdTitleDoneProjectId", projects, id, title, done, projectId))
             next = ssAtPutImmutable(next, TalkDSLSymbol("route"), TalkDSLSymbol("dashboard"))
             return ssAtPutImmutable(next, TalkDSLSymbol("toast"), "Task saved")
         }
-        projects = this.projectsRemoveTask(projects, id)
-        next = ssAtPutImmutable(model, TalkDSLSymbol("projects"), this.projectsAddTaskIdTitleDoneProjectId(projects, id, title, done, projectId))
+        projects = ssSend(this, "projectsRemoveTask", projects, id)
+        next = ssAtPutImmutable(model, TalkDSLSymbol("projects"), ssSend(this, "projectsAddTaskIdTitleDoneProjectId", projects, id, title, done, projectId))
         next = ssAtPutImmutable(next, TalkDSLSymbol("route"), TalkDSLSymbol("dashboard"))
         return ssAtPutImmutable(next, TalkDSLSymbol("toast"), "Task saved")
     }
@@ -1670,7 +1763,7 @@ open class DeveloperBalanceApp : TalkDSLMVUApp() {
         // ST (DeveloperBalance.st:378): next at: #toast putImmutable: 'Task deleted'
         // Smalltalk: deleteTaskOn:
         var next: Any? = null
-        next = ssAtPutImmutable(model, TalkDSLSymbol("projects"), this.projectsRemoveTask(ssAt(model, TalkDSLSymbol("projects")), ssAt(model, TalkDSLSymbol("draftId"))))
+        next = ssAtPutImmutable(model, TalkDSLSymbol("projects"), ssSend(this, "projectsRemoveTask", ssAt(model, TalkDSLSymbol("projects")), ssAt(model, TalkDSLSymbol("draftId"))))
         next = ssAtPutImmutable(next, TalkDSLSymbol("route"), TalkDSLSymbol("dashboard"))
         return ssAtPutImmutable(next, TalkDSLSymbol("toast"), "Task deleted")
     }
@@ -1692,7 +1785,7 @@ open class DeveloperBalanceApp : TalkDSLMVUApp() {
         // ST (DeveloperBalance.st:392): project at: #tasks putImmutable: ((project at: #tasks) select: [ :task | ((task at: #id) = id) not ])
         // ST (DeveloperBalance.st:393): ]
         // Smalltalk: projects:removeTask:
-        return ssCollect(projects, { project: Any? -> ssAtPutImmutable(project, TalkDSLSymbol("tasks"), ssSelect(ssAt(project, TalkDSLSymbol("tasks")), { task: Any? -> ssEq(ssAt(task, TalkDSLSymbol("id")), id).not() })) })
+        return ssCollect(projects, { project: Any? -> ssAtPutImmutable(project, TalkDSLSymbol("tasks"), ssSelect(ssAt(project, TalkDSLSymbol("tasks")), { task: Any? -> ssNot(ssEq(ssAt(task, TalkDSLSymbol("id")), id)) })) })
     }
 
     // Source: DeveloperBalance.st:396
@@ -1718,7 +1811,7 @@ open class DeveloperBalanceApp : TalkDSLMVUApp() {
     open fun deleteMetaIdModel(key: Any?, id: Any?, model: Any?): Any? {
         // ST (DeveloperBalance.st:406): model at: key putImmutable: ((model at: key) select: [ :item | ((item at: #id) = id) not ])
         // Smalltalk: deleteMeta:id:model:
-        return ssAtPutImmutable(model, key, ssSelect(ssAt(model, key), { item: Any? -> ssEq(ssAt(item, TalkDSLSymbol("id")), id).not() }))
+        return ssAtPutImmutable(model, key, ssSelect(ssAt(model, key), { item: Any? -> ssNot(ssEq(ssAt(item, TalkDSLSymbol("id")), id)) }))
     }
 
     // Source: DeveloperBalance.st:409
@@ -1750,8 +1843,8 @@ open class DeveloperBalanceApp : TalkDSLMVUApp() {
         // ST (DeveloperBalance.st:431): yourself
         // Smalltalk: view:dispatch:
         var page: Any? = null
-        page = (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("route")), TalkDSLSymbol("projects")))) ssCallBlock({ this.projectsViewDispatch(model, dispatch) }) else ssCallBlock({ if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("route")), TalkDSLSymbol("manage")))) {;     this.manageViewDispatch(model, dispatch); } else {;     if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("route")), TalkDSLSymbol("project")))) {;         this.projectFormDispatch(model, dispatch);     } else {;         if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("route")), TalkDSLSymbol("task")))) {;             this.taskFormDispatch(model, dispatch);         } else {;             this.dashboardViewDispatch(model, dispatch);         };     }; } }))
-        return run { val _r1: Any? = TalkDSLWidget("Flyout"); ssWidgetProp(_r1, "isOpen", ssEq(ssAt(model, TalkDSLSymbol("isFlyoutOpen")), true)); ssWidgetProp(_r1, "paneWidth", 260); ssWidgetProp(_r1, "onDismiss", { ssCallBlock(dispatch, TalkDSLSymbol("closeFlyout")) }); ssWidgetSetChild(_r1, 0, this.menuDispatch(model, dispatch)); ssWidgetSetChild(_r1, 1, page); _r1 }
+        page = (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("route")), TalkDSLSymbol("projects")))) ssCallBlock({ ssSend(this, "projectsViewDispatch", model, dispatch) }) else ssCallBlock({ if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("route")), TalkDSLSymbol("manage")))) {;     ssSend(this, "manageViewDispatch", model, dispatch); } else {;     if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("route")), TalkDSLSymbol("project")))) {;         ssSend(this, "projectFormDispatch", model, dispatch);     } else {;         if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("route")), TalkDSLSymbol("task")))) {;             ssSend(this, "taskFormDispatch", model, dispatch);         } else {;             ssSend(this, "dashboardViewDispatch", model, dispatch);         };     }; } }))
+        return run { val _r1: Any? = TalkDSLWidget("Flyout"); ssWidgetProp(_r1, "isOpen", ssEq(ssAt(model, TalkDSLSymbol("isFlyoutOpen")), true)); ssWidgetProp(_r1, "paneWidth", 260); ssWidgetProp(_r1, "onDismiss", { ssCallBlock(dispatch, TalkDSLSymbol("closeFlyout")) }); ssWidgetSetChild(_r1, 0, ssSend(this, "menuDispatch", model, dispatch)); ssWidgetSetChild(_r1, 1, page); _r1 }
     }
 
     // Source: DeveloperBalance.st:436
@@ -1772,124 +1865,108 @@ open class DeveloperBalanceApp : TalkDSLMVUApp() {
         // ST (DeveloperBalance.st:450): verticalAlignment: #center;
         // ST (DeveloperBalance.st:451): color: '{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}';
         // ST (DeveloperBalance.st:452): yourself);
-        // ST (DeveloperBalance.st:453): add: (Card new
-        // ST (DeveloperBalance.st:454): width: 36;
-        // ST (DeveloperBalance.st:455): height: 36;
-        // ST (DeveloperBalance.st:456): cornerRadius: 18;
-        // ST (DeveloperBalance.st:457): padding: '9,11';
-        // ST (DeveloperBalance.st:458): margin: '12,0,0,0';
-        // ST (DeveloperBalance.st:459): spacing: 4;
-        // ST (DeveloperBalance.st:460): borderThickness: 0;
-        // ST (DeveloperBalance.st:461): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#222228}';
-        // ST (DeveloperBalance.st:462): alignment: #start;
-        // ST (DeveloperBalance.st:463): verticalAlignment: #center;
-        // ST (DeveloperBalance.st:464): onTap: [ dispatch value: #toggleFlyout ];
-        // ST (DeveloperBalance.st:465): add: (Card new height: 2; width: 18; padding: 0; borderThickness: 0; cornerRadius: 1; alignment: #center; backgroundColor: '{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}'; yourself);
-        // ST (DeveloperBalance.st:466): add: (Card new height: 2; width: 18; padding: 0; borderThickness: 0; cornerRadius: 1; alignment: #center; backgroundColor: '{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}'; yourself);
-        // ST (DeveloperBalance.st:467): add: (Card new height: 2; width: 18; padding: 0; borderThickness: 0; cornerRadius: 1; alignment: #center; backgroundColor: '{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}'; yourself);
-        // ST (DeveloperBalance.st:468): yourself);
-        // ST (DeveloperBalance.st:469): add: (Button new
-        // ST (DeveloperBalance.st:470): text: 'Reset App';
-        // ST (DeveloperBalance.st:471): fontFamily: 'OpenSans';
-        // ST (DeveloperBalance.st:472): fontSize: 15;
-        // ST (DeveloperBalance.st:473): padding: '14,6';
-        // ST (DeveloperBalance.st:474): cornerRadius: 8;
-        // ST (DeveloperBalance.st:475): borderColor: '#D0D0D0';
-        // ST (DeveloperBalance.st:476): borderThickness: 1;
-        // ST (DeveloperBalance.st:477): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#222228}';
-        // ST (DeveloperBalance.st:478): foregroundColor: '{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}';
-        // ST (DeveloperBalance.st:479): alignment: #end;
-        // ST (DeveloperBalance.st:480): verticalAlignment: #center;
-        // ST (DeveloperBalance.st:481): margin: '0,0,12,0';
-        // ST (DeveloperBalance.st:482): visible: ((model at: #route) == #manage);
-        // ST (DeveloperBalance.st:483): onTap: [ dispatch value: #resetApp ];
-        // ST (DeveloperBalance.st:484): yourself);
-        // ST (DeveloperBalance.st:485): yourself);
-        // ST (DeveloperBalance.st:486): add: (Label new
-        // ST (DeveloperBalance.st:487): text: (model at: #toast) asString;
-        // ST (DeveloperBalance.st:488): margin: '16,0,16,4';
-        // ST (DeveloperBalance.st:489): color: '#512BD4';
-        // ST (DeveloperBalance.st:490): visible: ((((model at: #toast) asString) size) > 0);
-        // ST (DeveloperBalance.st:491): rowWeight: 0;
-        // ST (DeveloperBalance.st:492): yourself);
-        // ST (DeveloperBalance.st:493): add: body;
-        // ST (DeveloperBalance.st:494): yourself
+        // ST (DeveloperBalance.st:453): add: (Hamburger new
+        // ST (DeveloperBalance.st:454): color: '{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}';
+        // ST (DeveloperBalance.st:455): margin: '4,0,0,0';
+        // ST (DeveloperBalance.st:456): alignment: #start;
+        // ST (DeveloperBalance.st:457): verticalAlignment: #center;
+        // ST (DeveloperBalance.st:458): onTap: [ dispatch value: #toggleFlyout ];
+        // ST (DeveloperBalance.st:459): yourself);
+        // ST (DeveloperBalance.st:460): add: (Button new
+        // ST (DeveloperBalance.st:461): text: 'Reset App';
+        // ST (DeveloperBalance.st:462): fontFamily: 'OpenSans';
+        // ST (DeveloperBalance.st:463): fontSize: 15;
+        // ST (DeveloperBalance.st:464): padding: '14,6';
+        // ST (DeveloperBalance.st:465): cornerRadius: 8;
+        // ST (DeveloperBalance.st:466): borderColor: '#D0D0D0';
+        // ST (DeveloperBalance.st:467): borderThickness: 1;
+        // ST (DeveloperBalance.st:468): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#222228}';
+        // ST (DeveloperBalance.st:469): foregroundColor: '{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}';
+        // ST (DeveloperBalance.st:470): alignment: #end;
+        // ST (DeveloperBalance.st:471): verticalAlignment: #center;
+        // ST (DeveloperBalance.st:472): margin: '0,0,12,0';
+        // ST (DeveloperBalance.st:473): visible: ((model at: #route) == #manage);
+        // ST (DeveloperBalance.st:474): onTap: [ dispatch value: #resetApp ];
+        // ST (DeveloperBalance.st:475): yourself);
+        // ST (DeveloperBalance.st:476): yourself);
+        // ST (DeveloperBalance.st:477): add: (Label new
+        // ST (DeveloperBalance.st:478): text: (model at: #toast) asString;
+        // ST (DeveloperBalance.st:479): margin: '16,0,16,4';
+        // ST (DeveloperBalance.st:480): color: '#512BD4';
+        // ST (DeveloperBalance.st:481): visible: ((((model at: #toast) asString) size) > 0);
+        // ST (DeveloperBalance.st:482): rowWeight: 0;
+        // ST (DeveloperBalance.st:483): yourself);
+        // ST (DeveloperBalance.st:484): add: body;
+        // ST (DeveloperBalance.st:485): yourself
         // Smalltalk: pageShell:title:dispatch:body:
-        return run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "equalChildren", true); ssWidgetProp(_r1, "spacing", 0); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetProp(_r1, "backgroundColor", "{AppThemeBinding Light=#F2F2F2, Dark=#17171a}"); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("Overlay"); ssWidgetProp(_r2, "margin", "0,10,0,4"); _r2.rowWeight(0); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r3, "text", title); ssWidgetProp(_r3, "fontSize", 22); ssWidgetFlag(_r3, "bold"); ssWidgetProp(_r3, "alignment", TalkDSLSymbol("center")); _r3.verticalAlignment(TalkDSLSymbol("center")); ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}"); _r3 }); ssWidgetAdd(_r2, run { val _r4: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r4, "width", 36); ssWidgetProp(_r4, "height", 36); ssWidgetProp(_r4, "cornerRadius", 18); ssWidgetProp(_r4, "padding", "9,11"); ssWidgetProp(_r4, "margin", "12,0,0,0"); ssWidgetProp(_r4, "spacing", 4); ssWidgetProp(_r4, "borderThickness", 0); ssWidgetProp(_r4, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#222228}"); ssWidgetProp(_r4, "alignment", TalkDSLSymbol("start")); _r4.verticalAlignment(TalkDSLSymbol("center")); ssWidgetProp(_r4, "onTap", { ssCallBlock(dispatch, TalkDSLSymbol("toggleFlyout")) }); ssWidgetAdd(_r4, run { val _r5: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r5, "height", 2); ssWidgetProp(_r5, "width", 18); ssWidgetProp(_r5, "padding", 0); ssWidgetProp(_r5, "borderThickness", 0); ssWidgetProp(_r5, "cornerRadius", 1); ssWidgetProp(_r5, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r5, "backgroundColor", "{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}"); _r5 }); ssWidgetAdd(_r4, run { val _r6: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r6, "height", 2); ssWidgetProp(_r6, "width", 18); ssWidgetProp(_r6, "padding", 0); ssWidgetProp(_r6, "borderThickness", 0); ssWidgetProp(_r6, "cornerRadius", 1); ssWidgetProp(_r6, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r6, "backgroundColor", "{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}"); _r6 }); ssWidgetAdd(_r4, run { val _r7: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r7, "height", 2); ssWidgetProp(_r7, "width", 18); ssWidgetProp(_r7, "padding", 0); ssWidgetProp(_r7, "borderThickness", 0); ssWidgetProp(_r7, "cornerRadius", 1); ssWidgetProp(_r7, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r7, "backgroundColor", "{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}"); _r7 }); _r4 }); ssWidgetAdd(_r2, run { val _r8: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r8, "text", "Reset App"); _r8.fontFamily("OpenSans"); ssWidgetProp(_r8, "fontSize", 15); ssWidgetProp(_r8, "padding", "14,6"); ssWidgetProp(_r8, "cornerRadius", 8); ssWidgetProp(_r8, "borderColor", "#D0D0D0"); ssWidgetProp(_r8, "borderThickness", 1); ssWidgetProp(_r8, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#222228}"); ssWidgetProp(_r8, "foregroundColor", "{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}"); ssWidgetProp(_r8, "alignment", TalkDSLSymbol("end")); _r8.verticalAlignment(TalkDSLSymbol("center")); ssWidgetProp(_r8, "margin", "0,0,12,0"); ssWidgetProp(_r8, "visible", ssEq(ssAt(model, TalkDSLSymbol("route")), TalkDSLSymbol("manage"))); ssWidgetProp(_r8, "onTap", { ssCallBlock(dispatch, TalkDSLSymbol("resetApp")) }); _r8 }); _r2 }); ssWidgetAdd(_r1, run { val _r9: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r9, "text", ssAsString(ssAt(model, TalkDSLSymbol("toast")))); ssWidgetProp(_r9, "margin", "16,0,16,4"); ssWidgetProp(_r9, "color", "#512BD4"); ssWidgetProp(_r9, "visible", ssGt(ssSize(ssAsString(ssAt(model, TalkDSLSymbol("toast")))), 0)); _r9.rowWeight(0); _r9 }); ssWidgetAdd(_r1, body); _r1 }
+        return run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "equalChildren", true); ssWidgetProp(_r1, "spacing", 0); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetProp(_r1, "backgroundColor", "{AppThemeBinding Light=#F2F2F2, Dark=#17171a}"); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("Overlay"); ssWidgetProp(_r2, "margin", "0,10,0,4"); ssWidgetProp(_r2, "rowWeight", 0); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r3, "text", title); ssWidgetProp(_r3, "fontSize", 22); ssWidgetFlag(_r3, "bold"); ssWidgetProp(_r3, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r3, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}"); _r3 }); ssWidgetAdd(_r2, run { val _r4: Any? = TalkDSLWidget("Hamburger"); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}"); ssWidgetProp(_r4, "margin", "4,0,0,0"); ssWidgetProp(_r4, "alignment", TalkDSLSymbol("start")); ssWidgetProp(_r4, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetProp(_r4, "onTap", { ssCallBlock(dispatch, TalkDSLSymbol("toggleFlyout")) }); _r4 }); ssWidgetAdd(_r2, run { val _r5: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r5, "text", "Reset App"); ssWidgetProp(_r5, "fontFamily", "OpenSans"); ssWidgetProp(_r5, "fontSize", 15); ssWidgetProp(_r5, "padding", "14,6"); ssWidgetProp(_r5, "cornerRadius", 8); ssWidgetProp(_r5, "borderColor", "#D0D0D0"); ssWidgetProp(_r5, "borderThickness", 1); ssWidgetProp(_r5, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#222228}"); ssWidgetProp(_r5, "foregroundColor", "{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}"); ssWidgetProp(_r5, "alignment", TalkDSLSymbol("end")); ssWidgetProp(_r5, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetProp(_r5, "margin", "0,0,12,0"); ssWidgetProp(_r5, "visible", ssEq(ssAt(model, TalkDSLSymbol("route")), TalkDSLSymbol("manage"))); ssWidgetProp(_r5, "onTap", { ssCallBlock(dispatch, TalkDSLSymbol("resetApp")) }); _r5 }); _r2 }); ssWidgetAdd(_r1, run { val _r6: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r6, "text", ssAsString(ssAt(model, TalkDSLSymbol("toast")))); ssWidgetProp(_r6, "margin", "16,0,16,4"); ssWidgetProp(_r6, "color", "#512BD4"); ssWidgetProp(_r6, "visible", ssGt(ssSize(ssAsString(ssAt(model, TalkDSLSymbol("toast")))), 0)); ssWidgetProp(_r6, "rowWeight", 0); _r6 }); ssWidgetAdd(_r1, body); _r1 }
     }
 
-    // Source: DeveloperBalance.st:497
+    // Source: DeveloperBalance.st:488
     open fun menuDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (DeveloperBalance.st:498): ^ VerticalStack new
-        // ST (DeveloperBalance.st:499): padding: 16;
-        // ST (DeveloperBalance.st:500): spacing: 8;
-        // ST (DeveloperBalance.st:501): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#17171a}';
-        // ST (DeveloperBalance.st:502): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
-        // ST (DeveloperBalance.st:503): add: (Label new text: 'Developer Balance'; fontSize: 20; bold; color: '#512BD4'; yourself);
-        // ST (DeveloperBalance.st:504): add: (Button new text: 'Dashboard'; alignment: #stretch; backgroundColor: '#00000000'; foregroundColor: '{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}'; onTap: [ dispatch value: #showDashboard ]; yourself);
-        // ST (DeveloperBalance.st:505): add: (Button new text: 'Projects'; alignment: #stretch; backgroundColor: '#00000000'; foregroundColor: '{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}'; onTap: [ dispatch value: #showProjects ]; yourself);
-        // ST (DeveloperBalance.st:506): add: (Button new text: 'Manage Meta'; alignment: #stretch; backgroundColor: '#00000000'; foregroundColor: '{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}'; onTap: [ dispatch value: #showManage ]; yourself);
-        // ST (DeveloperBalance.st:507): add: (Button new text: (((model at: #isDarkTheme) == true) ifTrue: [ 'Use light mode' ] ifFalse: [ 'Use dark mode' ]); alignment: #stretch; backgroundColor: '#DFD8F7'; foregroundColor: '#2B0B98'; onTap: [ dispatch value: #switchTheme ]; yourself);
-        // ST (DeveloperBalance.st:508): yourself
+        // ST (DeveloperBalance.st:489): ^ VerticalStack new
+        // ST (DeveloperBalance.st:490): padding: 16;
+        // ST (DeveloperBalance.st:491): spacing: 8;
+        // ST (DeveloperBalance.st:492): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#17171a}';
+        // ST (DeveloperBalance.st:493): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
+        // ST (DeveloperBalance.st:494): add: (Label new text: 'Developer Balance'; fontSize: 20; bold; color: '#512BD4'; yourself);
+        // ST (DeveloperBalance.st:495): add: (Button new text: 'Dashboard'; alignment: #stretch; backgroundColor: '#00000000'; foregroundColor: '{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}'; onTap: [ dispatch value: #showDashboard ]; yourself);
+        // ST (DeveloperBalance.st:496): add: (Button new text: 'Projects'; alignment: #stretch; backgroundColor: '#00000000'; foregroundColor: '{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}'; onTap: [ dispatch value: #showProjects ]; yourself);
+        // ST (DeveloperBalance.st:497): add: (Button new text: 'Manage Meta'; alignment: #stretch; backgroundColor: '#00000000'; foregroundColor: '{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}'; onTap: [ dispatch value: #showManage ]; yourself);
+        // ST (DeveloperBalance.st:498): add: (Button new text: (((model at: #isDarkTheme) == true) ifTrue: [ 'Use light mode' ] ifFalse: [ 'Use dark mode' ]); alignment: #stretch; backgroundColor: '#DFD8F7'; foregroundColor: '#2B0B98'; onTap: [ dispatch value: #switchTheme ]; yourself);
+        // ST (DeveloperBalance.st:499): yourself
         // Smalltalk: menu:dispatch:
         return run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "padding", 16); ssWidgetProp(_r1, "spacing", 8); ssWidgetProp(_r1, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#17171a}"); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r2, "text", "Developer Balance"); ssWidgetProp(_r2, "fontSize", 20); ssWidgetFlag(_r2, "bold"); ssWidgetProp(_r2, "color", "#512BD4"); _r2 }); ssWidgetAdd(_r1, run { val _r3: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r3, "text", "Dashboard"); ssWidgetProp(_r3, "alignment", TalkDSLSymbol("stretch")); ssWidgetProp(_r3, "backgroundColor", "#00000000"); ssWidgetProp(_r3, "foregroundColor", "{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}"); ssWidgetProp(_r3, "onTap", { ssCallBlock(dispatch, TalkDSLSymbol("showDashboard")) }); _r3 }); ssWidgetAdd(_r1, run { val _r4: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r4, "text", "Projects"); ssWidgetProp(_r4, "alignment", TalkDSLSymbol("stretch")); ssWidgetProp(_r4, "backgroundColor", "#00000000"); ssWidgetProp(_r4, "foregroundColor", "{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}"); ssWidgetProp(_r4, "onTap", { ssCallBlock(dispatch, TalkDSLSymbol("showProjects")) }); _r4 }); ssWidgetAdd(_r1, run { val _r5: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r5, "text", "Manage Meta"); ssWidgetProp(_r5, "alignment", TalkDSLSymbol("stretch")); ssWidgetProp(_r5, "backgroundColor", "#00000000"); ssWidgetProp(_r5, "foregroundColor", "{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}"); ssWidgetProp(_r5, "onTap", { ssCallBlock(dispatch, TalkDSLSymbol("showManage")) }); _r5 }); ssWidgetAdd(_r1, run { val _r6: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r6, "text", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ "Use light mode" }) else ssCallBlock({ "Use dark mode" }))); ssWidgetProp(_r6, "alignment", TalkDSLSymbol("stretch")); ssWidgetProp(_r6, "backgroundColor", "#DFD8F7"); ssWidgetProp(_r6, "foregroundColor", "#2B0B98"); ssWidgetProp(_r6, "onTap", { ssCallBlock(dispatch, TalkDSLSymbol("switchTheme")) }); _r6 }); _r1 }
     }
 
-    // Source: DeveloperBalance.st:511
+    // Source: DeveloperBalance.st:502
     open fun dashboardViewDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (DeveloperBalance.st:512): projects := model at: #projects.
-        // ST (DeveloperBalance.st:513): categories := model at: #categories.
-        // ST (DeveloperBalance.st:514): cards := projects inject: (HorizontalStack new spacing: 12; yourself) into: [ :row :project |
-        // ST (DeveloperBalance.st:515): row add: (self projectCard: project dispatch: dispatch)
-        // ST (DeveloperBalance.st:516): ].
-        // ST (DeveloperBalance.st:517): tasks := (self allTasks: projects) inject: (VerticalStack new spacing: 12; yourself) into: [ :col :task |
-        // ST (DeveloperBalance.st:518): col add: (self taskRow: task dispatch: dispatch)
-        // ST (DeveloperBalance.st:519): ].
-        // ST (DeveloperBalance.st:520): body := ScrollView new
-        // ST (DeveloperBalance.st:521): rowWeight: 1;
-        // ST (DeveloperBalance.st:522): add: (VerticalStack new
-        // ST (DeveloperBalance.st:523): spacing: 16;
-        // ST (DeveloperBalance.st:524): margin: '16,8,16,80';
-        // ST (DeveloperBalance.st:525): add: (Button new
-        // ST (DeveloperBalance.st:526): text: 'Refresh';
-        // ST (DeveloperBalance.st:527): backgroundColor: '#00000000';
-        // ST (DeveloperBalance.st:528): foregroundColor: '#512BD4';
-        // ST (DeveloperBalance.st:529): alignment: #end;
-        // ST (DeveloperBalance.st:530): onTap: [ dispatch value: #refresh ];
+        // ST (DeveloperBalance.st:503): projects := model at: #projects.
+        // ST (DeveloperBalance.st:504): categories := model at: #categories.
+        // ST (DeveloperBalance.st:505): cards := projects inject: (HorizontalStack new spacing: 12; yourself) into: [ :row :project |
+        // ST (DeveloperBalance.st:506): row add: (self projectCard: project dispatch: dispatch)
+        // ST (DeveloperBalance.st:507): ].
+        // ST (DeveloperBalance.st:508): tasks := (self allTasks: projects) inject: (VerticalStack new spacing: 12; yourself) into: [ :col :task |
+        // ST (DeveloperBalance.st:509): col add: (self taskRow: task dispatch: dispatch)
+        // ST (DeveloperBalance.st:510): ].
+        // ST (DeveloperBalance.st:511): body := ScrollView new
+        // ST (DeveloperBalance.st:512): rowWeight: 1;
+        // ST (DeveloperBalance.st:513): add: (VerticalStack new
+        // ST (DeveloperBalance.st:514): spacing: 16;
+        // ST (DeveloperBalance.st:515): margin: '16,8,16,80';
+        // ST (DeveloperBalance.st:516): add: (Label new text: 'Task Categories'; fontSize: 20; bold; color: '{AppThemeBinding Light=#404040, Dark=#919191}'; yourself);
+        // ST (DeveloperBalance.st:517): add: (self categoryChart: categories projects: projects);
+        // ST (DeveloperBalance.st:518): add: (Label new text: 'Projects'; fontSize: 20; bold; color: '{AppThemeBinding Light=#404040, Dark=#919191}'; yourself);
+        // ST (DeveloperBalance.st:519): add: (ScrollView new orientation: #horizontal; add: cards; yourself);
+        // ST (DeveloperBalance.st:520): add: (HorizontalStack new
+        // ST (DeveloperBalance.st:521): add: (Label new text: 'Tasks'; fontSize: 20; bold; color: '{AppThemeBinding Light=#404040, Dark=#919191}'; yourself);
+        // ST (DeveloperBalance.st:522): add: (Button new
+        // ST (DeveloperBalance.st:523): text: 'Clean';
+        // ST (DeveloperBalance.st:524): backgroundColor: '#00000000';
+        // ST (DeveloperBalance.st:525): foregroundColor: '#512BD4';
+        // ST (DeveloperBalance.st:526): visible: ((self hasCompleted: projects) == true);
+        // ST (DeveloperBalance.st:527): onTap: [ dispatch value: #cleanTasks ];
+        // ST (DeveloperBalance.st:528): yourself);
+        // ST (DeveloperBalance.st:529): yourself);
+        // ST (DeveloperBalance.st:530): add: tasks;
         // ST (DeveloperBalance.st:531): yourself);
-        // ST (DeveloperBalance.st:532): add: (Label new text: 'Task Categories'; fontSize: 20; bold; color: '{AppThemeBinding Light=#404040, Dark=#919191}'; yourself);
-        // ST (DeveloperBalance.st:533): add: (self categoryChart: categories projects: projects);
-        // ST (DeveloperBalance.st:534): add: (Label new text: 'Projects'; fontSize: 20; bold; color: '{AppThemeBinding Light=#404040, Dark=#919191}'; yourself);
-        // ST (DeveloperBalance.st:535): add: (ScrollView new orientation: #horizontal; add: cards; yourself);
-        // ST (DeveloperBalance.st:536): add: (HorizontalStack new
-        // ST (DeveloperBalance.st:537): add: (Label new text: 'Tasks'; fontSize: 20; bold; color: '{AppThemeBinding Light=#404040, Dark=#919191}'; yourself);
-        // ST (DeveloperBalance.st:538): add: (Button new
-        // ST (DeveloperBalance.st:539): text: 'Clean';
-        // ST (DeveloperBalance.st:540): backgroundColor: '#00000000';
-        // ST (DeveloperBalance.st:541): foregroundColor: '#512BD4';
-        // ST (DeveloperBalance.st:542): visible: ((self hasCompleted: projects) == true);
-        // ST (DeveloperBalance.st:543): onTap: [ dispatch value: #cleanTasks ];
-        // ST (DeveloperBalance.st:544): yourself);
-        // ST (DeveloperBalance.st:545): yourself);
-        // ST (DeveloperBalance.st:546): add: tasks;
+        // ST (DeveloperBalance.st:532): yourself.
+        // ST (DeveloperBalance.st:533): ^ Overlay new
+        // ST (DeveloperBalance.st:534): add: (self pageShell: model title: ('' headingDateString) dispatch: dispatch body: body);
+        // ST (DeveloperBalance.st:535): add: (Button new
+        // ST (DeveloperBalance.st:536): text: '+';
+        // ST (DeveloperBalance.st:537): fontSize: 28;
+        // ST (DeveloperBalance.st:538): width: 60;
+        // ST (DeveloperBalance.st:539): height: 60;
+        // ST (DeveloperBalance.st:540): cornerRadius: 30;
+        // ST (DeveloperBalance.st:541): margin: 24;
+        // ST (DeveloperBalance.st:542): backgroundColor: '#512BD4';
+        // ST (DeveloperBalance.st:543): foregroundColor: '#FFFFFF';
+        // ST (DeveloperBalance.st:544): alignment: #end;
+        // ST (DeveloperBalance.st:545): verticalAlignment: #bottom;
+        // ST (DeveloperBalance.st:546): onTap: [ dispatch value: #addTask ];
         // ST (DeveloperBalance.st:547): yourself);
-        // ST (DeveloperBalance.st:548): yourself.
-        // ST (DeveloperBalance.st:549): ^ Overlay new
-        // ST (DeveloperBalance.st:550): add: (self pageShell: model title: 'Thursday, Dec 10' dispatch: dispatch body: body);
-        // ST (DeveloperBalance.st:551): add: (Button new
-        // ST (DeveloperBalance.st:552): text: '+';
-        // ST (DeveloperBalance.st:553): fontSize: 28;
-        // ST (DeveloperBalance.st:554): width: 60;
-        // ST (DeveloperBalance.st:555): height: 60;
-        // ST (DeveloperBalance.st:556): cornerRadius: 30;
-        // ST (DeveloperBalance.st:557): margin: 24;
-        // ST (DeveloperBalance.st:558): backgroundColor: '#512BD4';
-        // ST (DeveloperBalance.st:559): foregroundColor: '#FFFFFF';
-        // ST (DeveloperBalance.st:560): alignment: #end;
-        // ST (DeveloperBalance.st:561): verticalAlignment: #bottom;
-        // ST (DeveloperBalance.st:562): onTap: [ dispatch value: #addTask ];
-        // ST (DeveloperBalance.st:563): yourself);
-        // ST (DeveloperBalance.st:564): yourself
+        // ST (DeveloperBalance.st:548): yourself
         // Smalltalk: dashboardView:dispatch:
         var projects: Any? = null
         var categories: Any? = null
@@ -1898,374 +1975,381 @@ open class DeveloperBalanceApp : TalkDSLMVUApp() {
         var body: Any? = null
         projects = ssAt(model, TalkDSLSymbol("projects"))
         categories = ssAt(model, TalkDSLSymbol("categories"))
-        cards = projects.injectInto(run { val _r1: Any? = TalkDSLWidget("HorizontalStack"); ssWidgetProp(_r1, "spacing", 12); _r1 }, { row: Any?, project: Any? -> ssWidgetAdd(row, this.projectCardDispatch(project, dispatch)) })
-        tasks = this.allTasks(projects).injectInto(run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 12); _r2 }, { col: Any?, task: Any? -> ssWidgetAdd(col, this.taskRowDispatch(task, dispatch)) })
-        body = run { val _r3: Any? = TalkDSLWidget("ScrollView"); _r3.rowWeight(1); ssWidgetAdd(_r3, run { val _r4: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r4, "spacing", 16); ssWidgetProp(_r4, "margin", "16,8,16,80"); ssWidgetAdd(_r4, run { val _r5: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r5, "text", "Refresh"); ssWidgetProp(_r5, "backgroundColor", "#00000000"); ssWidgetProp(_r5, "foregroundColor", "#512BD4"); ssWidgetProp(_r5, "alignment", TalkDSLSymbol("end")); ssWidgetProp(_r5, "onTap", { ssCallBlock(dispatch, TalkDSLSymbol("refresh")) }); _r5 }); ssWidgetAdd(_r4, run { val _r6: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r6, "text", "Task Categories"); ssWidgetProp(_r6, "fontSize", 20); ssWidgetFlag(_r6, "bold"); ssWidgetProp(_r6, "color", "{AppThemeBinding Light=#404040, Dark=#919191}"); _r6 }); ssWidgetAdd(_r4, this.categoryChartProjects(categories, projects)); ssWidgetAdd(_r4, run { val _r7: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r7, "text", "Projects"); ssWidgetProp(_r7, "fontSize", 20); ssWidgetFlag(_r7, "bold"); ssWidgetProp(_r7, "color", "{AppThemeBinding Light=#404040, Dark=#919191}"); _r7 }); ssWidgetAdd(_r4, run { val _r8: Any? = TalkDSLWidget("ScrollView"); ssWidgetProp(_r8, "orientation", TalkDSLSymbol("horizontal")); ssWidgetAdd(_r8, cards); _r8 }); ssWidgetAdd(_r4, run { val _r9: Any? = TalkDSLWidget("HorizontalStack"); ssWidgetAdd(_r9, run { val _r10: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r10, "text", "Tasks"); ssWidgetProp(_r10, "fontSize", 20); ssWidgetFlag(_r10, "bold"); ssWidgetProp(_r10, "color", "{AppThemeBinding Light=#404040, Dark=#919191}"); _r10 }); ssWidgetAdd(_r9, run { val _r11: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r11, "text", "Clean"); ssWidgetProp(_r11, "backgroundColor", "#00000000"); ssWidgetProp(_r11, "foregroundColor", "#512BD4"); ssWidgetProp(_r11, "visible", ssEq(this.hasCompleted(projects), true)); ssWidgetProp(_r11, "onTap", { ssCallBlock(dispatch, TalkDSLSymbol("cleanTasks")) }); _r11 }); _r9 }); ssWidgetAdd(_r4, tasks); _r4 }); _r3 }
-        return run { val _r12: Any? = TalkDSLWidget("Overlay"); ssWidgetAdd(_r12, this.pageShellTitleDispatchBody(model, "Thursday, Dec 10", dispatch, body)); ssWidgetAdd(_r12, run { val _r13: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r13, "text", "+"); ssWidgetProp(_r13, "fontSize", 28); ssWidgetProp(_r13, "width", 60); ssWidgetProp(_r13, "height", 60); ssWidgetProp(_r13, "cornerRadius", 30); ssWidgetProp(_r13, "margin", 24); ssWidgetProp(_r13, "backgroundColor", "#512BD4"); ssWidgetProp(_r13, "foregroundColor", "#FFFFFF"); ssWidgetProp(_r13, "alignment", TalkDSLSymbol("end")); _r13.verticalAlignment(TalkDSLSymbol("bottom")); ssWidgetProp(_r13, "onTap", { ssCallBlock(dispatch, TalkDSLSymbol("addTask")) }); _r13 }); _r12 }
+        cards = ssInject(projects, run { val _r1: Any? = TalkDSLWidget("HorizontalStack"); ssWidgetProp(_r1, "spacing", 12); _r1 }, { row: Any?, project: Any? -> ssWidgetAdd(row, ssSend(this, "projectCardDispatch", project, dispatch)) })
+        tasks = ssInject(ssSend(this, "allTasks", projects), run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 12); _r2 }, { col: Any?, task: Any? -> ssWidgetAdd(col, ssSend(this, "taskRowDispatch", task, dispatch)) })
+        body = run { val _r3: Any? = TalkDSLWidget("ScrollView"); ssWidgetProp(_r3, "rowWeight", 1); ssWidgetAdd(_r3, run { val _r4: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r4, "spacing", 16); ssWidgetProp(_r4, "margin", "16,8,16,80"); ssWidgetAdd(_r4, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "Task Categories"); ssWidgetProp(_r5, "fontSize", 20); ssWidgetFlag(_r5, "bold"); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#404040, Dark=#919191}"); _r5 }); ssWidgetAdd(_r4, ssSend(this, "categoryChartProjects", categories, projects)); ssWidgetAdd(_r4, run { val _r6: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r6, "text", "Projects"); ssWidgetProp(_r6, "fontSize", 20); ssWidgetFlag(_r6, "bold"); ssWidgetProp(_r6, "color", "{AppThemeBinding Light=#404040, Dark=#919191}"); _r6 }); ssWidgetAdd(_r4, run { val _r7: Any? = TalkDSLWidget("ScrollView"); ssWidgetProp(_r7, "orientation", TalkDSLSymbol("horizontal")); ssWidgetAdd(_r7, cards); _r7 }); ssWidgetAdd(_r4, run { val _r8: Any? = TalkDSLWidget("HorizontalStack"); ssWidgetAdd(_r8, run { val _r9: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r9, "text", "Tasks"); ssWidgetProp(_r9, "fontSize", 20); ssWidgetFlag(_r9, "bold"); ssWidgetProp(_r9, "color", "{AppThemeBinding Light=#404040, Dark=#919191}"); _r9 }); ssWidgetAdd(_r8, run { val _r10: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r10, "text", "Clean"); ssWidgetProp(_r10, "backgroundColor", "#00000000"); ssWidgetProp(_r10, "foregroundColor", "#512BD4"); ssWidgetProp(_r10, "visible", ssEq(ssSend(this, "hasCompleted", projects), true)); ssWidgetProp(_r10, "onTap", { ssCallBlock(dispatch, TalkDSLSymbol("cleanTasks")) }); _r10 }); _r8 }); ssWidgetAdd(_r4, tasks); _r4 }); _r3 }
+        return run { val _r11: Any? = TalkDSLWidget("Overlay"); ssWidgetAdd(_r11, ssSend(this, "pageShellTitleDispatchBody", model, ssHeadingDateString(""), dispatch, body)); ssWidgetAdd(_r11, run { val _r12: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r12, "text", "+"); ssWidgetProp(_r12, "fontSize", 28); ssWidgetProp(_r12, "width", 60); ssWidgetProp(_r12, "height", 60); ssWidgetProp(_r12, "cornerRadius", 30); ssWidgetProp(_r12, "margin", 24); ssWidgetProp(_r12, "backgroundColor", "#512BD4"); ssWidgetProp(_r12, "foregroundColor", "#FFFFFF"); ssWidgetProp(_r12, "alignment", TalkDSLSymbol("end")); ssWidgetProp(_r12, "verticalAlignment", TalkDSLSymbol("bottom")); ssWidgetProp(_r12, "onTap", { ssCallBlock(dispatch, TalkDSLSymbol("addTask")) }); _r12 }); _r11 }
     }
 
-    // Source: DeveloperBalance.st:568
+    // Source: DeveloperBalance.st:552
     open fun categoryChartProjects(categories: Any?, projects: Any?): Any? {
-        // ST (DeveloperBalance.st:569): slices := categories collect: [ :category |
-        // ST (DeveloperBalance.st:570): | title count |
-        // ST (DeveloperBalance.st:571): title := category at: #title.
-        // ST (DeveloperBalance.st:572): count := (projects select: [ :project | (project at: #category) = title ]) inject: 0 into: [ :n :project | n + ((project at: #tasks) size) ].
-        // ST (DeveloperBalance.st:573): #{ #title -> title. #value -> count. #color -> (category at: #color) }
-        // ST (DeveloperBalance.st:574): ].
-        // ST (DeveloperBalance.st:575): ^ DoughnutChart new
-        // ST (DeveloperBalance.st:576): width: 560;
-        // ST (DeveloperBalance.st:577): height: 250;
-        // ST (DeveloperBalance.st:578): slices: slices;
-        // ST (DeveloperBalance.st:579): yourself
+        // ST (DeveloperBalance.st:553): slices := categories collect: [ :category |
+        // ST (DeveloperBalance.st:554): | title count |
+        // ST (DeveloperBalance.st:555): title := category at: #title.
+        // ST (DeveloperBalance.st:556): count := (projects select: [ :project | (project at: #category) = title ]) inject: 0 into: [ :n :project | n + ((project at: #tasks) size) ].
+        // ST (DeveloperBalance.st:557): #{ #title -> title. #value -> count. #color -> (category at: #color) }
+        // ST (DeveloperBalance.st:558): ].
+        // ST (DeveloperBalance.st:559): ^ Card new
+        // ST (DeveloperBalance.st:560): height: 200;
+        // ST (DeveloperBalance.st:561): cornerRadius: 20;
+        // ST (DeveloperBalance.st:562): borderThickness: 0;
+        // ST (DeveloperBalance.st:563): padding: 0;
+        // ST (DeveloperBalance.st:564): backgroundColor: '{AppThemeBinding Light=#E0E0E0, Dark=#222228}';
+        // ST (DeveloperBalance.st:565): add: (DoughnutChart new
+        // ST (DeveloperBalance.st:566): height: 200;
+        // ST (DeveloperBalance.st:567): slices: slices;
+        // ST (DeveloperBalance.st:568): yourself);
+        // ST (DeveloperBalance.st:569): yourself
         // Smalltalk: categoryChart:projects:
         var slices: Any? = null
-        slices = ssCollect(categories, { category: Any? -> var title: Any? = null; var count: Any? = null; title = ssAt(category, TalkDSLSymbol("title")); count = ssSelect(projects, { project: Any? -> ssEq(ssAt(project, TalkDSLSymbol("category")), title) }).injectInto(0, { n: Any?, project: Any? -> ssAdd(n, ssSize(ssAt(project, TalkDSLSymbol("tasks")))) }); ssDict(listOf(TalkDSLSymbol("title") to title, TalkDSLSymbol("value") to count, TalkDSLSymbol("color") to ssAt(category, TalkDSLSymbol("color")))) })
-        return run { val _r1: Any? = TalkDSLWidget("DoughnutChart"); ssWidgetProp(_r1, "width", 560); ssWidgetProp(_r1, "height", 250); _r1.slices(slices); _r1 }
+        slices = ssCollect(categories, { category: Any? -> var title: Any? = null; var count: Any? = null; title = ssAt(category, TalkDSLSymbol("title")); count = ssInject(ssSelect(projects, { project: Any? -> ssEq(ssAt(project, TalkDSLSymbol("category")), title) }), 0, { n: Any?, project: Any? -> ssAdd(n, ssSize(ssAt(project, TalkDSLSymbol("tasks")))) }); ssDict(listOf(TalkDSLSymbol("title") to title, TalkDSLSymbol("value") to count, TalkDSLSymbol("color") to ssAt(category, TalkDSLSymbol("color")))) })
+        return run { val _r1: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r1, "height", 200); ssWidgetProp(_r1, "cornerRadius", 20); ssWidgetProp(_r1, "borderThickness", 0); ssWidgetProp(_r1, "padding", 0); ssWidgetProp(_r1, "backgroundColor", "{AppThemeBinding Light=#E0E0E0, Dark=#222228}"); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("DoughnutChart"); ssWidgetProp(_r2, "height", 200); ssWidgetProp(_r2, "slices", slices); _r2 }); _r1 }
     }
 
-    // Source: DeveloperBalance.st:583
+    // Source: DeveloperBalance.st:573
     open fun projectCardDispatch(project: Any?, dispatch: Any?): Any? {
-        // ST (DeveloperBalance.st:584): tags := (project at: #tags) inject: (HorizontalStack new spacing: 6; yourself) into: [ :row :tag |
-        // ST (DeveloperBalance.st:585): row add: (Label new
-        // ST (DeveloperBalance.st:586): text: (tag at: #title);
-        // ST (DeveloperBalance.st:587): padding: '10,4';
-        // ST (DeveloperBalance.st:588): cornerRadius: 12;
-        // ST (DeveloperBalance.st:589): fontSize: 13;
-        // ST (DeveloperBalance.st:590): backgroundColor: (tag at: #color);
-        // ST (DeveloperBalance.st:591): color: '#FFFFFF';
-        // ST (DeveloperBalance.st:592): yourself)
-        // ST (DeveloperBalance.st:593): ].
-        // ST (DeveloperBalance.st:594): ^ Card new
-        // ST (DeveloperBalance.st:595): width: 200;
-        // ST (DeveloperBalance.st:596): padding: 16;
-        // ST (DeveloperBalance.st:597): cornerRadius: 12;
-        // ST (DeveloperBalance.st:598): borderThickness: 0;
-        // ST (DeveloperBalance.st:599): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#222228}';
-        // ST (DeveloperBalance.st:600): onTap: [ dispatch value: #{ #type -> #openProject. #value -> (project at: #id) } ];
-        // ST (DeveloperBalance.st:601): add: (Label new
-        // ST (DeveloperBalance.st:602): text: (self iconOf: project);
-        // ST (DeveloperBalance.st:603): fontFamily: 'FluentSystemIcons';
-        // ST (DeveloperBalance.st:604): fontSize: 22;
-        // ST (DeveloperBalance.st:605): color: (project at: #color);
-        // ST (DeveloperBalance.st:606): yourself);
-        // ST (DeveloperBalance.st:607): add: (Label new text: (project at: #name); fontSize: 14; bold; color: '{AppThemeBinding Light=#404040, Dark=#919191}'; yourself);
-        // ST (DeveloperBalance.st:608): add: (Label new text: (project at: #description); fontSize: 14; color: '{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}'; yourself);
-        // ST (DeveloperBalance.st:609): add: tags;
-        // ST (DeveloperBalance.st:610): yourself
+        // ST (DeveloperBalance.st:574): tags := (project at: #tags) inject: (HorizontalStack new spacing: 6; yourself) into: [ :row :tag |
+        // ST (DeveloperBalance.st:575): row add: (Label new
+        // ST (DeveloperBalance.st:576): text: (tag at: #title);
+        // ST (DeveloperBalance.st:577): padding: '12,6';
+        // ST (DeveloperBalance.st:578): cornerRadius: 16;
+        // ST (DeveloperBalance.st:579): fontSize: 14;
+        // ST (DeveloperBalance.st:580): backgroundColor: (tag at: #color);
+        // ST (DeveloperBalance.st:581): color: '#FFFFFF';
+        // ST (DeveloperBalance.st:582): yourself)
+        // ST (DeveloperBalance.st:583): ].
+        // ST (DeveloperBalance.st:584): ^ Card new
+        // ST (DeveloperBalance.st:585): width: 200;
+        // ST (DeveloperBalance.st:586): padding: 15;
+        // ST (DeveloperBalance.st:587): spacing: 15;
+        // ST (DeveloperBalance.st:588): cornerRadius: 20;
+        // ST (DeveloperBalance.st:589): borderThickness: 0;
+        // ST (DeveloperBalance.st:590): backgroundColor: '{AppThemeBinding Light=#E0E0E0, Dark=#222228}';
+        // ST (DeveloperBalance.st:591): onTap: [ dispatch value: #{ #type -> #openProject. #value -> (project at: #id) } ];
+        // ST (DeveloperBalance.st:592): add: (Label new
+        // ST (DeveloperBalance.st:593): text: (self iconOf: project);
+        // ST (DeveloperBalance.st:594): fontFamily: 'FluentSystemIcons';
+        // ST (DeveloperBalance.st:595): fontSize: 22;
+        // ST (DeveloperBalance.st:596): color: '{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}';
+        // ST (DeveloperBalance.st:597): yourself);
+        // ST (DeveloperBalance.st:598): add: (Label new text: ((project at: #name) asString) asUppercase; fontSize: 14; color: '{AppThemeBinding Light=#404040, Dark=#919191}'; yourself);
+        // ST (DeveloperBalance.st:599): add: (Label new text: (project at: #description); fontSize: 16; color: '{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}'; yourself);
+        // ST (DeveloperBalance.st:600): add: tags;
+        // ST (DeveloperBalance.st:601): yourself
         // Smalltalk: projectCard:dispatch:
         var tags: Any? = null
-        tags = ssAt(project, TalkDSLSymbol("tags")).injectInto(run { val _r1: Any? = TalkDSLWidget("HorizontalStack"); ssWidgetProp(_r1, "spacing", 6); _r1 }, { row: Any?, tag: Any? -> ssWidgetAdd(row, run { val _r2: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r2, "text", ssAt(tag, TalkDSLSymbol("title"))); ssWidgetProp(_r2, "padding", "10,4"); ssWidgetProp(_r2, "cornerRadius", 12); ssWidgetProp(_r2, "fontSize", 13); ssWidgetProp(_r2, "backgroundColor", ssAt(tag, TalkDSLSymbol("color"))); ssWidgetProp(_r2, "color", "#FFFFFF"); _r2 }) })
-        return run { val _r3: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r3, "width", 200); ssWidgetProp(_r3, "padding", 16); ssWidgetProp(_r3, "cornerRadius", 12); ssWidgetProp(_r3, "borderThickness", 0); ssWidgetProp(_r3, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#222228}"); ssWidgetProp(_r3, "onTap", { ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("openProject"), TalkDSLSymbol("value") to ssAt(project, TalkDSLSymbol("id"))))) }); ssWidgetAdd(_r3, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", this.iconOf(project)); _r4.fontFamily("FluentSystemIcons"); ssWidgetProp(_r4, "fontSize", 22); ssWidgetProp(_r4, "color", ssAt(project, TalkDSLSymbol("color"))); _r4 }); ssWidgetAdd(_r3, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", ssAt(project, TalkDSLSymbol("name"))); ssWidgetProp(_r5, "fontSize", 14); ssWidgetFlag(_r5, "bold"); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#404040, Dark=#919191}"); _r5 }); ssWidgetAdd(_r3, run { val _r6: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r6, "text", ssAt(project, TalkDSLSymbol("description"))); ssWidgetProp(_r6, "fontSize", 14); ssWidgetProp(_r6, "color", "{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}"); _r6 }); ssWidgetAdd(_r3, tags); _r3 }
+        tags = ssInject(ssAt(project, TalkDSLSymbol("tags")), run { val _r1: Any? = TalkDSLWidget("HorizontalStack"); ssWidgetProp(_r1, "spacing", 6); _r1 }, { row: Any?, tag: Any? -> ssWidgetAdd(row, run { val _r2: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r2, "text", ssAt(tag, TalkDSLSymbol("title"))); ssWidgetProp(_r2, "padding", "12,6"); ssWidgetProp(_r2, "cornerRadius", 16); ssWidgetProp(_r2, "fontSize", 14); ssWidgetProp(_r2, "backgroundColor", ssAt(tag, TalkDSLSymbol("color"))); ssWidgetProp(_r2, "color", "#FFFFFF"); _r2 }) })
+        return run { val _r3: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r3, "width", 200); ssWidgetProp(_r3, "padding", 15); ssWidgetProp(_r3, "spacing", 15); ssWidgetProp(_r3, "cornerRadius", 20); ssWidgetProp(_r3, "borderThickness", 0); ssWidgetProp(_r3, "backgroundColor", "{AppThemeBinding Light=#E0E0E0, Dark=#222228}"); ssWidgetProp(_r3, "onTap", { ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("openProject"), TalkDSLSymbol("value") to ssAt(project, TalkDSLSymbol("id"))))) }); ssWidgetAdd(_r3, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", ssSend(this, "iconOf", project)); ssWidgetProp(_r4, "fontFamily", "FluentSystemIcons"); ssWidgetProp(_r4, "fontSize", 22); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}"); _r4 }); ssWidgetAdd(_r3, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", ssAsUppercase(ssAsString(ssAt(project, TalkDSLSymbol("name"))))); ssWidgetProp(_r5, "fontSize", 14); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#404040, Dark=#919191}"); _r5 }); ssWidgetAdd(_r3, run { val _r6: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r6, "text", ssAt(project, TalkDSLSymbol("description"))); ssWidgetProp(_r6, "fontSize", 16); ssWidgetProp(_r6, "color", "{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}"); _r6 }); ssWidgetAdd(_r3, tags); _r3 }
     }
 
-    // Source: DeveloperBalance.st:614
+    // Source: DeveloperBalance.st:605
     open fun taskRowDispatch(task: Any?, dispatch: Any?): Any? {
-        // ST (DeveloperBalance.st:615): ^ Card new
-        // ST (DeveloperBalance.st:616): padding: '12,8';
-        // ST (DeveloperBalance.st:617): cornerRadius: 20;
-        // ST (DeveloperBalance.st:618): borderThickness: 0;
-        // ST (DeveloperBalance.st:619): backgroundColor: '{AppThemeBinding Light=#E0E0E0, Dark=#222228}';
-        // ST (DeveloperBalance.st:620): add: (HorizontalStack new
-        // ST (DeveloperBalance.st:621): spacing: 8;
-        // ST (DeveloperBalance.st:622): add: (CheckBox new
-        // ST (DeveloperBalance.st:623): isChecked: ((task at: #done) == true);
-        // ST (DeveloperBalance.st:624): onChange: [ :val | dispatch value: #{ #type -> #toggleTask. #value -> (task at: #id). #done -> val } ];
-        // ST (DeveloperBalance.st:625): yourself);
-        // ST (DeveloperBalance.st:626): add: (Label new
-        // ST (DeveloperBalance.st:627): text: (task at: #title);
-        // ST (DeveloperBalance.st:628): fontSize: 16;
-        // ST (DeveloperBalance.st:629): color: '{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}';
-        // ST (DeveloperBalance.st:630): onTap: [ dispatch value: #{ #type -> #openTask. #value -> (task at: #id) } ];
-        // ST (DeveloperBalance.st:631): yourself);
-        // ST (DeveloperBalance.st:632): yourself);
-        // ST (DeveloperBalance.st:633): yourself
+        // ST (DeveloperBalance.st:606): ^ Card new
+        // ST (DeveloperBalance.st:607): padding: 15;
+        // ST (DeveloperBalance.st:608): cornerRadius: 20;
+        // ST (DeveloperBalance.st:609): borderThickness: 0;
+        // ST (DeveloperBalance.st:610): backgroundColor: '{AppThemeBinding Light=#E0E0E0, Dark=#222228}';
+        // ST (DeveloperBalance.st:611): add: (HorizontalStack new
+        // ST (DeveloperBalance.st:612): spacing: 8;
+        // ST (DeveloperBalance.st:613): add: (CheckBox new
+        // ST (DeveloperBalance.st:614): isChecked: ((task at: #done) == true);
+        // ST (DeveloperBalance.st:615): onChange: [ :val | dispatch value: #{ #type -> #toggleTask. #value -> (task at: #id). #done -> val } ];
+        // ST (DeveloperBalance.st:616): yourself);
+        // ST (DeveloperBalance.st:617): add: (Label new
+        // ST (DeveloperBalance.st:618): text: (task at: #title);
+        // ST (DeveloperBalance.st:619): fontSize: 16;
+        // ST (DeveloperBalance.st:620): color: '{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}';
+        // ST (DeveloperBalance.st:621): onTap: [ dispatch value: #{ #type -> #openTask. #value -> (task at: #id) } ];
+        // ST (DeveloperBalance.st:622): yourself);
+        // ST (DeveloperBalance.st:623): yourself);
+        // ST (DeveloperBalance.st:624): yourself
         // Smalltalk: taskRow:dispatch:
-        return run { val _r1: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r1, "padding", "12,8"); ssWidgetProp(_r1, "cornerRadius", 20); ssWidgetProp(_r1, "borderThickness", 0); ssWidgetProp(_r1, "backgroundColor", "{AppThemeBinding Light=#E0E0E0, Dark=#222228}"); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("HorizontalStack"); ssWidgetProp(_r2, "spacing", 8); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("CheckBox"); _r3.isChecked(ssEq(ssAt(task, TalkDSLSymbol("done")), true)); ssWidgetProp(_r3, "onChange", { `val`: Any? -> ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("toggleTask"), TalkDSLSymbol("value") to ssAt(task, TalkDSLSymbol("id")), TalkDSLSymbol("done") to `val`))) }); _r3 }); ssWidgetAdd(_r2, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", ssAt(task, TalkDSLSymbol("title"))); ssWidgetProp(_r4, "fontSize", 16); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}"); ssWidgetProp(_r4, "onTap", { ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("openTask"), TalkDSLSymbol("value") to ssAt(task, TalkDSLSymbol("id"))))) }); _r4 }); _r2 }); _r1 }
+        return run { val _r1: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r1, "padding", 15); ssWidgetProp(_r1, "cornerRadius", 20); ssWidgetProp(_r1, "borderThickness", 0); ssWidgetProp(_r1, "backgroundColor", "{AppThemeBinding Light=#E0E0E0, Dark=#222228}"); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("HorizontalStack"); ssWidgetProp(_r2, "spacing", 8); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("CheckBox"); ssWidgetProp(_r3, "isChecked", ssEq(ssAt(task, TalkDSLSymbol("done")), true)); ssWidgetProp(_r3, "onChange", { `val`: Any? -> ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("toggleTask"), TalkDSLSymbol("value") to ssAt(task, TalkDSLSymbol("id")), TalkDSLSymbol("done") to `val`))) }); _r3 }); ssWidgetAdd(_r2, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", ssAt(task, TalkDSLSymbol("title"))); ssWidgetProp(_r4, "fontSize", 16); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}"); ssWidgetProp(_r4, "onTap", { ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("openTask"), TalkDSLSymbol("value") to ssAt(task, TalkDSLSymbol("id"))))) }); _r4 }); _r2 }); _r1 }
     }
 
-    // Source: DeveloperBalance.st:636
+    // Source: DeveloperBalance.st:627
     open fun projectsViewDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (DeveloperBalance.st:637): cards := (model at: #projects) inject: (VerticalStack new spacing: 10; yourself) into: [ :col :project |
-        // ST (DeveloperBalance.st:638): col add: (Card new
-        // ST (DeveloperBalance.st:639): padding: 12;
-        // ST (DeveloperBalance.st:640): cornerRadius: 8;
-        // ST (DeveloperBalance.st:641): borderThickness: 0;
-        // ST (DeveloperBalance.st:642): backgroundColor: '{AppThemeBinding Light=#E0E0E0, Dark=#222228}';
-        // ST (DeveloperBalance.st:643): onTap: [ dispatch value: #{ #type -> #openProject. #value -> (project at: #id) } ];
-        // ST (DeveloperBalance.st:644): add: (Label new text: (project at: #name); fontSize: 24; color: '{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}'; yourself);
-        // ST (DeveloperBalance.st:645): add: (Label new text: (project at: #description); color: '{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}'; yourself);
-        // ST (DeveloperBalance.st:646): yourself)
-        // ST (DeveloperBalance.st:647): ].
-        // ST (DeveloperBalance.st:648): body := ScrollView new
-        // ST (DeveloperBalance.st:649): margin: 16;
-        // ST (DeveloperBalance.st:650): rowWeight: 1;
-        // ST (DeveloperBalance.st:651): add: cards;
-        // ST (DeveloperBalance.st:652): yourself.
-        // ST (DeveloperBalance.st:653): ^ Overlay new
-        // ST (DeveloperBalance.st:654): add: (self pageShell: model title: 'Projects' dispatch: dispatch body: body);
-        // ST (DeveloperBalance.st:655): add: (Button new
-        // ST (DeveloperBalance.st:656): text: '+';
-        // ST (DeveloperBalance.st:657): fontSize: 28;
-        // ST (DeveloperBalance.st:658): width: 60;
-        // ST (DeveloperBalance.st:659): height: 60;
-        // ST (DeveloperBalance.st:660): cornerRadius: 30;
-        // ST (DeveloperBalance.st:661): margin: 24;
-        // ST (DeveloperBalance.st:662): backgroundColor: '#512BD4';
-        // ST (DeveloperBalance.st:663): foregroundColor: '#FFFFFF';
-        // ST (DeveloperBalance.st:664): alignment: #end;
-        // ST (DeveloperBalance.st:665): verticalAlignment: #bottom;
-        // ST (DeveloperBalance.st:666): onTap: [ dispatch value: #addProject ];
-        // ST (DeveloperBalance.st:667): yourself);
-        // ST (DeveloperBalance.st:668): yourself
+        // ST (DeveloperBalance.st:628): cards := (model at: #projects) inject: (VerticalStack new spacing: 10; yourself) into: [ :col :project |
+        // ST (DeveloperBalance.st:629): col add: (Card new
+        // ST (DeveloperBalance.st:630): padding: 12;
+        // ST (DeveloperBalance.st:631): cornerRadius: 8;
+        // ST (DeveloperBalance.st:632): borderThickness: 0;
+        // ST (DeveloperBalance.st:633): backgroundColor: '{AppThemeBinding Light=#E0E0E0, Dark=#222228}';
+        // ST (DeveloperBalance.st:634): onTap: [ dispatch value: #{ #type -> #openProject. #value -> (project at: #id) } ];
+        // ST (DeveloperBalance.st:635): add: (Label new text: (project at: #name); fontSize: 24; color: '{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}'; yourself);
+        // ST (DeveloperBalance.st:636): add: (Label new text: (project at: #description); color: '{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}'; yourself);
+        // ST (DeveloperBalance.st:637): yourself)
+        // ST (DeveloperBalance.st:638): ].
+        // ST (DeveloperBalance.st:639): body := ScrollView new
+        // ST (DeveloperBalance.st:640): margin: 16;
+        // ST (DeveloperBalance.st:641): rowWeight: 1;
+        // ST (DeveloperBalance.st:642): add: cards;
+        // ST (DeveloperBalance.st:643): yourself.
+        // ST (DeveloperBalance.st:644): ^ Overlay new
+        // ST (DeveloperBalance.st:645): add: (self pageShell: model title: 'Projects' dispatch: dispatch body: body);
+        // ST (DeveloperBalance.st:646): add: (Button new
+        // ST (DeveloperBalance.st:647): text: '+';
+        // ST (DeveloperBalance.st:648): fontSize: 28;
+        // ST (DeveloperBalance.st:649): width: 60;
+        // ST (DeveloperBalance.st:650): height: 60;
+        // ST (DeveloperBalance.st:651): cornerRadius: 30;
+        // ST (DeveloperBalance.st:652): margin: 24;
+        // ST (DeveloperBalance.st:653): backgroundColor: '#512BD4';
+        // ST (DeveloperBalance.st:654): foregroundColor: '#FFFFFF';
+        // ST (DeveloperBalance.st:655): alignment: #end;
+        // ST (DeveloperBalance.st:656): verticalAlignment: #bottom;
+        // ST (DeveloperBalance.st:657): onTap: [ dispatch value: #addProject ];
+        // ST (DeveloperBalance.st:658): yourself);
+        // ST (DeveloperBalance.st:659): yourself
         // Smalltalk: projectsView:dispatch:
         var cards: Any? = null
         var body: Any? = null
-        cards = ssAt(model, TalkDSLSymbol("projects")).injectInto(run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "spacing", 10); _r1 }, { col: Any?, project: Any? -> ssWidgetAdd(col, run { val _r2: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r2, "padding", 12); ssWidgetProp(_r2, "cornerRadius", 8); ssWidgetProp(_r2, "borderThickness", 0); ssWidgetProp(_r2, "backgroundColor", "{AppThemeBinding Light=#E0E0E0, Dark=#222228}"); ssWidgetProp(_r2, "onTap", { ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("openProject"), TalkDSLSymbol("value") to ssAt(project, TalkDSLSymbol("id"))))) }); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r3, "text", ssAt(project, TalkDSLSymbol("name"))); ssWidgetProp(_r3, "fontSize", 24); ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}"); _r3 }); ssWidgetAdd(_r2, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", ssAt(project, TalkDSLSymbol("description"))); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}"); _r4 }); _r2 }) })
-        body = run { val _r5: Any? = TalkDSLWidget("ScrollView"); ssWidgetProp(_r5, "margin", 16); _r5.rowWeight(1); ssWidgetAdd(_r5, cards); _r5 }
-        return run { val _r6: Any? = TalkDSLWidget("Overlay"); ssWidgetAdd(_r6, this.pageShellTitleDispatchBody(model, "Projects", dispatch, body)); ssWidgetAdd(_r6, run { val _r7: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r7, "text", "+"); ssWidgetProp(_r7, "fontSize", 28); ssWidgetProp(_r7, "width", 60); ssWidgetProp(_r7, "height", 60); ssWidgetProp(_r7, "cornerRadius", 30); ssWidgetProp(_r7, "margin", 24); ssWidgetProp(_r7, "backgroundColor", "#512BD4"); ssWidgetProp(_r7, "foregroundColor", "#FFFFFF"); ssWidgetProp(_r7, "alignment", TalkDSLSymbol("end")); _r7.verticalAlignment(TalkDSLSymbol("bottom")); ssWidgetProp(_r7, "onTap", { ssCallBlock(dispatch, TalkDSLSymbol("addProject")) }); _r7 }); _r6 }
+        cards = ssInject(ssAt(model, TalkDSLSymbol("projects")), run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "spacing", 10); _r1 }, { col: Any?, project: Any? -> ssWidgetAdd(col, run { val _r2: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r2, "padding", 12); ssWidgetProp(_r2, "cornerRadius", 8); ssWidgetProp(_r2, "borderThickness", 0); ssWidgetProp(_r2, "backgroundColor", "{AppThemeBinding Light=#E0E0E0, Dark=#222228}"); ssWidgetProp(_r2, "onTap", { ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("openProject"), TalkDSLSymbol("value") to ssAt(project, TalkDSLSymbol("id"))))) }); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r3, "text", ssAt(project, TalkDSLSymbol("name"))); ssWidgetProp(_r3, "fontSize", 24); ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}"); _r3 }); ssWidgetAdd(_r2, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", ssAt(project, TalkDSLSymbol("description"))); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}"); _r4 }); _r2 }) })
+        body = run { val _r5: Any? = TalkDSLWidget("ScrollView"); ssWidgetProp(_r5, "margin", 16); ssWidgetProp(_r5, "rowWeight", 1); ssWidgetAdd(_r5, cards); _r5 }
+        return run { val _r6: Any? = TalkDSLWidget("Overlay"); ssWidgetAdd(_r6, ssSend(this, "pageShellTitleDispatchBody", model, "Projects", dispatch, body)); ssWidgetAdd(_r6, run { val _r7: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r7, "text", "+"); ssWidgetProp(_r7, "fontSize", 28); ssWidgetProp(_r7, "width", 60); ssWidgetProp(_r7, "height", 60); ssWidgetProp(_r7, "cornerRadius", 30); ssWidgetProp(_r7, "margin", 24); ssWidgetProp(_r7, "backgroundColor", "#512BD4"); ssWidgetProp(_r7, "foregroundColor", "#FFFFFF"); ssWidgetProp(_r7, "alignment", TalkDSLSymbol("end")); ssWidgetProp(_r7, "verticalAlignment", TalkDSLSymbol("bottom")); ssWidgetProp(_r7, "onTap", { ssCallBlock(dispatch, TalkDSLSymbol("addProject")) }); _r7 }); _r6 }
     }
 
-    // Source: DeveloperBalance.st:672
+    // Source: DeveloperBalance.st:663
     open fun projectFormDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (DeveloperBalance.st:673): chips := (model at: #categories) inject: (HorizontalStack new spacing: 8; yourself) into: [ :row :category |
-        // ST (DeveloperBalance.st:674): | on |
-        // ST (DeveloperBalance.st:675): on := (category at: #title) = (model at: #draftCategory).
-        // ST (DeveloperBalance.st:676): row add: (Button new
-        // ST (DeveloperBalance.st:677): text: (category at: #title);
-        // ST (DeveloperBalance.st:678): cornerRadius: 16;
-        // ST (DeveloperBalance.st:679): padding: '12,6';
-        // ST (DeveloperBalance.st:680): backgroundColor: (on ifTrue: [ category at: #color ] ifFalse: [ '#E0E0E0' ]);
-        // ST (DeveloperBalance.st:681): foregroundColor: (on ifTrue: [ '#FFFFFF' ] ifFalse: [ '#0D0D0D' ]);
-        // ST (DeveloperBalance.st:682): onTap: [ dispatch value: #{ #type -> #setDraftCategory. #value -> (category at: #title) } ];
-        // ST (DeveloperBalance.st:683): yourself)
-        // ST (DeveloperBalance.st:684): ].
-        // ST (DeveloperBalance.st:685): icons := (self seedIcons) inject: (HorizontalStack new spacing: 12; yourself) into: [ :row :icon |
-        // ST (DeveloperBalance.st:686): | on |
-        // ST (DeveloperBalance.st:687): on := (icon at: #glyph) = (model at: #draftIcon).
-        // ST (DeveloperBalance.st:688): row add: (VerticalStack new
-        // ST (DeveloperBalance.st:689): spacing: 4;
-        // ST (DeveloperBalance.st:690): add: (Label new
-        // ST (DeveloperBalance.st:691): text: (icon at: #glyph);
-        // ST (DeveloperBalance.st:692): fontFamily: 'FluentSystemIcons';
-        // ST (DeveloperBalance.st:693): fontSize: 24;
-        // ST (DeveloperBalance.st:694): alignment: #center;
-        // ST (DeveloperBalance.st:695): color: '{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}';
-        // ST (DeveloperBalance.st:696): onTap: [ dispatch value: #{ #type -> #iconSelected. #value -> (icon at: #glyph). #announce -> (icon at: #announce) } ];
+        // ST (DeveloperBalance.st:664): chips := (model at: #categories) inject: (HorizontalStack new spacing: 8; yourself) into: [ :row :category |
+        // ST (DeveloperBalance.st:665): | on |
+        // ST (DeveloperBalance.st:666): on := (category at: #title) = (model at: #draftCategory).
+        // ST (DeveloperBalance.st:667): row add: (Button new
+        // ST (DeveloperBalance.st:668): text: (category at: #title);
+        // ST (DeveloperBalance.st:669): cornerRadius: 16;
+        // ST (DeveloperBalance.st:670): padding: '12,6';
+        // ST (DeveloperBalance.st:671): backgroundColor: (on ifTrue: [ category at: #color ] ifFalse: [ '#E0E0E0' ]);
+        // ST (DeveloperBalance.st:672): foregroundColor: (on ifTrue: [ '#FFFFFF' ] ifFalse: [ '#0D0D0D' ]);
+        // ST (DeveloperBalance.st:673): onTap: [ dispatch value: #{ #type -> #setDraftCategory. #value -> (category at: #title) } ];
+        // ST (DeveloperBalance.st:674): yourself)
+        // ST (DeveloperBalance.st:675): ].
+        // ST (DeveloperBalance.st:676): icons := (self seedIcons) inject: (HorizontalStack new spacing: 12; yourself) into: [ :row :icon |
+        // ST (DeveloperBalance.st:677): | on |
+        // ST (DeveloperBalance.st:678): on := (icon at: #glyph) = (model at: #draftIcon).
+        // ST (DeveloperBalance.st:679): row add: (VerticalStack new
+        // ST (DeveloperBalance.st:680): spacing: 4;
+        // ST (DeveloperBalance.st:681): add: (Label new
+        // ST (DeveloperBalance.st:682): text: (icon at: #glyph);
+        // ST (DeveloperBalance.st:683): fontFamily: 'FluentSystemIcons';
+        // ST (DeveloperBalance.st:684): fontSize: 24;
+        // ST (DeveloperBalance.st:685): alignment: #center;
+        // ST (DeveloperBalance.st:686): color: '{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}';
+        // ST (DeveloperBalance.st:687): onTap: [ dispatch value: #{ #type -> #iconSelected. #value -> (icon at: #glyph). #announce -> (icon at: #announce) } ];
+        // ST (DeveloperBalance.st:688): yourself);
+        // ST (DeveloperBalance.st:689): add: (Card new
+        // ST (DeveloperBalance.st:690): width: 28;
+        // ST (DeveloperBalance.st:691): height: 4;
+        // ST (DeveloperBalance.st:692): padding: 0;
+        // ST (DeveloperBalance.st:693): borderThickness: 0;
+        // ST (DeveloperBalance.st:694): cornerRadius: 2;
+        // ST (DeveloperBalance.st:695): backgroundColor: '#512BD4';
+        // ST (DeveloperBalance.st:696): visible: on;
         // ST (DeveloperBalance.st:697): yourself);
-        // ST (DeveloperBalance.st:698): add: (Card new
-        // ST (DeveloperBalance.st:699): width: 28;
-        // ST (DeveloperBalance.st:700): height: 4;
-        // ST (DeveloperBalance.st:701): padding: 0;
-        // ST (DeveloperBalance.st:702): borderThickness: 0;
-        // ST (DeveloperBalance.st:703): cornerRadius: 2;
-        // ST (DeveloperBalance.st:704): backgroundColor: '#512BD4';
-        // ST (DeveloperBalance.st:705): visible: on;
-        // ST (DeveloperBalance.st:706): yourself);
-        // ST (DeveloperBalance.st:707): yourself)
-        // ST (DeveloperBalance.st:708): ].
-        // ST (DeveloperBalance.st:709): tagChips := (model at: #tags) inject: (HorizontalStack new spacing: 8; yourself) into: [ :row :tag |
-        // ST (DeveloperBalance.st:710): | on |
-        // ST (DeveloperBalance.st:711): on := (self findTagTitle: (tag at: #title) in: (model at: #draftTags)) notNil.
-        // ST (DeveloperBalance.st:712): row add: (Button new
-        // ST (DeveloperBalance.st:713): text: (tag at: #title);
-        // ST (DeveloperBalance.st:714): cornerRadius: 22;
-        // ST (DeveloperBalance.st:715): padding: '18,8';
-        // ST (DeveloperBalance.st:716): backgroundColor: (on ifTrue: [ tag at: #color ] ifFalse: [ '{AppThemeBinding Light=#E0E0E0, Dark=#222228}' ]);
-        // ST (DeveloperBalance.st:717): foregroundColor: (on ifTrue: [ '{AppThemeBinding Light=#F2F2F2, Dark=#17171a}' ] ifFalse: [ '{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}' ]);
-        // ST (DeveloperBalance.st:718): onTap: [ dispatch value: #{ #type -> #selectionChanged. #value -> (tag at: #title) } ];
-        // ST (DeveloperBalance.st:719): yourself)
-        // ST (DeveloperBalance.st:720): ].
-        // ST (DeveloperBalance.st:721): body := ScrollView new
-        // ST (DeveloperBalance.st:722): rowWeight: 1;
-        // ST (DeveloperBalance.st:723): add: (VerticalStack new
-        // ST (DeveloperBalance.st:724): spacing: 12;
-        // ST (DeveloperBalance.st:725): margin: 16;
-        // ST (DeveloperBalance.st:726): add: (Label new text: 'Name'; color: '#512BD4'; yourself);
-        // ST (DeveloperBalance.st:727): add: (TextField new text: (model at: #draftName) asString; onChange: [ :val | dispatch value: #{ #type -> #setDraftName. #value -> val } ]; yourself);
-        // ST (DeveloperBalance.st:728): add: (Label new text: 'Description'; color: '#512BD4'; yourself);
-        // ST (DeveloperBalance.st:729): add: (TextField new text: (model at: #draftDescription) asString; onChange: [ :val | dispatch value: #{ #type -> #setDraftDescription. #value -> val } ]; yourself);
-        // ST (DeveloperBalance.st:730): add: (Label new text: 'Category'; fontSize: 20; bold; color: '{AppThemeBinding Light=#404040, Dark=#919191}'; yourself);
-        // ST (DeveloperBalance.st:731): add: chips;
-        // ST (DeveloperBalance.st:732): add: (Label new text: 'Icon'; fontSize: 20; bold; color: '{AppThemeBinding Light=#404040, Dark=#919191}'; yourself);
-        // ST (DeveloperBalance.st:733): add: icons;
-        // ST (DeveloperBalance.st:734): add: (Label new text: 'Tags'; fontSize: 20; bold; color: '{AppThemeBinding Light=#404040, Dark=#919191}'; yourself);
-        // ST (DeveloperBalance.st:735): add: tagChips;
-        // ST (DeveloperBalance.st:736): add: (Button new text: 'Save'; backgroundColor: '#512BD4'; foregroundColor: '#FFFFFF'; padding: 12; onTap: [ dispatch value: #saveProject ]; yourself);
-        // ST (DeveloperBalance.st:737): add: (Button new text: 'Delete'; backgroundColor: '#00000000'; foregroundColor: '#B00020'; visible: (((model at: #draftId) = 0) not); onTap: [ dispatch value: #deleteProject ]; yourself);
-        // ST (DeveloperBalance.st:738): yourself);
-        // ST (DeveloperBalance.st:739): yourself.
-        // ST (DeveloperBalance.st:740): ^ self pageShell: model title: 'Project' dispatch: dispatch body: body
+        // ST (DeveloperBalance.st:698): yourself)
+        // ST (DeveloperBalance.st:699): ].
+        // ST (DeveloperBalance.st:700): tagChips := (model at: #tags) inject: (HorizontalStack new spacing: 8; yourself) into: [ :row :tag |
+        // ST (DeveloperBalance.st:701): | on |
+        // ST (DeveloperBalance.st:702): on := (self findTagTitle: (tag at: #title) in: (model at: #draftTags)) notNil.
+        // ST (DeveloperBalance.st:703): row add: (Button new
+        // ST (DeveloperBalance.st:704): text: (tag at: #title);
+        // ST (DeveloperBalance.st:705): cornerRadius: 22;
+        // ST (DeveloperBalance.st:706): padding: '18,8';
+        // ST (DeveloperBalance.st:707): backgroundColor: (on ifTrue: [ tag at: #color ] ifFalse: [ '{AppThemeBinding Light=#E0E0E0, Dark=#222228}' ]);
+        // ST (DeveloperBalance.st:708): foregroundColor: (on ifTrue: [ '{AppThemeBinding Light=#F2F2F2, Dark=#17171a}' ] ifFalse: [ '{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}' ]);
+        // ST (DeveloperBalance.st:709): onTap: [ dispatch value: #{ #type -> #selectionChanged. #value -> (tag at: #title) } ];
+        // ST (DeveloperBalance.st:710): yourself)
+        // ST (DeveloperBalance.st:711): ].
+        // ST (DeveloperBalance.st:712): body := ScrollView new
+        // ST (DeveloperBalance.st:713): rowWeight: 1;
+        // ST (DeveloperBalance.st:714): add: (VerticalStack new
+        // ST (DeveloperBalance.st:715): spacing: 12;
+        // ST (DeveloperBalance.st:716): margin: 16;
+        // ST (DeveloperBalance.st:717): add: (Label new text: 'Name'; color: '#512BD4'; yourself);
+        // ST (DeveloperBalance.st:718): add: (TextField new text: (model at: #draftName) asString; onChange: [ :val | dispatch value: #{ #type -> #setDraftName. #value -> val } ]; yourself);
+        // ST (DeveloperBalance.st:719): add: (Label new text: 'Description'; color: '#512BD4'; yourself);
+        // ST (DeveloperBalance.st:720): add: (TextField new text: (model at: #draftDescription) asString; onChange: [ :val | dispatch value: #{ #type -> #setDraftDescription. #value -> val } ]; yourself);
+        // ST (DeveloperBalance.st:721): add: (Label new text: 'Category'; fontSize: 20; bold; color: '{AppThemeBinding Light=#404040, Dark=#919191}'; yourself);
+        // ST (DeveloperBalance.st:722): add: chips;
+        // ST (DeveloperBalance.st:723): add: (Label new text: 'Icon'; fontSize: 20; bold; color: '{AppThemeBinding Light=#404040, Dark=#919191}'; yourself);
+        // ST (DeveloperBalance.st:724): add: icons;
+        // ST (DeveloperBalance.st:725): add: (Label new text: 'Tags'; fontSize: 20; bold; color: '{AppThemeBinding Light=#404040, Dark=#919191}'; yourself);
+        // ST (DeveloperBalance.st:726): add: tagChips;
+        // ST (DeveloperBalance.st:727): add: (Button new text: 'Save'; backgroundColor: '#512BD4'; foregroundColor: '#FFFFFF'; padding: 12; onTap: [ dispatch value: #saveProject ]; yourself);
+        // ST (DeveloperBalance.st:728): add: (Button new text: 'Delete'; backgroundColor: '#00000000'; foregroundColor: '#B00020'; visible: (((model at: #draftId) = 0) not); onTap: [ dispatch value: #deleteProject ]; yourself);
+        // ST (DeveloperBalance.st:729): yourself);
+        // ST (DeveloperBalance.st:730): yourself.
+        // ST (DeveloperBalance.st:731): ^ self pageShell: model title: 'Project' dispatch: dispatch body: body
         // Smalltalk: projectForm:dispatch:
         var chips: Any? = null
         var icons: Any? = null
         var tagChips: Any? = null
         var body: Any? = null
-        chips = ssAt(model, TalkDSLSymbol("categories")).injectInto(run { val _r1: Any? = TalkDSLWidget("HorizontalStack"); ssWidgetProp(_r1, "spacing", 8); _r1 }, { row: Any?, category: Any? -> var on: Any? = null; on = ssEq(ssAt(category, TalkDSLSymbol("title")), ssAt(model, TalkDSLSymbol("draftCategory"))); ssWidgetAdd(row, run { val _r2: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r2, "text", ssAt(category, TalkDSLSymbol("title"))); ssWidgetProp(_r2, "cornerRadius", 16); ssWidgetProp(_r2, "padding", "12,6"); ssWidgetProp(_r2, "backgroundColor", (if (ssBool(on)) ssCallBlock({ ssAt(category, TalkDSLSymbol("color")) }) else ssCallBlock({ "#E0E0E0" }))); ssWidgetProp(_r2, "foregroundColor", (if (ssBool(on)) ssCallBlock({ "#FFFFFF" }) else ssCallBlock({ "#0D0D0D" }))); ssWidgetProp(_r2, "onTap", { ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("setDraftCategory"), TalkDSLSymbol("value") to ssAt(category, TalkDSLSymbol("title"))))) }); _r2 }) })
-        icons = this.seedIcons().injectInto(run { val _r3: Any? = TalkDSLWidget("HorizontalStack"); ssWidgetProp(_r3, "spacing", 12); _r3 }, { row: Any?, icon: Any? -> var on: Any? = null; on = ssEq(ssAt(icon, TalkDSLSymbol("glyph")), ssAt(model, TalkDSLSymbol("draftIcon"))); ssWidgetAdd(row, run { val _r4: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r4, "spacing", 4); ssWidgetAdd(_r4, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", ssAt(icon, TalkDSLSymbol("glyph"))); _r5.fontFamily("FluentSystemIcons"); ssWidgetProp(_r5, "fontSize", 24); ssWidgetProp(_r5, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}"); ssWidgetProp(_r5, "onTap", { ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("iconSelected"), TalkDSLSymbol("value") to ssAt(icon, TalkDSLSymbol("glyph")), TalkDSLSymbol("announce") to ssAt(icon, TalkDSLSymbol("announce"))))) }); _r5 }); ssWidgetAdd(_r4, run { val _r6: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r6, "width", 28); ssWidgetProp(_r6, "height", 4); ssWidgetProp(_r6, "padding", 0); ssWidgetProp(_r6, "borderThickness", 0); ssWidgetProp(_r6, "cornerRadius", 2); ssWidgetProp(_r6, "backgroundColor", "#512BD4"); ssWidgetProp(_r6, "visible", on); _r6 }); _r4 }) })
-        tagChips = ssAt(model, TalkDSLSymbol("tags")).injectInto(run { val _r7: Any? = TalkDSLWidget("HorizontalStack"); ssWidgetProp(_r7, "spacing", 8); _r7 }, { row: Any?, tag: Any? -> var on: Any? = null; on = this.findTagTitleIn(ssAt(tag, TalkDSLSymbol("title")), ssAt(model, TalkDSLSymbol("draftTags"))).notNil(); ssWidgetAdd(row, run { val _r8: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r8, "text", ssAt(tag, TalkDSLSymbol("title"))); ssWidgetProp(_r8, "cornerRadius", 22); ssWidgetProp(_r8, "padding", "18,8"); ssWidgetProp(_r8, "backgroundColor", (if (ssBool(on)) ssCallBlock({ ssAt(tag, TalkDSLSymbol("color")) }) else ssCallBlock({ "{AppThemeBinding Light=#E0E0E0, Dark=#222228}" }))); ssWidgetProp(_r8, "foregroundColor", (if (ssBool(on)) ssCallBlock({ "{AppThemeBinding Light=#F2F2F2, Dark=#17171a}" }) else ssCallBlock({ "{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}" }))); ssWidgetProp(_r8, "onTap", { ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("selectionChanged"), TalkDSLSymbol("value") to ssAt(tag, TalkDSLSymbol("title"))))) }); _r8 }) })
-        body = run { val _r9: Any? = TalkDSLWidget("ScrollView"); _r9.rowWeight(1); ssWidgetAdd(_r9, run { val _r10: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r10, "spacing", 12); ssWidgetProp(_r10, "margin", 16); ssWidgetAdd(_r10, run { val _r11: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r11, "text", "Name"); ssWidgetProp(_r11, "color", "#512BD4"); _r11 }); ssWidgetAdd(_r10, run { val _r12: Any? = TalkDSLWidget("TextField"); ssWidgetProp(_r12, "text", ssAsString(ssAt(model, TalkDSLSymbol("draftName")))); ssWidgetProp(_r12, "onChange", { `val`: Any? -> ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("setDraftName"), TalkDSLSymbol("value") to `val`))) }); _r12 }); ssWidgetAdd(_r10, run { val _r13: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r13, "text", "Description"); ssWidgetProp(_r13, "color", "#512BD4"); _r13 }); ssWidgetAdd(_r10, run { val _r14: Any? = TalkDSLWidget("TextField"); ssWidgetProp(_r14, "text", ssAsString(ssAt(model, TalkDSLSymbol("draftDescription")))); ssWidgetProp(_r14, "onChange", { `val`: Any? -> ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("setDraftDescription"), TalkDSLSymbol("value") to `val`))) }); _r14 }); ssWidgetAdd(_r10, run { val _r15: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r15, "text", "Category"); ssWidgetProp(_r15, "fontSize", 20); ssWidgetFlag(_r15, "bold"); ssWidgetProp(_r15, "color", "{AppThemeBinding Light=#404040, Dark=#919191}"); _r15 }); ssWidgetAdd(_r10, chips); ssWidgetAdd(_r10, run { val _r16: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r16, "text", "Icon"); ssWidgetProp(_r16, "fontSize", 20); ssWidgetFlag(_r16, "bold"); ssWidgetProp(_r16, "color", "{AppThemeBinding Light=#404040, Dark=#919191}"); _r16 }); ssWidgetAdd(_r10, icons); ssWidgetAdd(_r10, run { val _r17: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r17, "text", "Tags"); ssWidgetProp(_r17, "fontSize", 20); ssWidgetFlag(_r17, "bold"); ssWidgetProp(_r17, "color", "{AppThemeBinding Light=#404040, Dark=#919191}"); _r17 }); ssWidgetAdd(_r10, tagChips); ssWidgetAdd(_r10, run { val _r18: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r18, "text", "Save"); ssWidgetProp(_r18, "backgroundColor", "#512BD4"); ssWidgetProp(_r18, "foregroundColor", "#FFFFFF"); ssWidgetProp(_r18, "padding", 12); ssWidgetProp(_r18, "onTap", { ssCallBlock(dispatch, TalkDSLSymbol("saveProject")) }); _r18 }); ssWidgetAdd(_r10, run { val _r19: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r19, "text", "Delete"); ssWidgetProp(_r19, "backgroundColor", "#00000000"); ssWidgetProp(_r19, "foregroundColor", "#B00020"); ssWidgetProp(_r19, "visible", ssEq(ssAt(model, TalkDSLSymbol("draftId")), 0).not()); ssWidgetProp(_r19, "onTap", { ssCallBlock(dispatch, TalkDSLSymbol("deleteProject")) }); _r19 }); _r10 }); _r9 }
-        return this.pageShellTitleDispatchBody(model, "Project", dispatch, body)
+        chips = ssInject(ssAt(model, TalkDSLSymbol("categories")), run { val _r1: Any? = TalkDSLWidget("HorizontalStack"); ssWidgetProp(_r1, "spacing", 8); _r1 }, { row: Any?, category: Any? -> var on: Any? = null; on = ssEq(ssAt(category, TalkDSLSymbol("title")), ssAt(model, TalkDSLSymbol("draftCategory"))); ssWidgetAdd(row, run { val _r2: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r2, "text", ssAt(category, TalkDSLSymbol("title"))); ssWidgetProp(_r2, "cornerRadius", 16); ssWidgetProp(_r2, "padding", "12,6"); ssWidgetProp(_r2, "backgroundColor", (if (ssBool(on)) ssCallBlock({ ssAt(category, TalkDSLSymbol("color")) }) else ssCallBlock({ "#E0E0E0" }))); ssWidgetProp(_r2, "foregroundColor", (if (ssBool(on)) ssCallBlock({ "#FFFFFF" }) else ssCallBlock({ "#0D0D0D" }))); ssWidgetProp(_r2, "onTap", { ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("setDraftCategory"), TalkDSLSymbol("value") to ssAt(category, TalkDSLSymbol("title"))))) }); _r2 }) })
+        icons = ssInject(this.seedIcons(), run { val _r3: Any? = TalkDSLWidget("HorizontalStack"); ssWidgetProp(_r3, "spacing", 12); _r3 }, { row: Any?, icon: Any? -> var on: Any? = null; on = ssEq(ssAt(icon, TalkDSLSymbol("glyph")), ssAt(model, TalkDSLSymbol("draftIcon"))); ssWidgetAdd(row, run { val _r4: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r4, "spacing", 4); ssWidgetAdd(_r4, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", ssAt(icon, TalkDSLSymbol("glyph"))); ssWidgetProp(_r5, "fontFamily", "FluentSystemIcons"); ssWidgetProp(_r5, "fontSize", 24); ssWidgetProp(_r5, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}"); ssWidgetProp(_r5, "onTap", { ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("iconSelected"), TalkDSLSymbol("value") to ssAt(icon, TalkDSLSymbol("glyph")), TalkDSLSymbol("announce") to ssAt(icon, TalkDSLSymbol("announce"))))) }); _r5 }); ssWidgetAdd(_r4, run { val _r6: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r6, "width", 28); ssWidgetProp(_r6, "height", 4); ssWidgetProp(_r6, "padding", 0); ssWidgetProp(_r6, "borderThickness", 0); ssWidgetProp(_r6, "cornerRadius", 2); ssWidgetProp(_r6, "backgroundColor", "#512BD4"); ssWidgetProp(_r6, "visible", on); _r6 }); _r4 }) })
+        tagChips = ssInject(ssAt(model, TalkDSLSymbol("tags")), run { val _r7: Any? = TalkDSLWidget("HorizontalStack"); ssWidgetProp(_r7, "spacing", 8); _r7 }, { row: Any?, tag: Any? -> var on: Any? = null; on = ssSend(ssSend(this, "findTagTitleIn", ssAt(tag, TalkDSLSymbol("title")), ssAt(model, TalkDSLSymbol("draftTags"))), "notNil"); ssWidgetAdd(row, run { val _r8: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r8, "text", ssAt(tag, TalkDSLSymbol("title"))); ssWidgetProp(_r8, "cornerRadius", 22); ssWidgetProp(_r8, "padding", "18,8"); ssWidgetProp(_r8, "backgroundColor", (if (ssBool(on)) ssCallBlock({ ssAt(tag, TalkDSLSymbol("color")) }) else ssCallBlock({ "{AppThemeBinding Light=#E0E0E0, Dark=#222228}" }))); ssWidgetProp(_r8, "foregroundColor", (if (ssBool(on)) ssCallBlock({ "{AppThemeBinding Light=#F2F2F2, Dark=#17171a}" }) else ssCallBlock({ "{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}" }))); ssWidgetProp(_r8, "onTap", { ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("selectionChanged"), TalkDSLSymbol("value") to ssAt(tag, TalkDSLSymbol("title"))))) }); _r8 }) })
+        body = run { val _r9: Any? = TalkDSLWidget("ScrollView"); ssWidgetProp(_r9, "rowWeight", 1); ssWidgetAdd(_r9, run { val _r10: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r10, "spacing", 12); ssWidgetProp(_r10, "margin", 16); ssWidgetAdd(_r10, run { val _r11: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r11, "text", "Name"); ssWidgetProp(_r11, "color", "#512BD4"); _r11 }); ssWidgetAdd(_r10, run { val _r12: Any? = TalkDSLWidget("TextField"); ssWidgetProp(_r12, "text", ssAsString(ssAt(model, TalkDSLSymbol("draftName")))); ssWidgetProp(_r12, "onChange", { `val`: Any? -> ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("setDraftName"), TalkDSLSymbol("value") to `val`))) }); _r12 }); ssWidgetAdd(_r10, run { val _r13: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r13, "text", "Description"); ssWidgetProp(_r13, "color", "#512BD4"); _r13 }); ssWidgetAdd(_r10, run { val _r14: Any? = TalkDSLWidget("TextField"); ssWidgetProp(_r14, "text", ssAsString(ssAt(model, TalkDSLSymbol("draftDescription")))); ssWidgetProp(_r14, "onChange", { `val`: Any? -> ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("setDraftDescription"), TalkDSLSymbol("value") to `val`))) }); _r14 }); ssWidgetAdd(_r10, run { val _r15: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r15, "text", "Category"); ssWidgetProp(_r15, "fontSize", 20); ssWidgetFlag(_r15, "bold"); ssWidgetProp(_r15, "color", "{AppThemeBinding Light=#404040, Dark=#919191}"); _r15 }); ssWidgetAdd(_r10, chips); ssWidgetAdd(_r10, run { val _r16: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r16, "text", "Icon"); ssWidgetProp(_r16, "fontSize", 20); ssWidgetFlag(_r16, "bold"); ssWidgetProp(_r16, "color", "{AppThemeBinding Light=#404040, Dark=#919191}"); _r16 }); ssWidgetAdd(_r10, icons); ssWidgetAdd(_r10, run { val _r17: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r17, "text", "Tags"); ssWidgetProp(_r17, "fontSize", 20); ssWidgetFlag(_r17, "bold"); ssWidgetProp(_r17, "color", "{AppThemeBinding Light=#404040, Dark=#919191}"); _r17 }); ssWidgetAdd(_r10, tagChips); ssWidgetAdd(_r10, run { val _r18: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r18, "text", "Save"); ssWidgetProp(_r18, "backgroundColor", "#512BD4"); ssWidgetProp(_r18, "foregroundColor", "#FFFFFF"); ssWidgetProp(_r18, "padding", 12); ssWidgetProp(_r18, "onTap", { ssCallBlock(dispatch, TalkDSLSymbol("saveProject")) }); _r18 }); ssWidgetAdd(_r10, run { val _r19: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r19, "text", "Delete"); ssWidgetProp(_r19, "backgroundColor", "#00000000"); ssWidgetProp(_r19, "foregroundColor", "#B00020"); ssWidgetProp(_r19, "visible", ssNot(ssEq(ssAt(model, TalkDSLSymbol("draftId")), 0))); ssWidgetProp(_r19, "onTap", { ssCallBlock(dispatch, TalkDSLSymbol("deleteProject")) }); _r19 }); _r10 }); _r9 }
+        return ssSend(this, "pageShellTitleDispatchBody", model, "Project", dispatch, body)
     }
 
-    // Source: DeveloperBalance.st:744
+    // Source: DeveloperBalance.st:735
     open fun taskFormDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (DeveloperBalance.st:745): chips := (model at: #projects) inject: (VerticalStack new spacing: 6; yourself) into: [ :col :project |
-        // ST (DeveloperBalance.st:746): | on |
-        // ST (DeveloperBalance.st:747): on := (project at: #id) = (model at: #draftProjectId).
-        // ST (DeveloperBalance.st:748): col add: (Button new
-        // ST (DeveloperBalance.st:749): text: (project at: #name);
-        // ST (DeveloperBalance.st:750): alignment: #stretch;
-        // ST (DeveloperBalance.st:751): backgroundColor: (on ifTrue: [ '#512BD4' ] ifFalse: [ '#E0E0E0' ]);
-        // ST (DeveloperBalance.st:752): foregroundColor: (on ifTrue: [ '#FFFFFF' ] ifFalse: [ '#0D0D0D' ]);
-        // ST (DeveloperBalance.st:753): onTap: [ dispatch value: #{ #type -> #setDraftProject. #value -> (project at: #id) } ];
-        // ST (DeveloperBalance.st:754): yourself)
-        // ST (DeveloperBalance.st:755): ].
-        // ST (DeveloperBalance.st:756): body := ScrollView new
-        // ST (DeveloperBalance.st:757): rowWeight: 1;
-        // ST (DeveloperBalance.st:758): add: (VerticalStack new
-        // ST (DeveloperBalance.st:759): spacing: 12;
-        // ST (DeveloperBalance.st:760): margin: 16;
-        // ST (DeveloperBalance.st:761): add: (Label new text: 'Task'; color: '#512BD4'; yourself);
-        // ST (DeveloperBalance.st:762): add: (TextField new text: (model at: #draftTitle) asString; onChange: [ :val | dispatch value: #{ #type -> #setDraftTitle. #value -> val } ]; yourself);
-        // ST (DeveloperBalance.st:763): add: (HorizontalStack new
-        // ST (DeveloperBalance.st:764): spacing: 8;
-        // ST (DeveloperBalance.st:765): add: (CheckBox new isChecked: ((model at: #draftDone) == true); onChange: [ :val | dispatch value: #{ #type -> #setDraftDone. #value -> val } ]; yourself);
-        // ST (DeveloperBalance.st:766): add: (Label new text: 'Completed'; color: '{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}'; yourself);
-        // ST (DeveloperBalance.st:767): yourself);
-        // ST (DeveloperBalance.st:768): add: (Label new text: 'Project'; fontSize: 20; bold; color: '{AppThemeBinding Light=#404040, Dark=#919191}'; yourself);
-        // ST (DeveloperBalance.st:769): add: chips;
-        // ST (DeveloperBalance.st:770): add: (Button new text: 'Save'; backgroundColor: '#512BD4'; foregroundColor: '#FFFFFF'; padding: 12; onTap: [ dispatch value: #saveTask ]; yourself);
-        // ST (DeveloperBalance.st:771): add: (Button new text: 'Delete'; backgroundColor: '#00000000'; foregroundColor: '#B00020'; visible: (((model at: #draftId) = 0) not); onTap: [ dispatch value: #deleteTask ]; yourself);
-        // ST (DeveloperBalance.st:772): yourself);
-        // ST (DeveloperBalance.st:773): yourself.
-        // ST (DeveloperBalance.st:774): ^ self pageShell: model title: 'Task' dispatch: dispatch body: body
+        // ST (DeveloperBalance.st:736): chips := (model at: #projects) inject: (VerticalStack new spacing: 6; yourself) into: [ :col :project |
+        // ST (DeveloperBalance.st:737): | on |
+        // ST (DeveloperBalance.st:738): on := (project at: #id) = (model at: #draftProjectId).
+        // ST (DeveloperBalance.st:739): col add: (Button new
+        // ST (DeveloperBalance.st:740): text: (project at: #name);
+        // ST (DeveloperBalance.st:741): alignment: #stretch;
+        // ST (DeveloperBalance.st:742): backgroundColor: (on ifTrue: [ '#512BD4' ] ifFalse: [ '#E0E0E0' ]);
+        // ST (DeveloperBalance.st:743): foregroundColor: (on ifTrue: [ '#FFFFFF' ] ifFalse: [ '#0D0D0D' ]);
+        // ST (DeveloperBalance.st:744): onTap: [ dispatch value: #{ #type -> #setDraftProject. #value -> (project at: #id) } ];
+        // ST (DeveloperBalance.st:745): yourself)
+        // ST (DeveloperBalance.st:746): ].
+        // ST (DeveloperBalance.st:747): body := ScrollView new
+        // ST (DeveloperBalance.st:748): rowWeight: 1;
+        // ST (DeveloperBalance.st:749): add: (VerticalStack new
+        // ST (DeveloperBalance.st:750): spacing: 12;
+        // ST (DeveloperBalance.st:751): margin: 16;
+        // ST (DeveloperBalance.st:752): add: (Label new text: 'Task'; color: '#512BD4'; yourself);
+        // ST (DeveloperBalance.st:753): add: (TextField new text: (model at: #draftTitle) asString; onChange: [ :val | dispatch value: #{ #type -> #setDraftTitle. #value -> val } ]; yourself);
+        // ST (DeveloperBalance.st:754): add: (HorizontalStack new
+        // ST (DeveloperBalance.st:755): spacing: 8;
+        // ST (DeveloperBalance.st:756): add: (CheckBox new isChecked: ((model at: #draftDone) == true); onChange: [ :val | dispatch value: #{ #type -> #setDraftDone. #value -> val } ]; yourself);
+        // ST (DeveloperBalance.st:757): add: (Label new text: 'Completed'; color: '{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}'; yourself);
+        // ST (DeveloperBalance.st:758): yourself);
+        // ST (DeveloperBalance.st:759): add: (Label new text: 'Project'; fontSize: 20; bold; color: '{AppThemeBinding Light=#404040, Dark=#919191}'; yourself);
+        // ST (DeveloperBalance.st:760): add: chips;
+        // ST (DeveloperBalance.st:761): add: (Button new text: 'Save'; backgroundColor: '#512BD4'; foregroundColor: '#FFFFFF'; padding: 12; onTap: [ dispatch value: #saveTask ]; yourself);
+        // ST (DeveloperBalance.st:762): add: (Button new text: 'Delete'; backgroundColor: '#00000000'; foregroundColor: '#B00020'; visible: (((model at: #draftId) = 0) not); onTap: [ dispatch value: #deleteTask ]; yourself);
+        // ST (DeveloperBalance.st:763): yourself);
+        // ST (DeveloperBalance.st:764): yourself.
+        // ST (DeveloperBalance.st:765): ^ self pageShell: model title: 'Task' dispatch: dispatch body: body
         // Smalltalk: taskForm:dispatch:
         var chips: Any? = null
         var body: Any? = null
-        chips = ssAt(model, TalkDSLSymbol("projects")).injectInto(run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "spacing", 6); _r1 }, { col: Any?, project: Any? -> var on: Any? = null; on = ssEq(ssAt(project, TalkDSLSymbol("id")), ssAt(model, TalkDSLSymbol("draftProjectId"))); ssWidgetAdd(col, run { val _r2: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r2, "text", ssAt(project, TalkDSLSymbol("name"))); ssWidgetProp(_r2, "alignment", TalkDSLSymbol("stretch")); ssWidgetProp(_r2, "backgroundColor", (if (ssBool(on)) ssCallBlock({ "#512BD4" }) else ssCallBlock({ "#E0E0E0" }))); ssWidgetProp(_r2, "foregroundColor", (if (ssBool(on)) ssCallBlock({ "#FFFFFF" }) else ssCallBlock({ "#0D0D0D" }))); ssWidgetProp(_r2, "onTap", { ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("setDraftProject"), TalkDSLSymbol("value") to ssAt(project, TalkDSLSymbol("id"))))) }); _r2 }) })
-        body = run { val _r3: Any? = TalkDSLWidget("ScrollView"); _r3.rowWeight(1); ssWidgetAdd(_r3, run { val _r4: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r4, "spacing", 12); ssWidgetProp(_r4, "margin", 16); ssWidgetAdd(_r4, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "Task"); ssWidgetProp(_r5, "color", "#512BD4"); _r5 }); ssWidgetAdd(_r4, run { val _r6: Any? = TalkDSLWidget("TextField"); ssWidgetProp(_r6, "text", ssAsString(ssAt(model, TalkDSLSymbol("draftTitle")))); ssWidgetProp(_r6, "onChange", { `val`: Any? -> ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("setDraftTitle"), TalkDSLSymbol("value") to `val`))) }); _r6 }); ssWidgetAdd(_r4, run { val _r7: Any? = TalkDSLWidget("HorizontalStack"); ssWidgetProp(_r7, "spacing", 8); ssWidgetAdd(_r7, run { val _r8: Any? = TalkDSLWidget("CheckBox"); _r8.isChecked(ssEq(ssAt(model, TalkDSLSymbol("draftDone")), true)); ssWidgetProp(_r8, "onChange", { `val`: Any? -> ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("setDraftDone"), TalkDSLSymbol("value") to `val`))) }); _r8 }); ssWidgetAdd(_r7, run { val _r9: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r9, "text", "Completed"); ssWidgetProp(_r9, "color", "{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}"); _r9 }); _r7 }); ssWidgetAdd(_r4, run { val _r10: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r10, "text", "Project"); ssWidgetProp(_r10, "fontSize", 20); ssWidgetFlag(_r10, "bold"); ssWidgetProp(_r10, "color", "{AppThemeBinding Light=#404040, Dark=#919191}"); _r10 }); ssWidgetAdd(_r4, chips); ssWidgetAdd(_r4, run { val _r11: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r11, "text", "Save"); ssWidgetProp(_r11, "backgroundColor", "#512BD4"); ssWidgetProp(_r11, "foregroundColor", "#FFFFFF"); ssWidgetProp(_r11, "padding", 12); ssWidgetProp(_r11, "onTap", { ssCallBlock(dispatch, TalkDSLSymbol("saveTask")) }); _r11 }); ssWidgetAdd(_r4, run { val _r12: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r12, "text", "Delete"); ssWidgetProp(_r12, "backgroundColor", "#00000000"); ssWidgetProp(_r12, "foregroundColor", "#B00020"); ssWidgetProp(_r12, "visible", ssEq(ssAt(model, TalkDSLSymbol("draftId")), 0).not()); ssWidgetProp(_r12, "onTap", { ssCallBlock(dispatch, TalkDSLSymbol("deleteTask")) }); _r12 }); _r4 }); _r3 }
-        return this.pageShellTitleDispatchBody(model, "Task", dispatch, body)
+        chips = ssInject(ssAt(model, TalkDSLSymbol("projects")), run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "spacing", 6); _r1 }, { col: Any?, project: Any? -> var on: Any? = null; on = ssEq(ssAt(project, TalkDSLSymbol("id")), ssAt(model, TalkDSLSymbol("draftProjectId"))); ssWidgetAdd(col, run { val _r2: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r2, "text", ssAt(project, TalkDSLSymbol("name"))); ssWidgetProp(_r2, "alignment", TalkDSLSymbol("stretch")); ssWidgetProp(_r2, "backgroundColor", (if (ssBool(on)) ssCallBlock({ "#512BD4" }) else ssCallBlock({ "#E0E0E0" }))); ssWidgetProp(_r2, "foregroundColor", (if (ssBool(on)) ssCallBlock({ "#FFFFFF" }) else ssCallBlock({ "#0D0D0D" }))); ssWidgetProp(_r2, "onTap", { ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("setDraftProject"), TalkDSLSymbol("value") to ssAt(project, TalkDSLSymbol("id"))))) }); _r2 }) })
+        body = run { val _r3: Any? = TalkDSLWidget("ScrollView"); ssWidgetProp(_r3, "rowWeight", 1); ssWidgetAdd(_r3, run { val _r4: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r4, "spacing", 12); ssWidgetProp(_r4, "margin", 16); ssWidgetAdd(_r4, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "Task"); ssWidgetProp(_r5, "color", "#512BD4"); _r5 }); ssWidgetAdd(_r4, run { val _r6: Any? = TalkDSLWidget("TextField"); ssWidgetProp(_r6, "text", ssAsString(ssAt(model, TalkDSLSymbol("draftTitle")))); ssWidgetProp(_r6, "onChange", { `val`: Any? -> ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("setDraftTitle"), TalkDSLSymbol("value") to `val`))) }); _r6 }); ssWidgetAdd(_r4, run { val _r7: Any? = TalkDSLWidget("HorizontalStack"); ssWidgetProp(_r7, "spacing", 8); ssWidgetAdd(_r7, run { val _r8: Any? = TalkDSLWidget("CheckBox"); ssWidgetProp(_r8, "isChecked", ssEq(ssAt(model, TalkDSLSymbol("draftDone")), true)); ssWidgetProp(_r8, "onChange", { `val`: Any? -> ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("setDraftDone"), TalkDSLSymbol("value") to `val`))) }); _r8 }); ssWidgetAdd(_r7, run { val _r9: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r9, "text", "Completed"); ssWidgetProp(_r9, "color", "{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}"); _r9 }); _r7 }); ssWidgetAdd(_r4, run { val _r10: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r10, "text", "Project"); ssWidgetProp(_r10, "fontSize", 20); ssWidgetFlag(_r10, "bold"); ssWidgetProp(_r10, "color", "{AppThemeBinding Light=#404040, Dark=#919191}"); _r10 }); ssWidgetAdd(_r4, chips); ssWidgetAdd(_r4, run { val _r11: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r11, "text", "Save"); ssWidgetProp(_r11, "backgroundColor", "#512BD4"); ssWidgetProp(_r11, "foregroundColor", "#FFFFFF"); ssWidgetProp(_r11, "padding", 12); ssWidgetProp(_r11, "onTap", { ssCallBlock(dispatch, TalkDSLSymbol("saveTask")) }); _r11 }); ssWidgetAdd(_r4, run { val _r12: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r12, "text", "Delete"); ssWidgetProp(_r12, "backgroundColor", "#00000000"); ssWidgetProp(_r12, "foregroundColor", "#B00020"); ssWidgetProp(_r12, "visible", ssNot(ssEq(ssAt(model, TalkDSLSymbol("draftId")), 0))); ssWidgetProp(_r12, "onTap", { ssCallBlock(dispatch, TalkDSLSymbol("deleteTask")) }); _r12 }); _r4 }); _r3 }
+        return ssSend(this, "pageShellTitleDispatchBody", model, "Task", dispatch, body)
     }
 
-    // Source: DeveloperBalance.st:778
+    // Source: DeveloperBalance.st:769
     open fun manageViewDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (DeveloperBalance.st:779): categories := (model at: #categories) inject: (VerticalStack new spacing: 15; yourself) into: [ :col :item |
-        // ST (DeveloperBalance.st:780): col add: (self metaRow: item list: #categories dispatch: dispatch)
-        // ST (DeveloperBalance.st:781): ].
-        // ST (DeveloperBalance.st:782): tags := (model at: #tags) inject: (VerticalStack new spacing: 15; yourself) into: [ :col :item |
-        // ST (DeveloperBalance.st:783): col add: (self metaRow: item list: #tags dispatch: dispatch)
-        // ST (DeveloperBalance.st:784): ].
-        // ST (DeveloperBalance.st:785): body := ScrollView new
-        // ST (DeveloperBalance.st:786): rowWeight: 1;
-        // ST (DeveloperBalance.st:787): add: (VerticalStack new
-        // ST (DeveloperBalance.st:788): spacing: 15;
-        // ST (DeveloperBalance.st:789): margin: 30;
-        // ST (DeveloperBalance.st:790): add: (Label new text: 'Categories'; fontFamily: 'SegoeUI'; fontSize: 22; color: '{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}'; yourself);
-        // ST (DeveloperBalance.st:791): add: categories;
-        // ST (DeveloperBalance.st:792): add: (self metaSaveBar: #saveCategories addMsg: #addCategory dispatch: dispatch);
-        // ST (DeveloperBalance.st:793): add: (Label new text: 'Tags'; fontFamily: 'SegoeUI'; fontSize: 22; color: '{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}'; yourself);
-        // ST (DeveloperBalance.st:794): add: tags;
-        // ST (DeveloperBalance.st:795): add: (self metaSaveBar: #saveTags addMsg: #addTag dispatch: dispatch);
-        // ST (DeveloperBalance.st:796): yourself);
-        // ST (DeveloperBalance.st:797): yourself.
-        // ST (DeveloperBalance.st:798): ^ self pageShell: model title: 'Categories and Tags' dispatch: dispatch body: body
+        // ST (DeveloperBalance.st:770): categories := (model at: #categories) inject: (VerticalStack new spacing: 15; yourself) into: [ :col :item |
+        // ST (DeveloperBalance.st:771): col add: (self metaRow: item list: #categories dispatch: dispatch)
+        // ST (DeveloperBalance.st:772): ].
+        // ST (DeveloperBalance.st:773): tags := (model at: #tags) inject: (VerticalStack new spacing: 15; yourself) into: [ :col :item |
+        // ST (DeveloperBalance.st:774): col add: (self metaRow: item list: #tags dispatch: dispatch)
+        // ST (DeveloperBalance.st:775): ].
+        // ST (DeveloperBalance.st:776): body := ScrollView new
+        // ST (DeveloperBalance.st:777): rowWeight: 1;
+        // ST (DeveloperBalance.st:778): add: (VerticalStack new
+        // ST (DeveloperBalance.st:779): spacing: 15;
+        // ST (DeveloperBalance.st:780): margin: 30;
+        // ST (DeveloperBalance.st:781): add: (Label new text: 'Categories'; fontFamily: 'SegoeUI'; fontSize: 22; color: '{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}'; yourself);
+        // ST (DeveloperBalance.st:782): add: categories;
+        // ST (DeveloperBalance.st:783): add: (self metaSaveBar: #saveCategories addMsg: #addCategory dispatch: dispatch);
+        // ST (DeveloperBalance.st:784): add: (Label new text: 'Tags'; fontFamily: 'SegoeUI'; fontSize: 22; color: '{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}'; yourself);
+        // ST (DeveloperBalance.st:785): add: tags;
+        // ST (DeveloperBalance.st:786): add: (self metaSaveBar: #saveTags addMsg: #addTag dispatch: dispatch);
+        // ST (DeveloperBalance.st:787): yourself);
+        // ST (DeveloperBalance.st:788): yourself.
+        // ST (DeveloperBalance.st:789): ^ self pageShell: model title: 'Categories and Tags' dispatch: dispatch body: body
         // Smalltalk: manageView:dispatch:
         var categories: Any? = null
         var tags: Any? = null
         var body: Any? = null
-        categories = ssAt(model, TalkDSLSymbol("categories")).injectInto(run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "spacing", 15); _r1 }, { col: Any?, item: Any? -> ssWidgetAdd(col, this.metaRowListDispatch(item, TalkDSLSymbol("categories"), dispatch)) })
-        tags = ssAt(model, TalkDSLSymbol("tags")).injectInto(run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 15); _r2 }, { col: Any?, item: Any? -> ssWidgetAdd(col, this.metaRowListDispatch(item, TalkDSLSymbol("tags"), dispatch)) })
-        body = run { val _r3: Any? = TalkDSLWidget("ScrollView"); _r3.rowWeight(1); ssWidgetAdd(_r3, run { val _r4: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r4, "spacing", 15); ssWidgetProp(_r4, "margin", 30); ssWidgetAdd(_r4, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "Categories"); _r5.fontFamily("SegoeUI"); ssWidgetProp(_r5, "fontSize", 22); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}"); _r5 }); ssWidgetAdd(_r4, categories); ssWidgetAdd(_r4, this.metaSaveBarAddMsgDispatch(TalkDSLSymbol("saveCategories"), TalkDSLSymbol("addCategory"), dispatch)); ssWidgetAdd(_r4, run { val _r6: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r6, "text", "Tags"); _r6.fontFamily("SegoeUI"); ssWidgetProp(_r6, "fontSize", 22); ssWidgetProp(_r6, "color", "{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}"); _r6 }); ssWidgetAdd(_r4, tags); ssWidgetAdd(_r4, this.metaSaveBarAddMsgDispatch(TalkDSLSymbol("saveTags"), TalkDSLSymbol("addTag"), dispatch)); _r4 }); _r3 }
-        return this.pageShellTitleDispatchBody(model, "Categories and Tags", dispatch, body)
+        categories = ssInject(ssAt(model, TalkDSLSymbol("categories")), run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "spacing", 15); _r1 }, { col: Any?, item: Any? -> ssWidgetAdd(col, ssSend(this, "metaRowListDispatch", item, TalkDSLSymbol("categories"), dispatch)) })
+        tags = ssInject(ssAt(model, TalkDSLSymbol("tags")), run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 15); _r2 }, { col: Any?, item: Any? -> ssWidgetAdd(col, ssSend(this, "metaRowListDispatch", item, TalkDSLSymbol("tags"), dispatch)) })
+        body = run { val _r3: Any? = TalkDSLWidget("ScrollView"); ssWidgetProp(_r3, "rowWeight", 1); ssWidgetAdd(_r3, run { val _r4: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r4, "spacing", 15); ssWidgetProp(_r4, "margin", 30); ssWidgetAdd(_r4, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "Categories"); ssWidgetProp(_r5, "fontFamily", "SegoeUI"); ssWidgetProp(_r5, "fontSize", 22); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}"); _r5 }); ssWidgetAdd(_r4, categories); ssWidgetAdd(_r4, ssSend(this, "metaSaveBarAddMsgDispatch", TalkDSLSymbol("saveCategories"), TalkDSLSymbol("addCategory"), dispatch)); ssWidgetAdd(_r4, run { val _r6: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r6, "text", "Tags"); ssWidgetProp(_r6, "fontFamily", "SegoeUI"); ssWidgetProp(_r6, "fontSize", 22); ssWidgetProp(_r6, "color", "{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}"); _r6 }); ssWidgetAdd(_r4, tags); ssWidgetAdd(_r4, ssSend(this, "metaSaveBarAddMsgDispatch", TalkDSLSymbol("saveTags"), TalkDSLSymbol("addTag"), dispatch)); _r4 }); _r3 }
+        return ssSend(this, "pageShellTitleDispatchBody", model, "Categories and Tags", dispatch, body)
     }
 
-    // Source: DeveloperBalance.st:802
+    // Source: DeveloperBalance.st:793
     open fun metaFieldOnChange(text: Any?, change: Any?): Any? {
-        // ST (DeveloperBalance.st:803): ^ TextField new
-        // ST (DeveloperBalance.st:804): text: text;
-        // ST (DeveloperBalance.st:805): fontFamily: 'OpenSans';
-        // ST (DeveloperBalance.st:806): fontSize: 24;
-        // ST (DeveloperBalance.st:807): height: 52;
-        // ST (DeveloperBalance.st:808): cornerRadius: 8;
-        // ST (DeveloperBalance.st:809): borderColor: '{AppThemeBinding Light=#C8C8C8, Dark=#3A3A40}';
-        // ST (DeveloperBalance.st:810): borderThickness: 1;
-        // ST (DeveloperBalance.st:811): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#222228}';
-        // ST (DeveloperBalance.st:812): foregroundColor: '{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}';
-        // ST (DeveloperBalance.st:813): onChange: change;
-        // ST (DeveloperBalance.st:814): yourself
+        // ST (DeveloperBalance.st:794): ^ TextField new
+        // ST (DeveloperBalance.st:795): text: text;
+        // ST (DeveloperBalance.st:796): fontFamily: 'OpenSans';
+        // ST (DeveloperBalance.st:797): fontSize: 24;
+        // ST (DeveloperBalance.st:798): height: 52;
+        // ST (DeveloperBalance.st:799): cornerRadius: 8;
+        // ST (DeveloperBalance.st:800): borderColor: '{AppThemeBinding Light=#C8C8C8, Dark=#3A3A40}';
+        // ST (DeveloperBalance.st:801): borderThickness: 1;
+        // ST (DeveloperBalance.st:802): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#222228}';
+        // ST (DeveloperBalance.st:803): foregroundColor: '{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}';
+        // ST (DeveloperBalance.st:804): onChange: change;
+        // ST (DeveloperBalance.st:805): yourself
         // Smalltalk: metaField:onChange:
-        return run { val _r1: Any? = TalkDSLWidget("TextField"); ssWidgetProp(_r1, "text", text); _r1.fontFamily("OpenSans"); ssWidgetProp(_r1, "fontSize", 24); ssWidgetProp(_r1, "height", 52); ssWidgetProp(_r1, "cornerRadius", 8); ssWidgetProp(_r1, "borderColor", "{AppThemeBinding Light=#C8C8C8, Dark=#3A3A40}"); ssWidgetProp(_r1, "borderThickness", 1); ssWidgetProp(_r1, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#222228}"); ssWidgetProp(_r1, "foregroundColor", "{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}"); ssWidgetProp(_r1, "onChange", change); _r1 }
+        return run { val _r1: Any? = TalkDSLWidget("TextField"); ssWidgetProp(_r1, "text", text); ssWidgetProp(_r1, "fontFamily", "OpenSans"); ssWidgetProp(_r1, "fontSize", 24); ssWidgetProp(_r1, "height", 52); ssWidgetProp(_r1, "cornerRadius", 8); ssWidgetProp(_r1, "borderColor", "{AppThemeBinding Light=#C8C8C8, Dark=#3A3A40}"); ssWidgetProp(_r1, "borderThickness", 1); ssWidgetProp(_r1, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#222228}"); ssWidgetProp(_r1, "foregroundColor", "{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}"); ssWidgetProp(_r1, "onChange", change); _r1 }
     }
 
-    // Source: DeveloperBalance.st:817
+    // Source: DeveloperBalance.st:808
     open fun metaSaveBarAddMsgDispatch(saveMsg: Any?, addMsg: Any?, dispatch: Any?): Any? {
-        // ST (DeveloperBalance.st:818): ^ Grid new
-        // ST (DeveloperBalance.st:819): columns: 2;
-        // ST (DeveloperBalance.st:820): columnWidths: '*,auto';
-        // ST (DeveloperBalance.st:821): spacing: 15;
-        // ST (DeveloperBalance.st:822): margin: '0,10,0,0';
-        // ST (DeveloperBalance.st:823): add: (Button new
-        // ST (DeveloperBalance.st:824): column: 0;
-        // ST (DeveloperBalance.st:825): text: 'Save';
-        // ST (DeveloperBalance.st:826): fontFamily: 'OpenSans';
-        // ST (DeveloperBalance.st:827): fontSize: 18;
-        // ST (DeveloperBalance.st:828): height: 60;
-        // ST (DeveloperBalance.st:829): cornerRadius: 8;
-        // ST (DeveloperBalance.st:830): backgroundColor: '#512BD4';
-        // ST (DeveloperBalance.st:831): foregroundColor: '#FFFFFF';
-        // ST (DeveloperBalance.st:832): onTap: [ dispatch value: saveMsg ];
-        // ST (DeveloperBalance.st:833): yourself);
-        // ST (DeveloperBalance.st:834): add: (Button new
-        // ST (DeveloperBalance.st:835): column: 1;
-        // ST (DeveloperBalance.st:836): text: '';
-        // ST (DeveloperBalance.st:837): fontFamily: 'FluentSystemIcons';
-        // ST (DeveloperBalance.st:838): fontSize: 26;
-        // ST (DeveloperBalance.st:839): width: 60;
-        // ST (DeveloperBalance.st:840): height: 60;
-        // ST (DeveloperBalance.st:841): cornerRadius: 8;
-        // ST (DeveloperBalance.st:842): backgroundColor: '#512BD4';
-        // ST (DeveloperBalance.st:843): foregroundColor: '#FFFFFF';
-        // ST (DeveloperBalance.st:844): onTap: [ dispatch value: addMsg ];
-        // ST (DeveloperBalance.st:845): yourself);
-        // ST (DeveloperBalance.st:846): yourself
+        // ST (DeveloperBalance.st:809): ^ Grid new
+        // ST (DeveloperBalance.st:810): columns: 2;
+        // ST (DeveloperBalance.st:811): columnWidths: '*,auto';
+        // ST (DeveloperBalance.st:812): spacing: 15;
+        // ST (DeveloperBalance.st:813): margin: '0,10,0,0';
+        // ST (DeveloperBalance.st:814): add: (Button new
+        // ST (DeveloperBalance.st:815): column: 0;
+        // ST (DeveloperBalance.st:816): text: 'Save';
+        // ST (DeveloperBalance.st:817): fontFamily: 'OpenSans';
+        // ST (DeveloperBalance.st:818): fontSize: 18;
+        // ST (DeveloperBalance.st:819): height: 60;
+        // ST (DeveloperBalance.st:820): cornerRadius: 8;
+        // ST (DeveloperBalance.st:821): backgroundColor: '#512BD4';
+        // ST (DeveloperBalance.st:822): foregroundColor: '#FFFFFF';
+        // ST (DeveloperBalance.st:823): onTap: [ dispatch value: saveMsg ];
+        // ST (DeveloperBalance.st:824): yourself);
+        // ST (DeveloperBalance.st:825): add: (Button new
+        // ST (DeveloperBalance.st:826): column: 1;
+        // ST (DeveloperBalance.st:827): text: '';
+        // ST (DeveloperBalance.st:828): fontFamily: 'FluentSystemIcons';
+        // ST (DeveloperBalance.st:829): fontSize: 26;
+        // ST (DeveloperBalance.st:830): width: 60;
+        // ST (DeveloperBalance.st:831): height: 60;
+        // ST (DeveloperBalance.st:832): cornerRadius: 8;
+        // ST (DeveloperBalance.st:833): backgroundColor: '#512BD4';
+        // ST (DeveloperBalance.st:834): foregroundColor: '#FFFFFF';
+        // ST (DeveloperBalance.st:835): onTap: [ dispatch value: addMsg ];
+        // ST (DeveloperBalance.st:836): yourself);
+        // ST (DeveloperBalance.st:837): yourself
         // Smalltalk: metaSaveBar:addMsg:dispatch:
-        return run { val _r1: Any? = TalkDSLWidget("Grid"); _r1.columns(2); _r1.columnWidths("*,auto"); ssWidgetProp(_r1, "spacing", 15); ssWidgetProp(_r1, "margin", "0,10,0,0"); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("Button"); _r2.column(0); ssWidgetProp(_r2, "text", "Save"); _r2.fontFamily("OpenSans"); ssWidgetProp(_r2, "fontSize", 18); ssWidgetProp(_r2, "height", 60); ssWidgetProp(_r2, "cornerRadius", 8); ssWidgetProp(_r2, "backgroundColor", "#512BD4"); ssWidgetProp(_r2, "foregroundColor", "#FFFFFF"); ssWidgetProp(_r2, "onTap", { ssCallBlock(dispatch, saveMsg) }); _r2 }); ssWidgetAdd(_r1, run { val _r3: Any? = TalkDSLWidget("Button"); _r3.column(1); ssWidgetProp(_r3, "text", ""); _r3.fontFamily("FluentSystemIcons"); ssWidgetProp(_r3, "fontSize", 26); ssWidgetProp(_r3, "width", 60); ssWidgetProp(_r3, "height", 60); ssWidgetProp(_r3, "cornerRadius", 8); ssWidgetProp(_r3, "backgroundColor", "#512BD4"); ssWidgetProp(_r3, "foregroundColor", "#FFFFFF"); ssWidgetProp(_r3, "onTap", { ssCallBlock(dispatch, addMsg) }); _r3 }); _r1 }
+        return run { val _r1: Any? = TalkDSLWidget("Grid"); ssWidgetProp(_r1, "columns", 2); ssWidgetProp(_r1, "columnWidths", "*,auto"); ssWidgetProp(_r1, "spacing", 15); ssWidgetProp(_r1, "margin", "0,10,0,0"); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r2, "column", 0); ssWidgetProp(_r2, "text", "Save"); ssWidgetProp(_r2, "fontFamily", "OpenSans"); ssWidgetProp(_r2, "fontSize", 18); ssWidgetProp(_r2, "height", 60); ssWidgetProp(_r2, "cornerRadius", 8); ssWidgetProp(_r2, "backgroundColor", "#512BD4"); ssWidgetProp(_r2, "foregroundColor", "#FFFFFF"); ssWidgetProp(_r2, "onTap", { ssCallBlock(dispatch, saveMsg) }); _r2 }); ssWidgetAdd(_r1, run { val _r3: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r3, "column", 1); ssWidgetProp(_r3, "text", ""); ssWidgetProp(_r3, "fontFamily", "FluentSystemIcons"); ssWidgetProp(_r3, "fontSize", 26); ssWidgetProp(_r3, "width", 60); ssWidgetProp(_r3, "height", 60); ssWidgetProp(_r3, "cornerRadius", 8); ssWidgetProp(_r3, "backgroundColor", "#512BD4"); ssWidgetProp(_r3, "foregroundColor", "#FFFFFF"); ssWidgetProp(_r3, "onTap", { ssCallBlock(dispatch, addMsg) }); _r3 }); _r1 }
     }
 
-    // Source: DeveloperBalance.st:849
+    // Source: DeveloperBalance.st:840
     open fun metaRowListDispatch(item: Any?, list: Any?, dispatch: Any?): Any? {
-        // ST (DeveloperBalance.st:850): deleteMsg := (list == #categories) ifTrue: [ #deleteCategory ] ifFalse: [ #deleteTag ].
-        // ST (DeveloperBalance.st:851): ^ Grid new
-        // ST (DeveloperBalance.st:852): columns: 4;
-        // ST (DeveloperBalance.st:853): columnWidths: '4*,3*,30,auto';
-        // ST (DeveloperBalance.st:854): spacing: 15;
-        // ST (DeveloperBalance.st:855): add: (self metaField: (item at: #title) asString onChange: [ :val | dispatch value: #{ #type -> #setMetaTitle. #list -> list. #id -> (item at: #id). #value -> val } ]);
-        // ST (DeveloperBalance.st:856): add: ((self metaField: (item at: #color) asString onChange: [ :val | dispatch value: #{ #type -> #setMetaColor. #list -> list. #id -> (item at: #id). #value -> val } ]) column: 1);
-        // ST (DeveloperBalance.st:857): add: (Card new
-        // ST (DeveloperBalance.st:858): column: 2;
-        // ST (DeveloperBalance.st:859): width: 30;
-        // ST (DeveloperBalance.st:860): height: 30;
-        // ST (DeveloperBalance.st:861): padding: 0;
-        // ST (DeveloperBalance.st:862): borderThickness: 0;
-        // ST (DeveloperBalance.st:863): cornerRadius: 2;
-        // ST (DeveloperBalance.st:864): backgroundColor: (item at: #color);
-        // ST (DeveloperBalance.st:865): yourself);
-        // ST (DeveloperBalance.st:866): add: (Button new
-        // ST (DeveloperBalance.st:867): column: 3;
-        // ST (DeveloperBalance.st:868): text: '';
-        // ST (DeveloperBalance.st:869): fontFamily: 'FluentSystemIcons';
-        // ST (DeveloperBalance.st:870): fontSize: 28;
-        // ST (DeveloperBalance.st:871): width: 44;
-        // ST (DeveloperBalance.st:872): height: 44;
-        // ST (DeveloperBalance.st:873): backgroundColor: '#00000000';
-        // ST (DeveloperBalance.st:874): foregroundColor: '{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}';
-        // ST (DeveloperBalance.st:875): onTap: [ dispatch value: #{ #type -> deleteMsg. #value -> (item at: #id) } ];
-        // ST (DeveloperBalance.st:876): yourself);
-        // ST (DeveloperBalance.st:877): yourself
+        // ST (DeveloperBalance.st:841): deleteMsg := (list == #categories) ifTrue: [ #deleteCategory ] ifFalse: [ #deleteTag ].
+        // ST (DeveloperBalance.st:842): ^ Grid new
+        // ST (DeveloperBalance.st:843): columns: 4;
+        // ST (DeveloperBalance.st:844): columnWidths: '4*,3*,30,auto';
+        // ST (DeveloperBalance.st:845): spacing: 15;
+        // ST (DeveloperBalance.st:846): add: (self metaField: (item at: #title) asString onChange: [ :val | dispatch value: #{ #type -> #setMetaTitle. #list -> list. #id -> (item at: #id). #value -> val } ]);
+        // ST (DeveloperBalance.st:847): add: ((self metaField: (item at: #color) asString onChange: [ :val | dispatch value: #{ #type -> #setMetaColor. #list -> list. #id -> (item at: #id). #value -> val } ]) column: 1);
+        // ST (DeveloperBalance.st:848): add: (Card new
+        // ST (DeveloperBalance.st:849): column: 2;
+        // ST (DeveloperBalance.st:850): width: 30;
+        // ST (DeveloperBalance.st:851): height: 30;
+        // ST (DeveloperBalance.st:852): padding: 0;
+        // ST (DeveloperBalance.st:853): borderThickness: 0;
+        // ST (DeveloperBalance.st:854): cornerRadius: 2;
+        // ST (DeveloperBalance.st:855): backgroundColor: (item at: #color);
+        // ST (DeveloperBalance.st:856): yourself);
+        // ST (DeveloperBalance.st:857): add: (Button new
+        // ST (DeveloperBalance.st:858): column: 3;
+        // ST (DeveloperBalance.st:859): text: '';
+        // ST (DeveloperBalance.st:860): fontFamily: 'FluentSystemIcons';
+        // ST (DeveloperBalance.st:861): fontSize: 28;
+        // ST (DeveloperBalance.st:862): width: 44;
+        // ST (DeveloperBalance.st:863): height: 44;
+        // ST (DeveloperBalance.st:864): backgroundColor: '#00000000';
+        // ST (DeveloperBalance.st:865): foregroundColor: '{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}';
+        // ST (DeveloperBalance.st:866): onTap: [ dispatch value: #{ #type -> deleteMsg. #value -> (item at: #id) } ];
+        // ST (DeveloperBalance.st:867): yourself);
+        // ST (DeveloperBalance.st:868): yourself
         // Smalltalk: metaRow:list:dispatch:
         var deleteMsg: Any? = null
         deleteMsg = (if (ssBool(ssEq(list, TalkDSLSymbol("categories")))) ssCallBlock({ TalkDSLSymbol("deleteCategory") }) else ssCallBlock({ TalkDSLSymbol("deleteTag") }))
-        return run { val _r1: Any? = TalkDSLWidget("Grid"); _r1.columns(4); _r1.columnWidths("4*,3*,30,auto"); ssWidgetProp(_r1, "spacing", 15); ssWidgetAdd(_r1, this.metaFieldOnChange(ssAsString(ssAt(item, TalkDSLSymbol("title"))), { `val`: Any? -> ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("setMetaTitle"), TalkDSLSymbol("list") to list, TalkDSLSymbol("id") to ssAt(item, TalkDSLSymbol("id")), TalkDSLSymbol("value") to `val`))) })); ssWidgetAdd(_r1, this.metaFieldOnChange(ssAsString(ssAt(item, TalkDSLSymbol("color"))), { `val`: Any? -> ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("setMetaColor"), TalkDSLSymbol("list") to list, TalkDSLSymbol("id") to ssAt(item, TalkDSLSymbol("id")), TalkDSLSymbol("value") to `val`))) }).column(1)); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("Card"); _r2.column(2); ssWidgetProp(_r2, "width", 30); ssWidgetProp(_r2, "height", 30); ssWidgetProp(_r2, "padding", 0); ssWidgetProp(_r2, "borderThickness", 0); ssWidgetProp(_r2, "cornerRadius", 2); ssWidgetProp(_r2, "backgroundColor", ssAt(item, TalkDSLSymbol("color"))); _r2 }); ssWidgetAdd(_r1, run { val _r3: Any? = TalkDSLWidget("Button"); _r3.column(3); ssWidgetProp(_r3, "text", ""); _r3.fontFamily("FluentSystemIcons"); ssWidgetProp(_r3, "fontSize", 28); ssWidgetProp(_r3, "width", 44); ssWidgetProp(_r3, "height", 44); ssWidgetProp(_r3, "backgroundColor", "#00000000"); ssWidgetProp(_r3, "foregroundColor", "{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}"); ssWidgetProp(_r3, "onTap", { ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to deleteMsg, TalkDSLSymbol("value") to ssAt(item, TalkDSLSymbol("id"))))) }); _r3 }); _r1 }
+        return run { val _r1: Any? = TalkDSLWidget("Grid"); ssWidgetProp(_r1, "columns", 4); ssWidgetProp(_r1, "columnWidths", "4*,3*,30,auto"); ssWidgetProp(_r1, "spacing", 15); ssWidgetAdd(_r1, ssSend(this, "metaFieldOnChange", ssAsString(ssAt(item, TalkDSLSymbol("title"))), { `val`: Any? -> ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("setMetaTitle"), TalkDSLSymbol("list") to list, TalkDSLSymbol("id") to ssAt(item, TalkDSLSymbol("id")), TalkDSLSymbol("value") to `val`))) })); ssWidgetAdd(_r1, ssWidgetProp(ssSend(this, "metaFieldOnChange", ssAsString(ssAt(item, TalkDSLSymbol("color"))), { `val`: Any? -> ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("setMetaColor"), TalkDSLSymbol("list") to list, TalkDSLSymbol("id") to ssAt(item, TalkDSLSymbol("id")), TalkDSLSymbol("value") to `val`))) }), "column", 1)); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r2, "column", 2); ssWidgetProp(_r2, "width", 30); ssWidgetProp(_r2, "height", 30); ssWidgetProp(_r2, "padding", 0); ssWidgetProp(_r2, "borderThickness", 0); ssWidgetProp(_r2, "cornerRadius", 2); ssWidgetProp(_r2, "backgroundColor", ssAt(item, TalkDSLSymbol("color"))); _r2 }); ssWidgetAdd(_r1, run { val _r3: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r3, "column", 3); ssWidgetProp(_r3, "text", ""); ssWidgetProp(_r3, "fontFamily", "FluentSystemIcons"); ssWidgetProp(_r3, "fontSize", 28); ssWidgetProp(_r3, "width", 44); ssWidgetProp(_r3, "height", 44); ssWidgetProp(_r3, "backgroundColor", "#00000000"); ssWidgetProp(_r3, "foregroundColor", "{AppThemeBinding Light=#0D0D0D, Dark=#C3C3C3}"); ssWidgetProp(_r3, "onTap", { ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to deleteMsg, TalkDSLSymbol("value") to ssAt(item, TalkDSLSymbol("id"))))) }); _r3 }); _r1 }
     }
 }
 

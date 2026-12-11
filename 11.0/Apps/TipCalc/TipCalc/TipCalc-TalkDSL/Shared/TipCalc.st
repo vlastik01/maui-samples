@@ -80,7 +80,7 @@ TipCalcPageApp >> view: model dispatch: dispatch [
     <protocol: 'ui-views'>
     ^ ScrollView new
         userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
-        backgroundColor: '{AppThemeBinding Light=#B8D4C8, Dark=#1A2E28}';
+        backgroundColor: '{AppThemeBinding Light=#C6E8DF, Dark=#122120}';
         add: (VerticalStack new
             padding: '20,4,20,24';
             spacing: 12;
@@ -99,12 +99,12 @@ TipCalcPageApp >> view: model dispatch: dispatch [
                     borderThickness: 0;
                     add: (VerticalStack new
                         spacing: 10;
-                        add: (Label new text: 'GUEST CHECK'; alignment: #center; fontSize: 15; color: '#1C1C1E'; yourself);
-                        add: (Label new text: '- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -'; fontSize: 13; color: '{AppThemeBinding Light=#625C52, Dark=#A69F91}'; yourself);
+                        add: (Label new text: 'GUEST CHECK'; alignment: #center; fontFamily: 'CourierPrimeBold'; fontSize: 15; characterSpacing: 3; color: '{AppThemeBinding Light=#2B2A27, Dark=#F2ECDF}'; yourself);
+                        add: (Label new text: '- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -'; fontFamily: 'CourierPrime'; fontSize: 13; maxLines: 1; color: '{AppThemeBinding Light=#625C52, Dark=#A69F91}'; yourself);
                         add: (DockPanel new
                             equalChildren: true;
                             spacing: 8;
-                            add: (Label new text: 'Food & Drink'; alignment: #start; fontSize: 16; color: '{AppThemeBinding Light=#2B2A27, Dark=#F2ECDF}'; yourself);
+                            add: (Label new text: 'Food & Drink'; alignment: #start; fontFamily: 'CourierPrime'; fontSize: 16; color: '{AppThemeBinding Light=#2B2A27, Dark=#F2ECDF}'; yourself);
                             add: (Card new
                                 padding: '10,0';
                                 cornerRadius: 8;
@@ -120,6 +120,7 @@ TipCalcPageApp >> view: model dispatch: dispatch [
                                     alignment: #end;
                                     onChange: [ :val | dispatch value: #{ #type -> #setSubTotal. #value -> val } ];
                                     placeholder: 'Subtotal';
+                                    fontFamily: 'CourierPrimeBold';
                                     fontSize: 17;
                                     foregroundColor: '{AppThemeBinding Light=#2B2A27, Dark=#F2ECDF}';
                                     yourself);
@@ -128,7 +129,7 @@ TipCalcPageApp >> view: model dispatch: dispatch [
                         add: (DockPanel new
                             equalChildren: true;
                             spacing: 8;
-                            add: (Label new text: 'Total after Tax'; alignment: #start; fontSize: 16; color: '{AppThemeBinding Light=#2B2A27, Dark=#F2ECDF}'; yourself);
+                            add: (Label new text: 'Total after Tax'; alignment: #start; fontFamily: 'CourierPrime'; fontSize: 16; color: '{AppThemeBinding Light=#2B2A27, Dark=#F2ECDF}'; yourself);
                             add: (Card new
                                 padding: '10,0';
                                 cornerRadius: 8;
@@ -144,6 +145,7 @@ TipCalcPageApp >> view: model dispatch: dispatch [
                                     alignment: #end;
                                     onChange: [ :val | dispatch value: #{ #type -> #setPostTaxTotal. #value -> val } ];
                                     placeholder: 'Receipt total';
+                                    fontFamily: 'CourierPrimeBold';
                                     fontSize: 17;
                                     foregroundColor: '{AppThemeBinding Light=#2B2A27, Dark=#F2ECDF}';
                                     yourself);
@@ -152,7 +154,7 @@ TipCalcPageApp >> view: model dispatch: dispatch [
                         add: (DockPanel new
                             equalChildren: true;
                             spacing: 8;
-                            add: (Label new text: 'Tip Percent'; alignment: #start; fontSize: 16; color: '{AppThemeBinding Light=#2B2A27, Dark=#F2ECDF}'; yourself);
+                            add: (Label new text: 'Tip Percent'; alignment: #start; fontFamily: 'CourierPrime'; fontSize: 16; color: '{AppThemeBinding Light=#2B2A27, Dark=#F2ECDF}'; yourself);
                             add: (Card new
                                 padding: '10,0';
                                 cornerRadius: 8;
@@ -167,6 +169,7 @@ TipCalcPageApp >> view: model dispatch: dispatch [
                                     focusBorderColor: '#1C1C1E';
                                     alignment: #end;
                                     onChange: [ :val | dispatch value: #{ #type -> #setTipPercent. #value -> val } ];
+                                    fontFamily: 'CourierPrimeBold';
                                     fontSize: 17;
                                     foregroundColor: '{AppThemeBinding Light=#2B2A27, Dark=#F2ECDF}';
                                     yourself);
@@ -175,26 +178,31 @@ TipCalcPageApp >> view: model dispatch: dispatch [
                         add: (Slider new
                             sliderKey: #tipPercent;
                             value: (model at: #tipPercent);
-                            onChange: [ :val | dispatch value: #{ #type -> #setTipPercent. #value -> val } ];
+                            onChange: [ :val |
+                                | n |
+                                n := self tipCalcNumber: val.
+                                n := (n doubleToIntRatio: 2) / 2.0.
+                                dispatch value: #{ #type -> #setTipPercent. #value -> n }
+                            ];
                             min: 0;
                             max: 100;
                             foregroundColor: '{AppThemeBinding Light=#D33B33, Dark=#FF6B5F}';
                             yourself);
-                        add: (Label new text: '- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -'; fontSize: 13; color: '{AppThemeBinding Light=#625C52, Dark=#A69F91}'; yourself);
+                        add: (Label new text: '- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -'; fontFamily: 'CourierPrime'; fontSize: 13; maxLines: 1; color: '{AppThemeBinding Light=#625C52, Dark=#A69F91}'; yourself);
                         add: (DockPanel new
                             equalChildren: true;
                             spacing: 8;
-                            add: (Label new text: 'Tip Amount'; alignment: #start; fontSize: 16; color: '{AppThemeBinding Light=#2B2A27, Dark=#F2ECDF}'; yourself);
-                            add: (Label new text: ((model at: #tipAmount) asCurrency); alignment: #end; fontSize: 20; color: '#1C1C1E'; yourself);
+                            add: (Label new text: 'Tip Amount'; alignment: #start; fontFamily: 'CourierPrime'; fontSize: 16; color: '{AppThemeBinding Light=#2B2A27, Dark=#F2ECDF}'; yourself);
+                            add: (Label new text: ((model at: #tipAmount) asCurrency); alignment: #end; fontFamily: 'CourierPrimeBold'; fontSize: 20; color: '{AppThemeBinding Light=#2B2A27, Dark=#F2ECDF}'; yourself);
                             yourself);
                         add: (DockPanel new
                             equalChildren: true;
                             spacing: 8;
-                            add: (Label new text: 'TOTAL'; alignment: #start; fontSize: 20; color: '{AppThemeBinding Light=#2B2A27, Dark=#F2ECDF}'; yourself);
-                            add: (Label new text: ((model at: #total) asCurrency); alignment: #end; fontSize: 34; color: '{AppThemeBinding Light=#D33B33, Dark=#FF6B5F}'; yourself);
+                            add: (Label new text: 'TOTAL'; alignment: #start; fontFamily: 'CourierPrimeBold'; fontSize: 20; color: '{AppThemeBinding Light=#2B2A27, Dark=#F2ECDF}'; yourself);
+                            add: (Label new text: ((model at: #total) asCurrency); alignment: #end; fontFamily: 'CourierPrimeBold'; fontSize: 34; color: '{AppThemeBinding Light=#D33B33, Dark=#FF6B5F}'; yourself);
                             yourself);
-                        add: (Label new text: 'Total includes the tip, rounded to the nearest quarter.'; fontSize: 13; color: '{AppThemeBinding Light=#625C52, Dark=#A69F91}'; yourself);
-                        add: (Label new text: '- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -'; fontSize: 13; color: '{AppThemeBinding Light=#625C52, Dark=#A69F91}'; yourself);
+                        add: (Label new text: 'Total includes the tip, rounded to the nearest quarter.'; fontFamily: 'CourierPrime'; fontSize: 13; color: '{AppThemeBinding Light=#625C52, Dark=#A69F91}'; yourself);
+                        add: (Label new text: '- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -'; fontFamily: 'CourierPrime'; fontSize: 13; maxLines: 1; color: '{AppThemeBinding Light=#625C52, Dark=#A69F91}'; yourself);
                         yourself);
                     yourself);
                 add: (Card new
@@ -204,8 +212,8 @@ TipCalcPageApp >> view: model dispatch: dispatch [
                     add: (HorizontalStack new
                         spacing: 8;
                         alignment: #center;
-                        add: (Image new source: 'dotnet_bot.png'; height: 24; yourself);
-                        add: (Label new text: 'THANK YOU! MADE WITH .NET MAUI'; fontSize: 13; color: '{AppThemeBinding Light=#625C52, Dark=#A69F91}'; yourself);
+                        add: (Image new source: 'dotnet_bot.png'; width: 39; height: 24; yourself);
+                        add: (Label new text: 'THANK YOU! MADE WITH .NET MAUI'; fontFamily: 'CourierPrime'; fontSize: 13; color: '{AppThemeBinding Light=#625C52, Dark=#A69F91}'; yourself);
                         yourself);
                     yourself);
                 add: (Path new

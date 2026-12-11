@@ -10,6 +10,7 @@ using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia;
+using Avalonia.Collections;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Controls.Primitives;
@@ -267,6 +268,20 @@ public static class TalkDSLRuntime
     };
 
     public static string Concat(object? lhs, object? rhs) => AsString(lhs) + AsString(rhs);
+
+    public static double? TryParseFloat(object? value)
+    {
+        var text = AsString(value).Trim();
+        return double.TryParse(text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var n)
+            ? n
+            : null;
+    }
+
+    public static string AsCurrency(object? value)
+        => Double(value).ToString("C", System.Globalization.CultureInfo.GetCultureInfo("en-US"));
+
+    public static int DoubleToIntRatio(object? value, object? ratio)
+        => (int)Math.Round(Double(value) * Double(ratio));
 
     public static object Add(object? lhs, object? rhs)
     {
@@ -1642,6 +1657,42 @@ public sealed class TalkDSLMvuWindow : Window, IDisposable
         return Lookup(dict, "route") + "|" + Lookup(dict, "sample");
     }
 
+    private static void StartDesktopRotateCycle(Control control, TalkDSLWidget node)
+    {
+        if (node.GetProp("rotateCycle") is not System.Collections.IEnumerable raw || raw is string)
+            return;
+        var degrees = new List<double>();
+        foreach (var item in raw)
+        {
+            if (item is null) continue;
+            try
+            {
+                degrees.Add(Convert.ToDouble(item, System.Globalization.CultureInfo.InvariantCulture));
+            }
+            catch (FormatException)
+            {
+            }
+            catch (InvalidCastException)
+            {
+            }
+        }
+        if (degrees.Count == 0) return;
+        var ms = 300.0;
+        if (node.TryGetDoubleProp("rotateEvery", out var every) && every >= 50)
+            ms = every;
+        var index = 0;
+        control.RenderTransformOrigin = new RelativePoint(0.5, 0.5, RelativeUnit.Relative);
+        control.RenderTransform = new RotateTransform(degrees[0]);
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(ms) };
+        timer.Tick += (_, _) =>
+        {
+            index = (index + 1) % degrees.Count;
+            control.RenderTransform = new RotateTransform(degrees[index]);
+        };
+        control.DetachedFromVisualTree += (_, _) => timer.Stop();
+        timer.Start();
+    }
+
     private Control BuildControl(TalkDSLWidget node)
     {
         ApplyUserAppThemeFromNode(node);
@@ -1653,6 +1704,51 @@ public sealed class TalkDSLMvuWindow : Window, IDisposable
         {
             case "VerticalStack":
             {
+                if (node.BoolProp("equalChildren") || node.GetProp("equalChildren") is true)
+                {
+                    var vGap = node.DoubleProp("spacing", 8);
+                    var eq = new Grid
+                    {
+                        HorizontalAlignment = HorizontalAlignment.Stretch,
+                        VerticalAlignment = VerticalAlignment.Stretch,
+                        RowDefinitions = new RowDefinitions()
+                    };
+                    var rowIsAuto = new bool[node.Children.Count];
+                    for (var i = 0; i < node.Children.Count; i++)
+                    {
+                        if (i > 0)
+                            eq.RowDefinitions.Add(new RowDefinition(new GridLength(vGap, GridUnitType.Pixel)));
+                        var childNode = node.Children[i];
+                        var autoRow = childNode.BoolProp("rowAuto") || childNode.GetProp("rowAuto") is true ||
+                                      (childNode.TryGetDoubleProp("rowWeight", out var rw) && rw <= 0);
+                        rowIsAuto[i] = autoRow;
+                        if (autoRow)
+                            eq.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+                        else
+                        {
+                            var weight = childNode.TryGetDoubleProp("rowWeight", out var starW) && starW > 0
+                                ? starW
+                                : 1.0;
+                            eq.RowDefinitions.Add(new RowDefinition(new GridLength(weight, GridUnitType.Star)));
+                        }
+                    }
+                    var row = 0;
+                    var childIdx = 0;
+                    foreach (var c in node.Children)
+                    {
+                        var child = BuildControl(c);
+                        child.HorizontalAlignment = HorizontalAlignment.Stretch;
+                        child.VerticalAlignment = rowIsAuto[childIdx]
+                            ? VerticalAlignment.Top
+                            : VerticalAlignment.Stretch;
+                        Grid.SetRow(child, row);
+                        eq.Children.Add(child);
+                        row += 2;
+                        childIdx++;
+                    }
+                    control = eq;
+                    break;
+                }
                 var sp = new StackPanel
                 {
                     Orientation = Orientation.Vertical,
@@ -1873,6 +1969,46 @@ public sealed class TalkDSLMvuWindow : Window, IDisposable
                 }
                 else if (control is Border cardEdge && TryParseDesktopThickness(node.GetProp("margin"), out var edgeMargin))
                     cardEdge.Margin = edgeMargin;
+                var dashRaw = node.StringProp("strokeDashArray", "");
+                if (!string.IsNullOrWhiteSpace(dashRaw) && control is Border dashedCard)
+                {
+                    var parts = dashRaw.Split(new[] { ',', ' ' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                    var dashes = new AvaloniaList<double>();
+                    foreach (var part in parts)
+                    {
+                        if (double.TryParse(part, System.Globalization.NumberStyles.Float,
+                                System.Globalization.CultureInfo.InvariantCulture, out var dash))
+                            dashes.Add(dash);
+                    }
+                    if (dashes.Count > 0)
+                    {
+                        var thick = dashedCard.BorderThickness.Left;
+                        if (thick < 0.01) thick = 1.5;
+                        var scaled = new AvaloniaList<double>();
+                        foreach (var dash in dashes)
+                            scaled.Add(dash / thick);
+                        var stroke = dashedCard.BorderBrush ?? Brushes.Transparent;
+                        dashedCard.BorderBrush = Brushes.Transparent;
+                        dashedCard.BorderThickness = new Thickness(0);
+                        var radius = dashedCard.CornerRadius.TopLeft;
+                        var host = new Grid { ClipToBounds = false, HorizontalAlignment = HorizontalAlignment.Stretch };
+                        host.Children.Add(dashedCard);
+                        host.Children.Add(new Avalonia.Controls.Shapes.Rectangle
+                        {
+                            Stroke = stroke,
+                            StrokeThickness = thick,
+                            StrokeDashArray = scaled,
+                            RadiusX = radius,
+                            RadiusY = radius,
+                            Fill = Brushes.Transparent,
+                            Margin = new Thickness(thick / 2),
+                            HorizontalAlignment = HorizontalAlignment.Stretch,
+                            VerticalAlignment = VerticalAlignment.Stretch,
+                            IsHitTestVisible = false
+                        });
+                        control = host;
+                    }
+                }
                 handlesOwnBoxStyles = true;
                 break;
             }
@@ -1916,6 +2052,13 @@ public sealed class TalkDSLMvuWindow : Window, IDisposable
                     Foreground = ParseBrush(node.GetProp("foregroundColor") ?? node.GetProp("color"))
                         ?? new SolidColorBrush(Color.Parse("#1C1C1E"))
                 };
+                if (node.TryGetDoubleProp("characterSpacing", out var labelTracking))
+                    tb.LetterSpacing = tb.FontSize * labelTracking / 100.0;
+                var deskLabelFont = node.StringProp("fontFamily", "");
+                if (string.IsNullOrWhiteSpace(deskLabelFont))
+                    deskLabelFont = node.StringProp("font", "");
+                if (!string.IsNullOrWhiteSpace(deskLabelFont))
+                    tb.FontFamily = new FontFamily(deskLabelFont.Trim().TrimStart('#'));
                 var alignObj = node.GetProp("alignment");
                 var alignRaw = alignObj is TalkDSLSymbol asym
                     ? asym.Name
@@ -2004,12 +2147,45 @@ public sealed class TalkDSLMvuWindow : Window, IDisposable
                     wscb.Color.R > 240 && wscb.Color.G > 240 && wscb.Color.B > 240 && !isTransparent;
                 var bgBrush = bg ?? Brushes.Transparent;
                 var fgBrush = fg ?? new SolidColorBrush(Color.Parse("#007AFF"));
-                var borderBrush = isWhiteFill
-                    ? (IBrush)new SolidColorBrush(Color.Parse("#C6C6C8"))
-                    : Brushes.Transparent;
+                var declaredBorder = ParseBrush(node.GetProp("borderColor"));
+                var borderBrush = declaredBorder
+                    ?? (isWhiteFill
+                        ? (IBrush)new SolidColorBrush(Color.Parse("#C6C6C8"))
+                        : Brushes.Transparent);
+                var borderThickness = node.TryGetDoubleProp("borderThickness", out var declaredBt)
+                    ? declaredBt
+                    : (declaredBorder is not null || isWhiteFill ? 1 : 0);
                 var btnText = node.StringProp("text", "Button");
                 var imageSource = node.StringProp("imageSource", "");
                 var hasImage = !string.IsNullOrWhiteSpace(imageSource);
+                var layoutRaw = node.StringProp("contentLayout", "left").Trim().TrimStart('#').ToLowerInvariant();
+                var imageOnTop = layoutRaw is "top" or "bottom";
+                var imageAfter = layoutRaw is "right" or "bottom";
+                var contentGap = node.TryGetDoubleProp("contentSpacing", out var declaredGap)
+                    ? declaredGap
+                    : (imageOnTop ? 0 : 10);
+                TextBlock MakeButtonLabel()
+                {
+                    var fontSize = node.DoubleProp("fontSize", 14);
+                    var label = new TextBlock
+                    {
+                        Text = btnText,
+                        Foreground = fgBrush,
+                        FontSize = fontSize,
+                        FontWeight = node.BoolProp("bold") ? FontWeight.Bold : FontWeight.Normal,
+                        TextAlignment = TextAlignment.Center,
+                        HorizontalAlignment = HorizontalAlignment.Center,
+                        VerticalAlignment = VerticalAlignment.Center
+                    };
+                    if (node.TryGetDoubleProp("characterSpacing", out var btnTracking))
+                        label.LetterSpacing = fontSize * btnTracking / 100.0;
+                    var deskBtnFont = node.StringProp("fontFamily", "");
+                    if (string.IsNullOrWhiteSpace(deskBtnFont))
+                        deskBtnFont = node.StringProp("font", "");
+                    if (!string.IsNullOrWhiteSpace(deskBtnFont))
+                        label.FontFamily = new FontFamily(deskBtnFont.Trim().TrimStart('#'));
+                    return label;
+                }
                 Control btnContent;
                 if (hasImage)
                 {
@@ -2022,39 +2198,36 @@ public sealed class TalkDSLMvuWindow : Window, IDisposable
                     }
                     else
                     {
-                        var label = new TextBlock
-                        {
-                            Text = btnText,
-                            Foreground = fgBrush,
-                            VerticalAlignment = VerticalAlignment.Center
-                        };
                         var row = new StackPanel
                         {
-                            Orientation = Orientation.Horizontal,
-                            Spacing = 10,
+                            Orientation = imageOnTop ? Orientation.Vertical : Orientation.Horizontal,
+                            Spacing = contentGap,
                             HorizontalAlignment = HorizontalAlignment.Center,
                             VerticalAlignment = VerticalAlignment.Center
                         };
-                        row.Children.Add(icon);
-                        row.Children.Add(label);
+                        var label = MakeButtonLabel();
+                        if (imageAfter)
+                        {
+                            row.Children.Add(label);
+                            row.Children.Add(icon);
+                        }
+                        else
+                        {
+                            row.Children.Add(icon);
+                            row.Children.Add(label);
+                        }
                         btnContent = row;
                     }
                 }
                 else
                 {
-                    btnContent = new TextBlock
-                    {
-                        Text = btnText,
-                        Foreground = fgBrush,
-                        HorizontalAlignment = HorizontalAlignment.Center,
-                        VerticalAlignment = VerticalAlignment.Center
-                    };
+                    btnContent = MakeButtonLabel();
                 }
                 var btn = new Border
                 {
                     Background = bgBrush,
                     BorderBrush = borderBrush,
-                    BorderThickness = isWhiteFill ? new Thickness(1) : new Thickness(0),
+                    BorderThickness = new Thickness(borderThickness),
                     CornerRadius = node.TryGetDoubleProp("cornerRadius", out var cr)
                         ? new CornerRadius(cr)
                         : new CornerRadius(isWhiteFill || isTransparent ? 8 : 0),
@@ -2063,7 +2236,8 @@ public sealed class TalkDSLMvuWindow : Window, IDisposable
                         : new Thickness(8, 6),
                     // MAUI Button stretches; ImageSource content is centered inside.
                     HorizontalAlignment = HorizontalAlignment.Stretch,
-                    MinHeight = hasImage ? 56 : 44,
+                    MinHeight = node.TryGetDoubleProp("height", out var btnH) ? btnH : (hasImage ? 56 : 44),
+                    MinWidth = node.TryGetDoubleProp("minimumWidth", out var btnMinW) && btnMinW > 0 ? btnMinW : 0,
                     Cursor = new Cursor(StandardCursorType.Hand),
                     Child = btnContent
                 };
@@ -2289,6 +2463,12 @@ public sealed class TalkDSLMvuWindow : Window, IDisposable
             case "Path":
             {
                 control = BuildDesktopPathControl(node);
+                handlesOwnBoxStyles = true;
+                break;
+            }
+            case "DoughnutChart":
+            {
+                control = BuildDesktopDoughnutChart(node);
                 handlesOwnBoxStyles = true;
                 break;
             }
@@ -2519,6 +2699,23 @@ public sealed class TalkDSLMvuWindow : Window, IDisposable
                 var fg = ParseBrush(node.GetProp("foregroundColor") ?? node.GetProp("color"));
                 if (fg is not null) tb.Foreground = fg;
                 else tb.Foreground = new SolidColorBrush(Color.Parse("#1C1C1E"));
+                if (node.TryGetDoubleProp("fontSize", out var fieldFs))
+                    tb.FontSize = fieldFs;
+                if (node.TryGetDoubleProp("characterSpacing", out var fieldTracking))
+                    tb.LetterSpacing = tb.FontSize * fieldTracking / 100.0;
+                var deskFieldFont = node.StringProp("fontFamily", "");
+                if (string.IsNullOrWhiteSpace(deskFieldFont))
+                    deskFieldFont = node.StringProp("font", "");
+                if (!string.IsNullOrWhiteSpace(deskFieldFont))
+                    tb.FontFamily = new FontFamily(deskFieldFont.Trim().TrimStart('#'));
+                var placeholderBrush = ParseBrush(node.GetProp("placeholderColor"));
+                if (placeholderBrush is not null)
+                {
+                    tb.Styles.Add(new Style(x => x.OfType<TextBlock>().Name("PART_Watermark"))
+                    {
+                        Setters = { new Setter(TextBlock.ForegroundProperty, placeholderBrush) }
+                    });
+                }
                 // borderColor: = idle; focusBorderColor: = focused (FocusBorderEffect).
                 // Undeclared / transparent idle → MAUI Entry BorderStyle.None: no ring until focus.
                 var idleBorder = ParseBrush(node.GetProp("borderColor") ?? node.GetProp("stroke"));
@@ -2604,7 +2801,11 @@ public sealed class TalkDSLMvuWindow : Window, IDisposable
                         }, DispatcherPriority.Input);
                     };
                 }
-                control = tb;
+                if (node.TryGetDoubleProp("cornerRadius", out var fieldCr))
+                    tb.CornerRadius = new CornerRadius(fieldCr);
+                control = node.BoolProp("searchBar")
+                    ? WrapDesktopSearchChrome(tb)
+                    : tb;
                 handlesOwnBoxStyles = true;
                 break;
             }
@@ -2681,6 +2882,52 @@ public sealed class TalkDSLMvuWindow : Window, IDisposable
                         ClipToBounds = true,
                         Child = grid
                     }
+                };
+                handlesOwnBoxStyles = true;
+                break;
+            }
+            case "LifeBoard":
+            {
+                // Generated desktop: static dead-cell plate chrome (Live host is interactive).
+                var boardH = Math.Max(160, node.DoubleProp("height", 360));
+                var live = ParseBrush(node.GetProp("liveColor"))
+                    ?? new SolidColorBrush(Color.Parse("#1F8A4C"));
+                var dead = ParseBrush(node.GetProp("deadColor"))
+                    ?? new SolidColorBrush(Color.Parse("#E9F1DF"));
+                var plate = new Grid
+                {
+                    HorizontalAlignment = HorizontalAlignment.Stretch,
+                    VerticalAlignment = VerticalAlignment.Stretch
+                };
+                const int demoRows = 8;
+                const int demoCols = 10;
+                for (var r = 0; r < demoRows; r++)
+                    plate.RowDefinitions.Add(new RowDefinition(GridLength.Star));
+                for (var c = 0; c < demoCols; c++)
+                    plate.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+                for (var r = 0; r < demoRows; r++)
+                {
+                    for (var c = 0; c < demoCols; c++)
+                    {
+                        var seed = (r == 3 && c is >= 3 and <= 5) || (r == 4 && c == 4);
+                        var cell = new Border
+                        {
+                            Margin = new Thickness(1),
+                            CornerRadius = new CornerRadius(3),
+                            Background = seed ? live : dead
+                        };
+                        Grid.SetRow(cell, r);
+                        Grid.SetColumn(cell, c);
+                        plate.Children.Add(cell);
+                    }
+                }
+                control = new Border
+                {
+                    Height = boardH,
+                    MinHeight = boardH,
+                    HorizontalAlignment = HorizontalAlignment.Stretch,
+                    ClipToBounds = true,
+                    Child = plate
                 };
                 handlesOwnBoxStyles = true;
                 break;
@@ -3138,7 +3385,10 @@ public sealed class TalkDSLMvuWindow : Window, IDisposable
                         (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps) &&
                         !src.EndsWith(".svg", StringComparison.OrdinalIgnoreCase))
                     {
-                        var bytes = new HttpClient { Timeout = TimeSpan.FromSeconds(8) }.GetByteArrayAsync(uri).GetAwaiter().GetResult();
+                        var http = new HttpClient { Timeout = TimeSpan.FromSeconds(12) };
+                        http.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36");
+                        http.DefaultRequestHeaders.Accept.ParseAdd("image/jpeg,image/png,image/webp,image/*;q=0.8,*/*;q=0.5");
+                        var bytes = http.GetByteArrayAsync(uri).GetAwaiter().GetResult();
                         using var ms = new MemoryStream(bytes);
                         bmp = new Bitmap(ms);
                     }
@@ -3153,11 +3403,18 @@ public sealed class TalkDSLMvuWindow : Window, IDisposable
                             src
                         };
                         var path = candidates.FirstOrDefault(File.Exists);
+                        if (path is not null && path.EndsWith(".svg", StringComparison.OrdinalIgnoreCase))
+                        {
+                            var png = System.IO.Path.ChangeExtension(path, ".png");
+                            path = File.Exists(png) ? png : null;
+                        }
                         if (path is not null) bmp = new Bitmap(path);
                     }
                 }
                 catch { /* keep placeholder */ }
 
+                var imageFill = string.Equals(node.StringProp("aspect", ""), "fill", StringComparison.OrdinalIgnoreCase);
+                var imageStretch = imageFill ? Stretch.UniformToFill : Stretch.Uniform;
                 if (bmp is null)
                 {
                     control = new Border
@@ -3169,16 +3426,22 @@ public sealed class TalkDSLMvuWindow : Window, IDisposable
                 }
                 else if (tint is null)
                 {
-                    control = new Avalonia.Controls.Image { Source = bmp, Width = w, Height = h, Stretch = Stretch.Uniform };
+                    control = new Avalonia.Controls.Image { Source = bmp, Width = w, Height = h, Stretch = imageStretch };
                 }
                 else
                 {
                     control = new Avalonia.Controls.Shapes.Rectangle
                     {
                         Width = w, Height = h, Fill = tint,
-                        OpacityMask = new ImageBrush(bmp) { Stretch = Stretch.Uniform }
+                        OpacityMask = new ImageBrush(bmp) { Stretch = imageStretch }
                     };
                 }
+                if (node.TryGetDoubleProp("rotation", out var imageDegrees) && Math.Abs(imageDegrees) > 0.01)
+                {
+                    control.RenderTransformOrigin = new RelativePoint(0.5, 0.5, RelativeUnit.Relative);
+                    control.RenderTransform = new RotateTransform(imageDegrees);
+                }
+                StartDesktopRotateCycle(control, node);
                 handlesOwnBoxStyles = true;
                 break;
             }
@@ -3186,6 +3449,65 @@ public sealed class TalkDSLMvuWindow : Window, IDisposable
             {
                 var minLen = node.DoubleProp("minLength", 12);
                 control = new Border { MinWidth = minLen, MinHeight = minLen };
+                break;
+            }
+            case "Grid":
+            {
+                var columnSpec = node.StringProp("columnWidths", "");
+                var columnParts = string.IsNullOrWhiteSpace(columnSpec)
+                    ? Array.Empty<string>()
+                    : columnSpec.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+                var cols = Math.Max(1, (int)node.DoubleProp("columns", 1));
+                if (columnParts.Length > cols) cols = columnParts.Length;
+                var rows = Math.Max(1, (int)node.DoubleProp("rows", 1));
+                var gap = node.DoubleProp("spacing", 0);
+                var star = new Grid
+                {
+                    HorizontalAlignment = HorizontalAlignment.Stretch,
+                    VerticalAlignment = VerticalAlignment.Stretch
+                };
+                for (var r = 0; r < rows; r++)
+                {
+                    if (r > 0 && gap > 0)
+                        star.RowDefinitions.Add(new RowDefinition(new GridLength(gap, GridUnitType.Pixel)));
+                    star.RowDefinitions.Add(new RowDefinition(GridLength.Star));
+                }
+                for (var c = 0; c < cols; c++)
+                {
+                    if (c > 0 && gap > 0)
+                        star.ColumnDefinitions.Add(new ColumnDefinition(new GridLength(gap, GridUnitType.Pixel)));
+                    var token = c < columnParts.Length ? columnParts[c] : "*";
+                    GridLength len = GridLength.Star;
+                    if (token.Equals("auto", StringComparison.OrdinalIgnoreCase))
+                        len = GridLength.Auto;
+                    else if (token.EndsWith('*') && double.TryParse(token[..^1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var weight) && weight > 0)
+                        len = new GridLength(weight, GridUnitType.Star);
+                    else if (double.TryParse(token, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var px) && px >= 0)
+                        len = new GridLength(px, GridUnitType.Pixel);
+                    star.ColumnDefinitions.Add(new ColumnDefinition(len));
+                }
+                foreach (var childNode in node.Children)
+                {
+                    var child = BuildControl(childNode);
+                    child.HorizontalAlignment = childNode.TryGetDoubleProp("width", out _)
+                        ? HorizontalAlignment.Center
+                        : HorizontalAlignment.Stretch;
+                    child.VerticalAlignment = childNode.TryGetDoubleProp("height", out _)
+                        ? VerticalAlignment.Center
+                        : VerticalAlignment.Stretch;
+                    var row = Math.Max(0, (int)childNode.DoubleProp("row", 0));
+                    var col = Math.Max(0, (int)childNode.DoubleProp("column", 0));
+                    var rowSpan = Math.Max(1, (int)childNode.DoubleProp("rowSpan", 1));
+                    var colSpan = Math.Max(1, (int)childNode.DoubleProp("columnSpan", 1));
+                    var step = gap > 0 ? 2 : 1;
+                    var placed = rowSpan > 1 ? new GridSpanSlot { Child = child } : child;
+                    Grid.SetRow(placed, row * step);
+                    Grid.SetColumn(placed, col * step);
+                    Grid.SetRowSpan(placed, gap > 0 ? rowSpan * 2 - 1 : rowSpan);
+                    Grid.SetColumnSpan(placed, gap > 0 ? colSpan * 2 - 1 : colSpan);
+                    star.Children.Add(placed);
+                }
+                control = star;
                 break;
             }
             default:
@@ -3196,7 +3518,25 @@ public sealed class TalkDSLMvuWindow : Window, IDisposable
         Control result = control;
         if (!handlesOwnBoxStyles)
         {
-            var bg = ParseBrush(node.GetProp("backgroundColor"));
+            var brushStart = node.StringProp("backgroundBrushStart", "");
+            var brushEnd = node.StringProp("backgroundBrushEnd", "");
+            IBrush? bg = null;
+            if (!string.IsNullOrWhiteSpace(brushStart) && !string.IsNullOrWhiteSpace(brushEnd) &&
+                ParseBrush(brushStart) is SolidColorBrush gradStart &&
+                ParseBrush(brushEnd) is SolidColorBrush gradEnd)
+            {
+                bg = new LinearGradientBrush
+                {
+                    StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+                    EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
+                    GradientStops =
+                    {
+                        new GradientStop(gradStart.Color, 0),
+                        new GradientStop(gradEnd.Color, 1)
+                    }
+                };
+            }
+            bg ??= ParseBrush(node.GetProp("backgroundColor"));
             var hasPadding = node.TryGetDoubleProp("padding", out var padding);
             var hasCornerRadius = node.TryGetDoubleProp("cornerRadius", out var cornerRadius);
             if (bg is not null || hasPadding || hasCornerRadius)
@@ -3210,7 +3550,14 @@ public sealed class TalkDSLMvuWindow : Window, IDisposable
         }
 
         if (node.TryGetDoubleProp("width", out var width)) result.Width = width;
-        if (node.TryGetDoubleProp("height", out var height)) result.Height = height;
+        if (node.TryGetDoubleProp("height", out var height))
+        {
+            if (string.Equals(node.Kind, "Button", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(node.Kind, "TextField", StringComparison.OrdinalIgnoreCase))
+                result.MinHeight = Math.Max(result.MinHeight, height);
+            else
+                result.Height = height;
+        }
         if (node.TryGetDoubleProp("opacity", out var opacity)) result.Opacity = Math.Clamp(opacity, 0.0, 1.0);
         if (node.GetProp("visible") is bool vis)
             result.IsVisible = vis;
@@ -3656,14 +4003,83 @@ public sealed class TalkDSLMvuWindow : Window, IDisposable
         return state.PreviewRoot;
     }
 
+    private Control BuildDesktopDoughnutChart(TalkDSLWidget node)
+    {
+        var slices = new List<(string Title, double Value, IBrush Brush)>();
+        if (node.GetProp("slices") is System.Collections.IEnumerable rawSlices)
+        {
+            foreach (var item in rawSlices)
+            {
+                if (item is not Dictionary<object, object?> dict) continue;
+                string? title = null;
+                object? valueRaw = null;
+                object? colorRaw = null;
+                foreach (var kv in dict)
+                {
+                    var key = kv.Key?.ToString()?.TrimStart('#') ?? "";
+                    if (key.Equals("title", StringComparison.OrdinalIgnoreCase)) title = kv.Value?.ToString();
+                    else if (key.Equals("value", StringComparison.OrdinalIgnoreCase) || key.Equals("count", StringComparison.OrdinalIgnoreCase)) valueRaw = kv.Value;
+                    else if (key.Equals("color", StringComparison.OrdinalIgnoreCase)) colorRaw = kv.Value;
+                }
+                if (string.IsNullOrWhiteSpace(title)) continue;
+                if (valueRaw is null || !double.TryParse(Convert.ToString(valueRaw, System.Globalization.CultureInfo.InvariantCulture), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var value) || value <= 0)
+                    continue;
+                slices.Add((title, value, ParseBrush(colorRaw) ?? new SolidColorBrush(Color.Parse("#512BD4"))));
+            }
+        }
+        var width = node.DoubleProp("width", 560);
+        var height = node.DoubleProp("height", 250);
+        var canvas = new Canvas { Width = width, Height = height, HorizontalAlignment = HorizontalAlignment.Center };
+        if (slices.Count == 0) return canvas;
+        double total = 0;
+        foreach (var slice in slices) total += slice.Value;
+        var cx = width / 2;
+        var cy = height / 2;
+        var outer = Math.Min(width, height) * 0.30;
+        var inner = outer * 0.68;
+        var labelBrush = new SolidColorBrush(Color.Parse("#0D0D0D"));
+        var angle = 0.0;
+        Point OnCircle(double radius, double radians) => new(cx + radius * Math.Cos(radians), cy + radius * Math.Sin(radians));
+        foreach (var slice in slices)
+        {
+            var sweep = Math.Min(slice.Value / total * Math.PI * 2, Math.PI * 2 - 0.001);
+            var a0 = angle;
+            var a1 = angle + sweep;
+            angle = a1;
+            var geo = new PathGeometry();
+            var fig = new PathFigure { StartPoint = OnCircle(outer, a0), IsClosed = true };
+            fig.Segments.Add(new ArcSegment { Point = OnCircle(outer, a1), Size = new Size(outer, outer), SweepDirection = SweepDirection.Clockwise, IsLargeArc = sweep > Math.PI });
+            fig.Segments.Add(new LineSegment { Point = OnCircle(inner, a1) });
+            fig.Segments.Add(new ArcSegment { Point = OnCircle(inner, a0), Size = new Size(inner, inner), SweepDirection = SweepDirection.CounterClockwise, IsLargeArc = sweep > Math.PI });
+            geo.Figures.Add(fig);
+            canvas.Children.Add(new Avalonia.Controls.Shapes.Path { Data = geo, Fill = slice.Brush });
+            var mid = (a0 + a1) / 2;
+            var edge = OnCircle(outer + 1, mid);
+            var right = Math.Cos(mid) >= 0;
+            var endX = right ? cx + outer + 28 : cx - outer - 28;
+            canvas.Children.Add(new Avalonia.Controls.Shapes.Line { StartPoint = edge, EndPoint = new Point(endX, edge.Y), Stroke = slice.Brush, StrokeThickness = 3 });
+            var count = Math.Abs(slice.Value - Math.Round(slice.Value)) < 0.001 ? ((int)Math.Round(slice.Value)).ToString(System.Globalization.CultureInfo.InvariantCulture) : slice.Value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+            var text = slice.Title + ": " + count;
+            var label = new TextBlock { Text = text, FontSize = 18, Foreground = labelBrush };
+            Canvas.SetLeft(label, right ? endX + 8 : endX - 8 - text.Length * 18 * 0.52);
+            Canvas.SetTop(label, edge.Y - 12);
+            canvas.Children.Add(label);
+        }
+        return canvas;
+    }
+
     private static Control BuildDesktopPathControl(TalkDSLWidget node)
     {
         var data = node.StringProp("data", node.StringProp("pathData", ""));
-        var stroke = ParseBrush(node.GetProp("stroke") ?? node.GetProp("pathStroke"))
-                     ?? new SolidColorBrush(Color.Parse("#EC4899"));
-        var thickness = node.DoubleProp("strokeThickness", 2.5);
+        var fill = ParseBrush(node.GetProp("fill") ?? node.GetProp("backgroundColor"));
+        var strokeRaw = node.GetProp("stroke") ?? node.GetProp("pathStroke");
+        var stroke = ParseBrush(strokeRaw);
+        var hasWidth = node.Props.ContainsKey("width");
         var w = node.DoubleProp("width", 124);
-        var h = node.DoubleProp("height", 84);
+        var h = node.DoubleProp("height", fill is not null ? 10 : 84);
+        var thickness = node.DoubleProp("strokeThickness", fill is not null && strokeRaw is null ? 0 : 2.5);
+        if (stroke is null && fill is null)
+            stroke = new SolidColorBrush(Color.Parse("#EC4899"));
         Geometry? geo = null;
         if (!string.IsNullOrWhiteSpace(data))
         {
@@ -3671,21 +4087,30 @@ public sealed class TalkDSLMvuWindow : Window, IDisposable
             catch { /* ignore */ }
         }
 
-        return new Border
+        var stretch = hasWidth ? Stretch.Uniform : Stretch.Fill;
+        var shape = new Avalonia.Controls.Shapes.Path
         {
-            Width = w,
+            Data = geo,
+            Fill = fill,
+            Stroke = stroke,
+            StrokeThickness = thickness,
+            Stretch = stretch,
+            Height = h,
+            HorizontalAlignment = hasWidth ? HorizontalAlignment.Center : HorizontalAlignment.Stretch
+        };
+        if (hasWidth)
+            shape.Width = w;
+
+        var chrome = new Border
+        {
             Height = h,
             Background = Brushes.Transparent,
-            Child = new Avalonia.Controls.Shapes.Path
-            {
-                Data = geo,
-                Stroke = stroke,
-                StrokeThickness = thickness,
-                Stretch = Stretch.Uniform,
-                Width = w,
-                Height = h
-            }
+            HorizontalAlignment = hasWidth ? HorizontalAlignment.Center : HorizontalAlignment.Stretch,
+            Child = shape
         };
+        if (hasWidth)
+            chrome.Width = w;
+        return chrome;
     }
 
     private static void WireDesktopDrawingSurface(DesktopDrawingSurfaceState state)
@@ -3883,6 +4308,65 @@ public sealed class TalkDSLMvuWindow : Window, IDisposable
         return true;
     }
 
+    private static Control WrapDesktopSearchChrome(TextBox tb)
+    {
+        if (tb.CornerRadius.TopLeft < 1)
+            tb.CornerRadius = new CornerRadius(10);
+        var fill = tb.Background ?? Brushes.Transparent;
+        var radius = tb.CornerRadius;
+        PinTextFieldSurface(tb, Brushes.Transparent);
+        tb.CornerRadius = new CornerRadius(0);
+        tb.BorderThickness = new Thickness(0);
+        tb.MinHeight = Math.Max(36, tb.MinHeight);
+        tb.HorizontalAlignment = HorizontalAlignment.Stretch;
+        tb.VerticalAlignment = VerticalAlignment.Stretch;
+        tb.Focusable = true;
+        tb.IsHitTestVisible = true;
+        var icon = new Avalonia.Controls.Shapes.Path
+        {
+            Data = Geometry.Parse("M9.5,3.5 a4.5,4.5 0 1 1 0,9 a4.5,4.5 0 1 1 0,-9 M12.8,12.2 L16.5,16"),
+            Stroke = new SolidColorBrush(Color.Parse("#8E8E93")),
+            StrokeThickness = 1.5,
+            StrokeJoin = PenLineJoin.Round,
+            StrokeLineCap = PenLineCap.Round,
+            Width = 14,
+            Height = 14,
+            Stretch = Stretch.None,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            IsHitTestVisible = false
+        };
+        var gutter = new Border
+        {
+            Width = 28,
+            IsHitTestVisible = false,
+            Child = icon
+        };
+        var grid = new Grid
+        {
+            ColumnDefinitions = new ColumnDefinitions("Auto,*"),
+            HorizontalAlignment = HorizontalAlignment.Stretch
+        };
+        Grid.SetColumn(gutter, 0);
+        Grid.SetColumn(tb, 1);
+        grid.Children.Add(gutter);
+        grid.Children.Add(tb);
+        var shell = new Border
+        {
+            Background = fill,
+            CornerRadius = radius,
+            Child = grid,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            MinHeight = 36
+        };
+        shell.PointerPressed += (_, e) =>
+        {
+            if (e.GetCurrentPoint(shell).Properties.IsLeftButtonPressed && !tb.IsFocused)
+                tb.Focus();
+        };
+        return shell;
+    }
+
     private static Control BuildDesktopImageVisual(string source, double width, double height)
     {
         Bitmap? bmp = null;
@@ -3903,7 +4387,10 @@ public sealed class TalkDSLMvuWindow : Window, IDisposable
                      (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps) &&
                      !source.EndsWith(".svg", StringComparison.OrdinalIgnoreCase))
             {
-                var bytes = new HttpClient { Timeout = TimeSpan.FromSeconds(8) }.GetByteArrayAsync(uri).GetAwaiter().GetResult();
+                var http = new HttpClient { Timeout = TimeSpan.FromSeconds(12) };
+                http.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36");
+                http.DefaultRequestHeaders.Accept.ParseAdd("image/jpeg,image/png,image/webp,image/*;q=0.8,*/*;q=0.5");
+                var bytes = http.GetByteArrayAsync(uri).GetAwaiter().GetResult();
                 using var ms = new MemoryStream(bytes);
                 bmp = new Bitmap(ms);
             }
@@ -3918,6 +4405,11 @@ public sealed class TalkDSLMvuWindow : Window, IDisposable
                     source
                 };
                 var path = candidates.FirstOrDefault(File.Exists);
+                if (path is not null && path.EndsWith(".svg", StringComparison.OrdinalIgnoreCase))
+                {
+                    var png = System.IO.Path.ChangeExtension(path, ".png");
+                    path = File.Exists(png) ? png : null;
+                }
                 if (path is not null) bmp = new Bitmap(path);
             }
         }
@@ -4081,6 +4573,21 @@ public sealed class TalkDSLMvuWindow : Window, IDisposable
                     sp.VerticalAlignment = VerticalAlignment.Bottom;
                     break;
             }
+        }
+    }
+
+    private sealed class GridSpanSlot : Decorator
+    {
+        protected override Size MeasureOverride(Size available)
+        {
+            Child?.Measure(available);
+            return new Size(0, 0);
+        }
+
+        protected override Size ArrangeOverride(Size finalSize)
+        {
+            Child?.Arrange(new Rect(finalSize));
+            return finalSize;
         }
     }
 }

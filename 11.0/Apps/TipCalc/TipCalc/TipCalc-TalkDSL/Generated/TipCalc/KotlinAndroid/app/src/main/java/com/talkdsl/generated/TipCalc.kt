@@ -39,13 +39,13 @@ class TalkDSLWidget(val kind: String) {
     val props: MutableMap<String, Any?> = linkedMapOf()
     val children: MutableList<TalkDSLWidget> = mutableListOf()
 
-    fun prop(key: String): Any? = props[key]
+    fun prop(key: String): Any? = ssResolveIdiomValue(props[key])
     fun stringProp(key: String, default: String = ""): String =
-        props[key]?.let { ssAsString(it) } ?: default
+        prop(key)?.let { ssAsString(it) } ?: default
     fun doubleProp(key: String, default: Double = 0.0): Double =
-        props[key]?.let { ssDouble(it) } ?: default
-    fun boolProp(key: String): Boolean = ssBool(props[key])
-    fun colorProp(key: String): TalkDSLColor? = ssColor(props[key])
+        prop(key)?.let { ssDouble(it) } ?: default
+    fun boolProp(key: String): Boolean = ssBool(prop(key))
+    fun colorProp(key: String): TalkDSLColor? = ssColor(prop(key))
 
     override fun toString(): String = "a $kind(children: ${children.size})"
 }
@@ -59,6 +59,38 @@ data class TalkDSLColor(val argb: Long)
 object TalkDSLTheme {
     @Volatile
     var isDark: Boolean = false
+}
+
+/** MAUI DeviceIdiom.Phone is smallest width under 600dp. Android sets this before the tree is built. */
+object TalkDSLIdiom {
+    @Volatile
+    var isPhone: Boolean = false
+}
+
+fun ssResolveIdiomValue(value: Any?): Any? {
+    if (value !is String || !value.contains("OnIdiom", ignoreCase = true)) return value
+    val body = Regex("(?i)\\{\\s*OnIdiom\\s*(.*)\\}").find(value.trim().trim('\'', '"'))?.groupValues?.get(1)
+        ?: return value
+    val args = linkedMapOf<String, String>()
+    val named = Regex("(?i)(Phone|Tablet|Desktop|Default|TV|Watch)\\s*=\\s*('[^']*'|\"[^\"]*\"|\\{[^{}]*\\}|[^,\\s]+)")
+    for (match in named.findAll(body)) {
+        var picked = match.groupValues[2].trim()
+        if (picked.length >= 2 && ((picked.startsWith("'") && picked.endsWith("'")) || (picked.startsWith("\"") && picked.endsWith("\""))))
+            picked = picked.substring(1, picked.length - 1)
+        args[match.groupValues[1].lowercase()] = picked
+    }
+    val chosen = (if (TalkDSLIdiom.isPhone)
+        args["phone"] ?: args["default"] ?: args["desktop"]
+    else
+        args["desktop"] ?: args["default"] ?: args["tablet"] ?: args["phone"])
+        ?: return value
+    return when {
+        chosen.equals("true", ignoreCase = true) -> true
+        chosen.equals("false", ignoreCase = true) -> false
+        !chosen.contains(',') && !chosen.contains('*') && !chosen.contains(' ') ->
+            chosen.toDoubleOrNull() ?: chosen
+        else -> chosen
+    }
 }
 
 /** Pick Light/Dark/Default from MAUI AppThemeBinding markup (parity with AppThemeBindingResolver). */
@@ -618,6 +650,19 @@ fun ssAt(collection: Any?, key: Any?): Any? {
     return null
 }
 
+fun ssAtPut(target: Any?, key: Any?, value: Any?): Any? {
+    val map = target as? MutableMap<Any?, Any?> ?: return value
+    map[ssKeyString(key)] = value
+    return value
+}
+
+fun ssSend(target: Any?, name: String, vararg args: Any?): Any? {
+    if (target == null) return null
+    val method = target.javaClass.methods.firstOrNull { it.name == name && it.parameterCount == args.size }
+        ?: return null
+    return method.invoke(target, *args)
+}
+
 fun ssAtPutImmutable(collection: Any?, key: Any?, value: Any?): Map<String, Any?> {
     val copy = linkedMapOf<String, Any?>()
     if (collection is Map<*, *>) {
@@ -678,7 +723,7 @@ fun ssAsString(value: Any?): String = when (value) {
     is String -> value
     is TalkDSLSymbol -> value.toString()
     is Int -> value.toString()
-    is Double -> value.toString()
+    is Double -> if (value % 1.0 == 0.0 && value.isFinite()) value.toLong().toString() else value.toString()
     is Boolean -> if (value) "true" else "false"
     else -> value.toString()
 }
@@ -698,6 +743,46 @@ fun ssBugTimerNextSecond(value: Any?): String {
 }
 
 fun ssConcat(lhs: Any?, rhs: Any?): String = ssAsString(lhs) + ssAsString(rhs)
+
+fun ssAsLowercase(value: Any?): String = ssAsString(value).lowercase()
+
+/** MAUI NumericValidationBehavior / Double.TryParse. nil when the text is not a number. */
+fun ssTryParseFloat(value: Any?): Double? =
+    ssAsString(value).trim().toDoubleOrNull()
+
+/** MAUI StringFormat='{0:C}' (en-US). */
+fun ssAsCurrency(value: Any?): String =
+    java.text.NumberFormat.getCurrencyInstance(java.util.Locale.US).format(ssDouble(value))
+
+/** MAUI DoubleToIntConverter — (int)Math.Round(value * ratio). */
+fun ssDoubleToIntRatio(value: Any?, ratio: Any?): Int =
+    kotlin.math.round(ssDouble(value) * ssDouble(ratio)).toInt()
+
+fun ssIncludesSubstring(haystack: Any?, needle: Any?): Boolean =
+    ssAsString(haystack).contains(ssAsString(needle))
+
+fun ssCopyFromTo(value: Any?, start: Any?, endInclusive: Any?): String {
+    val text = ssAsString(value)
+    var from = ssInt(start) - 1
+    var to = ssInt(endInclusive)
+    if (from < 0) from = 0
+    if (to > text.length) to = text.length
+    if (to <= from || from >= text.length) return ""
+    return text.substring(from, to)
+}
+
+fun ssTodayDateString(value: Any?): String = java.time.LocalDate.now().toString()
+
+fun ssOr(lhs: Any?, rhs: Any?): Boolean = ssBool(lhs) || ssBool(ssCallBlock(rhs))
+
+fun ssAnd(lhs: Any?, rhs: Any?): Boolean = ssBool(lhs) && ssBool(ssCallBlock(rhs))
+
+fun ssInject(collection: Any?, initial: Any?, fn: Any?): Any? {
+    var acc = initial
+    for (item in ssCoerceList(collection))
+        acc = ssCallBlock(fn, acc, item)
+    return acc
+}
 
 fun ssAdd(lhs: Any?, rhs: Any?): Any {
     if (lhs is Int && rhs is Int) return lhs + rhs
@@ -1086,7 +1171,7 @@ open class TipCalcPageApp : TalkDSLMVUApp() {
         if (ssBool(ssEq(raw, null))) {
             return 0
         }
-        n = ssAsString(raw).tryParseFloat()
+        n = ssTryParseFloat(ssAsString(raw))
         return (if (ssBool(ssEq(n, null))) ssCallBlock({ 0 }) else ssCallBlock({ n }))
     }
 
@@ -1099,7 +1184,7 @@ open class TipCalcPageApp : TalkDSLMVUApp() {
         // ST (TipCalc.st:32): ^ n asString
         // Smalltalk: tipCalcEntryText:
         var n: Any? = null
-        n = this.tipCalcNumber(raw)
+        n = ssSend(this, "tipCalcNumber", raw)
         if (ssBool(ssEq(n, 0))) {
             return ""
         }
@@ -1125,12 +1210,12 @@ open class TipCalcPageApp : TalkDSLMVUApp() {
         var post: Any? = null
         var total: Any? = null
         var next: Any? = null
-        sub = this.tipCalcNumber(ssAt(model, TalkDSLSymbol("subTotal")))
-        pct = this.tipCalcNumber(ssAt(model, TalkDSLSymbol("tipPercent")))
-        post = this.tipCalcNumber(ssAt(model, TalkDSLSymbol("postTaxTotal")))
+        sub = ssSend(this, "tipCalcNumber", ssAt(model, TalkDSLSymbol("subTotal")))
+        pct = ssSend(this, "tipCalcNumber", ssAt(model, TalkDSLSymbol("tipPercent")))
+        post = ssSend(this, "tipCalcNumber", ssAt(model, TalkDSLSymbol("postTaxTotal")))
         tip = ssDiv(ssMul(pct, sub), 100)
-        tip = ssDiv(tip.doubleToIntRatio(100), 100)
-        total = ssDiv(ssAdd(post, tip).doubleToIntRatio(4), 4)
+        tip = ssDiv(ssDoubleToIntRatio(tip, 100), 100)
+        total = ssDiv(ssDoubleToIntRatio(ssAdd(post, tip), 4), 4)
         next = ssAtPutImmutable(model, TalkDSLSymbol("tipAmount"), tip)
         return ssAtPutImmutable(next, TalkDSLSymbol("total"), total)
     }
@@ -1168,14 +1253,14 @@ open class TipCalcPageApp : TalkDSLMVUApp() {
         var msgType: Any? = null
         rawType = ssAt(msg, TalkDSLSymbol("type"))
         msgType = (if (ssBool(ssEq(rawType, null))) ssCallBlock({ msg }) else ssCallBlock({ rawType }))
-        return ssMatch(msgType, listOf(TalkDSLSymbol("setPostTaxTotal") to { var next: Any? = null; next = ssAtPutImmutable(model, TalkDSLSymbol("postTaxTotal"), this.tipCalcNumber(ssAt(msg, TalkDSLSymbol("value")))); this.tipCalcRecalculate(next) }, TalkDSLSymbol("setSubTotal") to { var next: Any? = null; next = ssAtPutImmutable(model, TalkDSLSymbol("subTotal"), this.tipCalcNumber(ssAt(msg, TalkDSLSymbol("value")))); this.tipCalcRecalculate(next) }, TalkDSLSymbol("setTipPercent") to { var next: Any? = null; next = ssAtPutImmutable(model, TalkDSLSymbol("tipPercent"), this.tipCalcNumber(ssAt(msg, TalkDSLSymbol("value")))); this.tipCalcRecalculate(next) }, TalkDSLSymbol("switch_Toggled") to { var next: Any? = null; var dark: Any? = null; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); ssAtPutImmutable(next, TalkDSLSymbol("status"), (if (ssBool(dark)) ssCallBlock({ "Dark theme" }) else ssCallBlock({ "Light theme" }))) }, TalkDSLSymbol("_") to { model }))
+        return ssMatch(msgType, listOf(TalkDSLSymbol("setPostTaxTotal") to { var next: Any? = null; next = ssAtPutImmutable(model, TalkDSLSymbol("postTaxTotal"), ssSend(this, "tipCalcNumber", ssAt(msg, TalkDSLSymbol("value")))); ssSend(this, "tipCalcRecalculate", next) }, TalkDSLSymbol("setSubTotal") to { var next: Any? = null; next = ssAtPutImmutable(model, TalkDSLSymbol("subTotal"), ssSend(this, "tipCalcNumber", ssAt(msg, TalkDSLSymbol("value")))); ssSend(this, "tipCalcRecalculate", next) }, TalkDSLSymbol("setTipPercent") to { var next: Any? = null; next = ssAtPutImmutable(model, TalkDSLSymbol("tipPercent"), ssSend(this, "tipCalcNumber", ssAt(msg, TalkDSLSymbol("value")))); ssSend(this, "tipCalcRecalculate", next) }, TalkDSLSymbol("switch_Toggled") to { var next: Any? = null; var dark: Any? = null; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); ssAtPutImmutable(next, TalkDSLSymbol("status"), (if (ssBool(dark)) ssCallBlock({ "Dark theme" }) else ssCallBlock({ "Light theme" }))) }, TalkDSLSymbol("_") to { model }))
     }
 
     // Source: TipCalc.st:79
     override fun viewDispatch(model: Any?, dispatch: Any?): Any? {
         // ST (TipCalc.st:80): ^ ScrollView new
         // ST (TipCalc.st:81): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
-        // ST (TipCalc.st:82): backgroundColor: '{AppThemeBinding Light=#B8D4C8, Dark=#1A2E28}';
+        // ST (TipCalc.st:82): backgroundColor: '{AppThemeBinding Light=#C6E8DF, Dark=#122120}';
         // ST (TipCalc.st:83): add: (VerticalStack new
         // ST (TipCalc.st:84): padding: '20,4,20,24';
         // ST (TipCalc.st:85): spacing: 12;
@@ -1194,12 +1279,12 @@ open class TipCalcPageApp : TalkDSLMVUApp() {
         // ST (TipCalc.st:98): borderThickness: 0;
         // ST (TipCalc.st:99): add: (VerticalStack new
         // ST (TipCalc.st:100): spacing: 10;
-        // ST (TipCalc.st:101): add: (Label new text: 'GUEST CHECK'; alignment: #center; fontSize: 15; color: '#1C1C1E'; yourself);
-        // ST (TipCalc.st:102): add: (Label new text: '- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -'; fontSize: 13; color: '{AppThemeBinding Light=#625C52, Dark=#A69F91}'; yourself);
+        // ST (TipCalc.st:101): add: (Label new text: 'GUEST CHECK'; alignment: #center; fontFamily: 'CourierPrimeBold'; fontSize: 15; characterSpacing: 3; color: '{AppThemeBinding Light=#2B2A27, Dark=#F2ECDF}'; yourself);
+        // ST (TipCalc.st:102): add: (Label new text: '- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -'; fontFamily: 'CourierPrime'; fontSize: 13; maxLines: 1; color: '{AppThemeBinding Light=#625C52, Dark=#A69F91}'; yourself);
         // ST (TipCalc.st:103): add: (DockPanel new
         // ST (TipCalc.st:104): equalChildren: true;
         // ST (TipCalc.st:105): spacing: 8;
-        // ST (TipCalc.st:106): add: (Label new text: 'Food & Drink'; alignment: #start; fontSize: 16; color: '{AppThemeBinding Light=#2B2A27, Dark=#F2ECDF}'; yourself);
+        // ST (TipCalc.st:106): add: (Label new text: 'Food & Drink'; alignment: #start; fontFamily: 'CourierPrime'; fontSize: 16; color: '{AppThemeBinding Light=#2B2A27, Dark=#F2ECDF}'; yourself);
         // ST (TipCalc.st:107): add: (Card new
         // ST (TipCalc.st:108): padding: '10,0';
         // ST (TipCalc.st:109): cornerRadius: 8;
@@ -1215,106 +1300,114 @@ open class TipCalcPageApp : TalkDSLMVUApp() {
         // ST (TipCalc.st:119): alignment: #end;
         // ST (TipCalc.st:120): onChange: [ :val | dispatch value: #{ #type -> #setSubTotal. #value -> val } ];
         // ST (TipCalc.st:121): placeholder: 'Subtotal';
-        // ST (TipCalc.st:122): fontSize: 17;
-        // ST (TipCalc.st:123): foregroundColor: '{AppThemeBinding Light=#2B2A27, Dark=#F2ECDF}';
-        // ST (TipCalc.st:124): yourself);
+        // ST (TipCalc.st:122): fontFamily: 'CourierPrimeBold';
+        // ST (TipCalc.st:123): fontSize: 17;
+        // ST (TipCalc.st:124): foregroundColor: '{AppThemeBinding Light=#2B2A27, Dark=#F2ECDF}';
         // ST (TipCalc.st:125): yourself);
         // ST (TipCalc.st:126): yourself);
-        // ST (TipCalc.st:127): add: (DockPanel new
-        // ST (TipCalc.st:128): equalChildren: true;
-        // ST (TipCalc.st:129): spacing: 8;
-        // ST (TipCalc.st:130): add: (Label new text: 'Total after Tax'; alignment: #start; fontSize: 16; color: '{AppThemeBinding Light=#2B2A27, Dark=#F2ECDF}'; yourself);
-        // ST (TipCalc.st:131): add: (Card new
-        // ST (TipCalc.st:132): padding: '10,0';
-        // ST (TipCalc.st:133): cornerRadius: 8;
-        // ST (TipCalc.st:134): width: 165;
-        // ST (TipCalc.st:135): backgroundColor: '{AppThemeBinding Light=#F3EDDC, Dark=#3C3831}';
-        // ST (TipCalc.st:136): alignment: #end;
-        // ST (TipCalc.st:137): borderThickness: 0;
-        // ST (TipCalc.st:138): add: (TextField new
-        // ST (TipCalc.st:139): text: (self tipCalcEntryText: (model at: #postTaxTotal));
-        // ST (TipCalc.st:140): backgroundColor: #transparent;
-        // ST (TipCalc.st:141): borderColor: #transparent;
-        // ST (TipCalc.st:142): focusBorderColor: '#1C1C1E';
-        // ST (TipCalc.st:143): alignment: #end;
-        // ST (TipCalc.st:144): onChange: [ :val | dispatch value: #{ #type -> #setPostTaxTotal. #value -> val } ];
-        // ST (TipCalc.st:145): placeholder: 'Receipt total';
-        // ST (TipCalc.st:146): fontSize: 17;
-        // ST (TipCalc.st:147): foregroundColor: '{AppThemeBinding Light=#2B2A27, Dark=#F2ECDF}';
-        // ST (TipCalc.st:148): yourself);
-        // ST (TipCalc.st:149): yourself);
+        // ST (TipCalc.st:127): yourself);
+        // ST (TipCalc.st:128): add: (DockPanel new
+        // ST (TipCalc.st:129): equalChildren: true;
+        // ST (TipCalc.st:130): spacing: 8;
+        // ST (TipCalc.st:131): add: (Label new text: 'Total after Tax'; alignment: #start; fontFamily: 'CourierPrime'; fontSize: 16; color: '{AppThemeBinding Light=#2B2A27, Dark=#F2ECDF}'; yourself);
+        // ST (TipCalc.st:132): add: (Card new
+        // ST (TipCalc.st:133): padding: '10,0';
+        // ST (TipCalc.st:134): cornerRadius: 8;
+        // ST (TipCalc.st:135): width: 165;
+        // ST (TipCalc.st:136): backgroundColor: '{AppThemeBinding Light=#F3EDDC, Dark=#3C3831}';
+        // ST (TipCalc.st:137): alignment: #end;
+        // ST (TipCalc.st:138): borderThickness: 0;
+        // ST (TipCalc.st:139): add: (TextField new
+        // ST (TipCalc.st:140): text: (self tipCalcEntryText: (model at: #postTaxTotal));
+        // ST (TipCalc.st:141): backgroundColor: #transparent;
+        // ST (TipCalc.st:142): borderColor: #transparent;
+        // ST (TipCalc.st:143): focusBorderColor: '#1C1C1E';
+        // ST (TipCalc.st:144): alignment: #end;
+        // ST (TipCalc.st:145): onChange: [ :val | dispatch value: #{ #type -> #setPostTaxTotal. #value -> val } ];
+        // ST (TipCalc.st:146): placeholder: 'Receipt total';
+        // ST (TipCalc.st:147): fontFamily: 'CourierPrimeBold';
+        // ST (TipCalc.st:148): fontSize: 17;
+        // ST (TipCalc.st:149): foregroundColor: '{AppThemeBinding Light=#2B2A27, Dark=#F2ECDF}';
         // ST (TipCalc.st:150): yourself);
-        // ST (TipCalc.st:151): add: (DockPanel new
-        // ST (TipCalc.st:152): equalChildren: true;
-        // ST (TipCalc.st:153): spacing: 8;
-        // ST (TipCalc.st:154): add: (Label new text: 'Tip Percent'; alignment: #start; fontSize: 16; color: '{AppThemeBinding Light=#2B2A27, Dark=#F2ECDF}'; yourself);
-        // ST (TipCalc.st:155): add: (Card new
-        // ST (TipCalc.st:156): padding: '10,0';
-        // ST (TipCalc.st:157): cornerRadius: 8;
-        // ST (TipCalc.st:158): width: 165;
-        // ST (TipCalc.st:159): backgroundColor: '{AppThemeBinding Light=#F3EDDC, Dark=#3C3831}';
-        // ST (TipCalc.st:160): alignment: #end;
-        // ST (TipCalc.st:161): borderThickness: 0;
-        // ST (TipCalc.st:162): add: (TextField new
-        // ST (TipCalc.st:163): text: (self tipCalcEntryText: (model at: #tipPercent));
-        // ST (TipCalc.st:164): backgroundColor: #transparent;
-        // ST (TipCalc.st:165): borderColor: #transparent;
-        // ST (TipCalc.st:166): focusBorderColor: '#1C1C1E';
-        // ST (TipCalc.st:167): alignment: #end;
-        // ST (TipCalc.st:168): onChange: [ :val | dispatch value: #{ #type -> #setTipPercent. #value -> val } ];
-        // ST (TipCalc.st:169): fontSize: 17;
-        // ST (TipCalc.st:170): foregroundColor: '{AppThemeBinding Light=#2B2A27, Dark=#F2ECDF}';
-        // ST (TipCalc.st:171): yourself);
-        // ST (TipCalc.st:172): yourself);
-        // ST (TipCalc.st:173): yourself);
-        // ST (TipCalc.st:174): add: (Slider new
-        // ST (TipCalc.st:175): sliderKey: #tipPercent;
-        // ST (TipCalc.st:176): value: (model at: #tipPercent);
-        // ST (TipCalc.st:177): onChange: [ :val | dispatch value: #{ #type -> #setTipPercent. #value -> val } ];
-        // ST (TipCalc.st:178): min: 0;
-        // ST (TipCalc.st:179): max: 100;
-        // ST (TipCalc.st:180): foregroundColor: '{AppThemeBinding Light=#D33B33, Dark=#FF6B5F}';
-        // ST (TipCalc.st:181): yourself);
-        // ST (TipCalc.st:182): add: (Label new text: '- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -'; fontSize: 13; color: '{AppThemeBinding Light=#625C52, Dark=#A69F91}'; yourself);
-        // ST (TipCalc.st:183): add: (DockPanel new
-        // ST (TipCalc.st:184): equalChildren: true;
-        // ST (TipCalc.st:185): spacing: 8;
-        // ST (TipCalc.st:186): add: (Label new text: 'Tip Amount'; alignment: #start; fontSize: 16; color: '{AppThemeBinding Light=#2B2A27, Dark=#F2ECDF}'; yourself);
-        // ST (TipCalc.st:187): add: (Label new text: ((model at: #tipAmount) asCurrency); alignment: #end; fontSize: 20; color: '#1C1C1E'; yourself);
-        // ST (TipCalc.st:188): yourself);
-        // ST (TipCalc.st:189): add: (DockPanel new
-        // ST (TipCalc.st:190): equalChildren: true;
-        // ST (TipCalc.st:191): spacing: 8;
-        // ST (TipCalc.st:192): add: (Label new text: 'TOTAL'; alignment: #start; fontSize: 20; color: '{AppThemeBinding Light=#2B2A27, Dark=#F2ECDF}'; yourself);
-        // ST (TipCalc.st:193): add: (Label new text: ((model at: #total) asCurrency); alignment: #end; fontSize: 34; color: '{AppThemeBinding Light=#D33B33, Dark=#FF6B5F}'; yourself);
-        // ST (TipCalc.st:194): yourself);
-        // ST (TipCalc.st:195): add: (Label new text: 'Total includes the tip, rounded to the nearest quarter.'; fontSize: 13; color: '{AppThemeBinding Light=#625C52, Dark=#A69F91}'; yourself);
-        // ST (TipCalc.st:196): add: (Label new text: '- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -'; fontSize: 13; color: '{AppThemeBinding Light=#625C52, Dark=#A69F91}'; yourself);
-        // ST (TipCalc.st:197): yourself);
-        // ST (TipCalc.st:198): yourself);
-        // ST (TipCalc.st:199): add: (Card new
-        // ST (TipCalc.st:200): padding: '20,0,20,10';
-        // ST (TipCalc.st:201): backgroundColor: '{AppThemeBinding Light=#FFFDF6, Dark=#2E2B26}';
-        // ST (TipCalc.st:202): borderThickness: 0;
-        // ST (TipCalc.st:203): add: (HorizontalStack new
-        // ST (TipCalc.st:204): spacing: 8;
-        // ST (TipCalc.st:205): alignment: #center;
-        // ST (TipCalc.st:206): add: (Image new source: 'dotnet_bot.png'; height: 24; yourself);
-        // ST (TipCalc.st:207): add: (Label new text: 'THANK YOU! MADE WITH .NET MAUI'; fontSize: 13; color: '{AppThemeBinding Light=#625C52, Dark=#A69F91}'; yourself);
-        // ST (TipCalc.st:208): yourself);
-        // ST (TipCalc.st:209): yourself);
-        // ST (TipCalc.st:210): add: (Path new
-        // ST (TipCalc.st:211): data: 'M0,0 L240,0 L235,10 L230,0 L225,10 L220,0 L215,10 L210,0 L205,10 L200,0 L195,10 L190,0 L185,10 L180,0 L175,10 L170,0 L165,10 L160,0 L155,10 L150,0 L145,10 L140,0 L135,10 L130,0 L125,10 L120,0 L115,10 L110,0 L105,10 L100,0 L95,10 L90,0 L85,10 L80,0 L75,10 L70,0 L65,10 L60,0 L55,10 L50,0 L45,10 L40,0 L35,10 L30,0 L25,10 L20,0 L15,10 L10,0 L5,10 L0,0 Z';
-        // ST (TipCalc.st:212): fill: '{AppThemeBinding Light=#FFFDF6, Dark=#2E2B26}';
-        // ST (TipCalc.st:213): strokeThickness: 0;
-        // ST (TipCalc.st:214): height: 10;
-        // ST (TipCalc.st:215): alignment: #stretch;
+        // ST (TipCalc.st:151): yourself);
+        // ST (TipCalc.st:152): yourself);
+        // ST (TipCalc.st:153): add: (DockPanel new
+        // ST (TipCalc.st:154): equalChildren: true;
+        // ST (TipCalc.st:155): spacing: 8;
+        // ST (TipCalc.st:156): add: (Label new text: 'Tip Percent'; alignment: #start; fontFamily: 'CourierPrime'; fontSize: 16; color: '{AppThemeBinding Light=#2B2A27, Dark=#F2ECDF}'; yourself);
+        // ST (TipCalc.st:157): add: (Card new
+        // ST (TipCalc.st:158): padding: '10,0';
+        // ST (TipCalc.st:159): cornerRadius: 8;
+        // ST (TipCalc.st:160): width: 165;
+        // ST (TipCalc.st:161): backgroundColor: '{AppThemeBinding Light=#F3EDDC, Dark=#3C3831}';
+        // ST (TipCalc.st:162): alignment: #end;
+        // ST (TipCalc.st:163): borderThickness: 0;
+        // ST (TipCalc.st:164): add: (TextField new
+        // ST (TipCalc.st:165): text: (self tipCalcEntryText: (model at: #tipPercent));
+        // ST (TipCalc.st:166): backgroundColor: #transparent;
+        // ST (TipCalc.st:167): borderColor: #transparent;
+        // ST (TipCalc.st:168): focusBorderColor: '#1C1C1E';
+        // ST (TipCalc.st:169): alignment: #end;
+        // ST (TipCalc.st:170): onChange: [ :val | dispatch value: #{ #type -> #setTipPercent. #value -> val } ];
+        // ST (TipCalc.st:171): fontFamily: 'CourierPrimeBold';
+        // ST (TipCalc.st:172): fontSize: 17;
+        // ST (TipCalc.st:173): foregroundColor: '{AppThemeBinding Light=#2B2A27, Dark=#F2ECDF}';
+        // ST (TipCalc.st:174): yourself);
+        // ST (TipCalc.st:175): yourself);
+        // ST (TipCalc.st:176): yourself);
+        // ST (TipCalc.st:177): add: (Slider new
+        // ST (TipCalc.st:178): sliderKey: #tipPercent;
+        // ST (TipCalc.st:179): value: (model at: #tipPercent);
+        // ST (TipCalc.st:180): onChange: [ :val |
+        // ST (TipCalc.st:181): | n |
+        // ST (TipCalc.st:182): n := self tipCalcNumber: val.
+        // ST (TipCalc.st:183): n := (n doubleToIntRatio: 2) / 2.0.
+        // ST (TipCalc.st:184): dispatch value: #{ #type -> #setTipPercent. #value -> n }
+        // ST (TipCalc.st:185): ];
+        // ST (TipCalc.st:186): min: 0;
+        // ST (TipCalc.st:187): max: 100;
+        // ST (TipCalc.st:188): foregroundColor: '{AppThemeBinding Light=#D33B33, Dark=#FF6B5F}';
+        // ST (TipCalc.st:189): yourself);
+        // ST (TipCalc.st:190): add: (Label new text: '- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -'; fontFamily: 'CourierPrime'; fontSize: 13; maxLines: 1; color: '{AppThemeBinding Light=#625C52, Dark=#A69F91}'; yourself);
+        // ST (TipCalc.st:191): add: (DockPanel new
+        // ST (TipCalc.st:192): equalChildren: true;
+        // ST (TipCalc.st:193): spacing: 8;
+        // ST (TipCalc.st:194): add: (Label new text: 'Tip Amount'; alignment: #start; fontFamily: 'CourierPrime'; fontSize: 16; color: '{AppThemeBinding Light=#2B2A27, Dark=#F2ECDF}'; yourself);
+        // ST (TipCalc.st:195): add: (Label new text: ((model at: #tipAmount) asCurrency); alignment: #end; fontFamily: 'CourierPrimeBold'; fontSize: 20; color: '{AppThemeBinding Light=#2B2A27, Dark=#F2ECDF}'; yourself);
+        // ST (TipCalc.st:196): yourself);
+        // ST (TipCalc.st:197): add: (DockPanel new
+        // ST (TipCalc.st:198): equalChildren: true;
+        // ST (TipCalc.st:199): spacing: 8;
+        // ST (TipCalc.st:200): add: (Label new text: 'TOTAL'; alignment: #start; fontFamily: 'CourierPrimeBold'; fontSize: 20; color: '{AppThemeBinding Light=#2B2A27, Dark=#F2ECDF}'; yourself);
+        // ST (TipCalc.st:201): add: (Label new text: ((model at: #total) asCurrency); alignment: #end; fontFamily: 'CourierPrimeBold'; fontSize: 34; color: '{AppThemeBinding Light=#D33B33, Dark=#FF6B5F}'; yourself);
+        // ST (TipCalc.st:202): yourself);
+        // ST (TipCalc.st:203): add: (Label new text: 'Total includes the tip, rounded to the nearest quarter.'; fontFamily: 'CourierPrime'; fontSize: 13; color: '{AppThemeBinding Light=#625C52, Dark=#A69F91}'; yourself);
+        // ST (TipCalc.st:204): add: (Label new text: '- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -'; fontFamily: 'CourierPrime'; fontSize: 13; maxLines: 1; color: '{AppThemeBinding Light=#625C52, Dark=#A69F91}'; yourself);
+        // ST (TipCalc.st:205): yourself);
+        // ST (TipCalc.st:206): yourself);
+        // ST (TipCalc.st:207): add: (Card new
+        // ST (TipCalc.st:208): padding: '20,0,20,10';
+        // ST (TipCalc.st:209): backgroundColor: '{AppThemeBinding Light=#FFFDF6, Dark=#2E2B26}';
+        // ST (TipCalc.st:210): borderThickness: 0;
+        // ST (TipCalc.st:211): add: (HorizontalStack new
+        // ST (TipCalc.st:212): spacing: 8;
+        // ST (TipCalc.st:213): alignment: #center;
+        // ST (TipCalc.st:214): add: (Image new source: 'dotnet_bot.png'; width: 39; height: 24; yourself);
+        // ST (TipCalc.st:215): add: (Label new text: 'THANK YOU! MADE WITH .NET MAUI'; fontFamily: 'CourierPrime'; fontSize: 13; color: '{AppThemeBinding Light=#625C52, Dark=#A69F91}'; yourself);
         // ST (TipCalc.st:216): yourself);
         // ST (TipCalc.st:217): yourself);
-        // ST (TipCalc.st:218): yourself);
-        // ST (TipCalc.st:219): yourself
+        // ST (TipCalc.st:218): add: (Path new
+        // ST (TipCalc.st:219): data: 'M0,0 L240,0 L235,10 L230,0 L225,10 L220,0 L215,10 L210,0 L205,10 L200,0 L195,10 L190,0 L185,10 L180,0 L175,10 L170,0 L165,10 L160,0 L155,10 L150,0 L145,10 L140,0 L135,10 L130,0 L125,10 L120,0 L115,10 L110,0 L105,10 L100,0 L95,10 L90,0 L85,10 L80,0 L75,10 L70,0 L65,10 L60,0 L55,10 L50,0 L45,10 L40,0 L35,10 L30,0 L25,10 L20,0 L15,10 L10,0 L5,10 L0,0 Z';
+        // ST (TipCalc.st:220): fill: '{AppThemeBinding Light=#FFFDF6, Dark=#2E2B26}';
+        // ST (TipCalc.st:221): strokeThickness: 0;
+        // ST (TipCalc.st:222): height: 10;
+        // ST (TipCalc.st:223): alignment: #stretch;
+        // ST (TipCalc.st:224): yourself);
+        // ST (TipCalc.st:225): yourself);
+        // ST (TipCalc.st:226): yourself);
+        // ST (TipCalc.st:227): yourself
         // Smalltalk: view:dispatch:
-        return run { val _r1: Any? = TalkDSLWidget("ScrollView"); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetProp(_r1, "backgroundColor", "{AppThemeBinding Light=#B8D4C8, Dark=#1A2E28}"); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "padding", "20,4,20,24"); ssWidgetProp(_r2, "spacing", 12); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("HorizontalStack"); ssWidgetProp(_r3, "spacing", 10); ssWidgetProp(_r3, "alignment", TalkDSLSymbol("center")); ssWidgetAdd(_r3, run { val _r4: Any? = TalkDSLWidget("Image"); ssWidgetProp(_r4, "source", "plate.png"); ssWidgetProp(_r4, "width", 48); ssWidgetProp(_r4, "height", 48); ssWidgetProp(_r4, "alignment", TalkDSLSymbol("center")); _r4 }); ssWidgetAdd(_r3, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "TipCalc"); _r5.fontFamily("Lobster"); ssWidgetProp(_r5, "fontSize", 44); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#D33B33, Dark=#FF6B5F}"); _r5 }); _r3 }); ssWidgetAdd(_r2, run { val _r6: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r6, "spacing", 0); ssWidgetAdd(_r6, run { val _r7: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r7, "padding", "20,18,20,6"); ssWidgetProp(_r7, "cornerRadius", 6); ssWidgetProp(_r7, "backgroundColor", "{AppThemeBinding Light=#FFFDF6, Dark=#2E2B26}"); ssWidgetProp(_r7, "borderThickness", 0); ssWidgetAdd(_r7, run { val _r8: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r8, "spacing", 10); ssWidgetAdd(_r8, run { val _r9: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r9, "text", "GUEST CHECK"); ssWidgetProp(_r9, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r9, "fontSize", 15); ssWidgetProp(_r9, "color", "#1C1C1E"); _r9 }); ssWidgetAdd(_r8, run { val _r10: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r10, "text", "- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -"); ssWidgetProp(_r10, "fontSize", 13); ssWidgetProp(_r10, "color", "{AppThemeBinding Light=#625C52, Dark=#A69F91}"); _r10 }); ssWidgetAdd(_r8, run { val _r11: Any? = TalkDSLWidget("DockPanel"); ssWidgetProp(_r11, "equalChildren", true); ssWidgetProp(_r11, "spacing", 8); ssWidgetAdd(_r11, run { val _r12: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r12, "text", "Food & Drink"); ssWidgetProp(_r12, "alignment", TalkDSLSymbol("start")); ssWidgetProp(_r12, "fontSize", 16); ssWidgetProp(_r12, "color", "{AppThemeBinding Light=#2B2A27, Dark=#F2ECDF}"); _r12 }); ssWidgetAdd(_r11, run { val _r13: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r13, "padding", "10,0"); ssWidgetProp(_r13, "cornerRadius", 8); ssWidgetProp(_r13, "width", 165); ssWidgetProp(_r13, "backgroundColor", "{AppThemeBinding Light=#F3EDDC, Dark=#3C3831}"); ssWidgetProp(_r13, "alignment", TalkDSLSymbol("end")); ssWidgetProp(_r13, "borderThickness", 0); ssWidgetAdd(_r13, run { val _r14: Any? = TalkDSLWidget("TextField"); ssWidgetProp(_r14, "text", this.tipCalcEntryText(ssAt(model, TalkDSLSymbol("subTotal")))); ssWidgetProp(_r14, "backgroundColor", TalkDSLSymbol("transparent")); ssWidgetProp(_r14, "borderColor", TalkDSLSymbol("transparent")); ssWidgetProp(_r14, "focusBorderColor", "#1C1C1E"); ssWidgetProp(_r14, "alignment", TalkDSLSymbol("end")); ssWidgetProp(_r14, "onChange", { `val`: Any? -> ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("setSubTotal"), TalkDSLSymbol("value") to `val`))) }); ssWidgetProp(_r14, "placeholder", "Subtotal"); ssWidgetProp(_r14, "fontSize", 17); ssWidgetProp(_r14, "foregroundColor", "{AppThemeBinding Light=#2B2A27, Dark=#F2ECDF}"); _r14 }); _r13 }); _r11 }); ssWidgetAdd(_r8, run { val _r15: Any? = TalkDSLWidget("DockPanel"); ssWidgetProp(_r15, "equalChildren", true); ssWidgetProp(_r15, "spacing", 8); ssWidgetAdd(_r15, run { val _r16: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r16, "text", "Total after Tax"); ssWidgetProp(_r16, "alignment", TalkDSLSymbol("start")); ssWidgetProp(_r16, "fontSize", 16); ssWidgetProp(_r16, "color", "{AppThemeBinding Light=#2B2A27, Dark=#F2ECDF}"); _r16 }); ssWidgetAdd(_r15, run { val _r17: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r17, "padding", "10,0"); ssWidgetProp(_r17, "cornerRadius", 8); ssWidgetProp(_r17, "width", 165); ssWidgetProp(_r17, "backgroundColor", "{AppThemeBinding Light=#F3EDDC, Dark=#3C3831}"); ssWidgetProp(_r17, "alignment", TalkDSLSymbol("end")); ssWidgetProp(_r17, "borderThickness", 0); ssWidgetAdd(_r17, run { val _r18: Any? = TalkDSLWidget("TextField"); ssWidgetProp(_r18, "text", this.tipCalcEntryText(ssAt(model, TalkDSLSymbol("postTaxTotal")))); ssWidgetProp(_r18, "backgroundColor", TalkDSLSymbol("transparent")); ssWidgetProp(_r18, "borderColor", TalkDSLSymbol("transparent")); ssWidgetProp(_r18, "focusBorderColor", "#1C1C1E"); ssWidgetProp(_r18, "alignment", TalkDSLSymbol("end")); ssWidgetProp(_r18, "onChange", { `val`: Any? -> ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("setPostTaxTotal"), TalkDSLSymbol("value") to `val`))) }); ssWidgetProp(_r18, "placeholder", "Receipt total"); ssWidgetProp(_r18, "fontSize", 17); ssWidgetProp(_r18, "foregroundColor", "{AppThemeBinding Light=#2B2A27, Dark=#F2ECDF}"); _r18 }); _r17 }); _r15 }); ssWidgetAdd(_r8, run { val _r19: Any? = TalkDSLWidget("DockPanel"); ssWidgetProp(_r19, "equalChildren", true); ssWidgetProp(_r19, "spacing", 8); ssWidgetAdd(_r19, run { val _r20: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r20, "text", "Tip Percent"); ssWidgetProp(_r20, "alignment", TalkDSLSymbol("start")); ssWidgetProp(_r20, "fontSize", 16); ssWidgetProp(_r20, "color", "{AppThemeBinding Light=#2B2A27, Dark=#F2ECDF}"); _r20 }); ssWidgetAdd(_r19, run { val _r21: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r21, "padding", "10,0"); ssWidgetProp(_r21, "cornerRadius", 8); ssWidgetProp(_r21, "width", 165); ssWidgetProp(_r21, "backgroundColor", "{AppThemeBinding Light=#F3EDDC, Dark=#3C3831}"); ssWidgetProp(_r21, "alignment", TalkDSLSymbol("end")); ssWidgetProp(_r21, "borderThickness", 0); ssWidgetAdd(_r21, run { val _r22: Any? = TalkDSLWidget("TextField"); ssWidgetProp(_r22, "text", this.tipCalcEntryText(ssAt(model, TalkDSLSymbol("tipPercent")))); ssWidgetProp(_r22, "backgroundColor", TalkDSLSymbol("transparent")); ssWidgetProp(_r22, "borderColor", TalkDSLSymbol("transparent")); ssWidgetProp(_r22, "focusBorderColor", "#1C1C1E"); ssWidgetProp(_r22, "alignment", TalkDSLSymbol("end")); ssWidgetProp(_r22, "onChange", { `val`: Any? -> ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("setTipPercent"), TalkDSLSymbol("value") to `val`))) }); ssWidgetProp(_r22, "fontSize", 17); ssWidgetProp(_r22, "foregroundColor", "{AppThemeBinding Light=#2B2A27, Dark=#F2ECDF}"); _r22 }); _r21 }); _r19 }); ssWidgetAdd(_r8, run { val _r23: Any? = TalkDSLWidget("Slider"); _r23.sliderKey(TalkDSLSymbol("tipPercent")); ssCallBlock(_r23, ssAt(model, TalkDSLSymbol("tipPercent"))); ssWidgetProp(_r23, "onChange", { `val`: Any? -> ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("setTipPercent"), TalkDSLSymbol("value") to `val`))) }); _r23.min(0); _r23.max(100); ssWidgetProp(_r23, "foregroundColor", "{AppThemeBinding Light=#D33B33, Dark=#FF6B5F}"); _r23 }); ssWidgetAdd(_r8, run { val _r24: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r24, "text", "- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -"); ssWidgetProp(_r24, "fontSize", 13); ssWidgetProp(_r24, "color", "{AppThemeBinding Light=#625C52, Dark=#A69F91}"); _r24 }); ssWidgetAdd(_r8, run { val _r25: Any? = TalkDSLWidget("DockPanel"); ssWidgetProp(_r25, "equalChildren", true); ssWidgetProp(_r25, "spacing", 8); ssWidgetAdd(_r25, run { val _r26: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r26, "text", "Tip Amount"); ssWidgetProp(_r26, "alignment", TalkDSLSymbol("start")); ssWidgetProp(_r26, "fontSize", 16); ssWidgetProp(_r26, "color", "{AppThemeBinding Light=#2B2A27, Dark=#F2ECDF}"); _r26 }); ssWidgetAdd(_r25, run { val _r27: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r27, "text", ssAt(model, TalkDSLSymbol("tipAmount")).asCurrency()); ssWidgetProp(_r27, "alignment", TalkDSLSymbol("end")); ssWidgetProp(_r27, "fontSize", 20); ssWidgetProp(_r27, "color", "#1C1C1E"); _r27 }); _r25 }); ssWidgetAdd(_r8, run { val _r28: Any? = TalkDSLWidget("DockPanel"); ssWidgetProp(_r28, "equalChildren", true); ssWidgetProp(_r28, "spacing", 8); ssWidgetAdd(_r28, run { val _r29: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r29, "text", "TOTAL"); ssWidgetProp(_r29, "alignment", TalkDSLSymbol("start")); ssWidgetProp(_r29, "fontSize", 20); ssWidgetProp(_r29, "color", "{AppThemeBinding Light=#2B2A27, Dark=#F2ECDF}"); _r29 }); ssWidgetAdd(_r28, run { val _r30: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r30, "text", ssAt(model, TalkDSLSymbol("total")).asCurrency()); ssWidgetProp(_r30, "alignment", TalkDSLSymbol("end")); ssWidgetProp(_r30, "fontSize", 34); ssWidgetProp(_r30, "color", "{AppThemeBinding Light=#D33B33, Dark=#FF6B5F}"); _r30 }); _r28 }); ssWidgetAdd(_r8, run { val _r31: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r31, "text", "Total includes the tip, rounded to the nearest quarter."); ssWidgetProp(_r31, "fontSize", 13); ssWidgetProp(_r31, "color", "{AppThemeBinding Light=#625C52, Dark=#A69F91}"); _r31 }); ssWidgetAdd(_r8, run { val _r32: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r32, "text", "- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -"); ssWidgetProp(_r32, "fontSize", 13); ssWidgetProp(_r32, "color", "{AppThemeBinding Light=#625C52, Dark=#A69F91}"); _r32 }); _r8 }); _r7 }); ssWidgetAdd(_r6, run { val _r33: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r33, "padding", "20,0,20,10"); ssWidgetProp(_r33, "backgroundColor", "{AppThemeBinding Light=#FFFDF6, Dark=#2E2B26}"); ssWidgetProp(_r33, "borderThickness", 0); ssWidgetAdd(_r33, run { val _r34: Any? = TalkDSLWidget("HorizontalStack"); ssWidgetProp(_r34, "spacing", 8); ssWidgetProp(_r34, "alignment", TalkDSLSymbol("center")); ssWidgetAdd(_r34, run { val _r35: Any? = TalkDSLWidget("Image"); ssWidgetProp(_r35, "source", "dotnet_bot.png"); ssWidgetProp(_r35, "height", 24); _r35 }); ssWidgetAdd(_r34, run { val _r36: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r36, "text", "THANK YOU! MADE WITH .NET MAUI"); ssWidgetProp(_r36, "fontSize", 13); ssWidgetProp(_r36, "color", "{AppThemeBinding Light=#625C52, Dark=#A69F91}"); _r36 }); _r34 }); _r33 }); ssWidgetAdd(_r6, run { val _r37: Any? = TalkDSLWidget("Path"); _r37.data("M0,0 L240,0 L235,10 L230,0 L225,10 L220,0 L215,10 L210,0 L205,10 L200,0 L195,10 L190,0 L185,10 L180,0 L175,10 L170,0 L165,10 L160,0 L155,10 L150,0 L145,10 L140,0 L135,10 L130,0 L125,10 L120,0 L115,10 L110,0 L105,10 L100,0 L95,10 L90,0 L85,10 L80,0 L75,10 L70,0 L65,10 L60,0 L55,10 L50,0 L45,10 L40,0 L35,10 L30,0 L25,10 L20,0 L15,10 L10,0 L5,10 L0,0 Z"); _r37.fill("{AppThemeBinding Light=#FFFDF6, Dark=#2E2B26}"); ssWidgetProp(_r37, "strokeThickness", 0); ssWidgetProp(_r37, "height", 10); ssWidgetProp(_r37, "alignment", TalkDSLSymbol("stretch")); _r37 }); _r6 }); _r2 }); _r1 }
+        return run { val _r1: Any? = TalkDSLWidget("ScrollView"); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetProp(_r1, "backgroundColor", "{AppThemeBinding Light=#C6E8DF, Dark=#122120}"); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "padding", "20,4,20,24"); ssWidgetProp(_r2, "spacing", 12); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("HorizontalStack"); ssWidgetProp(_r3, "spacing", 10); ssWidgetProp(_r3, "alignment", TalkDSLSymbol("center")); ssWidgetAdd(_r3, run { val _r4: Any? = TalkDSLWidget("Image"); ssWidgetProp(_r4, "source", "plate.png"); ssWidgetProp(_r4, "width", 48); ssWidgetProp(_r4, "height", 48); ssWidgetProp(_r4, "alignment", TalkDSLSymbol("center")); _r4 }); ssWidgetAdd(_r3, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "TipCalc"); ssWidgetProp(_r5, "fontFamily", "Lobster"); ssWidgetProp(_r5, "fontSize", 44); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#D33B33, Dark=#FF6B5F}"); _r5 }); _r3 }); ssWidgetAdd(_r2, run { val _r6: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r6, "spacing", 0); ssWidgetAdd(_r6, run { val _r7: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r7, "padding", "20,18,20,6"); ssWidgetProp(_r7, "cornerRadius", 6); ssWidgetProp(_r7, "backgroundColor", "{AppThemeBinding Light=#FFFDF6, Dark=#2E2B26}"); ssWidgetProp(_r7, "borderThickness", 0); ssWidgetAdd(_r7, run { val _r8: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r8, "spacing", 10); ssWidgetAdd(_r8, run { val _r9: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r9, "text", "GUEST CHECK"); ssWidgetProp(_r9, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r9, "fontFamily", "CourierPrimeBold"); ssWidgetProp(_r9, "fontSize", 15); ssWidgetProp(_r9, "characterSpacing", 3); ssWidgetProp(_r9, "color", "{AppThemeBinding Light=#2B2A27, Dark=#F2ECDF}"); _r9 }); ssWidgetAdd(_r8, run { val _r10: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r10, "text", "- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -"); ssWidgetProp(_r10, "fontFamily", "CourierPrime"); ssWidgetProp(_r10, "fontSize", 13); ssWidgetProp(_r10, "maxLines", 1); ssWidgetProp(_r10, "color", "{AppThemeBinding Light=#625C52, Dark=#A69F91}"); _r10 }); ssWidgetAdd(_r8, run { val _r11: Any? = TalkDSLWidget("DockPanel"); ssWidgetProp(_r11, "equalChildren", true); ssWidgetProp(_r11, "spacing", 8); ssWidgetAdd(_r11, run { val _r12: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r12, "text", "Food & Drink"); ssWidgetProp(_r12, "alignment", TalkDSLSymbol("start")); ssWidgetProp(_r12, "fontFamily", "CourierPrime"); ssWidgetProp(_r12, "fontSize", 16); ssWidgetProp(_r12, "color", "{AppThemeBinding Light=#2B2A27, Dark=#F2ECDF}"); _r12 }); ssWidgetAdd(_r11, run { val _r13: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r13, "padding", "10,0"); ssWidgetProp(_r13, "cornerRadius", 8); ssWidgetProp(_r13, "width", 165); ssWidgetProp(_r13, "backgroundColor", "{AppThemeBinding Light=#F3EDDC, Dark=#3C3831}"); ssWidgetProp(_r13, "alignment", TalkDSLSymbol("end")); ssWidgetProp(_r13, "borderThickness", 0); ssWidgetAdd(_r13, run { val _r14: Any? = TalkDSLWidget("TextField"); ssWidgetProp(_r14, "text", ssSend(this, "tipCalcEntryText", ssAt(model, TalkDSLSymbol("subTotal")))); ssWidgetProp(_r14, "backgroundColor", TalkDSLSymbol("transparent")); ssWidgetProp(_r14, "borderColor", TalkDSLSymbol("transparent")); ssWidgetProp(_r14, "focusBorderColor", "#1C1C1E"); ssWidgetProp(_r14, "alignment", TalkDSLSymbol("end")); ssWidgetProp(_r14, "onChange", { `val`: Any? -> ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("setSubTotal"), TalkDSLSymbol("value") to `val`))) }); ssWidgetProp(_r14, "placeholder", "Subtotal"); ssWidgetProp(_r14, "fontFamily", "CourierPrimeBold"); ssWidgetProp(_r14, "fontSize", 17); ssWidgetProp(_r14, "foregroundColor", "{AppThemeBinding Light=#2B2A27, Dark=#F2ECDF}"); _r14 }); _r13 }); _r11 }); ssWidgetAdd(_r8, run { val _r15: Any? = TalkDSLWidget("DockPanel"); ssWidgetProp(_r15, "equalChildren", true); ssWidgetProp(_r15, "spacing", 8); ssWidgetAdd(_r15, run { val _r16: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r16, "text", "Total after Tax"); ssWidgetProp(_r16, "alignment", TalkDSLSymbol("start")); ssWidgetProp(_r16, "fontFamily", "CourierPrime"); ssWidgetProp(_r16, "fontSize", 16); ssWidgetProp(_r16, "color", "{AppThemeBinding Light=#2B2A27, Dark=#F2ECDF}"); _r16 }); ssWidgetAdd(_r15, run { val _r17: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r17, "padding", "10,0"); ssWidgetProp(_r17, "cornerRadius", 8); ssWidgetProp(_r17, "width", 165); ssWidgetProp(_r17, "backgroundColor", "{AppThemeBinding Light=#F3EDDC, Dark=#3C3831}"); ssWidgetProp(_r17, "alignment", TalkDSLSymbol("end")); ssWidgetProp(_r17, "borderThickness", 0); ssWidgetAdd(_r17, run { val _r18: Any? = TalkDSLWidget("TextField"); ssWidgetProp(_r18, "text", ssSend(this, "tipCalcEntryText", ssAt(model, TalkDSLSymbol("postTaxTotal")))); ssWidgetProp(_r18, "backgroundColor", TalkDSLSymbol("transparent")); ssWidgetProp(_r18, "borderColor", TalkDSLSymbol("transparent")); ssWidgetProp(_r18, "focusBorderColor", "#1C1C1E"); ssWidgetProp(_r18, "alignment", TalkDSLSymbol("end")); ssWidgetProp(_r18, "onChange", { `val`: Any? -> ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("setPostTaxTotal"), TalkDSLSymbol("value") to `val`))) }); ssWidgetProp(_r18, "placeholder", "Receipt total"); ssWidgetProp(_r18, "fontFamily", "CourierPrimeBold"); ssWidgetProp(_r18, "fontSize", 17); ssWidgetProp(_r18, "foregroundColor", "{AppThemeBinding Light=#2B2A27, Dark=#F2ECDF}"); _r18 }); _r17 }); _r15 }); ssWidgetAdd(_r8, run { val _r19: Any? = TalkDSLWidget("DockPanel"); ssWidgetProp(_r19, "equalChildren", true); ssWidgetProp(_r19, "spacing", 8); ssWidgetAdd(_r19, run { val _r20: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r20, "text", "Tip Percent"); ssWidgetProp(_r20, "alignment", TalkDSLSymbol("start")); ssWidgetProp(_r20, "fontFamily", "CourierPrime"); ssWidgetProp(_r20, "fontSize", 16); ssWidgetProp(_r20, "color", "{AppThemeBinding Light=#2B2A27, Dark=#F2ECDF}"); _r20 }); ssWidgetAdd(_r19, run { val _r21: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r21, "padding", "10,0"); ssWidgetProp(_r21, "cornerRadius", 8); ssWidgetProp(_r21, "width", 165); ssWidgetProp(_r21, "backgroundColor", "{AppThemeBinding Light=#F3EDDC, Dark=#3C3831}"); ssWidgetProp(_r21, "alignment", TalkDSLSymbol("end")); ssWidgetProp(_r21, "borderThickness", 0); ssWidgetAdd(_r21, run { val _r22: Any? = TalkDSLWidget("TextField"); ssWidgetProp(_r22, "text", ssSend(this, "tipCalcEntryText", ssAt(model, TalkDSLSymbol("tipPercent")))); ssWidgetProp(_r22, "backgroundColor", TalkDSLSymbol("transparent")); ssWidgetProp(_r22, "borderColor", TalkDSLSymbol("transparent")); ssWidgetProp(_r22, "focusBorderColor", "#1C1C1E"); ssWidgetProp(_r22, "alignment", TalkDSLSymbol("end")); ssWidgetProp(_r22, "onChange", { `val`: Any? -> ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("setTipPercent"), TalkDSLSymbol("value") to `val`))) }); ssWidgetProp(_r22, "fontFamily", "CourierPrimeBold"); ssWidgetProp(_r22, "fontSize", 17); ssWidgetProp(_r22, "foregroundColor", "{AppThemeBinding Light=#2B2A27, Dark=#F2ECDF}"); _r22 }); _r21 }); _r19 }); ssWidgetAdd(_r8, run { val _r23: Any? = TalkDSLWidget("Slider"); ssSend(_r23, "sliderKey", TalkDSLSymbol("tipPercent")); ssWidgetProp(_r23, "value", ssAt(model, TalkDSLSymbol("tipPercent"))); ssWidgetProp(_r23, "onChange", { `val`: Any? -> var n: Any? = null; n = ssSend(this, "tipCalcNumber", `val`); n = ssDiv(ssDoubleToIntRatio(n, 2), 2); ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("setTipPercent"), TalkDSLSymbol("value") to n))) }); ssWidgetProp(_r23, "min", 0); ssWidgetProp(_r23, "max", 100); ssWidgetProp(_r23, "foregroundColor", "{AppThemeBinding Light=#D33B33, Dark=#FF6B5F}"); _r23 }); ssWidgetAdd(_r8, run { val _r24: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r24, "text", "- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -"); ssWidgetProp(_r24, "fontFamily", "CourierPrime"); ssWidgetProp(_r24, "fontSize", 13); ssWidgetProp(_r24, "maxLines", 1); ssWidgetProp(_r24, "color", "{AppThemeBinding Light=#625C52, Dark=#A69F91}"); _r24 }); ssWidgetAdd(_r8, run { val _r25: Any? = TalkDSLWidget("DockPanel"); ssWidgetProp(_r25, "equalChildren", true); ssWidgetProp(_r25, "spacing", 8); ssWidgetAdd(_r25, run { val _r26: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r26, "text", "Tip Amount"); ssWidgetProp(_r26, "alignment", TalkDSLSymbol("start")); ssWidgetProp(_r26, "fontFamily", "CourierPrime"); ssWidgetProp(_r26, "fontSize", 16); ssWidgetProp(_r26, "color", "{AppThemeBinding Light=#2B2A27, Dark=#F2ECDF}"); _r26 }); ssWidgetAdd(_r25, run { val _r27: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r27, "text", ssAsCurrency(ssAt(model, TalkDSLSymbol("tipAmount")))); ssWidgetProp(_r27, "alignment", TalkDSLSymbol("end")); ssWidgetProp(_r27, "fontFamily", "CourierPrimeBold"); ssWidgetProp(_r27, "fontSize", 20); ssWidgetProp(_r27, "color", "{AppThemeBinding Light=#2B2A27, Dark=#F2ECDF}"); _r27 }); _r25 }); ssWidgetAdd(_r8, run { val _r28: Any? = TalkDSLWidget("DockPanel"); ssWidgetProp(_r28, "equalChildren", true); ssWidgetProp(_r28, "spacing", 8); ssWidgetAdd(_r28, run { val _r29: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r29, "text", "TOTAL"); ssWidgetProp(_r29, "alignment", TalkDSLSymbol("start")); ssWidgetProp(_r29, "fontFamily", "CourierPrimeBold"); ssWidgetProp(_r29, "fontSize", 20); ssWidgetProp(_r29, "color", "{AppThemeBinding Light=#2B2A27, Dark=#F2ECDF}"); _r29 }); ssWidgetAdd(_r28, run { val _r30: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r30, "text", ssAsCurrency(ssAt(model, TalkDSLSymbol("total")))); ssWidgetProp(_r30, "alignment", TalkDSLSymbol("end")); ssWidgetProp(_r30, "fontFamily", "CourierPrimeBold"); ssWidgetProp(_r30, "fontSize", 34); ssWidgetProp(_r30, "color", "{AppThemeBinding Light=#D33B33, Dark=#FF6B5F}"); _r30 }); _r28 }); ssWidgetAdd(_r8, run { val _r31: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r31, "text", "Total includes the tip, rounded to the nearest quarter."); ssWidgetProp(_r31, "fontFamily", "CourierPrime"); ssWidgetProp(_r31, "fontSize", 13); ssWidgetProp(_r31, "color", "{AppThemeBinding Light=#625C52, Dark=#A69F91}"); _r31 }); ssWidgetAdd(_r8, run { val _r32: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r32, "text", "- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -"); ssWidgetProp(_r32, "fontFamily", "CourierPrime"); ssWidgetProp(_r32, "fontSize", 13); ssWidgetProp(_r32, "maxLines", 1); ssWidgetProp(_r32, "color", "{AppThemeBinding Light=#625C52, Dark=#A69F91}"); _r32 }); _r8 }); _r7 }); ssWidgetAdd(_r6, run { val _r33: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r33, "padding", "20,0,20,10"); ssWidgetProp(_r33, "backgroundColor", "{AppThemeBinding Light=#FFFDF6, Dark=#2E2B26}"); ssWidgetProp(_r33, "borderThickness", 0); ssWidgetAdd(_r33, run { val _r34: Any? = TalkDSLWidget("HorizontalStack"); ssWidgetProp(_r34, "spacing", 8); ssWidgetProp(_r34, "alignment", TalkDSLSymbol("center")); ssWidgetAdd(_r34, run { val _r35: Any? = TalkDSLWidget("Image"); ssWidgetProp(_r35, "source", "dotnet_bot.png"); ssWidgetProp(_r35, "width", 39); ssWidgetProp(_r35, "height", 24); _r35 }); ssWidgetAdd(_r34, run { val _r36: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r36, "text", "THANK YOU! MADE WITH .NET MAUI"); ssWidgetProp(_r36, "fontFamily", "CourierPrime"); ssWidgetProp(_r36, "fontSize", 13); ssWidgetProp(_r36, "color", "{AppThemeBinding Light=#625C52, Dark=#A69F91}"); _r36 }); _r34 }); _r33 }); ssWidgetAdd(_r6, run { val _r37: Any? = TalkDSLWidget("Path"); ssWidgetProp(_r37, "data", "M0,0 L240,0 L235,10 L230,0 L225,10 L220,0 L215,10 L210,0 L205,10 L200,0 L195,10 L190,0 L185,10 L180,0 L175,10 L170,0 L165,10 L160,0 L155,10 L150,0 L145,10 L140,0 L135,10 L130,0 L125,10 L120,0 L115,10 L110,0 L105,10 L100,0 L95,10 L90,0 L85,10 L80,0 L75,10 L70,0 L65,10 L60,0 L55,10 L50,0 L45,10 L40,0 L35,10 L30,0 L25,10 L20,0 L15,10 L10,0 L5,10 L0,0 Z"); ssWidgetProp(_r37, "fill", "{AppThemeBinding Light=#FFFDF6, Dark=#2E2B26}"); ssWidgetProp(_r37, "strokeThickness", 0); ssWidgetProp(_r37, "height", 10); ssWidgetProp(_r37, "alignment", TalkDSLSymbol("stretch")); _r37 }); _r6 }); _r2 }); _r1 }
     }
 }
 

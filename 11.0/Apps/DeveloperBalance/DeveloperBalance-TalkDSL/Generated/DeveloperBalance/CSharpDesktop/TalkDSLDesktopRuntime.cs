@@ -230,6 +230,8 @@ public static class TalkDSLRuntime
 
     public static bool Bool(object? value) => value is true;
 
+    public static bool Not(object? value) => !Bool(value);
+
     public static string AsString(object? value) => value switch
     {
         null => "nil",
@@ -268,6 +270,23 @@ public static class TalkDSLRuntime
     };
 
     public static string Concat(object? lhs, object? rhs) => AsString(lhs) + AsString(rhs);
+
+    public static double? TryParseFloat(object? value)
+    {
+        var text = AsString(value).Trim();
+        return double.TryParse(text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var n)
+            ? n
+            : null;
+    }
+
+    public static string AsCurrency(object? value)
+        => Double(value).ToString("C", System.Globalization.CultureInfo.GetCultureInfo("en-US"));
+
+    public static string HeadingDateString(object? value)
+        => DateTime.Now.ToString("dddd, MMM d", System.Globalization.CultureInfo.GetCultureInfo("en-US"));
+
+    public static int DoubleToIntRatio(object? value, object? ratio)
+        => (int)Math.Round(Double(value) * Double(ratio));
 
     public static object Add(object? lhs, object? rhs)
     {
@@ -1641,6 +1660,42 @@ public sealed class TalkDSLMvuWindow : Window, IDisposable
         }
 
         return Lookup(dict, "route") + "|" + Lookup(dict, "sample");
+    }
+
+    private static void StartDesktopRotateCycle(Control control, TalkDSLWidget node)
+    {
+        if (node.GetProp("rotateCycle") is not System.Collections.IEnumerable raw || raw is string)
+            return;
+        var degrees = new List<double>();
+        foreach (var item in raw)
+        {
+            if (item is null) continue;
+            try
+            {
+                degrees.Add(Convert.ToDouble(item, System.Globalization.CultureInfo.InvariantCulture));
+            }
+            catch (FormatException)
+            {
+            }
+            catch (InvalidCastException)
+            {
+            }
+        }
+        if (degrees.Count == 0) return;
+        var ms = 300.0;
+        if (node.TryGetDoubleProp("rotateEvery", out var every) && every >= 50)
+            ms = every;
+        var index = 0;
+        control.RenderTransformOrigin = new RelativePoint(0.5, 0.5, RelativeUnit.Relative);
+        control.RenderTransform = new RotateTransform(degrees[0]);
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(ms) };
+        timer.Tick += (_, _) =>
+        {
+            index = (index + 1) % degrees.Count;
+            control.RenderTransform = new RotateTransform(degrees[index]);
+        };
+        control.DetachedFromVisualTree += (_, _) => timer.Stop();
+        timer.Start();
     }
 
     private Control BuildControl(TalkDSLWidget node)
@@ -3028,6 +3083,48 @@ public sealed class TalkDSLMvuWindow : Window, IDisposable
                 handlesOwnBoxStyles = true;
                 break;
             }
+            case "Hamburger":
+            {
+                var barBrush = ParseBrush(node.GetProp("color") ?? node.GetProp("foregroundColor"))
+                               ?? new SolidColorBrush(Color.Parse("#0D0D0D"));
+                var bars = new StackPanel
+                {
+                    Orientation = Orientation.Vertical,
+                    Spacing = 5,
+                    Background = Brushes.Transparent
+                };
+                for (var i = 0; i < 3; i++)
+                {
+                    bars.Children.Add(new Border
+                    {
+                        Width = 18,
+                        Height = 2,
+                        CornerRadius = new CornerRadius(1),
+                        Background = barBrush
+                    });
+                }
+                var hit = new Border
+                {
+                    Background = Brushes.Transparent,
+                    Padding = new Thickness(12, 10),
+                    Child = bars,
+                    Cursor = new Cursor(StandardCursorType.Hand)
+                };
+                var hamburgerTap = node.GetProp("onTap");
+                if (hamburgerTap is not null)
+                {
+                    // Release, not press: the opening press would land on the light-dismiss overlay.
+                    hit.PointerReleased += (_, e) =>
+                    {
+                        if (e.InitialPressMouseButton != MouseButton.Left) return;
+                        TalkDSLRuntime.CallBlock(hamburgerTap);
+                        e.Handled = true;
+                    };
+                }
+                control = hit;
+                handlesOwnBoxStyles = true;
+                break;
+            }
             case "CheckBox":
             {
                 var isChecked = node.BoolProp("isChecked") || node.BoolProp("isOn");
@@ -3353,6 +3450,11 @@ public sealed class TalkDSLMvuWindow : Window, IDisposable
                             src
                         };
                         var path = candidates.FirstOrDefault(File.Exists);
+                        if (path is not null && path.EndsWith(".svg", StringComparison.OrdinalIgnoreCase))
+                        {
+                            var png = System.IO.Path.ChangeExtension(path, ".png");
+                            path = File.Exists(png) ? png : null;
+                        }
                         if (path is not null) bmp = new Bitmap(path);
                     }
                 }
@@ -3386,6 +3488,7 @@ public sealed class TalkDSLMvuWindow : Window, IDisposable
                     control.RenderTransformOrigin = new RelativePoint(0.5, 0.5, RelativeUnit.Relative);
                     control.RenderTransform = new RotateTransform(imageDegrees);
                 }
+                StartDesktopRotateCycle(control, node);
                 handlesOwnBoxStyles = true;
                 break;
             }
@@ -4015,11 +4118,15 @@ public sealed class TalkDSLMvuWindow : Window, IDisposable
     private static Control BuildDesktopPathControl(TalkDSLWidget node)
     {
         var data = node.StringProp("data", node.StringProp("pathData", ""));
-        var stroke = ParseBrush(node.GetProp("stroke") ?? node.GetProp("pathStroke"))
-                     ?? new SolidColorBrush(Color.Parse("#EC4899"));
-        var thickness = node.DoubleProp("strokeThickness", 2.5);
+        var fill = ParseBrush(node.GetProp("fill") ?? node.GetProp("backgroundColor"));
+        var strokeRaw = node.GetProp("stroke") ?? node.GetProp("pathStroke");
+        var stroke = ParseBrush(strokeRaw);
+        var hasWidth = node.Props.ContainsKey("width");
         var w = node.DoubleProp("width", 124);
-        var h = node.DoubleProp("height", 84);
+        var h = node.DoubleProp("height", fill is not null ? 10 : 84);
+        var thickness = node.DoubleProp("strokeThickness", fill is not null && strokeRaw is null ? 0 : 2.5);
+        if (stroke is null && fill is null)
+            stroke = new SolidColorBrush(Color.Parse("#EC4899"));
         Geometry? geo = null;
         if (!string.IsNullOrWhiteSpace(data))
         {
@@ -4027,21 +4134,30 @@ public sealed class TalkDSLMvuWindow : Window, IDisposable
             catch { /* ignore */ }
         }
 
-        return new Border
+        var stretch = hasWidth ? Stretch.Uniform : Stretch.Fill;
+        var shape = new Avalonia.Controls.Shapes.Path
         {
-            Width = w,
+            Data = geo,
+            Fill = fill,
+            Stroke = stroke,
+            StrokeThickness = thickness,
+            Stretch = stretch,
+            Height = h,
+            HorizontalAlignment = hasWidth ? HorizontalAlignment.Center : HorizontalAlignment.Stretch
+        };
+        if (hasWidth)
+            shape.Width = w;
+
+        var chrome = new Border
+        {
             Height = h,
             Background = Brushes.Transparent,
-            Child = new Avalonia.Controls.Shapes.Path
-            {
-                Data = geo,
-                Stroke = stroke,
-                StrokeThickness = thickness,
-                Stretch = Stretch.Uniform,
-                Width = w,
-                Height = h
-            }
+            HorizontalAlignment = hasWidth ? HorizontalAlignment.Center : HorizontalAlignment.Stretch,
+            Child = shape
         };
+        if (hasWidth)
+            chrome.Width = w;
+        return chrome;
     }
 
     private static void WireDesktopDrawingSurface(DesktopDrawingSurfaceState state)
@@ -4336,6 +4452,11 @@ public sealed class TalkDSLMvuWindow : Window, IDisposable
                     source
                 };
                 var path = candidates.FirstOrDefault(File.Exists);
+                if (path is not null && path.EndsWith(".svg", StringComparison.OrdinalIgnoreCase))
+                {
+                    var png = System.IO.Path.ChangeExtension(path, ".png");
+                    path = File.Exists(png) ? png : null;
+                }
                 if (path is not null) bmp = new Bitmap(path);
             }
         }

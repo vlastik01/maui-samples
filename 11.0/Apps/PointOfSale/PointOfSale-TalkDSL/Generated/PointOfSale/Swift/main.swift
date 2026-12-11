@@ -7,11 +7,15 @@ import SwiftUI
 import AppKit
 #endif
 
-let ssAvailableApps: [String] = ["HomePageApp"]
+let ssAvailableApps: [String] = ["DashboardPageApp", "EmptyPageApp", "HomePageApp", "SettingsPageApp", "PointOfSaleShellApp"]
 
 func ssCreateMvuApp(_ name: String) -> TalkDSLMVUApp? {
     switch name {
+    case "DashboardPageApp": return DashboardPageApp()
+    case "EmptyPageApp": return EmptyPageApp()
     case "HomePageApp": return HomePageApp()
+    case "SettingsPageApp": return SettingsPageApp()
+    case "PointOfSaleShellApp": return PointOfSaleShellApp()
     default: return nil
     }
 }
@@ -43,7 +47,7 @@ func ssRunSmokeTest(_ appName: String) {
 }
 
 let cliArgs = Array(CommandLine.arguments.dropFirst())
-let selectedApp = cliArgs.first(where: { !$0.hasPrefix("--") }) ?? "HomePageApp"
+let selectedApp = cliArgs.first(where: { !$0.hasPrefix("--") }) ?? "PointOfSaleShellApp"
 let smokeTest = cliArgs.contains("--smoke-test") || cliArgs.contains("--headless")
 
 if smokeTest || ssCreateMvuApp(selectedApp) == nil {

@@ -4,7 +4,7 @@ import SwiftUI
 struct TalkDSLIOSApp: App {
     var body: some Scene {
         WindowGroup {
-            TalkDSLIOSRoot(entryApp: "HomePageApp")
+            TalkDSLIOSRoot(entryApp: "PointOfSaleShellApp")
         }
     }
 }
