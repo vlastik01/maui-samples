@@ -367,3 +367,8 @@ Resource.designer.cs
 11.0/PlatformIntegration/Passkeys/src/Passkeys.Client/Passkeys.Local.props
 11.0/PlatformIntegration/Passkeys/src/Passkeys.Client/Platforms/iOS/Entitlements.Local.plist
 11.0/PlatformIntegration/Passkeys/src/Passkeys.Client/Platforms/MacCatalyst/Entitlements.Local.plist
+
+# TalkDSL host build caches. Xcode XCBuildData records the local environment
+# and can contain API keys, which GitHub push protection rejects.
+**/Generated/**/.gradle/
+**/Generated/**/build/
