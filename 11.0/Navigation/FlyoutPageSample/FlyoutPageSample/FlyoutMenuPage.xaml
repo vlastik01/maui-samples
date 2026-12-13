@@ -8,6 +8,22 @@
              IconImageSource="hamburger.png"
              Title="FlyoutMenuPage"
              Background="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}">
+    <ContentPage.Resources>
+        <!-- Mac Catalyst does not raise CollectionView.SelectionChanged for a mouse click.
+             This invisible button is the hit target; the row visuals stay underneath. -->
+        <Style x:Key="MenuHitTarget" TargetType="Button">
+            <Setter Property="BackgroundColor" Value="Transparent" />
+            <Setter Property="BorderWidth" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="CornerRadius" Value="0" />
+            <Setter Property="Text" Value="" />
+            <Setter Property="MinimumHeightRequest" Value="0" />
+            <Setter Property="MinimumWidthRequest" Value="0" />
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="HorizontalOptions" Value="Fill" />
+            <Setter Property="VerticalOptions" Value="Fill" />
+        </Style>
+    </ContentPage.Resources>
     <CollectionView x:Name="collectionView"
                     x:FieldModifier="public"
                     SelectionMode="Single">
@@ -56,6 +72,9 @@
                            FontSize="20"
                            FontAttributes="Bold"
                            VerticalOptions="Center" />
+                    <Button Grid.ColumnSpan="2"
+                            Style="{StaticResource MenuHitTarget}"
+                            Clicked="OnMenuItemTapped" />
                 </Grid>
             </DataTemplate>
         </CollectionView.ItemTemplate>
