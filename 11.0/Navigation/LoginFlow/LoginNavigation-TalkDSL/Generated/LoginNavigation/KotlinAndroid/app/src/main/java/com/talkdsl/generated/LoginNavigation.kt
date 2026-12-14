@@ -1287,23 +1287,164 @@ open class OfflineSyncEngine(val endpointUrl: String = "https://api.example.com"
         return "QUEUED[$entityId] -> $endpointUrl ($payloadJson)"
     }
 }
-// Source: Anim.st:2
+// Source: Anim.st:3
 open class Anim : TalkDSLObject() {
 
     companion object {
 
-        // Source: Anim.st:6
+        // Source: Anim.st:7
+        fun scalePulse(): Any? {
+            // ST (Anim.st:8): ^ #{ #kind -> #scalePulse. #to -> 1.2. #ms -> 100 }
+            // Smalltalk: scalePulse
+            return ssDict(listOf(TalkDSLSymbol("kind") to TalkDSLSymbol("scalePulse"), TalkDSLSymbol("to") to 1.2, TalkDSLSymbol("ms") to 100))
+        }
+
+        // Source: Anim.st:12
+        fun scalePulseToMs(to: Any?, ms: Any?): Any? {
+            // ST (Anim.st:13): ^ #{ #kind -> #scalePulse. #to -> to. #ms -> ms }
+            // Smalltalk: scalePulseTo:ms:
+            return ssDict(listOf(TalkDSLSymbol("kind") to TalkDSLSymbol("scalePulse"), TalkDSLSymbol("to") to to, TalkDSLSymbol("ms") to ms))
+        }
+
+        // Source: Anim.st:17
+        fun scaleFadePulseToOpacityMs(to: Any?, opacity: Any?, ms: Any?): Any? {
+            // ST (Anim.st:18): "MAUI TouchBehavior PressedScale + PressedOpacity — host holds while pressed."
+            // ST (Anim.st:19): ^ #{ #kind -> #scalePulse. #to -> to. #opacity -> opacity. #ms -> ms }
+            // Smalltalk: scaleFadePulseTo:opacity:ms:
+            return ssDict(listOf(TalkDSLSymbol("kind") to TalkDSLSymbol("scalePulse"), TalkDSLSymbol("to") to to, TalkDSLSymbol("opacity") to opacity, TalkDSLSymbol("ms") to ms))
+        }
+
+        // Source: Anim.st:23
+        fun scaleToMs(to: Any?, ms: Any?): Any? {
+            // ST (Anim.st:24): ^ #{ #kind -> #scaleTo. #to -> to. #ms -> ms }
+            // Smalltalk: scaleTo:ms:
+            return ssDict(listOf(TalkDSLSymbol("kind") to TalkDSLSymbol("scaleTo"), TalkDSLSymbol("to") to to, TalkDSLSymbol("ms") to ms))
+        }
+
+        // Source: Anim.st:28
+        fun scaleToFromMs(to: Any?, from: Any?, ms: Any?): Any? {
+            // ST (Anim.st:29): "MAUI ScaleTo after state swap — snap to from, then tween to to."
+            // ST (Anim.st:30): ^ #{ #kind -> #scaleTo. #from -> from. #to -> to. #ms -> ms }
+            // Smalltalk: scaleTo:from:ms:
+            return ssDict(listOf(TalkDSLSymbol("kind") to TalkDSLSymbol("scaleTo"), TalkDSLSymbol("from") to from, TalkDSLSymbol("to") to to, TalkDSLSymbol("ms") to ms))
+        }
+
+        // Source: Anim.st:34
+        fun fadePulse(): Any? {
+            // ST (Anim.st:35): ^ #{ #kind -> #fadePulse. #to -> 0.2. #ms -> 300 }
+            // Smalltalk: fadePulse
+            return ssDict(listOf(TalkDSLSymbol("kind") to TalkDSLSymbol("fadePulse"), TalkDSLSymbol("to") to 0.2, TalkDSLSymbol("ms") to 300))
+        }
+
+        // Source: Anim.st:39
+        fun fadePulseToMs(to: Any?, ms: Any?): Any? {
+            // ST (Anim.st:40): ^ #{ #kind -> #fadePulse. #to -> to. #ms -> ms }
+            // Smalltalk: fadePulseTo:ms:
+            return ssDict(listOf(TalkDSLSymbol("kind") to TalkDSLSymbol("fadePulse"), TalkDSLSymbol("to") to to, TalkDSLSymbol("ms") to ms))
+        }
+
+        // Source: Anim.st:44
+        fun fadeToMs(to: Any?, ms: Any?): Any? {
+            // ST (Anim.st:45): ^ #{ #kind -> #fadeTo. #to -> to. #ms -> ms }
+            // Smalltalk: fadeTo:ms:
+            return ssDict(listOf(TalkDSLSymbol("kind") to TalkDSLSymbol("fadeTo"), TalkDSLSymbol("to") to to, TalkDSLSymbol("ms") to ms))
+        }
+
+        // Source: Anim.st:49
+        fun fadeToFromMs(to: Any?, from: Any?, ms: Any?): Any? {
+            // ST (Anim.st:50): "MAUI FadeTo after state swap — snap to from, then tween to to."
+            // ST (Anim.st:51): ^ #{ #kind -> #fadeTo. #from -> from. #to -> to. #ms -> ms }
+            // Smalltalk: fadeTo:from:ms:
+            return ssDict(listOf(TalkDSLSymbol("kind") to TalkDSLSymbol("fadeTo"), TalkDSLSymbol("from") to from, TalkDSLSymbol("to") to to, TalkDSLSymbol("ms") to ms))
+        }
+
+        // Source: Anim.st:55
+        fun slideUp(): Any? {
+            // ST (Anim.st:56): ^ #{ #kind -> #slideUp. #to -> 120. #ms -> 220 }
+            // Smalltalk: slideUp
+            return ssDict(listOf(TalkDSLSymbol("kind") to TalkDSLSymbol("slideUp"), TalkDSLSymbol("to") to 120, TalkDSLSymbol("ms") to 220))
+        }
+
+        // Source: Anim.st:60
+        fun slideUpToMsEasing(to: Any?, ms: Any?, easing: Any?): Any? {
+            // ST (Anim.st:61): "MAUI EasingCard / TranslateTo with Easing — host ApplyEasing on #slideUp."
+            // ST (Anim.st:62): ^ #{ #kind -> #slideUp. #to -> to. #ms -> ms. #easing -> easing }
+            // Smalltalk: slideUpTo:ms:easing:
+            return ssDict(listOf(TalkDSLSymbol("kind") to TalkDSLSymbol("slideUp"), TalkDSLSymbol("to") to to, TalkDSLSymbol("ms") to ms, TalkDSLSymbol("easing") to easing))
+        }
+
+        // Source: Anim.st:66
+        fun slideDown(): Any? {
+            // ST (Anim.st:67): ^ #{ #kind -> #slideDown. #to -> 120. #ms -> 220 }
+            // Smalltalk: slideDown
+            return ssDict(listOf(TalkDSLSymbol("kind") to TalkDSLSymbol("slideDown"), TalkDSLSymbol("to") to 120, TalkDSLSymbol("ms") to 220))
+        }
+
+        // Source: Anim.st:71
+        fun slideDownToMsEasing(to: Any?, ms: Any?, easing: Any?): Any? {
+            // ST (Anim.st:72): ^ #{ #kind -> #slideDown. #to -> to. #ms -> ms. #easing -> easing }
+            // Smalltalk: slideDownTo:ms:easing:
+            return ssDict(listOf(TalkDSLSymbol("kind") to TalkDSLSymbol("slideDown"), TalkDSLSymbol("to") to to, TalkDSLSymbol("ms") to ms, TalkDSLSymbol("easing") to easing))
+        }
+
+        // Source: Anim.st:76
+        fun backgroundColorToTextColorMsEasingRate(bg: Any?, fg: Any?, ms: Any?, easing: Any?, rate: Any?): Any? {
+            // ST (Anim.st:77): "MAUI BackgroundColorTo + contrast text (ColorToColorForTextConverter)."
+            // ST (Anim.st:78): ^ #{ #kind -> #colorTo. #background -> bg. #foreground -> fg. #ms -> ms. #easing -> easing. #rate -> rate }
+            // Smalltalk: backgroundColorTo:textColor:ms:easing:rate:
+            return ssDict(listOf(TalkDSLSymbol("kind") to TalkDSLSymbol("colorTo"), TalkDSLSymbol("background") to bg, TalkDSLSymbol("foreground") to fg, TalkDSLSymbol("ms") to ms, TalkDSLSymbol("easing") to easing, TalkDSLSymbol("rate") to rate))
+        }
+
+        // Source: Anim.st:82
+        fun textColorToMsEasingRate(fg: Any?, ms: Any?, easing: Any?, rate: Any?): Any? {
+            // ST (Anim.st:83): "MAUI TextColorTo on ITextStyle (Label)."
+            // ST (Anim.st:84): ^ #{ #kind -> #colorTo. #foreground -> fg. #ms -> ms. #easing -> easing. #rate -> rate }
+            // Smalltalk: textColorTo:ms:easing:rate:
+            return ssDict(listOf(TalkDSLSymbol("kind") to TalkDSLSymbol("colorTo"), TalkDSLSymbol("foreground") to fg, TalkDSLSymbol("ms") to ms, TalkDSLSymbol("easing") to easing, TalkDSLSymbol("rate") to rate))
+        }
+
+        // Source: Anim.st:88
+        fun rotateToMsEasing(to: Any?, ms: Any?, easing: Any?): Any? {
+            // ST (Anim.st:89): "MAUI RotateToAsync — degrees, host ApplyEasing."
+            // ST (Anim.st:90): ^ #{ #kind -> #rotateTo. #to -> to. #ms -> ms. #easing -> easing }
+            // Smalltalk: rotateTo:ms:easing:
+            return ssDict(listOf(TalkDSLSymbol("kind") to TalkDSLSymbol("rotateTo"), TalkDSLSymbol("to") to to, TalkDSLSymbol("ms") to ms, TalkDSLSymbol("easing") to easing))
+        }
+
+        // Source: Anim.st:94
+        fun translateToXYMsEasing(x: Any?, y: Any?, ms: Any?, easing: Any?): Any? {
+            // ST (Anim.st:95): "MAUI TranslateToAsync."
+            // ST (Anim.st:96): ^ #{ #kind -> #translateTo. #x -> x. #y -> y. #ms -> ms. #easing -> easing }
+            // Smalltalk: translateToX:y:ms:easing:
+            return ssDict(listOf(TalkDSLSymbol("kind") to TalkDSLSymbol("translateTo"), TalkDSLSymbol("x") to x, TalkDSLSymbol("y") to y, TalkDSLSymbol("ms") to ms, TalkDSLSymbol("easing") to easing))
+        }
+
+        // Source: Anim.st:100
+        fun parallel(anims: Any?): Any? {
+            // ST (Anim.st:101): ^ #{ #kind -> #parallel. #anims -> anims }
+            // Smalltalk: parallel:
+            return ssDict(listOf(TalkDSLSymbol("kind") to TalkDSLSymbol("parallel"), TalkDSLSymbol("anims") to anims))
+        }
+
+        // Source: Anim.st:105
+        fun sequence(anims: Any?): Any? {
+            // ST (Anim.st:106): ^ #{ #kind -> #sequence. #anims -> anims }
+            // Smalltalk: sequence:
+            return ssDict(listOf(TalkDSLSymbol("kind") to TalkDSLSymbol("sequence"), TalkDSLSymbol("anims") to anims))
+        }
+
+        // Source: Anim.st:110
         fun slideInFromRight(): Any? {
-            // ST (Anim.st:7): "NavigationPage push — same 320ms CubicEaseOut as Live Flyout chrome."
-            // ST (Anim.st:8): ^ #{ #kind -> #slideInFromRight. #ms -> 320. #easing -> #CubicOut }
+            // ST (Anim.st:111): "NavigationPage push — 320ms CubicEaseOut (Flyout host chrome)."
+            // ST (Anim.st:112): ^ #{ #kind -> #slideInFromRight. #ms -> 320. #easing -> #CubicOut }
             // Smalltalk: slideInFromRight
             return ssDict(listOf(TalkDSLSymbol("kind") to TalkDSLSymbol("slideInFromRight"), TalkDSLSymbol("ms") to 320, TalkDSLSymbol("easing") to TalkDSLSymbol("CubicOut")))
         }
 
-        // Source: Anim.st:12
+        // Source: Anim.st:116
         fun slideInFromLeft(): Any? {
-            // ST (Anim.st:13): "NavigationPage pop — revealed page enters from the leading edge."
-            // ST (Anim.st:14): ^ #{ #kind -> #slideInFromLeft. #ms -> 320. #easing -> #CubicOut }
+            // ST (Anim.st:117): "NavigationPage pop — leading-edge enter."
+            // ST (Anim.st:118): ^ #{ #kind -> #slideInFromLeft. #ms -> 320. #easing -> #CubicOut }
             // Smalltalk: slideInFromLeft
             return ssDict(listOf(TalkDSLSymbol("kind") to TalkDSLSymbol("slideInFromLeft"), TalkDSLSymbol("ms") to 320, TalkDSLSymbol("easing") to TalkDSLSymbol("CubicOut")))
         }
@@ -1311,82 +1452,592 @@ open class Anim : TalkDSLObject() {
 }
 
 // Source: LoginNavigation.st:2
-open class LoginNavigationApp : TalkDSLMVUApp() {
+open class LoginPageApp : TalkDSLMVUApp() {
 
     // Source: LoginNavigation.st:6
     override fun init(): Any? {
         // ST (LoginNavigation.st:7): ^ #{
-        // ST (LoginNavigation.st:8): #stack -> (#( ) addImmutable: #login).
-        // ST (LoginNavigation.st:9): #navTransition -> #none.
-        // ST (LoginNavigation.st:10): #username -> ''.
-        // ST (LoginNavigation.st:11): #password -> ''.
-        // ST (LoginNavigation.st:12): #email -> ''.
-        // ST (LoginNavigation.st:13): #message -> ''
-        // ST (LoginNavigation.st:14): }
+        // ST (LoginNavigation.st:8): #isDarkTheme -> false.
+        // ST (LoginNavigation.st:9): #status -> 'Light theme'
+        // ST (LoginNavigation.st:10): }
+        // Smalltalk: init
+        return ssDict(listOf(TalkDSLSymbol("isDarkTheme") to false, TalkDSLSymbol("status") to "Light theme"))
+    }
+
+    // Source: LoginNavigation.st:14
+    override fun updateModel(msg: Any?, model: Any?): Any? {
+        // ST (LoginNavigation.st:15): rawType := msg at: #type.
+        // ST (LoginNavigation.st:16): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
+        // ST (LoginNavigation.st:17): ^ msgType match: #{
+        // ST (LoginNavigation.st:18): #switch_Toggled -> [
+        // ST (LoginNavigation.st:19): | next dark |
+        // ST (LoginNavigation.st:20): dark := (msg at: #value) == true.
+        // ST (LoginNavigation.st:21): next := model at: #isDarkTheme putImmutable: dark.
+        // ST (LoginNavigation.st:22): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
+        // ST (LoginNavigation.st:23): ].
+        // ST (LoginNavigation.st:24): #_ -> [ model ]
+        // ST (LoginNavigation.st:25): }
+        // Smalltalk: update:model:
+        var rawType: Any? = null
+        var msgType: Any? = null
+        rawType = ssAt(msg, TalkDSLSymbol("type"))
+        msgType = (if (ssBool(ssEq(rawType, null))) ssCallBlock({ msg }) else ssCallBlock({ rawType }))
+        return ssMatch(msgType, listOf(TalkDSLSymbol("switch_Toggled") to { var next: Any? = null; var dark: Any? = null; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); ssAtPutImmutable(next, TalkDSLSymbol("status"), (if (ssBool(dark)) ssCallBlock({ "Dark theme" }) else ssCallBlock({ "Light theme" }))) }, TalkDSLSymbol("_") to { model }))
+    }
+
+    // Source: LoginNavigation.st:30
+    override fun viewDispatch(model: Any?, dispatch: Any?): Any? {
+        // ST (LoginNavigation.st:31): ^ ScrollView new
+        // ST (LoginNavigation.st:32): pageKey: #login;
+        // ST (LoginNavigation.st:33): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
+        // ST (LoginNavigation.st:34): add: (VerticalStack new
+        // ST (LoginNavigation.st:35): spacing: 16;
+        // ST (LoginNavigation.st:36): padding: '20,8,20,24';
+        // ST (LoginNavigation.st:37): add: (VerticalStack new
+        // ST (LoginNavigation.st:38): spacing: 6;
+        // ST (LoginNavigation.st:39): add: (Label new
+        // ST (LoginNavigation.st:40): text: 'NAVIGATIONPAGE · INSERTPAGEBEFORE';
+        // ST (LoginNavigation.st:41): fontSize: 12;
+        // ST (LoginNavigation.st:42): fontFamily: 'InterSemiBold';
+        // ST (LoginNavigation.st:43): characterSpacing: 1.2;
+        // ST (LoginNavigation.st:44): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (LoginNavigation.st:45): yourself);
+        // ST (LoginNavigation.st:46): add: (Label new text: 'Login'; fontSize: 28; fontFamily: 'InterBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
+        // ST (LoginNavigation.st:47): add: (Label new text: 'Log in to swap this page for the main page with InsertPageBefore and PopAsync. New here? Tap Sign Up.'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
+        // ST (LoginNavigation.st:48): yourself);
+        // ST (LoginNavigation.st:49): add: (Card new
+        // ST (LoginNavigation.st:50): padding: 20;
+        // ST (LoginNavigation.st:51): cornerRadius: 24;
+        // ST (LoginNavigation.st:52): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
+        // ST (LoginNavigation.st:53): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (LoginNavigation.st:54): borderThickness: 1;
+        // ST (LoginNavigation.st:55): add: (VerticalStack new
+        // ST (LoginNavigation.st:56): spacing: 8;
+        // ST (LoginNavigation.st:57): add: (Label new
+        // ST (LoginNavigation.st:58): text: 'USERNAME';
+        // ST (LoginNavigation.st:59): fontSize: 13;
+        // ST (LoginNavigation.st:60): fontFamily: 'InterSemiBold';
+        // ST (LoginNavigation.st:61): characterSpacing: 1;
+        // ST (LoginNavigation.st:62): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (LoginNavigation.st:63): yourself);
+        // ST (LoginNavigation.st:64): add: (TextField new
+        // ST (LoginNavigation.st:65): text: (model at: #username) asString;
+        // ST (LoginNavigation.st:66): backgroundColor: '{AppThemeBinding Light=#EAE7F3, Dark=#2A2737}';
+        // ST (LoginNavigation.st:67): onChange: [ :val | dispatch value: #{ #type -> #setUsername. #value -> val } ];
+        // ST (LoginNavigation.st:68): focusKey: #username;
+        // ST (LoginNavigation.st:69): placeholder: 'username';
+        // ST (LoginNavigation.st:70): fontSize: 16;
+        // ST (LoginNavigation.st:71): fontFamily: 'InterRegular';
+        // ST (LoginNavigation.st:72): foregroundColor: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
+        // ST (LoginNavigation.st:73): placeholderColor: '{AppThemeBinding Light=#6B6682, Dark=#8C879F}';
+        // ST (LoginNavigation.st:74): yourself);
+        // ST (LoginNavigation.st:75): add: (Label new
+        // ST (LoginNavigation.st:76): text: 'PASSWORD';
+        // ST (LoginNavigation.st:77): margin: '0,8,0,0';
+        // ST (LoginNavigation.st:78): fontSize: 13;
+        // ST (LoginNavigation.st:79): fontFamily: 'InterSemiBold';
+        // ST (LoginNavigation.st:80): characterSpacing: 1;
+        // ST (LoginNavigation.st:81): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (LoginNavigation.st:82): yourself);
+        // ST (LoginNavigation.st:83): add: (TextField new
+        // ST (LoginNavigation.st:84): text: (model at: #password) asString;
+        // ST (LoginNavigation.st:85): backgroundColor: '{AppThemeBinding Light=#EAE7F3, Dark=#2A2737}';
+        // ST (LoginNavigation.st:86): onChange: [ :val | dispatch value: #{ #type -> #setPassword. #value -> val } ];
+        // ST (LoginNavigation.st:87): focusKey: #password;
+        // ST (LoginNavigation.st:88): placeholder: 'password';
+        // ST (LoginNavigation.st:89): isPassword: true;
+        // ST (LoginNavigation.st:90): fontSize: 16;
+        // ST (LoginNavigation.st:91): fontFamily: 'InterRegular';
+        // ST (LoginNavigation.st:92): foregroundColor: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
+        // ST (LoginNavigation.st:93): placeholderColor: '{AppThemeBinding Light=#6B6682, Dark=#8C879F}';
+        // ST (LoginNavigation.st:94): yourself);
+        // ST (LoginNavigation.st:95): add: (Button new
+        // ST (LoginNavigation.st:96): text: 'Login';
+        // ST (LoginNavigation.st:97): padding: '20,12';
+        // ST (LoginNavigation.st:98): margin: '0,12,0,0';
+        // ST (LoginNavigation.st:99): cornerRadius: 14;
+        // ST (LoginNavigation.st:100): backgroundColor: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (LoginNavigation.st:101): fontSize: 16;
+        // ST (LoginNavigation.st:102): fontFamily: 'InterSemiBold';
+        // ST (LoginNavigation.st:103): foregroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1B0C52}';
+        // ST (LoginNavigation.st:104): alignment: #stretch;
+        // ST (LoginNavigation.st:105): minimumWidth: 48;
+        // ST (LoginNavigation.st:106): onTap: [ dispatch value: #login ];
+        // ST (LoginNavigation.st:107): yourself);
+        // ST (LoginNavigation.st:108): add: (Label new
+        // ST (LoginNavigation.st:109): text: (model at: #message) asString;
+        // ST (LoginNavigation.st:110): alignment: #center;
+        // ST (LoginNavigation.st:111): fontSize: 14;
+        // ST (LoginNavigation.st:112): fontFamily: 'InterSemiBold';
+        // ST (LoginNavigation.st:113): color: '{AppThemeBinding Light=#BE123C, Dark=#F43F5E}';
+        // ST (LoginNavigation.st:114): yourself);
+        // ST (LoginNavigation.st:115): yourself);
+        // ST (LoginNavigation.st:116): yourself);
+        // ST (LoginNavigation.st:117): add: (Card new
+        // ST (LoginNavigation.st:118): padding: '14,10';
+        // ST (LoginNavigation.st:119): cornerRadius: 12;
+        // ST (LoginNavigation.st:120): backgroundColor: '{AppThemeBinding Light=#EFEDF6, Dark=#2A2737}';
+        // ST (LoginNavigation.st:121): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (LoginNavigation.st:122): borderThickness: 1;
+        // ST (LoginNavigation.st:123): add: (VerticalStack new
+        // ST (LoginNavigation.st:124): spacing: 8;
+        // ST (LoginNavigation.st:125): add: (HorizontalStack new
+        // ST (LoginNavigation.st:126): spacing: 12;
+        // ST (LoginNavigation.st:127): add: (Label new
+        // ST (LoginNavigation.st:128): text: '';
+        // ST (LoginNavigation.st:129): alignment: #center;
+        // ST (LoginNavigation.st:130): fontSize: 20;
+        // ST (LoginNavigation.st:131): fontFamily: 'MaterialIcons';
+        // ST (LoginNavigation.st:132): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (LoginNavigation.st:133): yourself);
+        // ST (LoginNavigation.st:134): add: (Label new
+        // ST (LoginNavigation.st:135): text: 'Demo account: Xamarin / password';
+        // ST (LoginNavigation.st:136): alignment: #center;
+        // ST (LoginNavigation.st:137): fontSize: 14;
+        // ST (LoginNavigation.st:138): fontFamily: 'InterRegular';
+        // ST (LoginNavigation.st:139): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (LoginNavigation.st:140): yourself);
+        // ST (LoginNavigation.st:141): yourself);
+        // ST (LoginNavigation.st:142): yourself);
+        // ST (LoginNavigation.st:143): yourself);
+        // ST (LoginNavigation.st:144): yourself);
+        // ST (LoginNavigation.st:145): yourself
+        // Smalltalk: view:dispatch:
+        return run { val _r1: Any? = TalkDSLWidget("ScrollView"); ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("login")); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 16); ssWidgetProp(_r2, "padding", "20,8,20,24"); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r3, "spacing", 6); ssWidgetAdd(_r3, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", "NAVIGATIONPAGE · INSERTPAGEBEFORE"); ssWidgetProp(_r4, "fontSize", 12); ssWidgetProp(_r4, "fontFamily", "InterSemiBold"); ssWidgetProp(_r4, "characterSpacing", 1.2); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r4 }); ssWidgetAdd(_r3, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "Login"); ssWidgetProp(_r5, "fontSize", 28); ssWidgetProp(_r5, "fontFamily", "InterBold"); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r5 }); ssWidgetAdd(_r3, run { val _r6: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r6, "text", "Log in to swap this page for the main page with InsertPageBefore and PopAsync. New here? Tap Sign Up."); ssWidgetProp(_r6, "fontSize", 16); ssWidgetProp(_r6, "fontFamily", "InterRegular"); ssWidgetProp(_r6, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r6 }); _r3 }); ssWidgetAdd(_r2, run { val _r7: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r7, "padding", 20); ssWidgetProp(_r7, "cornerRadius", 24); ssWidgetProp(_r7, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); ssWidgetProp(_r7, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r7, "borderThickness", 1); ssWidgetAdd(_r7, run { val _r8: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r8, "spacing", 8); ssWidgetAdd(_r8, run { val _r9: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r9, "text", "USERNAME"); ssWidgetProp(_r9, "fontSize", 13); ssWidgetProp(_r9, "fontFamily", "InterSemiBold"); ssWidgetProp(_r9, "characterSpacing", 1); ssWidgetProp(_r9, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r9 }); ssWidgetAdd(_r8, run { val _r10: Any? = TalkDSLWidget("TextField"); ssWidgetProp(_r10, "text", ssAsString(ssAt(model, TalkDSLSymbol("username")))); ssWidgetProp(_r10, "backgroundColor", "{AppThemeBinding Light=#EAE7F3, Dark=#2A2737}"); ssWidgetProp(_r10, "onChange", { `val`: Any? -> ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("setUsername"), TalkDSLSymbol("value") to `val`))) }); ssWidgetProp(_r10, "focusKey", TalkDSLSymbol("username")); ssWidgetProp(_r10, "placeholder", "username"); ssWidgetProp(_r10, "fontSize", 16); ssWidgetProp(_r10, "fontFamily", "InterRegular"); ssWidgetProp(_r10, "foregroundColor", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); ssWidgetProp(_r10, "placeholderColor", "{AppThemeBinding Light=#6B6682, Dark=#8C879F}"); _r10 }); ssWidgetAdd(_r8, run { val _r11: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r11, "text", "PASSWORD"); ssWidgetProp(_r11, "margin", "0,8,0,0"); ssWidgetProp(_r11, "fontSize", 13); ssWidgetProp(_r11, "fontFamily", "InterSemiBold"); ssWidgetProp(_r11, "characterSpacing", 1); ssWidgetProp(_r11, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r11 }); ssWidgetAdd(_r8, run { val _r12: Any? = TalkDSLWidget("TextField"); ssWidgetProp(_r12, "text", ssAsString(ssAt(model, TalkDSLSymbol("password")))); ssWidgetProp(_r12, "backgroundColor", "{AppThemeBinding Light=#EAE7F3, Dark=#2A2737}"); ssWidgetProp(_r12, "onChange", { `val`: Any? -> ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("setPassword"), TalkDSLSymbol("value") to `val`))) }); ssWidgetProp(_r12, "focusKey", TalkDSLSymbol("password")); ssWidgetProp(_r12, "placeholder", "password"); ssWidgetProp(_r12, "isPassword", true); ssWidgetProp(_r12, "fontSize", 16); ssWidgetProp(_r12, "fontFamily", "InterRegular"); ssWidgetProp(_r12, "foregroundColor", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); ssWidgetProp(_r12, "placeholderColor", "{AppThemeBinding Light=#6B6682, Dark=#8C879F}"); _r12 }); ssWidgetAdd(_r8, run { val _r13: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r13, "text", "Login"); ssWidgetProp(_r13, "padding", "20,12"); ssWidgetProp(_r13, "margin", "0,12,0,0"); ssWidgetProp(_r13, "cornerRadius", 14); ssWidgetProp(_r13, "backgroundColor", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); ssWidgetProp(_r13, "fontSize", 16); ssWidgetProp(_r13, "fontFamily", "InterSemiBold"); ssWidgetProp(_r13, "foregroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1B0C52}"); ssWidgetProp(_r13, "alignment", TalkDSLSymbol("stretch")); ssWidgetProp(_r13, "minimumWidth", 48); ssWidgetProp(_r13, "onTap", { ssCallBlock(dispatch, TalkDSLSymbol("login")) }); _r13 }); ssWidgetAdd(_r8, run { val _r14: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r14, "text", ssAsString(ssAt(model, TalkDSLSymbol("message")))); ssWidgetProp(_r14, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r14, "fontSize", 14); ssWidgetProp(_r14, "fontFamily", "InterSemiBold"); ssWidgetProp(_r14, "color", "{AppThemeBinding Light=#BE123C, Dark=#F43F5E}"); _r14 }); _r8 }); _r7 }); ssWidgetAdd(_r2, run { val _r15: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r15, "padding", "14,10"); ssWidgetProp(_r15, "cornerRadius", 12); ssWidgetProp(_r15, "backgroundColor", "{AppThemeBinding Light=#EFEDF6, Dark=#2A2737}"); ssWidgetProp(_r15, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r15, "borderThickness", 1); ssWidgetAdd(_r15, run { val _r16: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r16, "spacing", 8); ssWidgetAdd(_r16, run { val _r17: Any? = TalkDSLWidget("HorizontalStack"); ssWidgetProp(_r17, "spacing", 12); ssWidgetAdd(_r17, run { val _r18: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r18, "text", ""); ssWidgetProp(_r18, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r18, "fontSize", 20); ssWidgetProp(_r18, "fontFamily", "MaterialIcons"); ssWidgetProp(_r18, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r18 }); ssWidgetAdd(_r17, run { val _r19: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r19, "text", "Demo account: Xamarin / password"); ssWidgetProp(_r19, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r19, "fontSize", 14); ssWidgetProp(_r19, "fontFamily", "InterRegular"); ssWidgetProp(_r19, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r19 }); _r17 }); _r16 }); _r15 }); _r2 }); _r1 }
+    }
+}
+
+// Source: LoginNavigation.st:150
+open class MainPageApp : TalkDSLMVUApp() {
+
+    // Source: LoginNavigation.st:154
+    override fun init(): Any? {
+        // ST (LoginNavigation.st:155): ^ #{
+        // ST (LoginNavigation.st:156): #isDarkTheme -> false.
+        // ST (LoginNavigation.st:157): #status -> 'Light theme'
+        // ST (LoginNavigation.st:158): }
+        // Smalltalk: init
+        return ssDict(listOf(TalkDSLSymbol("isDarkTheme") to false, TalkDSLSymbol("status") to "Light theme"))
+    }
+
+    // Source: LoginNavigation.st:162
+    override fun updateModel(msg: Any?, model: Any?): Any? {
+        // ST (LoginNavigation.st:163): rawType := msg at: #type.
+        // ST (LoginNavigation.st:164): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
+        // ST (LoginNavigation.st:165): ^ msgType match: #{
+        // ST (LoginNavigation.st:166): #switch_Toggled -> [
+        // ST (LoginNavigation.st:167): | next dark |
+        // ST (LoginNavigation.st:168): dark := (msg at: #value) == true.
+        // ST (LoginNavigation.st:169): next := model at: #isDarkTheme putImmutable: dark.
+        // ST (LoginNavigation.st:170): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
+        // ST (LoginNavigation.st:171): ].
+        // ST (LoginNavigation.st:172): #_ -> [ model ]
+        // ST (LoginNavigation.st:173): }
+        // Smalltalk: update:model:
+        var rawType: Any? = null
+        var msgType: Any? = null
+        rawType = ssAt(msg, TalkDSLSymbol("type"))
+        msgType = (if (ssBool(ssEq(rawType, null))) ssCallBlock({ msg }) else ssCallBlock({ rawType }))
+        return ssMatch(msgType, listOf(TalkDSLSymbol("switch_Toggled") to { var next: Any? = null; var dark: Any? = null; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); ssAtPutImmutable(next, TalkDSLSymbol("status"), (if (ssBool(dark)) ssCallBlock({ "Dark theme" }) else ssCallBlock({ "Light theme" }))) }, TalkDSLSymbol("_") to { model }))
+    }
+
+    // Source: LoginNavigation.st:178
+    override fun viewDispatch(model: Any?, dispatch: Any?): Any? {
+        // ST (LoginNavigation.st:179): ^ ScrollView new
+        // ST (LoginNavigation.st:180): pageKey: #main;
+        // ST (LoginNavigation.st:181): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
+        // ST (LoginNavigation.st:182): add: (VerticalStack new
+        // ST (LoginNavigation.st:183): spacing: 16;
+        // ST (LoginNavigation.st:184): padding: '20,8,20,24';
+        // ST (LoginNavigation.st:185): add: (VerticalStack new
+        // ST (LoginNavigation.st:186): spacing: 6;
+        // ST (LoginNavigation.st:187): add: (Label new
+        // ST (LoginNavigation.st:188): text: 'NAVIGATIONPAGE · INSERTPAGEBEFORE';
+        // ST (LoginNavigation.st:189): fontSize: 12;
+        // ST (LoginNavigation.st:190): fontFamily: 'InterSemiBold';
+        // ST (LoginNavigation.st:191): characterSpacing: 1.2;
+        // ST (LoginNavigation.st:192): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (LoginNavigation.st:193): yourself);
+        // ST (LoginNavigation.st:194): add: (Label new text: 'Main Page'; fontSize: 28; fontFamily: 'InterBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
+        // ST (LoginNavigation.st:195): add: (Label new text: 'The login page is no longer on the navigation stack, so there''s no back button. Tap Logout to insert it before this page and pop back to it.'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
+        // ST (LoginNavigation.st:196): yourself);
+        // ST (LoginNavigation.st:197): add: (Card new
+        // ST (LoginNavigation.st:198): padding: '20,18';
+        // ST (LoginNavigation.st:199): cornerRadius: 24;
+        // ST (LoginNavigation.st:200): backgroundBrushStart: '#4521C2';
+        // ST (LoginNavigation.st:201): backgroundBrushEnd: '#2563EB';
+        // ST (LoginNavigation.st:202): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (LoginNavigation.st:203): borderThickness: 0;
+        // ST (LoginNavigation.st:204): add: (VerticalStack new
+        // ST (LoginNavigation.st:205): spacing: 8;
+        // ST (LoginNavigation.st:206): add: (HorizontalStack new
+        // ST (LoginNavigation.st:207): spacing: 12;
+        // ST (LoginNavigation.st:208): add: (VerticalStack new
+        // ST (LoginNavigation.st:209): spacing: 4;
+        // ST (LoginNavigation.st:210): add: (Label new text: 'Welcome!'; fontSize: 22; fontFamily: 'InterSemiBold'; color: '#FFFFFF'; yourself);
+        // ST (LoginNavigation.st:211): add: (Label new text: 'You''re signed in. Here''s your day at a glance.'; fontSize: 16; fontFamily: 'InterRegular'; color: '#E6FFFFFF'; yourself);
+        // ST (LoginNavigation.st:212): yourself);
+        // ST (LoginNavigation.st:213): add: (Image new source: 'dotnet_bot.png'; height: 64; aspectFit; yourself);
+        // ST (LoginNavigation.st:214): yourself);
+        // ST (LoginNavigation.st:215): yourself);
+        // ST (LoginNavigation.st:216): yourself);
+        // ST (LoginNavigation.st:217): add: (Card new
+        // ST (LoginNavigation.st:218): padding: '16,14';
+        // ST (LoginNavigation.st:219): cornerRadius: 18;
+        // ST (LoginNavigation.st:220): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
+        // ST (LoginNavigation.st:221): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (LoginNavigation.st:222): borderThickness: 1;
+        // ST (LoginNavigation.st:223): add: (VerticalStack new
+        // ST (LoginNavigation.st:224): spacing: 14;
+        // ST (LoginNavigation.st:225): add: (Label new
+        // ST (LoginNavigation.st:226): text: 'TODAY';
+        // ST (LoginNavigation.st:227): fontSize: 13;
+        // ST (LoginNavigation.st:228): fontFamily: 'InterSemiBold';
+        // ST (LoginNavigation.st:229): characterSpacing: 1;
+        // ST (LoginNavigation.st:230): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (LoginNavigation.st:231): yourself);
+        // ST (LoginNavigation.st:232): add: (VerticalStack new
+        // ST (LoginNavigation.st:233): spacing: 8;
+        // ST (LoginNavigation.st:234): add: (HorizontalStack new
+        // ST (LoginNavigation.st:235): spacing: 14;
+        // ST (LoginNavigation.st:236): add: (Card new
+        // ST (LoginNavigation.st:237): cornerRadius: 12;
+        // ST (LoginNavigation.st:238): width: 44;
+        // ST (LoginNavigation.st:239): height: 44;
+        // ST (LoginNavigation.st:240): backgroundColor: '#3B82F6';
+        // ST (LoginNavigation.st:241): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (LoginNavigation.st:242): borderThickness: 0;
+        // ST (LoginNavigation.st:243): add: (Label new
+        // ST (LoginNavigation.st:244): text: '';
+        // ST (LoginNavigation.st:245): alignment: #center;
+        // ST (LoginNavigation.st:246): fontSize: 22;
+        // ST (LoginNavigation.st:247): fontFamily: 'MaterialIcons';
+        // ST (LoginNavigation.st:248): color: '#FFFFFF';
+        // ST (LoginNavigation.st:249): yourself);
+        // ST (LoginNavigation.st:250): yourself);
+        // ST (LoginNavigation.st:251): add: (VerticalStack new
+        // ST (LoginNavigation.st:252): spacing: 2;
+        // ST (LoginNavigation.st:253): add: (Label new text: 'Design review'; fontSize: 17; fontFamily: 'InterSemiBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
+        // ST (LoginNavigation.st:254): add: (Label new text: '10:00 – 10:45 · Room 4'; fontSize: 13; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
+        // ST (LoginNavigation.st:255): yourself);
+        // ST (LoginNavigation.st:256): yourself);
+        // ST (LoginNavigation.st:257): yourself);
+        // ST (LoginNavigation.st:258): add: (VerticalStack new
+        // ST (LoginNavigation.st:259): spacing: 8;
+        // ST (LoginNavigation.st:260): add: (HorizontalStack new
+        // ST (LoginNavigation.st:261): spacing: 14;
+        // ST (LoginNavigation.st:262): add: (Card new
+        // ST (LoginNavigation.st:263): cornerRadius: 12;
+        // ST (LoginNavigation.st:264): width: 44;
+        // ST (LoginNavigation.st:265): height: 44;
+        // ST (LoginNavigation.st:266): backgroundColor: '#0D9488';
+        // ST (LoginNavigation.st:267): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (LoginNavigation.st:268): borderThickness: 0;
+        // ST (LoginNavigation.st:269): add: (Label new
+        // ST (LoginNavigation.st:270): text: '';
+        // ST (LoginNavigation.st:271): alignment: #center;
+        // ST (LoginNavigation.st:272): fontSize: 22;
+        // ST (LoginNavigation.st:273): fontFamily: 'MaterialIcons';
+        // ST (LoginNavigation.st:274): color: '#FFFFFF';
+        // ST (LoginNavigation.st:275): yourself);
+        // ST (LoginNavigation.st:276): yourself);
+        // ST (LoginNavigation.st:277): add: (VerticalStack new
+        // ST (LoginNavigation.st:278): spacing: 2;
+        // ST (LoginNavigation.st:279): add: (Label new text: 'Write the release notes'; fontSize: 17; fontFamily: 'InterSemiBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
+        // ST (LoginNavigation.st:280): add: (Label new text: 'Due today'; fontSize: 13; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
+        // ST (LoginNavigation.st:281): yourself);
+        // ST (LoginNavigation.st:282): yourself);
+        // ST (LoginNavigation.st:283): yourself);
+        // ST (LoginNavigation.st:284): add: (VerticalStack new
+        // ST (LoginNavigation.st:285): spacing: 8;
+        // ST (LoginNavigation.st:286): add: (HorizontalStack new
+        // ST (LoginNavigation.st:287): spacing: 14;
+        // ST (LoginNavigation.st:288): add: (Card new
+        // ST (LoginNavigation.st:289): cornerRadius: 12;
+        // ST (LoginNavigation.st:290): width: 44;
+        // ST (LoginNavigation.st:291): height: 44;
+        // ST (LoginNavigation.st:292): backgroundColor: '#EA580C';
+        // ST (LoginNavigation.st:293): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (LoginNavigation.st:294): borderThickness: 0;
+        // ST (LoginNavigation.st:295): add: (Label new
+        // ST (LoginNavigation.st:296): text: '';
+        // ST (LoginNavigation.st:297): alignment: #center;
+        // ST (LoginNavigation.st:298): fontSize: 22;
+        // ST (LoginNavigation.st:299): fontFamily: 'MaterialIcons';
+        // ST (LoginNavigation.st:300): color: '#FFFFFF';
+        // ST (LoginNavigation.st:301): yourself);
+        // ST (LoginNavigation.st:302): yourself);
+        // ST (LoginNavigation.st:303): add: (VerticalStack new
+        // ST (LoginNavigation.st:304): spacing: 2;
+        // ST (LoginNavigation.st:305): add: (Label new text: '3 unread messages'; fontSize: 17; fontFamily: 'InterSemiBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
+        // ST (LoginNavigation.st:306): add: (Label new text: 'From your team'; fontSize: 13; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
+        // ST (LoginNavigation.st:307): yourself);
+        // ST (LoginNavigation.st:308): yourself);
+        // ST (LoginNavigation.st:309): yourself);
+        // ST (LoginNavigation.st:310): yourself);
+        // ST (LoginNavigation.st:311): yourself);
+        // ST (LoginNavigation.st:312): yourself);
+        // ST (LoginNavigation.st:313): yourself
+        // Smalltalk: view:dispatch:
+        return run { val _r1: Any? = TalkDSLWidget("ScrollView"); ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("main")); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 16); ssWidgetProp(_r2, "padding", "20,8,20,24"); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r3, "spacing", 6); ssWidgetAdd(_r3, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", "NAVIGATIONPAGE · INSERTPAGEBEFORE"); ssWidgetProp(_r4, "fontSize", 12); ssWidgetProp(_r4, "fontFamily", "InterSemiBold"); ssWidgetProp(_r4, "characterSpacing", 1.2); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r4 }); ssWidgetAdd(_r3, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "Main Page"); ssWidgetProp(_r5, "fontSize", 28); ssWidgetProp(_r5, "fontFamily", "InterBold"); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r5 }); ssWidgetAdd(_r3, run { val _r6: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r6, "text", "The login page is no longer on the navigation stack, so there's no back button. Tap Logout to insert it before this page and pop back to it."); ssWidgetProp(_r6, "fontSize", 16); ssWidgetProp(_r6, "fontFamily", "InterRegular"); ssWidgetProp(_r6, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r6 }); _r3 }); ssWidgetAdd(_r2, run { val _r7: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r7, "padding", "20,18"); ssWidgetProp(_r7, "cornerRadius", 24); ssWidgetProp(_r7, "backgroundBrushStart", "#4521C2"); ssWidgetProp(_r7, "backgroundBrushEnd", "#2563EB"); ssWidgetProp(_r7, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r7, "borderThickness", 0); ssWidgetAdd(_r7, run { val _r8: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r8, "spacing", 8); ssWidgetAdd(_r8, run { val _r9: Any? = TalkDSLWidget("HorizontalStack"); ssWidgetProp(_r9, "spacing", 12); ssWidgetAdd(_r9, run { val _r10: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r10, "spacing", 4); ssWidgetAdd(_r10, run { val _r11: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r11, "text", "Welcome!"); ssWidgetProp(_r11, "fontSize", 22); ssWidgetProp(_r11, "fontFamily", "InterSemiBold"); ssWidgetProp(_r11, "color", "#FFFFFF"); _r11 }); ssWidgetAdd(_r10, run { val _r12: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r12, "text", "You're signed in. Here's your day at a glance."); ssWidgetProp(_r12, "fontSize", 16); ssWidgetProp(_r12, "fontFamily", "InterRegular"); ssWidgetProp(_r12, "color", "#E6FFFFFF"); _r12 }); _r10 }); ssWidgetAdd(_r9, run { val _r13: Any? = TalkDSLWidget("Image"); ssWidgetProp(_r13, "source", "dotnet_bot.png"); ssWidgetProp(_r13, "height", 64); ssWidgetFlag(_r13, "aspectFit"); _r13 }); _r9 }); _r8 }); _r7 }); ssWidgetAdd(_r2, run { val _r14: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r14, "padding", "16,14"); ssWidgetProp(_r14, "cornerRadius", 18); ssWidgetProp(_r14, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); ssWidgetProp(_r14, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r14, "borderThickness", 1); ssWidgetAdd(_r14, run { val _r15: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r15, "spacing", 14); ssWidgetAdd(_r15, run { val _r16: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r16, "text", "TODAY"); ssWidgetProp(_r16, "fontSize", 13); ssWidgetProp(_r16, "fontFamily", "InterSemiBold"); ssWidgetProp(_r16, "characterSpacing", 1); ssWidgetProp(_r16, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r16 }); ssWidgetAdd(_r15, run { val _r17: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r17, "spacing", 8); ssWidgetAdd(_r17, run { val _r18: Any? = TalkDSLWidget("HorizontalStack"); ssWidgetProp(_r18, "spacing", 14); ssWidgetAdd(_r18, run { val _r19: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r19, "cornerRadius", 12); ssWidgetProp(_r19, "width", 44); ssWidgetProp(_r19, "height", 44); ssWidgetProp(_r19, "backgroundColor", "#3B82F6"); ssWidgetProp(_r19, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r19, "borderThickness", 0); ssWidgetAdd(_r19, run { val _r20: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r20, "text", ""); ssWidgetProp(_r20, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r20, "fontSize", 22); ssWidgetProp(_r20, "fontFamily", "MaterialIcons"); ssWidgetProp(_r20, "color", "#FFFFFF"); _r20 }); _r19 }); ssWidgetAdd(_r18, run { val _r21: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r21, "spacing", 2); ssWidgetAdd(_r21, run { val _r22: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r22, "text", "Design review"); ssWidgetProp(_r22, "fontSize", 17); ssWidgetProp(_r22, "fontFamily", "InterSemiBold"); ssWidgetProp(_r22, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r22 }); ssWidgetAdd(_r21, run { val _r23: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r23, "text", "10:00 – 10:45 · Room 4"); ssWidgetProp(_r23, "fontSize", 13); ssWidgetProp(_r23, "fontFamily", "InterRegular"); ssWidgetProp(_r23, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r23 }); _r21 }); _r18 }); _r17 }); ssWidgetAdd(_r15, run { val _r24: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r24, "spacing", 8); ssWidgetAdd(_r24, run { val _r25: Any? = TalkDSLWidget("HorizontalStack"); ssWidgetProp(_r25, "spacing", 14); ssWidgetAdd(_r25, run { val _r26: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r26, "cornerRadius", 12); ssWidgetProp(_r26, "width", 44); ssWidgetProp(_r26, "height", 44); ssWidgetProp(_r26, "backgroundColor", "#0D9488"); ssWidgetProp(_r26, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r26, "borderThickness", 0); ssWidgetAdd(_r26, run { val _r27: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r27, "text", ""); ssWidgetProp(_r27, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r27, "fontSize", 22); ssWidgetProp(_r27, "fontFamily", "MaterialIcons"); ssWidgetProp(_r27, "color", "#FFFFFF"); _r27 }); _r26 }); ssWidgetAdd(_r25, run { val _r28: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r28, "spacing", 2); ssWidgetAdd(_r28, run { val _r29: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r29, "text", "Write the release notes"); ssWidgetProp(_r29, "fontSize", 17); ssWidgetProp(_r29, "fontFamily", "InterSemiBold"); ssWidgetProp(_r29, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r29 }); ssWidgetAdd(_r28, run { val _r30: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r30, "text", "Due today"); ssWidgetProp(_r30, "fontSize", 13); ssWidgetProp(_r30, "fontFamily", "InterRegular"); ssWidgetProp(_r30, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r30 }); _r28 }); _r25 }); _r24 }); ssWidgetAdd(_r15, run { val _r31: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r31, "spacing", 8); ssWidgetAdd(_r31, run { val _r32: Any? = TalkDSLWidget("HorizontalStack"); ssWidgetProp(_r32, "spacing", 14); ssWidgetAdd(_r32, run { val _r33: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r33, "cornerRadius", 12); ssWidgetProp(_r33, "width", 44); ssWidgetProp(_r33, "height", 44); ssWidgetProp(_r33, "backgroundColor", "#EA580C"); ssWidgetProp(_r33, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r33, "borderThickness", 0); ssWidgetAdd(_r33, run { val _r34: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r34, "text", ""); ssWidgetProp(_r34, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r34, "fontSize", 22); ssWidgetProp(_r34, "fontFamily", "MaterialIcons"); ssWidgetProp(_r34, "color", "#FFFFFF"); _r34 }); _r33 }); ssWidgetAdd(_r32, run { val _r35: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r35, "spacing", 2); ssWidgetAdd(_r35, run { val _r36: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r36, "text", "3 unread messages"); ssWidgetProp(_r36, "fontSize", 17); ssWidgetProp(_r36, "fontFamily", "InterSemiBold"); ssWidgetProp(_r36, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r36 }); ssWidgetAdd(_r35, run { val _r37: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r37, "text", "From your team"); ssWidgetProp(_r37, "fontSize", 13); ssWidgetProp(_r37, "fontFamily", "InterRegular"); ssWidgetProp(_r37, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r37 }); _r35 }); _r32 }); _r31 }); _r15 }); _r14 }); _r2 }); _r1 }
+    }
+}
+
+// Source: LoginNavigation.st:318
+open class SignUpPageApp : TalkDSLMVUApp() {
+
+    // Source: LoginNavigation.st:322
+    override fun init(): Any? {
+        // ST (LoginNavigation.st:323): ^ #{
+        // ST (LoginNavigation.st:324): #isDarkTheme -> false.
+        // ST (LoginNavigation.st:325): #status -> 'Light theme'
+        // ST (LoginNavigation.st:326): }
+        // Smalltalk: init
+        return ssDict(listOf(TalkDSLSymbol("isDarkTheme") to false, TalkDSLSymbol("status") to "Light theme"))
+    }
+
+    // Source: LoginNavigation.st:330
+    override fun updateModel(msg: Any?, model: Any?): Any? {
+        // ST (LoginNavigation.st:331): rawType := msg at: #type.
+        // ST (LoginNavigation.st:332): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
+        // ST (LoginNavigation.st:333): ^ msgType match: #{
+        // ST (LoginNavigation.st:334): #switch_Toggled -> [
+        // ST (LoginNavigation.st:335): | next dark |
+        // ST (LoginNavigation.st:336): dark := (msg at: #value) == true.
+        // ST (LoginNavigation.st:337): next := model at: #isDarkTheme putImmutable: dark.
+        // ST (LoginNavigation.st:338): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
+        // ST (LoginNavigation.st:339): ].
+        // ST (LoginNavigation.st:340): #_ -> [ model ]
+        // ST (LoginNavigation.st:341): }
+        // Smalltalk: update:model:
+        var rawType: Any? = null
+        var msgType: Any? = null
+        rawType = ssAt(msg, TalkDSLSymbol("type"))
+        msgType = (if (ssBool(ssEq(rawType, null))) ssCallBlock({ msg }) else ssCallBlock({ rawType }))
+        return ssMatch(msgType, listOf(TalkDSLSymbol("switch_Toggled") to { var next: Any? = null; var dark: Any? = null; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); ssAtPutImmutable(next, TalkDSLSymbol("status"), (if (ssBool(dark)) ssCallBlock({ "Dark theme" }) else ssCallBlock({ "Light theme" }))) }, TalkDSLSymbol("_") to { model }))
+    }
+
+    // Source: LoginNavigation.st:346
+    override fun viewDispatch(model: Any?, dispatch: Any?): Any? {
+        // ST (LoginNavigation.st:347): ^ ScrollView new
+        // ST (LoginNavigation.st:348): pageKey: #signUp;
+        // ST (LoginNavigation.st:349): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
+        // ST (LoginNavigation.st:350): add: (VerticalStack new
+        // ST (LoginNavigation.st:351): spacing: 16;
+        // ST (LoginNavigation.st:352): padding: '20,8,20,24';
+        // ST (LoginNavigation.st:353): add: (VerticalStack new
+        // ST (LoginNavigation.st:354): spacing: 6;
+        // ST (LoginNavigation.st:355): add: (Label new
+        // ST (LoginNavigation.st:356): text: 'NAVIGATIONPAGE · POPTOROOTASYNC';
+        // ST (LoginNavigation.st:357): fontSize: 12;
+        // ST (LoginNavigation.st:358): fontFamily: 'InterSemiBold';
+        // ST (LoginNavigation.st:359): characterSpacing: 1.2;
+        // ST (LoginNavigation.st:360): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (LoginNavigation.st:361): yourself);
+        // ST (LoginNavigation.st:362): add: (Label new text: 'Sign Up'; fontSize: 28; fontFamily: 'InterBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
+        // ST (LoginNavigation.st:363): add: (Label new text: 'Create an account to sign in. The app inserts the main page at the root of the stack, then pops to it.'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
+        // ST (LoginNavigation.st:364): yourself);
+        // ST (LoginNavigation.st:365): add: (Card new
+        // ST (LoginNavigation.st:366): padding: 20;
+        // ST (LoginNavigation.st:367): cornerRadius: 24;
+        // ST (LoginNavigation.st:368): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
+        // ST (LoginNavigation.st:369): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (LoginNavigation.st:370): borderThickness: 1;
+        // ST (LoginNavigation.st:371): add: (VerticalStack new
+        // ST (LoginNavigation.st:372): spacing: 8;
+        // ST (LoginNavigation.st:373): add: (Label new
+        // ST (LoginNavigation.st:374): text: 'USERNAME';
+        // ST (LoginNavigation.st:375): fontSize: 13;
+        // ST (LoginNavigation.st:376): fontFamily: 'InterSemiBold';
+        // ST (LoginNavigation.st:377): characterSpacing: 1;
+        // ST (LoginNavigation.st:378): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (LoginNavigation.st:379): yourself);
+        // ST (LoginNavigation.st:380): add: (TextField new
+        // ST (LoginNavigation.st:381): text: (model at: #username) asString;
+        // ST (LoginNavigation.st:382): backgroundColor: '{AppThemeBinding Light=#EAE7F3, Dark=#2A2737}';
+        // ST (LoginNavigation.st:383): onChange: [ :val | dispatch value: #{ #type -> #setUsername. #value -> val } ];
+        // ST (LoginNavigation.st:384): focusKey: #username;
+        // ST (LoginNavigation.st:385): placeholder: 'username';
+        // ST (LoginNavigation.st:386): fontSize: 16;
+        // ST (LoginNavigation.st:387): fontFamily: 'InterRegular';
+        // ST (LoginNavigation.st:388): foregroundColor: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
+        // ST (LoginNavigation.st:389): placeholderColor: '{AppThemeBinding Light=#6B6682, Dark=#8C879F}';
+        // ST (LoginNavigation.st:390): yourself);
+        // ST (LoginNavigation.st:391): add: (Label new
+        // ST (LoginNavigation.st:392): text: 'PASSWORD';
+        // ST (LoginNavigation.st:393): margin: '0,8,0,0';
+        // ST (LoginNavigation.st:394): fontSize: 13;
+        // ST (LoginNavigation.st:395): fontFamily: 'InterSemiBold';
+        // ST (LoginNavigation.st:396): characterSpacing: 1;
+        // ST (LoginNavigation.st:397): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (LoginNavigation.st:398): yourself);
+        // ST (LoginNavigation.st:399): add: (TextField new
+        // ST (LoginNavigation.st:400): text: (model at: #password) asString;
+        // ST (LoginNavigation.st:401): backgroundColor: '{AppThemeBinding Light=#EAE7F3, Dark=#2A2737}';
+        // ST (LoginNavigation.st:402): onChange: [ :val | dispatch value: #{ #type -> #setPassword. #value -> val } ];
+        // ST (LoginNavigation.st:403): focusKey: #password;
+        // ST (LoginNavigation.st:404): placeholder: 'password';
+        // ST (LoginNavigation.st:405): isPassword: true;
+        // ST (LoginNavigation.st:406): fontSize: 16;
+        // ST (LoginNavigation.st:407): fontFamily: 'InterRegular';
+        // ST (LoginNavigation.st:408): foregroundColor: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
+        // ST (LoginNavigation.st:409): placeholderColor: '{AppThemeBinding Light=#6B6682, Dark=#8C879F}';
+        // ST (LoginNavigation.st:410): yourself);
+        // ST (LoginNavigation.st:411): add: (Label new
+        // ST (LoginNavigation.st:412): text: 'EMAIL ADDRESS';
+        // ST (LoginNavigation.st:413): margin: '0,8,0,0';
+        // ST (LoginNavigation.st:414): fontSize: 13;
+        // ST (LoginNavigation.st:415): fontFamily: 'InterSemiBold';
+        // ST (LoginNavigation.st:416): characterSpacing: 1;
+        // ST (LoginNavigation.st:417): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (LoginNavigation.st:418): yourself);
+        // ST (LoginNavigation.st:419): add: (TextField new
+        // ST (LoginNavigation.st:420): text: (model at: #email) asString;
+        // ST (LoginNavigation.st:421): backgroundColor: '{AppThemeBinding Light=#EAE7F3, Dark=#2A2737}';
+        // ST (LoginNavigation.st:422): onChange: [ :val | dispatch value: #{ #type -> #setEmail. #value -> val } ];
+        // ST (LoginNavigation.st:423): focusKey: #email;
+        // ST (LoginNavigation.st:424): placeholder: 'name@example.com';
+        // ST (LoginNavigation.st:425): fontSize: 16;
+        // ST (LoginNavigation.st:426): fontFamily: 'InterRegular';
+        // ST (LoginNavigation.st:427): foregroundColor: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
+        // ST (LoginNavigation.st:428): placeholderColor: '{AppThemeBinding Light=#6B6682, Dark=#8C879F}';
+        // ST (LoginNavigation.st:429): yourself);
+        // ST (LoginNavigation.st:430): add: (Button new
+        // ST (LoginNavigation.st:431): text: 'Sign Up';
+        // ST (LoginNavigation.st:432): padding: '20,12';
+        // ST (LoginNavigation.st:433): margin: '0,12,0,0';
+        // ST (LoginNavigation.st:434): cornerRadius: 14;
+        // ST (LoginNavigation.st:435): backgroundColor: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (LoginNavigation.st:436): fontSize: 16;
+        // ST (LoginNavigation.st:437): fontFamily: 'InterSemiBold';
+        // ST (LoginNavigation.st:438): foregroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1B0C52}';
+        // ST (LoginNavigation.st:439): alignment: #stretch;
+        // ST (LoginNavigation.st:440): minimumWidth: 48;
+        // ST (LoginNavigation.st:441): onTap: [ dispatch value: #signUp ];
+        // ST (LoginNavigation.st:442): yourself);
+        // ST (LoginNavigation.st:443): add: (Label new
+        // ST (LoginNavigation.st:444): text: (model at: #message) asString;
+        // ST (LoginNavigation.st:445): alignment: #center;
+        // ST (LoginNavigation.st:446): fontSize: 14;
+        // ST (LoginNavigation.st:447): fontFamily: 'InterSemiBold';
+        // ST (LoginNavigation.st:448): color: '{AppThemeBinding Light=#BE123C, Dark=#F43F5E}';
+        // ST (LoginNavigation.st:449): yourself);
+        // ST (LoginNavigation.st:450): yourself);
+        // ST (LoginNavigation.st:451): yourself);
+        // ST (LoginNavigation.st:452): add: (Card new
+        // ST (LoginNavigation.st:453): padding: '14,10';
+        // ST (LoginNavigation.st:454): cornerRadius: 12;
+        // ST (LoginNavigation.st:455): backgroundColor: '{AppThemeBinding Light=#EFEDF6, Dark=#2A2737}';
+        // ST (LoginNavigation.st:456): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (LoginNavigation.st:457): borderThickness: 1;
+        // ST (LoginNavigation.st:458): add: (VerticalStack new
+        // ST (LoginNavigation.st:459): spacing: 8;
+        // ST (LoginNavigation.st:460): add: (HorizontalStack new
+        // ST (LoginNavigation.st:461): spacing: 12;
+        // ST (LoginNavigation.st:462): add: (Label new
+        // ST (LoginNavigation.st:463): text: '';
+        // ST (LoginNavigation.st:464): alignment: #center;
+        // ST (LoginNavigation.st:465): fontSize: 20;
+        // ST (LoginNavigation.st:466): fontFamily: 'MaterialIcons';
+        // ST (LoginNavigation.st:467): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (LoginNavigation.st:468): yourself);
+        // ST (LoginNavigation.st:469): add: (Label new
+        // ST (LoginNavigation.st:470): text: 'Any username and password work, as long as the email address contains @.';
+        // ST (LoginNavigation.st:471): alignment: #center;
+        // ST (LoginNavigation.st:472): fontSize: 14;
+        // ST (LoginNavigation.st:473): fontFamily: 'InterRegular';
+        // ST (LoginNavigation.st:474): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (LoginNavigation.st:475): yourself);
+        // ST (LoginNavigation.st:476): yourself);
+        // ST (LoginNavigation.st:477): yourself);
+        // ST (LoginNavigation.st:478): yourself);
+        // ST (LoginNavigation.st:479): yourself);
+        // ST (LoginNavigation.st:480): yourself
+        // Smalltalk: view:dispatch:
+        return run { val _r1: Any? = TalkDSLWidget("ScrollView"); ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("signUp")); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 16); ssWidgetProp(_r2, "padding", "20,8,20,24"); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r3, "spacing", 6); ssWidgetAdd(_r3, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", "NAVIGATIONPAGE · POPTOROOTASYNC"); ssWidgetProp(_r4, "fontSize", 12); ssWidgetProp(_r4, "fontFamily", "InterSemiBold"); ssWidgetProp(_r4, "characterSpacing", 1.2); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r4 }); ssWidgetAdd(_r3, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "Sign Up"); ssWidgetProp(_r5, "fontSize", 28); ssWidgetProp(_r5, "fontFamily", "InterBold"); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r5 }); ssWidgetAdd(_r3, run { val _r6: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r6, "text", "Create an account to sign in. The app inserts the main page at the root of the stack, then pops to it."); ssWidgetProp(_r6, "fontSize", 16); ssWidgetProp(_r6, "fontFamily", "InterRegular"); ssWidgetProp(_r6, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r6 }); _r3 }); ssWidgetAdd(_r2, run { val _r7: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r7, "padding", 20); ssWidgetProp(_r7, "cornerRadius", 24); ssWidgetProp(_r7, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); ssWidgetProp(_r7, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r7, "borderThickness", 1); ssWidgetAdd(_r7, run { val _r8: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r8, "spacing", 8); ssWidgetAdd(_r8, run { val _r9: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r9, "text", "USERNAME"); ssWidgetProp(_r9, "fontSize", 13); ssWidgetProp(_r9, "fontFamily", "InterSemiBold"); ssWidgetProp(_r9, "characterSpacing", 1); ssWidgetProp(_r9, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r9 }); ssWidgetAdd(_r8, run { val _r10: Any? = TalkDSLWidget("TextField"); ssWidgetProp(_r10, "text", ssAsString(ssAt(model, TalkDSLSymbol("username")))); ssWidgetProp(_r10, "backgroundColor", "{AppThemeBinding Light=#EAE7F3, Dark=#2A2737}"); ssWidgetProp(_r10, "onChange", { `val`: Any? -> ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("setUsername"), TalkDSLSymbol("value") to `val`))) }); ssWidgetProp(_r10, "focusKey", TalkDSLSymbol("username")); ssWidgetProp(_r10, "placeholder", "username"); ssWidgetProp(_r10, "fontSize", 16); ssWidgetProp(_r10, "fontFamily", "InterRegular"); ssWidgetProp(_r10, "foregroundColor", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); ssWidgetProp(_r10, "placeholderColor", "{AppThemeBinding Light=#6B6682, Dark=#8C879F}"); _r10 }); ssWidgetAdd(_r8, run { val _r11: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r11, "text", "PASSWORD"); ssWidgetProp(_r11, "margin", "0,8,0,0"); ssWidgetProp(_r11, "fontSize", 13); ssWidgetProp(_r11, "fontFamily", "InterSemiBold"); ssWidgetProp(_r11, "characterSpacing", 1); ssWidgetProp(_r11, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r11 }); ssWidgetAdd(_r8, run { val _r12: Any? = TalkDSLWidget("TextField"); ssWidgetProp(_r12, "text", ssAsString(ssAt(model, TalkDSLSymbol("password")))); ssWidgetProp(_r12, "backgroundColor", "{AppThemeBinding Light=#EAE7F3, Dark=#2A2737}"); ssWidgetProp(_r12, "onChange", { `val`: Any? -> ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("setPassword"), TalkDSLSymbol("value") to `val`))) }); ssWidgetProp(_r12, "focusKey", TalkDSLSymbol("password")); ssWidgetProp(_r12, "placeholder", "password"); ssWidgetProp(_r12, "isPassword", true); ssWidgetProp(_r12, "fontSize", 16); ssWidgetProp(_r12, "fontFamily", "InterRegular"); ssWidgetProp(_r12, "foregroundColor", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); ssWidgetProp(_r12, "placeholderColor", "{AppThemeBinding Light=#6B6682, Dark=#8C879F}"); _r12 }); ssWidgetAdd(_r8, run { val _r13: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r13, "text", "EMAIL ADDRESS"); ssWidgetProp(_r13, "margin", "0,8,0,0"); ssWidgetProp(_r13, "fontSize", 13); ssWidgetProp(_r13, "fontFamily", "InterSemiBold"); ssWidgetProp(_r13, "characterSpacing", 1); ssWidgetProp(_r13, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r13 }); ssWidgetAdd(_r8, run { val _r14: Any? = TalkDSLWidget("TextField"); ssWidgetProp(_r14, "text", ssAsString(ssAt(model, TalkDSLSymbol("email")))); ssWidgetProp(_r14, "backgroundColor", "{AppThemeBinding Light=#EAE7F3, Dark=#2A2737}"); ssWidgetProp(_r14, "onChange", { `val`: Any? -> ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("setEmail"), TalkDSLSymbol("value") to `val`))) }); ssWidgetProp(_r14, "focusKey", TalkDSLSymbol("email")); ssWidgetProp(_r14, "placeholder", "name@example.com"); ssWidgetProp(_r14, "fontSize", 16); ssWidgetProp(_r14, "fontFamily", "InterRegular"); ssWidgetProp(_r14, "foregroundColor", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); ssWidgetProp(_r14, "placeholderColor", "{AppThemeBinding Light=#6B6682, Dark=#8C879F}"); _r14 }); ssWidgetAdd(_r8, run { val _r15: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r15, "text", "Sign Up"); ssWidgetProp(_r15, "padding", "20,12"); ssWidgetProp(_r15, "margin", "0,12,0,0"); ssWidgetProp(_r15, "cornerRadius", 14); ssWidgetProp(_r15, "backgroundColor", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); ssWidgetProp(_r15, "fontSize", 16); ssWidgetProp(_r15, "fontFamily", "InterSemiBold"); ssWidgetProp(_r15, "foregroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1B0C52}"); ssWidgetProp(_r15, "alignment", TalkDSLSymbol("stretch")); ssWidgetProp(_r15, "minimumWidth", 48); ssWidgetProp(_r15, "onTap", { ssCallBlock(dispatch, TalkDSLSymbol("signUp")) }); _r15 }); ssWidgetAdd(_r8, run { val _r16: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r16, "text", ssAsString(ssAt(model, TalkDSLSymbol("message")))); ssWidgetProp(_r16, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r16, "fontSize", 14); ssWidgetProp(_r16, "fontFamily", "InterSemiBold"); ssWidgetProp(_r16, "color", "{AppThemeBinding Light=#BE123C, Dark=#F43F5E}"); _r16 }); _r8 }); _r7 }); ssWidgetAdd(_r2, run { val _r17: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r17, "padding", "14,10"); ssWidgetProp(_r17, "cornerRadius", 12); ssWidgetProp(_r17, "backgroundColor", "{AppThemeBinding Light=#EFEDF6, Dark=#2A2737}"); ssWidgetProp(_r17, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r17, "borderThickness", 1); ssWidgetAdd(_r17, run { val _r18: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r18, "spacing", 8); ssWidgetAdd(_r18, run { val _r19: Any? = TalkDSLWidget("HorizontalStack"); ssWidgetProp(_r19, "spacing", 12); ssWidgetAdd(_r19, run { val _r20: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r20, "text", ""); ssWidgetProp(_r20, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r20, "fontSize", 20); ssWidgetProp(_r20, "fontFamily", "MaterialIcons"); ssWidgetProp(_r20, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r20 }); ssWidgetAdd(_r19, run { val _r21: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r21, "text", "Any username and password work, as long as the email address contains @."); ssWidgetProp(_r21, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r21, "fontSize", 14); ssWidgetProp(_r21, "fontFamily", "InterRegular"); ssWidgetProp(_r21, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r21 }); _r19 }); _r18 }); _r17 }); _r2 }); _r1 }
+    }
+}
+
+// Source: LoginNavigation.st:485
+open class LoginNavigationApp : TalkDSLMVUApp() {
+
+    // Source: LoginNavigation.st:489
+    override fun init(): Any? {
+        // ST (LoginNavigation.st:490): ^ #{
+        // ST (LoginNavigation.st:491): #stack -> (#( ) addImmutable: #login).
+        // ST (LoginNavigation.st:492): #navTransition -> #none.
+        // ST (LoginNavigation.st:493): #username -> ''.
+        // ST (LoginNavigation.st:494): #password -> ''.
+        // ST (LoginNavigation.st:495): #email -> ''.
+        // ST (LoginNavigation.st:496): #message -> ''
+        // ST (LoginNavigation.st:497): }
         // Smalltalk: init
         return ssDict(listOf(TalkDSLSymbol("stack") to ssAddImmutable(emptyList<Any?>(), TalkDSLSymbol("login")), TalkDSLSymbol("navTransition") to TalkDSLSymbol("none"), TalkDSLSymbol("username") to "", TalkDSLSymbol("password") to "", TalkDSLSymbol("email") to "", TalkDSLSymbol("message") to ""))
     }
 
-    // Source: LoginNavigation.st:18
+    // Source: LoginNavigation.st:501
     override fun updateModel(msg: Any?, model: Any?): Any? {
-        // ST (LoginNavigation.st:19): rawType := msg at: #type.
-        // ST (LoginNavigation.st:20): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
-        // ST (LoginNavigation.st:21): stack := model at: #stack.
-        // ST (LoginNavigation.st:22): page := stack at: (stack size).
-        // ST (LoginNavigation.st:23): ^ msgType match: #{
-        // ST (LoginNavigation.st:24): #setUsername -> [ model at: #username putImmutable: (msg at: #value) ].
-        // ST (LoginNavigation.st:25): #setPassword -> [ model at: #password putImmutable: (msg at: #value) ].
-        // ST (LoginNavigation.st:26): #setEmail -> [ model at: #email putImmutable: (msg at: #value) ].
-        // ST (LoginNavigation.st:27): #pushSignUp -> [
-        // ST (LoginNavigation.st:28): NavStackChrome withNav: #push model: (model at: #stack putImmutable: (stack addImmutable: #signup))
-        // ST (LoginNavigation.st:29): ].
-        // ST (LoginNavigation.st:30): #pop -> [
-        // ST (LoginNavigation.st:31): (stack size > 1)
-        // ST (LoginNavigation.st:32): ifTrue: [
-        // ST (LoginNavigation.st:33): NavStackChrome withNav: #pop model: (model at: #stack putImmutable: (stack removeAtImmutable: (stack size)))
-        // ST (LoginNavigation.st:34): ]
-        // ST (LoginNavigation.st:35): ifFalse: [ model ]
-        // ST (LoginNavigation.st:36): ].
-        // ST (LoginNavigation.st:37): #login -> [
-        // ST (LoginNavigation.st:38): | user pass next |
-        // ST (LoginNavigation.st:39): user := (model at: #username) asString.
-        // ST (LoginNavigation.st:40): pass := (model at: #password) asString.
-        // ST (LoginNavigation.st:41): ((user = 'Xamarin') and: [ pass = 'password' ])
-        // ST (LoginNavigation.st:42): ifTrue: [
-        // ST (LoginNavigation.st:43): next := model at: #message putImmutable: ''.
-        // ST (LoginNavigation.st:44): next := next at: #password putImmutable: ''.
-        // ST (LoginNavigation.st:45): next := next at: #stack putImmutable: (#( ) addImmutable: #main).
-        // ST (LoginNavigation.st:46): NavStackChrome withNav: #pop model: next
-        // ST (LoginNavigation.st:47): ]
-        // ST (LoginNavigation.st:48): ifFalse: [
-        // ST (LoginNavigation.st:49): next := model at: #message putImmutable: 'Login failed'.
-        // ST (LoginNavigation.st:50): next at: #password putImmutable: ''
-        // ST (LoginNavigation.st:51): ]
-        // ST (LoginNavigation.st:52): ].
-        // ST (LoginNavigation.st:53): #signUp -> [
-        // ST (LoginNavigation.st:54): | user pass mail next |
-        // ST (LoginNavigation.st:55): user := (model at: #username) asString.
-        // ST (LoginNavigation.st:56): pass := (model at: #password) asString.
-        // ST (LoginNavigation.st:57): mail := (model at: #email) asString.
-        // ST (LoginNavigation.st:58): ((user size > 0) and: [ (pass size > 0) and: [ mail includesSubstring: '@' ] ])
-        // ST (LoginNavigation.st:59): ifTrue: [
-        // ST (LoginNavigation.st:60): next := model at: #message putImmutable: ''.
-        // ST (LoginNavigation.st:61): next := next at: #stack putImmutable: (#( ) addImmutable: #main).
-        // ST (LoginNavigation.st:62): NavStackChrome withNav: #pop model: next
-        // ST (LoginNavigation.st:63): ]
-        // ST (LoginNavigation.st:64): ifFalse: [ model at: #message putImmutable: 'Sign up failed' ]
-        // ST (LoginNavigation.st:65): ].
-        // ST (LoginNavigation.st:66): #logout -> [
-        // ST (LoginNavigation.st:67): | next |
-        // ST (LoginNavigation.st:68): next := model at: #username putImmutable: ''.
-        // ST (LoginNavigation.st:69): next := next at: #password putImmutable: ''.
-        // ST (LoginNavigation.st:70): next := next at: #email putImmutable: ''.
-        // ST (LoginNavigation.st:71): next := next at: #message putImmutable: ''.
-        // ST (LoginNavigation.st:72): next := next at: #stack putImmutable: (#( ) addImmutable: #login).
-        // ST (LoginNavigation.st:73): NavStackChrome withNav: #pop model: next
-        // ST (LoginNavigation.st:74): ].
-        // ST (LoginNavigation.st:75): #_ -> [ model ]
-        // ST (LoginNavigation.st:76): }
+        // ST (LoginNavigation.st:502): rawType := msg at: #type.
+        // ST (LoginNavigation.st:503): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
+        // ST (LoginNavigation.st:504): stack := model at: #stack.
+        // ST (LoginNavigation.st:505): page := stack at: (stack size).
+        // ST (LoginNavigation.st:506): ^ msgType match: #{
+        // ST (LoginNavigation.st:507): #setUsername -> [ model at: #username putImmutable: (msg at: #value) ].
+        // ST (LoginNavigation.st:508): #setPassword -> [ model at: #password putImmutable: (msg at: #value) ].
+        // ST (LoginNavigation.st:509): #setEmail -> [ model at: #email putImmutable: (msg at: #value) ].
+        // ST (LoginNavigation.st:510): #pushSignUp -> [
+        // ST (LoginNavigation.st:511): NavStackChrome withNav: #push model: (model at: #stack putImmutable: (stack addImmutable: #signUp))
+        // ST (LoginNavigation.st:512): ].
+        // ST (LoginNavigation.st:513): #pop -> [
+        // ST (LoginNavigation.st:514): (stack size > 1)
+        // ST (LoginNavigation.st:515): ifTrue: [
+        // ST (LoginNavigation.st:516): NavStackChrome withNav: #pop model: (model at: #stack putImmutable: (stack removeAtImmutable: (stack size)))
+        // ST (LoginNavigation.st:517): ]
+        // ST (LoginNavigation.st:518): ifFalse: [ model ]
+        // ST (LoginNavigation.st:519): ].
+        // ST (LoginNavigation.st:520): #login -> [
+        // ST (LoginNavigation.st:521): | user pass next |
+        // ST (LoginNavigation.st:522): ((page asString) = 'login') ifFalse: [ ^ model ].
+        // ST (LoginNavigation.st:523): user := (model at: #username) asString.
+        // ST (LoginNavigation.st:524): pass := (model at: #password) asString.
+        // ST (LoginNavigation.st:525): ((user = 'Xamarin') and: [ pass = 'password' ])
+        // ST (LoginNavigation.st:526): ifTrue: [
+        // ST (LoginNavigation.st:527): next := model at: #message putImmutable: ''.
+        // ST (LoginNavigation.st:528): next := next at: #password putImmutable: ''.
+        // ST (LoginNavigation.st:529): next := next at: #stack putImmutable: (#( ) addImmutable: #main).
+        // ST (LoginNavigation.st:530): NavStackChrome withNav: #pop model: next
+        // ST (LoginNavigation.st:531): ]
+        // ST (LoginNavigation.st:532): ifFalse: [
+        // ST (LoginNavigation.st:533): next := model at: #message putImmutable: 'Login failed'.
+        // ST (LoginNavigation.st:534): next at: #password putImmutable: ''
+        // ST (LoginNavigation.st:535): ]
+        // ST (LoginNavigation.st:536): ].
+        // ST (LoginNavigation.st:537): #signUp -> [
+        // ST (LoginNavigation.st:538): | user pass mail next |
+        // ST (LoginNavigation.st:539): ((page asString) = 'signUp') ifFalse: [ ^ model ].
+        // ST (LoginNavigation.st:540): user := (model at: #username) asString.
+        // ST (LoginNavigation.st:541): pass := (model at: #password) asString.
+        // ST (LoginNavigation.st:542): mail := (model at: #email) asString.
+        // ST (LoginNavigation.st:543): ((user size > 0) and: [ (pass size > 0) and: [ mail includesSubstring: '@' ] ])
+        // ST (LoginNavigation.st:544): ifTrue: [
+        // ST (LoginNavigation.st:545): next := model at: #message putImmutable: ''.
+        // ST (LoginNavigation.st:546): next := next at: #stack putImmutable: (#( ) addImmutable: #main).
+        // ST (LoginNavigation.st:547): NavStackChrome withNav: #pop model: next
+        // ST (LoginNavigation.st:548): ]
+        // ST (LoginNavigation.st:549): ifFalse: [ model at: #message putImmutable: 'Sign up failed' ]
+        // ST (LoginNavigation.st:550): ].
+        // ST (LoginNavigation.st:551): #logout -> [
+        // ST (LoginNavigation.st:552): | next |
+        // ST (LoginNavigation.st:553): ((page asString) = 'main') ifFalse: [ ^ model ].
+        // ST (LoginNavigation.st:554): next := model at: #username putImmutable: ''.
+        // ST (LoginNavigation.st:555): next := next at: #password putImmutable: ''.
+        // ST (LoginNavigation.st:556): next := next at: #email putImmutable: ''.
+        // ST (LoginNavigation.st:557): next := next at: #message putImmutable: ''.
+        // ST (LoginNavigation.st:558): next := next at: #stack putImmutable: (#( ) addImmutable: #login).
+        // ST (LoginNavigation.st:559): NavStackChrome withNav: #pop model: next
+        // ST (LoginNavigation.st:560): ].
+        // ST (LoginNavigation.st:561): #_ -> [ model ]
+        // ST (LoginNavigation.st:562): }
         // Smalltalk: update:model:
         var rawType: Any? = null
         var msgType: Any? = null
@@ -1396,224 +2047,103 @@ open class LoginNavigationApp : TalkDSLMVUApp() {
         msgType = (if (ssBool(ssEq(rawType, null))) ssCallBlock({ msg }) else ssCallBlock({ rawType }))
         stack = ssAt(model, TalkDSLSymbol("stack"))
         page = ssAt(stack, ssSize(stack))
-        return ssMatch(msgType, listOf(TalkDSLSymbol("setUsername") to { ssAtPutImmutable(model, TalkDSLSymbol("username"), ssAt(msg, TalkDSLSymbol("value"))) }, TalkDSLSymbol("setPassword") to { ssAtPutImmutable(model, TalkDSLSymbol("password"), ssAt(msg, TalkDSLSymbol("value"))) }, TalkDSLSymbol("setEmail") to { ssAtPutImmutable(model, TalkDSLSymbol("email"), ssAt(msg, TalkDSLSymbol("value"))) }, TalkDSLSymbol("pushSignUp") to { ssSend(TalkDSLClassRef("NavStackChrome") { NavStackChrome() }, "withNavModel", TalkDSLSymbol("push"), ssAtPutImmutable(model, TalkDSLSymbol("stack"), ssAddImmutable(stack, TalkDSLSymbol("signup")))) }, TalkDSLSymbol("pop") to { if (ssBool(ssGt(ssSize(stack), 1))) {;     ssSend(TalkDSLClassRef("NavStackChrome") { NavStackChrome() }, "withNavModel", TalkDSLSymbol("pop"), ssAtPutImmutable(model, TalkDSLSymbol("stack"), ssRemoveAtImmutable(stack, ssSize(stack)))); } else {;     model; } }, TalkDSLSymbol("login") to { var user: Any? = null; var pass: Any? = null; var next: Any? = null; user = ssAsString(ssAt(model, TalkDSLSymbol("username"))); pass = ssAsString(ssAt(model, TalkDSLSymbol("password"))); if (ssBool(ssAnd(ssEq(user, "Xamarin"), { ssEq(pass, "password") }))) {;     next = ssAtPutImmutable(model, TalkDSLSymbol("message"), "");     next = ssAtPutImmutable(next, TalkDSLSymbol("password"), "");     next = ssAtPutImmutable(next, TalkDSLSymbol("stack"), ssAddImmutable(emptyList<Any?>(), TalkDSLSymbol("main")));     ssSend(TalkDSLClassRef("NavStackChrome") { NavStackChrome() }, "withNavModel", TalkDSLSymbol("pop"), next); } else {;     next = ssAtPutImmutable(model, TalkDSLSymbol("message"), "Login failed");     ssAtPutImmutable(next, TalkDSLSymbol("password"), ""); } }, TalkDSLSymbol("signUp") to { var user: Any? = null; var pass: Any? = null; var mail: Any? = null; var next: Any? = null; user = ssAsString(ssAt(model, TalkDSLSymbol("username"))); pass = ssAsString(ssAt(model, TalkDSLSymbol("password"))); mail = ssAsString(ssAt(model, TalkDSLSymbol("email"))); if (ssBool(ssAnd(ssGt(ssSize(user), 0), { ssAnd(ssGt(ssSize(pass), 0), { ssIncludesSubstring(mail, "@") }) }))) {;     next = ssAtPutImmutable(model, TalkDSLSymbol("message"), "");     next = ssAtPutImmutable(next, TalkDSLSymbol("stack"), ssAddImmutable(emptyList<Any?>(), TalkDSLSymbol("main")));     ssSend(TalkDSLClassRef("NavStackChrome") { NavStackChrome() }, "withNavModel", TalkDSLSymbol("pop"), next); } else {;     ssAtPutImmutable(model, TalkDSLSymbol("message"), "Sign up failed"); } }, TalkDSLSymbol("logout") to { var next: Any? = null; next = ssAtPutImmutable(model, TalkDSLSymbol("username"), ""); next = ssAtPutImmutable(next, TalkDSLSymbol("password"), ""); next = ssAtPutImmutable(next, TalkDSLSymbol("email"), ""); next = ssAtPutImmutable(next, TalkDSLSymbol("message"), ""); next = ssAtPutImmutable(next, TalkDSLSymbol("stack"), ssAddImmutable(emptyList<Any?>(), TalkDSLSymbol("login"))); ssSend(TalkDSLClassRef("NavStackChrome") { NavStackChrome() }, "withNavModel", TalkDSLSymbol("pop"), next) }, TalkDSLSymbol("_") to { model }))
+        return ssMatch(msgType, listOf(TalkDSLSymbol("setUsername") to { ssAtPutImmutable(model, TalkDSLSymbol("username"), ssAt(msg, TalkDSLSymbol("value"))) }, TalkDSLSymbol("setPassword") to { ssAtPutImmutable(model, TalkDSLSymbol("password"), ssAt(msg, TalkDSLSymbol("value"))) }, TalkDSLSymbol("setEmail") to { ssAtPutImmutable(model, TalkDSLSymbol("email"), ssAt(msg, TalkDSLSymbol("value"))) }, TalkDSLSymbol("pushSignUp") to { ssSend(TalkDSLClassRef("NavStackChrome") { NavStackChrome() }, "withNavModel", TalkDSLSymbol("push"), ssAtPutImmutable(model, TalkDSLSymbol("stack"), ssAddImmutable(stack, TalkDSLSymbol("signUp")))) }, TalkDSLSymbol("pop") to { if (ssBool(ssGt(ssSize(stack), 1))) {;     ssSend(TalkDSLClassRef("NavStackChrome") { NavStackChrome() }, "withNavModel", TalkDSLSymbol("pop"), ssAtPutImmutable(model, TalkDSLSymbol("stack"), ssRemoveAtImmutable(stack, ssSize(stack)))); } else {;     model; } }, TalkDSLSymbol("login") to fun(): Any? { var user: Any? = null; var pass: Any? = null; var next: Any? = null; if (!ssBool(ssEq(ssAsString(page), "login"))) {;     return model; }; user = ssAsString(ssAt(model, TalkDSLSymbol("username"))); pass = ssAsString(ssAt(model, TalkDSLSymbol("password"))); if (ssBool(ssAnd(ssEq(user, "Xamarin"), { ssEq(pass, "password") }))) {;     next = ssAtPutImmutable(model, TalkDSLSymbol("message"), "");     next = ssAtPutImmutable(next, TalkDSLSymbol("password"), "");     next = ssAtPutImmutable(next, TalkDSLSymbol("stack"), ssAddImmutable(emptyList<Any?>(), TalkDSLSymbol("main")));     return ssSend(TalkDSLClassRef("NavStackChrome") { NavStackChrome() }, "withNavModel", TalkDSLSymbol("pop"), next); } else {;     next = ssAtPutImmutable(model, TalkDSLSymbol("message"), "Login failed");     return ssAtPutImmutable(next, TalkDSLSymbol("password"), ""); } }, TalkDSLSymbol("signUp") to fun(): Any? { var user: Any? = null; var pass: Any? = null; var mail: Any? = null; var next: Any? = null; if (!ssBool(ssEq(ssAsString(page), "signUp"))) {;     return model; }; user = ssAsString(ssAt(model, TalkDSLSymbol("username"))); pass = ssAsString(ssAt(model, TalkDSLSymbol("password"))); mail = ssAsString(ssAt(model, TalkDSLSymbol("email"))); if (ssBool(ssAnd(ssGt(ssSize(user), 0), { ssAnd(ssGt(ssSize(pass), 0), { ssIncludesSubstring(mail, "@") }) }))) {;     next = ssAtPutImmutable(model, TalkDSLSymbol("message"), "");     next = ssAtPutImmutable(next, TalkDSLSymbol("stack"), ssAddImmutable(emptyList<Any?>(), TalkDSLSymbol("main")));     return ssSend(TalkDSLClassRef("NavStackChrome") { NavStackChrome() }, "withNavModel", TalkDSLSymbol("pop"), next); } else {;     return ssAtPutImmutable(model, TalkDSLSymbol("message"), "Sign up failed"); } }, TalkDSLSymbol("logout") to fun(): Any? { var next: Any? = null; if (!ssBool(ssEq(ssAsString(page), "main"))) {;     return model; }; next = ssAtPutImmutable(model, TalkDSLSymbol("username"), ""); next = ssAtPutImmutable(next, TalkDSLSymbol("password"), ""); next = ssAtPutImmutable(next, TalkDSLSymbol("email"), ""); next = ssAtPutImmutable(next, TalkDSLSymbol("message"), ""); next = ssAtPutImmutable(next, TalkDSLSymbol("stack"), ssAddImmutable(emptyList<Any?>(), TalkDSLSymbol("login"))); return ssSend(TalkDSLClassRef("NavStackChrome") { NavStackChrome() }, "withNavModel", TalkDSLSymbol("pop"), next) }, TalkDSLSymbol("_") to { model }))
     }
 
-    // Source: LoginNavigation.st:81
-    open fun pageTitle(page: Any?): Any? {
-        // ST (LoginNavigation.st:82): name := page asString.
-        // ST (LoginNavigation.st:83): (name = 'signup') ifTrue: [ ^ 'Sign Up' ].
-        // ST (LoginNavigation.st:84): (name = 'main') ifTrue: [ ^ 'Main Page' ].
-        // ST (LoginNavigation.st:85): ^ 'Login'
-        // Smalltalk: pageTitle:
-        var name: Any? = null
-        name = ssAsString(page)
-        if (ssBool(ssEq(name, "signup"))) {
-            return "Sign Up"
-        }
-        if (ssBool(ssEq(name, "main"))) {
-            return "Main Page"
-        }
-        return "Login"
+    // Source: LoginNavigation.st:567
+    override fun viewDispatch(model: Any?, dispatch: Any?): Any? {
+        // ST (LoginNavigation.st:568): stack := model at: #stack.
+        // ST (LoginNavigation.st:569): page := stack at: (stack size).
+        // ST (LoginNavigation.st:570): body := (page asString) match: #{
+        // ST (LoginNavigation.st:571): #main -> [ MainPageApp new view: model dispatch: dispatch ].
+        // ST (LoginNavigation.st:572): #signUp -> [ SignUpPageApp new view: model dispatch: dispatch ].
+        // ST (LoginNavigation.st:573): #_ -> [ LoginPageApp new view: model dispatch: dispatch ]
+        // ST (LoginNavigation.st:574): }.
+        // ST (LoginNavigation.st:575): ^ VerticalStack new
+        // ST (LoginNavigation.st:576): spacing: 0;
+        // ST (LoginNavigation.st:577): pageKey: page;
+        // ST (LoginNavigation.st:578): backgroundColor: '#F6F5FA';
+        // ST (LoginNavigation.st:579): userAppTheme: #light;
+        // ST (LoginNavigation.st:580): add: (self navBar: model dispatch: dispatch);
+        // ST (LoginNavigation.st:581): add: (NavStackChrome applyToScroll: body model: model);
+        // ST (LoginNavigation.st:582): yourself
+        // Smalltalk: view:dispatch:
+        var stack: Any? = null
+        var page: Any? = null
+        var body: Any? = null
+        stack = ssAt(model, TalkDSLSymbol("stack"))
+        page = ssAt(stack, ssSize(stack))
+        body = ssMatch(ssAsString(page), listOf(TalkDSLSymbol("main") to { ssSend(MainPageApp(), "viewDispatch", model, dispatch) }, TalkDSLSymbol("signUp") to { ssSend(SignUpPageApp(), "viewDispatch", model, dispatch) }, TalkDSLSymbol("_") to { ssSend(LoginPageApp(), "viewDispatch", model, dispatch) }))
+        return run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "spacing", 0); ssWidgetProp(_r1, "pageKey", page); ssWidgetProp(_r1, "backgroundColor", "#F6F5FA"); ssWidgetProp(_r1, "userAppTheme", TalkDSLSymbol("light")); ssWidgetAdd(_r1, ssSend(this, "navBarDispatch", model, dispatch)); ssWidgetAdd(_r1, ssSend(TalkDSLClassRef("NavStackChrome") { NavStackChrome() }, "applyToScrollModel", body, model)); _r1 }
     }
 
-    // Source: LoginNavigation.st:90
-    open fun fieldLabel(text: Any?): Any? {
-        // ST (LoginNavigation.st:91): ^ Label new
-        // ST (LoginNavigation.st:92): text: text;
-        // ST (LoginNavigation.st:93): fontSize: 13;
-        // ST (LoginNavigation.st:94): fontFamily: 'InterSemiBold';
-        // ST (LoginNavigation.st:95): characterSpacing: 1;
-        // ST (LoginNavigation.st:96): color: '#5B5670';
-        // ST (LoginNavigation.st:97): yourself
-        // Smalltalk: fieldLabel:
-        return run { val _r1: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r1, "text", text); ssWidgetProp(_r1, "fontSize", 13); ssWidgetProp(_r1, "fontFamily", "InterSemiBold"); ssWidgetProp(_r1, "characterSpacing", 1); ssWidgetProp(_r1, "color", "#5B5670"); _r1 }
-    }
-
-    // Source: LoginNavigation.st:101
-    open fun fieldPlaceholderPasswordKeyMsgDispatch(text: Any?, placeholder: Any?, password: Any?, key: Any?, msg: Any?, dispatch: Any?): Any? {
-        // ST (LoginNavigation.st:102): field := TextField new
-        // ST (LoginNavigation.st:103): text: text;
-        // ST (LoginNavigation.st:104): placeholder: placeholder;
-        // ST (LoginNavigation.st:105): focusKey: key;
-        // ST (LoginNavigation.st:106): backgroundColor: '#EAE7F3';
-        // ST (LoginNavigation.st:107): fontSize: 16;
-        // ST (LoginNavigation.st:108): fontFamily: 'InterRegular';
-        // ST (LoginNavigation.st:109): foregroundColor: '#17151F';
-        // ST (LoginNavigation.st:110): placeholderColor: '#6B6682';
-        // ST (LoginNavigation.st:111): onChange: [ :val | dispatch value: #{ #type -> msg. #value -> val } ];
-        // ST (LoginNavigation.st:112): yourself.
-        // ST (LoginNavigation.st:113): password ifTrue: [ field isPassword: true ].
-        // ST (LoginNavigation.st:114): ^ field
-        // Smalltalk: field:placeholder:password:key:msg:dispatch:
-        var field: Any? = null
-        field = run { val _r1: Any? = TalkDSLWidget("TextField"); ssWidgetProp(_r1, "text", text); ssWidgetProp(_r1, "placeholder", placeholder); ssWidgetProp(_r1, "focusKey", key); ssWidgetProp(_r1, "backgroundColor", "#EAE7F3"); ssWidgetProp(_r1, "fontSize", 16); ssWidgetProp(_r1, "fontFamily", "InterRegular"); ssWidgetProp(_r1, "foregroundColor", "#17151F"); ssWidgetProp(_r1, "placeholderColor", "#6B6682"); ssWidgetProp(_r1, "onChange", { `val`: Any? -> ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to msg, TalkDSLSymbol("value") to `val`))) }); _r1 }
-        if (ssBool(password)) {
-            ssWidgetProp(field, "isPassword", true)
-        }
-        return field
-    }
-
-    // Source: LoginNavigation.st:119
-    open fun primaryButtonMsgDispatch(text: Any?, msg: Any?, dispatch: Any?): Any? {
-        // ST (LoginNavigation.st:120): ^ Button new
-        // ST (LoginNavigation.st:121): text: text;
-        // ST (LoginNavigation.st:122): padding: '20,12';
-        // ST (LoginNavigation.st:123): margin: '0,12,0,0';
-        // ST (LoginNavigation.st:124): cornerRadius: 14;
-        // ST (LoginNavigation.st:125): backgroundColor: '#512BD4';
-        // ST (LoginNavigation.st:126): fontSize: 16;
-        // ST (LoginNavigation.st:127): fontFamily: 'InterSemiBold';
-        // ST (LoginNavigation.st:128): foregroundColor: '#FFFFFF';
-        // ST (LoginNavigation.st:129): alignment: #stretch;
-        // ST (LoginNavigation.st:130): onTap: [ dispatch value: msg ];
-        // ST (LoginNavigation.st:131): yourself
-        // Smalltalk: primaryButton:msg:dispatch:
-        return run { val _r1: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r1, "text", text); ssWidgetProp(_r1, "padding", "20,12"); ssWidgetProp(_r1, "margin", "0,12,0,0"); ssWidgetProp(_r1, "cornerRadius", 14); ssWidgetProp(_r1, "backgroundColor", "#512BD4"); ssWidgetProp(_r1, "fontSize", 16); ssWidgetProp(_r1, "fontFamily", "InterSemiBold"); ssWidgetProp(_r1, "foregroundColor", "#FFFFFF"); ssWidgetProp(_r1, "alignment", TalkDSLSymbol("stretch")); ssWidgetProp(_r1, "onTap", { ssCallBlock(dispatch, msg) }); _r1 }
-    }
-
-    // Source: LoginNavigation.st:135
-    open fun errorLabel(text: Any?): Any? {
-        // ST (LoginNavigation.st:136): ^ Label new
-        // ST (LoginNavigation.st:137): text: text;
-        // ST (LoginNavigation.st:138): alignment: #center;
-        // ST (LoginNavigation.st:139): fontSize: 14;
-        // ST (LoginNavigation.st:140): fontFamily: 'InterSemiBold';
-        // ST (LoginNavigation.st:141): color: '#BE123C';
-        // ST (LoginNavigation.st:142): yourself
-        // Smalltalk: errorLabel:
-        return run { val _r1: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r1, "text", text); ssWidgetProp(_r1, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r1, "fontSize", 14); ssWidgetProp(_r1, "fontFamily", "InterSemiBold"); ssWidgetProp(_r1, "color", "#BE123C"); _r1 }
-    }
-
-    // Source: LoginNavigation.st:146
-    open fun hintRowText(glyph: Any?, text: Any?): Any? {
-        // ST (LoginNavigation.st:147): ^ Card new
-        // ST (LoginNavigation.st:148): padding: '14,10';
-        // ST (LoginNavigation.st:149): cornerRadius: 12;
-        // ST (LoginNavigation.st:150): backgroundColor: '#EFEDF6';
-        // ST (LoginNavigation.st:151): borderColor: '#E3E0EC';
-        // ST (LoginNavigation.st:152): borderThickness: 1;
-        // ST (LoginNavigation.st:153): add: (DockPanel new
-        // ST (LoginNavigation.st:154): horizontalSpacing: 12;
-        // ST (LoginNavigation.st:155): verticalSpacing: 0;
-        // ST (LoginNavigation.st:156): add: (Label new
-        // ST (LoginNavigation.st:157): text: glyph;
-        // ST (LoginNavigation.st:158): fontSize: 20;
-        // ST (LoginNavigation.st:159): fontFamily: 'MaterialIcons';
-        // ST (LoginNavigation.st:160): color: '#5B5670';
-        // ST (LoginNavigation.st:161): dock: #left;
-        // ST (LoginNavigation.st:162): alignment: #center;
-        // ST (LoginNavigation.st:163): yourself);
-        // ST (LoginNavigation.st:164): add: (Label new
-        // ST (LoginNavigation.st:165): text: text;
-        // ST (LoginNavigation.st:166): fontSize: 14;
-        // ST (LoginNavigation.st:167): fontFamily: 'InterRegular';
-        // ST (LoginNavigation.st:168): color: '#5B5670';
-        // ST (LoginNavigation.st:169): yourself);
-        // ST (LoginNavigation.st:170): yourself);
-        // ST (LoginNavigation.st:171): yourself
-        // Smalltalk: hintRow:text:
-        return run { val _r1: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r1, "padding", "14,10"); ssWidgetProp(_r1, "cornerRadius", 12); ssWidgetProp(_r1, "backgroundColor", "#EFEDF6"); ssWidgetProp(_r1, "borderColor", "#E3E0EC"); ssWidgetProp(_r1, "borderThickness", 1); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("DockPanel"); ssWidgetProp(_r2, "horizontalSpacing", 12); ssWidgetProp(_r2, "verticalSpacing", 0); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r3, "text", glyph); ssWidgetProp(_r3, "fontSize", 20); ssWidgetProp(_r3, "fontFamily", "MaterialIcons"); ssWidgetProp(_r3, "color", "#5B5670"); ssWidgetProp(_r3, "dock", TalkDSLSymbol("left")); ssWidgetProp(_r3, "alignment", TalkDSLSymbol("center")); _r3 }); ssWidgetAdd(_r2, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", text); ssWidgetProp(_r4, "fontSize", 14); ssWidgetProp(_r4, "fontFamily", "InterRegular"); ssWidgetProp(_r4, "color", "#5B5670"); _r4 }); _r2 }); _r1 }
-    }
-
-    // Source: LoginNavigation.st:175
-    open fun todayRowColorTitleCaption(glyph: Any?, color: Any?, title: Any?, caption: Any?): Any? {
-        // ST (LoginNavigation.st:176): ^ DockPanel new
-        // ST (LoginNavigation.st:177): horizontalSpacing: 14;
-        // ST (LoginNavigation.st:178): verticalSpacing: 0;
-        // ST (LoginNavigation.st:179): add: (Card new
-        // ST (LoginNavigation.st:180): width: 44;
-        // ST (LoginNavigation.st:181): height: 44;
-        // ST (LoginNavigation.st:182): padding: 0;
-        // ST (LoginNavigation.st:183): cornerRadius: 12;
-        // ST (LoginNavigation.st:184): backgroundColor: color;
-        // ST (LoginNavigation.st:185): borderThickness: 0;
-        // ST (LoginNavigation.st:186): dock: #left;
-        // ST (LoginNavigation.st:187): add: (Label new
-        // ST (LoginNavigation.st:188): text: glyph;
-        // ST (LoginNavigation.st:189): alignment: #center;
-        // ST (LoginNavigation.st:190): fontSize: 22;
-        // ST (LoginNavigation.st:191): fontFamily: 'MaterialIcons';
-        // ST (LoginNavigation.st:192): color: '#FFFFFF';
-        // ST (LoginNavigation.st:193): yourself);
-        // ST (LoginNavigation.st:194): yourself);
-        // ST (LoginNavigation.st:195): add: (VerticalStack new
-        // ST (LoginNavigation.st:196): spacing: 2;
-        // ST (LoginNavigation.st:197): add: (Label new text: title; fontSize: 17; fontFamily: 'InterSemiBold'; color: '#17151F'; yourself);
-        // ST (LoginNavigation.st:198): add: (Label new text: caption; fontSize: 13; fontFamily: 'InterRegular'; color: '#5B5670'; yourself);
-        // ST (LoginNavigation.st:199): yourself);
-        // ST (LoginNavigation.st:200): yourself
-        // Smalltalk: todayRow:color:title:caption:
-        return run { val _r1: Any? = TalkDSLWidget("DockPanel"); ssWidgetProp(_r1, "horizontalSpacing", 14); ssWidgetProp(_r1, "verticalSpacing", 0); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r2, "width", 44); ssWidgetProp(_r2, "height", 44); ssWidgetProp(_r2, "padding", 0); ssWidgetProp(_r2, "cornerRadius", 12); ssWidgetProp(_r2, "backgroundColor", color); ssWidgetProp(_r2, "borderThickness", 0); ssWidgetProp(_r2, "dock", TalkDSLSymbol("left")); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r3, "text", glyph); ssWidgetProp(_r3, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r3, "fontSize", 22); ssWidgetProp(_r3, "fontFamily", "MaterialIcons"); ssWidgetProp(_r3, "color", "#FFFFFF"); _r3 }); _r2 }); ssWidgetAdd(_r1, run { val _r4: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r4, "spacing", 2); ssWidgetAdd(_r4, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", title); ssWidgetProp(_r5, "fontSize", 17); ssWidgetProp(_r5, "fontFamily", "InterSemiBold"); ssWidgetProp(_r5, "color", "#17151F"); _r5 }); ssWidgetAdd(_r4, run { val _r6: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r6, "text", caption); ssWidgetProp(_r6, "fontSize", 13); ssWidgetProp(_r6, "fontFamily", "InterRegular"); ssWidgetProp(_r6, "color", "#5B5670"); _r6 }); _r4 }); _r1 }
-    }
-
-    // Source: LoginNavigation.st:204
+    // Source: LoginNavigation.st:587
     open fun navBarDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (LoginNavigation.st:205): stack := model at: #stack.
-        // ST (LoginNavigation.st:206): page := stack at: (stack size).
-        // ST (LoginNavigation.st:207): title := Label new
-        // ST (LoginNavigation.st:208): text: (self pageTitle: page);
-        // ST (LoginNavigation.st:209): fontSize: 17;
-        // ST (LoginNavigation.st:210): fontFamily: 'InterSemiBold';
-        // ST (LoginNavigation.st:211): color: '#17151F';
-        // ST (LoginNavigation.st:212): alignment: #center;
-        // ST (LoginNavigation.st:213): yourself.
-        // ST (LoginNavigation.st:214): ((page asString) = 'login')
-        // ST (LoginNavigation.st:215): ifTrue: [
-        // ST (LoginNavigation.st:216): right := Label new
-        // ST (LoginNavigation.st:217): text: 'Sign Up';
-        // ST (LoginNavigation.st:218): fontSize: 17;
-        // ST (LoginNavigation.st:219): fontFamily: 'InterRegular';
-        // ST (LoginNavigation.st:220): color: '#17151F';
-        // ST (LoginNavigation.st:221): dock: #right;
-        // ST (LoginNavigation.st:222): alignment: #center;
-        // ST (LoginNavigation.st:223): onTap: [ dispatch value: #pushSignUp ];
-        // ST (LoginNavigation.st:224): yourself
-        // ST (LoginNavigation.st:225): ].
-        // ST (LoginNavigation.st:226): ((page asString) = 'main')
-        // ST (LoginNavigation.st:227): ifTrue: [
-        // ST (LoginNavigation.st:228): right := Label new
-        // ST (LoginNavigation.st:229): text: 'Logout';
-        // ST (LoginNavigation.st:230): fontSize: 17;
-        // ST (LoginNavigation.st:231): fontFamily: 'InterRegular';
-        // ST (LoginNavigation.st:232): color: '#17151F';
-        // ST (LoginNavigation.st:233): dock: #right;
-        // ST (LoginNavigation.st:234): alignment: #center;
-        // ST (LoginNavigation.st:235): onTap: [ dispatch value: #logout ];
-        // ST (LoginNavigation.st:236): yourself
-        // ST (LoginNavigation.st:237): ].
-        // ST (LoginNavigation.st:238): (right == nil) ifTrue: [
-        // ST (LoginNavigation.st:239): right := Card new width: 72; height: 44; padding: 0; borderThickness: 0; backgroundColor: '#F6F5FA'; dock: #right; yourself
-        // ST (LoginNavigation.st:240): ].
-        // ST (LoginNavigation.st:241): (stack size > 1)
-        // ST (LoginNavigation.st:242): ifTrue: [
-        // ST (LoginNavigation.st:243): ^ DockPanel new
-        // ST (LoginNavigation.st:244): horizontalSpacing: 0;
-        // ST (LoginNavigation.st:245): verticalSpacing: 0;
-        // ST (LoginNavigation.st:246): backgroundColor: '#F6F5FA';
-        // ST (LoginNavigation.st:247): add: (Label new
-        // ST (LoginNavigation.st:248): text: '‹';
-        // ST (LoginNavigation.st:249): fontSize: 32;
-        // ST (LoginNavigation.st:250): color: '#17151F';
-        // ST (LoginNavigation.st:251): width: 44;
-        // ST (LoginNavigation.st:252): alignment: #center;
-        // ST (LoginNavigation.st:253): dock: #left;
-        // ST (LoginNavigation.st:254): onTap: [ dispatch value: #pop ];
-        // ST (LoginNavigation.st:255): yourself);
-        // ST (LoginNavigation.st:256): add: right;
-        // ST (LoginNavigation.st:257): add: title;
-        // ST (LoginNavigation.st:258): yourself
-        // ST (LoginNavigation.st:259): ]
-        // ST (LoginNavigation.st:260): ifFalse: [
-        // ST (LoginNavigation.st:261): ^ DockPanel new
-        // ST (LoginNavigation.st:262): horizontalSpacing: 0;
-        // ST (LoginNavigation.st:263): verticalSpacing: 0;
-        // ST (LoginNavigation.st:264): backgroundColor: '#F6F5FA';
-        // ST (LoginNavigation.st:265): add: (Card new width: 16; height: 44; padding: 0; borderThickness: 0; backgroundColor: '#F6F5FA'; dock: #left; yourself);
-        // ST (LoginNavigation.st:266): add: right;
-        // ST (LoginNavigation.st:267): add: title;
-        // ST (LoginNavigation.st:268): yourself
-        // ST (LoginNavigation.st:269): ]
+        // ST (LoginNavigation.st:588): stack := model at: #stack.
+        // ST (LoginNavigation.st:589): page := stack at: (stack size).
+        // ST (LoginNavigation.st:590): title := Label new
+        // ST (LoginNavigation.st:591): text: (self pageTitle: page);
+        // ST (LoginNavigation.st:592): fontSize: 17;
+        // ST (LoginNavigation.st:593): fontFamily: 'InterSemiBold';
+        // ST (LoginNavigation.st:594): color: '#17151F';
+        // ST (LoginNavigation.st:595): alignment: #center;
+        // ST (LoginNavigation.st:596): yourself.
+        // ST (LoginNavigation.st:597): right := (page asString) match: #{
+        // ST (LoginNavigation.st:598): #login -> [
+        // ST (LoginNavigation.st:599): Label new
+        // ST (LoginNavigation.st:600): text: 'Sign Up';
+        // ST (LoginNavigation.st:601): fontSize: 17;
+        // ST (LoginNavigation.st:602): fontFamily: 'InterRegular';
+        // ST (LoginNavigation.st:603): color: '#17151F';
+        // ST (LoginNavigation.st:604): dock: #right;
+        // ST (LoginNavigation.st:605): alignment: #center;
+        // ST (LoginNavigation.st:606): onTap: [ dispatch value: #pushSignUp ];
+        // ST (LoginNavigation.st:607): yourself
+        // ST (LoginNavigation.st:608): ].
+        // ST (LoginNavigation.st:609): #main -> [
+        // ST (LoginNavigation.st:610): Label new
+        // ST (LoginNavigation.st:611): text: 'Logout';
+        // ST (LoginNavigation.st:612): fontSize: 17;
+        // ST (LoginNavigation.st:613): fontFamily: 'InterRegular';
+        // ST (LoginNavigation.st:614): color: '#17151F';
+        // ST (LoginNavigation.st:615): dock: #right;
+        // ST (LoginNavigation.st:616): alignment: #center;
+        // ST (LoginNavigation.st:617): onTap: [ dispatch value: #logout ];
+        // ST (LoginNavigation.st:618): yourself
+        // ST (LoginNavigation.st:619): ].
+        // ST (LoginNavigation.st:620): #_ -> [
+        // ST (LoginNavigation.st:621): Card new width: 72; height: 44; padding: 0; borderThickness: 0; backgroundColor: '#F6F5FA'; dock: #right; yourself
+        // ST (LoginNavigation.st:622): ]
+        // ST (LoginNavigation.st:623): }.
+        // ST (LoginNavigation.st:624): (stack size > 1)
+        // ST (LoginNavigation.st:625): ifTrue: [
+        // ST (LoginNavigation.st:626): ^ DockPanel new
+        // ST (LoginNavigation.st:627): horizontalSpacing: 0;
+        // ST (LoginNavigation.st:628): verticalSpacing: 0;
+        // ST (LoginNavigation.st:629): backgroundColor: '#F6F5FA';
+        // ST (LoginNavigation.st:630): add: (Label new
+        // ST (LoginNavigation.st:631): text: '‹';
+        // ST (LoginNavigation.st:632): fontSize: 32;
+        // ST (LoginNavigation.st:633): color: '#17151F';
+        // ST (LoginNavigation.st:634): width: 44;
+        // ST (LoginNavigation.st:635): alignment: #center;
+        // ST (LoginNavigation.st:636): dock: #left;
+        // ST (LoginNavigation.st:637): onTap: [ dispatch value: #pop ];
+        // ST (LoginNavigation.st:638): yourself);
+        // ST (LoginNavigation.st:639): add: right;
+        // ST (LoginNavigation.st:640): add: title;
+        // ST (LoginNavigation.st:641): yourself
+        // ST (LoginNavigation.st:642): ]
+        // ST (LoginNavigation.st:643): ifFalse: [
+        // ST (LoginNavigation.st:644): ^ DockPanel new
+        // ST (LoginNavigation.st:645): horizontalSpacing: 0;
+        // ST (LoginNavigation.st:646): verticalSpacing: 0;
+        // ST (LoginNavigation.st:647): backgroundColor: '#F6F5FA';
+        // ST (LoginNavigation.st:648): add: (Card new width: 16; height: 44; padding: 0; borderThickness: 0; backgroundColor: '#F6F5FA'; dock: #left; yourself);
+        // ST (LoginNavigation.st:649): add: right;
+        // ST (LoginNavigation.st:650): add: title;
+        // ST (LoginNavigation.st:651): yourself
+        // ST (LoginNavigation.st:652): ]
         // Smalltalk: navBar:dispatch:
         var stack: Any? = null
         var page: Any? = null
@@ -1622,208 +2152,34 @@ open class LoginNavigationApp : TalkDSLMVUApp() {
         stack = ssAt(model, TalkDSLSymbol("stack"))
         page = ssAt(stack, ssSize(stack))
         title = run { val _r1: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r1, "text", ssSend(this, "pageTitle", page)); ssWidgetProp(_r1, "fontSize", 17); ssWidgetProp(_r1, "fontFamily", "InterSemiBold"); ssWidgetProp(_r1, "color", "#17151F"); ssWidgetProp(_r1, "alignment", TalkDSLSymbol("center")); _r1 }
-        if (ssBool(ssEq(ssAsString(page), "login"))) {
-            right = run { val _r2: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r2, "text", "Sign Up"); ssWidgetProp(_r2, "fontSize", 17); ssWidgetProp(_r2, "fontFamily", "InterRegular"); ssWidgetProp(_r2, "color", "#17151F"); ssWidgetProp(_r2, "dock", TalkDSLSymbol("right")); ssWidgetProp(_r2, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r2, "onTap", { ssCallBlock(dispatch, TalkDSLSymbol("pushSignUp")) }); _r2 }
-        }
-        if (ssBool(ssEq(ssAsString(page), "main"))) {
-            right = run { val _r3: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r3, "text", "Logout"); ssWidgetProp(_r3, "fontSize", 17); ssWidgetProp(_r3, "fontFamily", "InterRegular"); ssWidgetProp(_r3, "color", "#17151F"); ssWidgetProp(_r3, "dock", TalkDSLSymbol("right")); ssWidgetProp(_r3, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r3, "onTap", { ssCallBlock(dispatch, TalkDSLSymbol("logout")) }); _r3 }
-        }
-        if (ssBool(ssEq(right, null))) {
-            right = run { val _r4: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r4, "width", 72); ssWidgetProp(_r4, "height", 44); ssWidgetProp(_r4, "padding", 0); ssWidgetProp(_r4, "borderThickness", 0); ssWidgetProp(_r4, "backgroundColor", "#F6F5FA"); ssWidgetProp(_r4, "dock", TalkDSLSymbol("right")); _r4 }
-        }
+        right = ssMatch(ssAsString(page), listOf(TalkDSLSymbol("login") to { run { val _r2: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r2, "text", "Sign Up"); ssWidgetProp(_r2, "fontSize", 17); ssWidgetProp(_r2, "fontFamily", "InterRegular"); ssWidgetProp(_r2, "color", "#17151F"); ssWidgetProp(_r2, "dock", TalkDSLSymbol("right")); ssWidgetProp(_r2, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r2, "onTap", { ssCallBlock(dispatch, TalkDSLSymbol("pushSignUp")) }); _r2 } }, TalkDSLSymbol("main") to { run { val _r3: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r3, "text", "Logout"); ssWidgetProp(_r3, "fontSize", 17); ssWidgetProp(_r3, "fontFamily", "InterRegular"); ssWidgetProp(_r3, "color", "#17151F"); ssWidgetProp(_r3, "dock", TalkDSLSymbol("right")); ssWidgetProp(_r3, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r3, "onTap", { ssCallBlock(dispatch, TalkDSLSymbol("logout")) }); _r3 } }, TalkDSLSymbol("_") to { run { val _r4: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r4, "width", 72); ssWidgetProp(_r4, "height", 44); ssWidgetProp(_r4, "padding", 0); ssWidgetProp(_r4, "borderThickness", 0); ssWidgetProp(_r4, "backgroundColor", "#F6F5FA"); ssWidgetProp(_r4, "dock", TalkDSLSymbol("right")); _r4 } }))
         if (ssBool(ssGt(ssSize(stack), 1))) {
             return run { val _r5: Any? = TalkDSLWidget("DockPanel"); ssWidgetProp(_r5, "horizontalSpacing", 0); ssWidgetProp(_r5, "verticalSpacing", 0); ssWidgetProp(_r5, "backgroundColor", "#F6F5FA"); ssWidgetAdd(_r5, run { val _r6: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r6, "text", "‹"); ssWidgetProp(_r6, "fontSize", 32); ssWidgetProp(_r6, "color", "#17151F"); ssWidgetProp(_r6, "width", 44); ssWidgetProp(_r6, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r6, "dock", TalkDSLSymbol("left")); ssWidgetProp(_r6, "onTap", { ssCallBlock(dispatch, TalkDSLSymbol("pop")) }); _r6 }); ssWidgetAdd(_r5, right); ssWidgetAdd(_r5, title); _r5 }
         } else {
             return run { val _r7: Any? = TalkDSLWidget("DockPanel"); ssWidgetProp(_r7, "horizontalSpacing", 0); ssWidgetProp(_r7, "verticalSpacing", 0); ssWidgetProp(_r7, "backgroundColor", "#F6F5FA"); ssWidgetAdd(_r7, run { val _r8: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r8, "width", 16); ssWidgetProp(_r8, "height", 44); ssWidgetProp(_r8, "padding", 0); ssWidgetProp(_r8, "borderThickness", 0); ssWidgetProp(_r8, "backgroundColor", "#F6F5FA"); ssWidgetProp(_r8, "dock", TalkDSLSymbol("left")); _r8 }); ssWidgetAdd(_r7, right); ssWidgetAdd(_r7, title); _r7 }
         }
-        return null
     }
 
-    // Source: LoginNavigation.st:274
-    open fun loginBodyDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (LoginNavigation.st:275): ^ VerticalStack new
-        // ST (LoginNavigation.st:276): spacing: 16;
-        // ST (LoginNavigation.st:277): padding: '20,8,20,24';
-        // ST (LoginNavigation.st:278): add: (VerticalStack new
-        // ST (LoginNavigation.st:279): spacing: 6;
-        // ST (LoginNavigation.st:280): add: (Label new
-        // ST (LoginNavigation.st:281): text: 'NAVIGATIONPAGE · INSERTPAGEBEFORE';
-        // ST (LoginNavigation.st:282): fontSize: 12;
-        // ST (LoginNavigation.st:283): fontFamily: 'InterSemiBold';
-        // ST (LoginNavigation.st:284): characterSpacing: 1.2;
-        // ST (LoginNavigation.st:285): color: '#512BD4';
-        // ST (LoginNavigation.st:286): yourself);
-        // ST (LoginNavigation.st:287): add: (Label new text: 'Login'; fontSize: 28; fontFamily: 'InterBold'; color: '#17151F'; yourself);
-        // ST (LoginNavigation.st:288): add: (Label new
-        // ST (LoginNavigation.st:289): text: 'Log in to swap this page for the main page with InsertPageBefore and PopAsync. New here? Tap Sign Up.';
-        // ST (LoginNavigation.st:290): fontSize: 16;
-        // ST (LoginNavigation.st:291): fontFamily: 'InterRegular';
-        // ST (LoginNavigation.st:292): color: '#5B5670';
-        // ST (LoginNavigation.st:293): yourself);
-        // ST (LoginNavigation.st:294): yourself);
-        // ST (LoginNavigation.st:295): add: (Card new
-        // ST (LoginNavigation.st:296): padding: 20;
-        // ST (LoginNavigation.st:297): cornerRadius: 24;
-        // ST (LoginNavigation.st:298): backgroundColor: '#FFFFFF';
-        // ST (LoginNavigation.st:299): borderColor: '#E3E0EC';
-        // ST (LoginNavigation.st:300): borderThickness: 1;
-        // ST (LoginNavigation.st:301): add: (VerticalStack new
-        // ST (LoginNavigation.st:302): spacing: 8;
-        // ST (LoginNavigation.st:303): add: (self fieldLabel: 'USERNAME');
-        // ST (LoginNavigation.st:304): add: (self field: (model at: #username) asString placeholder: 'username' password: false key: #loginUser msg: #setUsername dispatch: dispatch);
-        // ST (LoginNavigation.st:305): add: (self fieldLabel: 'PASSWORD');
-        // ST (LoginNavigation.st:306): add: (self field: (model at: #password) asString placeholder: 'password' password: true key: #loginPass msg: #setPassword dispatch: dispatch);
-        // ST (LoginNavigation.st:307): add: (self primaryButton: 'Login' msg: #login dispatch: dispatch);
-        // ST (LoginNavigation.st:308): add: (self errorLabel: (model at: #message) asString);
-        // ST (LoginNavigation.st:309): yourself);
-        // ST (LoginNavigation.st:310): yourself);
-        // ST (LoginNavigation.st:311): add: (self hintRow: '' text: 'Demo account: Xamarin / password');
-        // ST (LoginNavigation.st:312): yourself
-        // Smalltalk: loginBody:dispatch:
-        return run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "spacing", 16); ssWidgetProp(_r1, "padding", "20,8,20,24"); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 6); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r3, "text", "NAVIGATIONPAGE · INSERTPAGEBEFORE"); ssWidgetProp(_r3, "fontSize", 12); ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); ssWidgetProp(_r3, "characterSpacing", 1.2); ssWidgetProp(_r3, "color", "#512BD4"); _r3 }); ssWidgetAdd(_r2, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", "Login"); ssWidgetProp(_r4, "fontSize", 28); ssWidgetProp(_r4, "fontFamily", "InterBold"); ssWidgetProp(_r4, "color", "#17151F"); _r4 }); ssWidgetAdd(_r2, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "Log in to swap this page for the main page with InsertPageBefore and PopAsync. New here? Tap Sign Up."); ssWidgetProp(_r5, "fontSize", 16); ssWidgetProp(_r5, "fontFamily", "InterRegular"); ssWidgetProp(_r5, "color", "#5B5670"); _r5 }); _r2 }); ssWidgetAdd(_r1, run { val _r6: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r6, "padding", 20); ssWidgetProp(_r6, "cornerRadius", 24); ssWidgetProp(_r6, "backgroundColor", "#FFFFFF"); ssWidgetProp(_r6, "borderColor", "#E3E0EC"); ssWidgetProp(_r6, "borderThickness", 1); ssWidgetAdd(_r6, run { val _r7: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r7, "spacing", 8); ssWidgetAdd(_r7, ssSend(this, "fieldLabel", "USERNAME")); ssWidgetAdd(_r7, ssSend(this, "fieldPlaceholderPasswordKeyMsgDispatch", ssAsString(ssAt(model, TalkDSLSymbol("username"))), "username", false, TalkDSLSymbol("loginUser"), TalkDSLSymbol("setUsername"), dispatch)); ssWidgetAdd(_r7, ssSend(this, "fieldLabel", "PASSWORD")); ssWidgetAdd(_r7, ssSend(this, "fieldPlaceholderPasswordKeyMsgDispatch", ssAsString(ssAt(model, TalkDSLSymbol("password"))), "password", true, TalkDSLSymbol("loginPass"), TalkDSLSymbol("setPassword"), dispatch)); ssWidgetAdd(_r7, ssSend(this, "primaryButtonMsgDispatch", "Login", TalkDSLSymbol("login"), dispatch)); ssWidgetAdd(_r7, ssSend(this, "errorLabel", ssAsString(ssAt(model, TalkDSLSymbol("message"))))); _r7 }); _r6 }); ssWidgetAdd(_r1, ssSend(this, "hintRowText", "", "Demo account: Xamarin / password")); _r1 }
-    }
-
-    // Source: LoginNavigation.st:316
-    open fun signUpBodyDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (LoginNavigation.st:317): ^ VerticalStack new
-        // ST (LoginNavigation.st:318): spacing: 16;
-        // ST (LoginNavigation.st:319): padding: '20,8,20,24';
-        // ST (LoginNavigation.st:320): add: (VerticalStack new
-        // ST (LoginNavigation.st:321): spacing: 6;
-        // ST (LoginNavigation.st:322): add: (Label new
-        // ST (LoginNavigation.st:323): text: 'NAVIGATIONPAGE · POPTOROOTASYNC';
-        // ST (LoginNavigation.st:324): fontSize: 12;
-        // ST (LoginNavigation.st:325): fontFamily: 'InterSemiBold';
-        // ST (LoginNavigation.st:326): characterSpacing: 1.2;
-        // ST (LoginNavigation.st:327): color: '#512BD4';
-        // ST (LoginNavigation.st:328): yourself);
-        // ST (LoginNavigation.st:329): add: (Label new text: 'Sign Up'; fontSize: 28; fontFamily: 'InterBold'; color: '#17151F'; yourself);
-        // ST (LoginNavigation.st:330): add: (Label new
-        // ST (LoginNavigation.st:331): text: 'Create an account to sign in. The app inserts the main page at the root of the stack, then pops to it.';
-        // ST (LoginNavigation.st:332): fontSize: 16;
-        // ST (LoginNavigation.st:333): fontFamily: 'InterRegular';
-        // ST (LoginNavigation.st:334): color: '#5B5670';
-        // ST (LoginNavigation.st:335): yourself);
-        // ST (LoginNavigation.st:336): yourself);
-        // ST (LoginNavigation.st:337): add: (Card new
-        // ST (LoginNavigation.st:338): padding: 20;
-        // ST (LoginNavigation.st:339): cornerRadius: 24;
-        // ST (LoginNavigation.st:340): backgroundColor: '#FFFFFF';
-        // ST (LoginNavigation.st:341): borderColor: '#E3E0EC';
-        // ST (LoginNavigation.st:342): borderThickness: 1;
-        // ST (LoginNavigation.st:343): add: (VerticalStack new
-        // ST (LoginNavigation.st:344): spacing: 8;
-        // ST (LoginNavigation.st:345): add: (self fieldLabel: 'USERNAME');
-        // ST (LoginNavigation.st:346): add: (self field: (model at: #username) asString placeholder: 'username' password: false key: #signUser msg: #setUsername dispatch: dispatch);
-        // ST (LoginNavigation.st:347): add: (self fieldLabel: 'PASSWORD');
-        // ST (LoginNavigation.st:348): add: (self field: (model at: #password) asString placeholder: 'password' password: true key: #signPass msg: #setPassword dispatch: dispatch);
-        // ST (LoginNavigation.st:349): add: (self fieldLabel: 'EMAIL ADDRESS');
-        // ST (LoginNavigation.st:350): add: (self field: (model at: #email) asString placeholder: 'name@example.com' password: false key: #signEmail msg: #setEmail dispatch: dispatch);
-        // ST (LoginNavigation.st:351): add: (self primaryButton: 'Sign Up' msg: #signUp dispatch: dispatch);
-        // ST (LoginNavigation.st:352): add: (self errorLabel: (model at: #message) asString);
-        // ST (LoginNavigation.st:353): yourself);
-        // ST (LoginNavigation.st:354): yourself);
-        // ST (LoginNavigation.st:355): add: (self hintRow: '' text: 'Any username and password work, as long as the email address contains @.');
-        // ST (LoginNavigation.st:356): yourself
-        // Smalltalk: signUpBody:dispatch:
-        return run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "spacing", 16); ssWidgetProp(_r1, "padding", "20,8,20,24"); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 6); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r3, "text", "NAVIGATIONPAGE · POPTOROOTASYNC"); ssWidgetProp(_r3, "fontSize", 12); ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); ssWidgetProp(_r3, "characterSpacing", 1.2); ssWidgetProp(_r3, "color", "#512BD4"); _r3 }); ssWidgetAdd(_r2, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", "Sign Up"); ssWidgetProp(_r4, "fontSize", 28); ssWidgetProp(_r4, "fontFamily", "InterBold"); ssWidgetProp(_r4, "color", "#17151F"); _r4 }); ssWidgetAdd(_r2, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "Create an account to sign in. The app inserts the main page at the root of the stack, then pops to it."); ssWidgetProp(_r5, "fontSize", 16); ssWidgetProp(_r5, "fontFamily", "InterRegular"); ssWidgetProp(_r5, "color", "#5B5670"); _r5 }); _r2 }); ssWidgetAdd(_r1, run { val _r6: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r6, "padding", 20); ssWidgetProp(_r6, "cornerRadius", 24); ssWidgetProp(_r6, "backgroundColor", "#FFFFFF"); ssWidgetProp(_r6, "borderColor", "#E3E0EC"); ssWidgetProp(_r6, "borderThickness", 1); ssWidgetAdd(_r6, run { val _r7: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r7, "spacing", 8); ssWidgetAdd(_r7, ssSend(this, "fieldLabel", "USERNAME")); ssWidgetAdd(_r7, ssSend(this, "fieldPlaceholderPasswordKeyMsgDispatch", ssAsString(ssAt(model, TalkDSLSymbol("username"))), "username", false, TalkDSLSymbol("signUser"), TalkDSLSymbol("setUsername"), dispatch)); ssWidgetAdd(_r7, ssSend(this, "fieldLabel", "PASSWORD")); ssWidgetAdd(_r7, ssSend(this, "fieldPlaceholderPasswordKeyMsgDispatch", ssAsString(ssAt(model, TalkDSLSymbol("password"))), "password", true, TalkDSLSymbol("signPass"), TalkDSLSymbol("setPassword"), dispatch)); ssWidgetAdd(_r7, ssSend(this, "fieldLabel", "EMAIL ADDRESS")); ssWidgetAdd(_r7, ssSend(this, "fieldPlaceholderPasswordKeyMsgDispatch", ssAsString(ssAt(model, TalkDSLSymbol("email"))), "name@example.com", false, TalkDSLSymbol("signEmail"), TalkDSLSymbol("setEmail"), dispatch)); ssWidgetAdd(_r7, ssSend(this, "primaryButtonMsgDispatch", "Sign Up", TalkDSLSymbol("signUp"), dispatch)); ssWidgetAdd(_r7, ssSend(this, "errorLabel", ssAsString(ssAt(model, TalkDSLSymbol("message"))))); _r7 }); _r6 }); ssWidgetAdd(_r1, ssSend(this, "hintRowText", "", "Any username and password work, as long as the email address contains @.")); _r1 }
-    }
-
-    // Source: LoginNavigation.st:360
-    open fun mainBodyDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (LoginNavigation.st:361): ^ VerticalStack new
-        // ST (LoginNavigation.st:362): spacing: 16;
-        // ST (LoginNavigation.st:363): padding: '20,8,20,24';
-        // ST (LoginNavigation.st:364): add: (VerticalStack new
-        // ST (LoginNavigation.st:365): spacing: 6;
-        // ST (LoginNavigation.st:366): add: (Label new
-        // ST (LoginNavigation.st:367): text: 'NAVIGATIONPAGE · INSERTPAGEBEFORE';
-        // ST (LoginNavigation.st:368): fontSize: 12;
-        // ST (LoginNavigation.st:369): fontFamily: 'InterSemiBold';
-        // ST (LoginNavigation.st:370): characterSpacing: 1.2;
-        // ST (LoginNavigation.st:371): color: '#512BD4';
-        // ST (LoginNavigation.st:372): yourself);
-        // ST (LoginNavigation.st:373): add: (Label new text: 'Main Page'; fontSize: 28; fontFamily: 'InterBold'; color: '#17151F'; yourself);
-        // ST (LoginNavigation.st:374): add: (Label new
-        // ST (LoginNavigation.st:375): text: 'The login page is no longer on the navigation stack, so there''s no back button. Tap Logout to insert it before this page and pop back to it.';
-        // ST (LoginNavigation.st:376): fontSize: 16;
-        // ST (LoginNavigation.st:377): fontFamily: 'InterRegular';
-        // ST (LoginNavigation.st:378): color: '#5B5670';
-        // ST (LoginNavigation.st:379): yourself);
-        // ST (LoginNavigation.st:380): yourself);
-        // ST (LoginNavigation.st:381): add: (Card new
-        // ST (LoginNavigation.st:382): padding: '20,18';
-        // ST (LoginNavigation.st:383): cornerRadius: 24;
-        // ST (LoginNavigation.st:384): backgroundBrushStart: '#4521C2';
-        // ST (LoginNavigation.st:385): backgroundBrushEnd: '#2563EB';
-        // ST (LoginNavigation.st:386): borderThickness: 0;
-        // ST (LoginNavigation.st:387): add: (DockPanel new
-        // ST (LoginNavigation.st:388): horizontalSpacing: 12;
-        // ST (LoginNavigation.st:389): verticalSpacing: 0;
-        // ST (LoginNavigation.st:390): add: (Image new source: 'dotnet_bot.png'; height: 64; aspectFit; dock: #right; yourself);
-        // ST (LoginNavigation.st:391): add: (VerticalStack new
-        // ST (LoginNavigation.st:392): spacing: 4;
-        // ST (LoginNavigation.st:393): add: (Label new text: 'Welcome!'; fontSize: 22; fontFamily: 'InterSemiBold'; color: '#FFFFFF'; yourself);
-        // ST (LoginNavigation.st:394): add: (Label new text: 'You''re signed in. Here''s your day at a glance.'; fontSize: 16; fontFamily: 'InterRegular'; color: '#E6FFFFFF'; yourself);
-        // ST (LoginNavigation.st:395): yourself);
-        // ST (LoginNavigation.st:396): yourself);
-        // ST (LoginNavigation.st:397): yourself);
-        // ST (LoginNavigation.st:398): add: (Card new
-        // ST (LoginNavigation.st:399): padding: '16,14';
-        // ST (LoginNavigation.st:400): cornerRadius: 18;
-        // ST (LoginNavigation.st:401): backgroundColor: '#FFFFFF';
-        // ST (LoginNavigation.st:402): borderColor: '#E3E0EC';
-        // ST (LoginNavigation.st:403): borderThickness: 1;
-        // ST (LoginNavigation.st:404): add: (VerticalStack new
-        // ST (LoginNavigation.st:405): spacing: 14;
-        // ST (LoginNavigation.st:406): add: (Label new
-        // ST (LoginNavigation.st:407): text: 'TODAY';
-        // ST (LoginNavigation.st:408): fontSize: 13;
-        // ST (LoginNavigation.st:409): fontFamily: 'InterSemiBold';
-        // ST (LoginNavigation.st:410): characterSpacing: 1;
-        // ST (LoginNavigation.st:411): color: '#5B5670';
-        // ST (LoginNavigation.st:412): yourself);
-        // ST (LoginNavigation.st:413): add: (self todayRow: '' color: '#3B82F6' title: 'Design review' caption: '10:00 – 10:45 · Room 4');
-        // ST (LoginNavigation.st:414): add: (self todayRow: '' color: '#0D9488' title: 'Write the release notes' caption: 'Due today');
-        // ST (LoginNavigation.st:415): add: (self todayRow: '' color: '#EA580C' title: '3 unread messages' caption: 'From your team');
-        // ST (LoginNavigation.st:416): yourself);
-        // ST (LoginNavigation.st:417): yourself);
-        // ST (LoginNavigation.st:418): yourself
-        // Smalltalk: mainBody:dispatch:
-        return run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "spacing", 16); ssWidgetProp(_r1, "padding", "20,8,20,24"); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 6); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r3, "text", "NAVIGATIONPAGE · INSERTPAGEBEFORE"); ssWidgetProp(_r3, "fontSize", 12); ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); ssWidgetProp(_r3, "characterSpacing", 1.2); ssWidgetProp(_r3, "color", "#512BD4"); _r3 }); ssWidgetAdd(_r2, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", "Main Page"); ssWidgetProp(_r4, "fontSize", 28); ssWidgetProp(_r4, "fontFamily", "InterBold"); ssWidgetProp(_r4, "color", "#17151F"); _r4 }); ssWidgetAdd(_r2, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "The login page is no longer on the navigation stack, so there's no back button. Tap Logout to insert it before this page and pop back to it."); ssWidgetProp(_r5, "fontSize", 16); ssWidgetProp(_r5, "fontFamily", "InterRegular"); ssWidgetProp(_r5, "color", "#5B5670"); _r5 }); _r2 }); ssWidgetAdd(_r1, run { val _r6: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r6, "padding", "20,18"); ssWidgetProp(_r6, "cornerRadius", 24); ssWidgetProp(_r6, "backgroundBrushStart", "#4521C2"); ssWidgetProp(_r6, "backgroundBrushEnd", "#2563EB"); ssWidgetProp(_r6, "borderThickness", 0); ssWidgetAdd(_r6, run { val _r7: Any? = TalkDSLWidget("DockPanel"); ssWidgetProp(_r7, "horizontalSpacing", 12); ssWidgetProp(_r7, "verticalSpacing", 0); ssWidgetAdd(_r7, run { val _r8: Any? = TalkDSLWidget("Image"); ssWidgetProp(_r8, "source", "dotnet_bot.png"); ssWidgetProp(_r8, "height", 64); ssWidgetFlag(_r8, "aspectFit"); ssWidgetProp(_r8, "dock", TalkDSLSymbol("right")); _r8 }); ssWidgetAdd(_r7, run { val _r9: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r9, "spacing", 4); ssWidgetAdd(_r9, run { val _r10: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r10, "text", "Welcome!"); ssWidgetProp(_r10, "fontSize", 22); ssWidgetProp(_r10, "fontFamily", "InterSemiBold"); ssWidgetProp(_r10, "color", "#FFFFFF"); _r10 }); ssWidgetAdd(_r9, run { val _r11: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r11, "text", "You're signed in. Here's your day at a glance."); ssWidgetProp(_r11, "fontSize", 16); ssWidgetProp(_r11, "fontFamily", "InterRegular"); ssWidgetProp(_r11, "color", "#E6FFFFFF"); _r11 }); _r9 }); _r7 }); _r6 }); ssWidgetAdd(_r1, run { val _r12: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r12, "padding", "16,14"); ssWidgetProp(_r12, "cornerRadius", 18); ssWidgetProp(_r12, "backgroundColor", "#FFFFFF"); ssWidgetProp(_r12, "borderColor", "#E3E0EC"); ssWidgetProp(_r12, "borderThickness", 1); ssWidgetAdd(_r12, run { val _r13: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r13, "spacing", 14); ssWidgetAdd(_r13, run { val _r14: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r14, "text", "TODAY"); ssWidgetProp(_r14, "fontSize", 13); ssWidgetProp(_r14, "fontFamily", "InterSemiBold"); ssWidgetProp(_r14, "characterSpacing", 1); ssWidgetProp(_r14, "color", "#5B5670"); _r14 }); ssWidgetAdd(_r13, ssSend(this, "todayRowColorTitleCaption", "", "#3B82F6", "Design review", "10:00 – 10:45 · Room 4")); ssWidgetAdd(_r13, ssSend(this, "todayRowColorTitleCaption", "", "#0D9488", "Write the release notes", "Due today")); ssWidgetAdd(_r13, ssSend(this, "todayRowColorTitleCaption", "", "#EA580C", "3 unread messages", "From your team")); _r13 }); _r12 }); _r1 }
-    }
-
-    // Source: LoginNavigation.st:422
-    override fun viewDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (LoginNavigation.st:423): stack := model at: #stack.
-        // ST (LoginNavigation.st:424): page := stack at: (stack size).
-        // ST (LoginNavigation.st:425): body := self loginBody: model dispatch: dispatch.
-        // ST (LoginNavigation.st:426): ((page asString) = 'signup') ifTrue: [ body := self signUpBody: model dispatch: dispatch ].
-        // ST (LoginNavigation.st:427): ((page asString) = 'main') ifTrue: [ body := self mainBody: model dispatch: dispatch ].
-        // ST (LoginNavigation.st:428): ^ VerticalStack new
-        // ST (LoginNavigation.st:429): spacing: 0;
-        // ST (LoginNavigation.st:430): backgroundColor: '#F6F5FA';
-        // ST (LoginNavigation.st:431): userAppTheme: #light;
-        // ST (LoginNavigation.st:432): add: (self navBar: model dispatch: dispatch);
-        // ST (LoginNavigation.st:433): add: (NavStackChrome applyToScroll: (ScrollView new
-        // ST (LoginNavigation.st:434): backgroundColor: '#F6F5FA';
-        // ST (LoginNavigation.st:435): add: body;
-        // ST (LoginNavigation.st:436): yourself) model: model);
-        // ST (LoginNavigation.st:437): yourself
-        // Smalltalk: view:dispatch:
-        var stack: Any? = null
-        var page: Any? = null
-        var body: Any? = null
-        stack = ssAt(model, TalkDSLSymbol("stack"))
-        page = ssAt(stack, ssSize(stack))
-        body = ssSend(this, "loginBodyDispatch", model, dispatch)
-        if (ssBool(ssEq(ssAsString(page), "signup"))) {
-            body = ssSend(this, "signUpBodyDispatch", model, dispatch)
+    // Source: LoginNavigation.st:657
+    open fun pageTitle(page: Any?): Any? {
+        // ST (LoginNavigation.st:658): name := page asString.
+        // ST (LoginNavigation.st:659): (name = 'login') ifTrue: [ ^ 'Login' ].
+        // ST (LoginNavigation.st:660): (name = 'main') ifTrue: [ ^ 'Main Page' ].
+        // ST (LoginNavigation.st:661): (name = 'signUp') ifTrue: [ ^ 'Sign Up' ].
+        // ST (LoginNavigation.st:662): ^ name
+        // Smalltalk: pageTitle:
+        var name: Any? = null
+        name = ssAsString(page)
+        if (ssBool(ssEq(name, "login"))) {
+            return "Login"
         }
-        if (ssBool(ssEq(ssAsString(page), "main"))) {
-            body = ssSend(this, "mainBodyDispatch", model, dispatch)
+        if (ssBool(ssEq(name, "main"))) {
+            return "Main Page"
         }
-        return run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "spacing", 0); ssWidgetProp(_r1, "backgroundColor", "#F6F5FA"); ssWidgetProp(_r1, "userAppTheme", TalkDSLSymbol("light")); ssWidgetAdd(_r1, ssSend(this, "navBarDispatch", model, dispatch)); ssWidgetAdd(_r1, ssSend(TalkDSLClassRef("NavStackChrome") { NavStackChrome() }, "applyToScrollModel", run { val _r2: Any? = TalkDSLWidget("ScrollView"); ssWidgetProp(_r2, "backgroundColor", "#F6F5FA"); ssWidgetAdd(_r2, body); _r2 }, model)); _r1 }
+        if (ssBool(ssEq(name, "signUp"))) {
+            return "Sign Up"
+        }
+        return name
     }
 }
 

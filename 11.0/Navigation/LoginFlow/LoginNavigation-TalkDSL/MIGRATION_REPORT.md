@@ -2,14 +2,14 @@
 
 - **Source MAUI directory:** `/Users/vlastik01/FabulousProjects/maui-samples/11.0/Navigation/LoginFlow/LoginNavigation`
 - **Generated TalkDSL workspace:** `/Users/vlastik01/FabulousProjects/maui-samples/11.0/Navigation/LoginFlow/LoginNavigation-TalkDSL`
-- **Entry MVU class:** `LoginPageApp`
+- **Entry MVU class:** `LoginNavigationApp`
 - **Project manifest:** `LoginNavigationProject`
 - **Validation:** Passed (SmalltalkParser + init + view:dispatch:)
 
 ## Summary
 
 - Pages migrated: **3**
-- State properties migrated: **6**
+- State properties migrated: **11**
 - Commands migrated: **0**
 - Widgets mapped: **71**
 - Diagnostics: **0** gap(s), **12** warning(s), **3** info
@@ -65,7 +65,7 @@ _None._
 
 - **[PlatformFiles]** (`Platforms/`): Found 21 platform-specific file(s) under Platforms/. TalkDSL generates native Swift/Kotlin/C# targets directly; port any custom native code into .ios.st/.android.st or talkdsl.interop.json.
 - **[MauiStyleCatalog]** (`/Users/vlastik01/FabulousProjects/maui-samples/11.0/Navigation/LoginFlow/LoginNavigation`): Loaded 52 resource value(s) and 54 style(s) for MAUI visual parity.
-- **[Validation]** (`/Users/vlastik01/FabulousProjects/maui-samples/11.0/Navigation/LoginFlow/LoginNavigation-TalkDSL`): Verified LoginPageApp parses cleanly and evaluates init + view:dispatch: (a ScrollView(children: 1)).
+- **[Validation]** (`/Users/vlastik01/FabulousProjects/maui-samples/11.0/Navigation/LoginFlow/LoginNavigation-TalkDSL`): Verified LoginNavigationApp parses cleanly and evaluates init + view:dispatch: (a VerticalStack(children: 2)).
 
 ## Next Steps
 

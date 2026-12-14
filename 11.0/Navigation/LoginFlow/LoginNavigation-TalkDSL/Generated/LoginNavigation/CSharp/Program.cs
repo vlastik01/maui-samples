@@ -20,6 +20,9 @@ public static class Program
 
         TalkDSLMVUApp? CreateMvuApp(string name) => name switch
         {
+            "LoginPageApp" => new LoginPageApp(),
+            "MainPageApp" => new MainPageApp(),
+            "SignUpPageApp" => new SignUpPageApp(),
             "LoginNavigationApp" => new LoginNavigationApp(),
             _ => null
         };

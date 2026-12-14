@@ -1435,9 +1435,12 @@ public static class SmalltalkClrRuntime
 }
 public static class TalkDSLAppRegistry
 {
-    public static readonly string[] AvailableApps = new[] { "LoginNavigationApp" };
+    public static readonly string[] AvailableApps = new[] { "LoginPageApp", "MainPageApp", "SignUpPageApp", "LoginNavigationApp" };
     public static SmalltalkMVUAppBase? Create(string name) => name switch
     {
+        "LoginPageApp" => new LoginPageApp(),
+        "MainPageApp" => new MainPageApp(),
+        "SignUpPageApp" => new SignUpPageApp(),
         "LoginNavigationApp" => new LoginNavigationApp(),
         _ => null
     };

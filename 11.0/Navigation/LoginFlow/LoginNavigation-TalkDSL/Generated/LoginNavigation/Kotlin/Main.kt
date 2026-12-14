@@ -28,9 +28,12 @@ import javax.swing.SwingUtilities
 import javax.swing.event.DocumentEvent
 import javax.swing.event.DocumentListener
 
-private val ssAvailableApps = listOf("LoginNavigationApp")
+private val ssAvailableApps = listOf("LoginPageApp", "MainPageApp", "SignUpPageApp", "LoginNavigationApp")
 
 private fun ssCreateMvuApp(name: String): TalkDSLMVUApp? = when (name) {
+    "LoginPageApp" -> LoginPageApp()
+    "MainPageApp" -> MainPageApp()
+    "SignUpPageApp" -> SignUpPageApp()
     "LoginNavigationApp" -> LoginNavigationApp()
     else -> null
 }

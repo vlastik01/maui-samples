@@ -7,10 +7,13 @@ import SwiftUI
 import AppKit
 #endif
 
-let ssAvailableApps: [String] = ["LoginNavigationApp"]
+let ssAvailableApps: [String] = ["LoginPageApp", "MainPageApp", "SignUpPageApp", "LoginNavigationApp"]
 
 func ssCreateMvuApp(_ name: String) -> TalkDSLMVUApp? {
     switch name {
+    case "LoginPageApp": return LoginPageApp()
+    case "MainPageApp": return MainPageApp()
+    case "SignUpPageApp": return SignUpPageApp()
     case "LoginNavigationApp": return LoginNavigationApp()
     default: return nil
     }
