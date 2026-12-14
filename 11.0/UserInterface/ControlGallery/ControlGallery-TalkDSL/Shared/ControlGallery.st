@@ -3804,13 +3804,32 @@ SmalltalkMVUApp subclass: #RefreshViewDemoPageApp
     instanceVariableNames: ''
     classVariableNames: ''.
 
+"Accent palette from Resources/Styles/Colors.xaml (RefreshViewDemoPageViewModel)."
+RefreshViewDemoPageApp >> palette [
+    <protocol: 'ui-views'>
+    ^ #( '#7C5CFF' '#3B82F6' '#0284C7' '#0D9488' '#16A34A' '#F59E0B' '#EA580C' '#F43F5E' '#EC4899' )
+]
+
+RefreshViewDemoPageApp >> makeItems: count startingAt: start [
+    <protocol: 'ui-views'>
+    | palette |
+    palette := self palette.
+    ^ (1 to: count) inject: #( ) into: [ :items :i |
+        items addImmutable: #{
+            #name -> ('Item ' , ((start + i - 1) asString)).
+            #color -> (palette atRandom)
+        }
+    ]
+]
+
 RefreshViewDemoPageApp >> init [
     <protocol: 'mvu-lifecycle'>
+    | items |
+    items := self makeItems: 50 startingAt: 1.
     ^ #{
         #isRefreshing -> false.
-        #items -> #( ).
-        #status -> 'Light theme'.
-        #itemsCount -> ''.
+        #items -> items.
+        #nextItemNumber -> 51.
         #isDarkTheme -> false
     }
 ]
@@ -3822,21 +3841,71 @@ RefreshViewDemoPageApp >> update: msg model: model [
     msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
     ^ msgType match: #{
         #refresh -> [
-            "TODO (MAUI line 1): await RefreshItemsAsync();"
-            model at: #status putImmutable: 'refresh fired'
+            | next |
+            "MAUI RefreshCommand → IsRefreshing + 2s delay + AddItems(50)."
+            (((model at: #isRefreshing) == true) ifTrue: [ ^ model ]).
+            next := model at: #isRefreshing putImmutable: true.
+            ^ next withCmd: (Cmd delay: 2000 msg: #{ #type -> #refreshDone })
+        ].
+        #refreshDone -> [
+            | items start added next n |
+            items := (model at: #items) ifNil: [ #( ) ].
+            start := (model at: #nextItemNumber) ifNil: [ ((items size) + 1) ].
+            added := self makeItems: 50 startingAt: start.
+            items := added inject: items into: [ :acc :item | acc addImmutable: item ].
+            n := start + 50.
+            next := model at: #items putImmutable: items.
+            next := next at: #nextItemNumber putImmutable: n.
+            next at: #isRefreshing putImmutable: false
         ].
         #switch_Toggled -> [
             | next dark |
             dark := (msg at: #value) == true.
             next := model at: #isDarkTheme putImmutable: dark.
-            next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
+            next
         ].
         #_ -> [ model ]
     }
 ]
 
+RefreshViewDemoPageApp >> refreshItemCard: item [
+    <protocol: 'ui-views'>
+    ^ VerticalStack new
+        width: 96;
+        spacing: 6;
+        margin: 6;
+        add: (Card new
+            width: 96;
+            height: 96;
+            cornerRadius: 20;
+            padding: 0;
+            borderThickness: 0;
+            backgroundColor: ((item at: #color) ifNil: [ '#7C5CFF' ]);
+            yourself);
+        add: (Label new
+            text: ((item at: #name) ifNil: [ '' ]) asString;
+            fontSize: 13;
+            fontFamily: 'InterRegular';
+            alignment: #center;
+            color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+            yourself);
+        yourself
+]
+
+RefreshViewDemoPageApp >> refreshItemsWrap: model [
+    <protocol: 'ui-views'>
+    | items |
+    items := (model at: #items) ifNil: [ #( ) ].
+    ^ items inject: (WrapStack new spacing: 0; yourself) into: [ :row :item |
+        row add: (self refreshItemCard: item)
+    ]
+]
+
 RefreshViewDemoPageApp >> view: model dispatch: dispatch [
     <protocol: 'ui-views'>
+    | items count |
+    items := (model at: #items) ifNil: [ #( ) ].
+    count := items size.
     ^ VerticalStack new
         pageKey: #refreshViewDemo;
         equalChildren: true;
@@ -3859,7 +3928,7 @@ RefreshViewDemoPageApp >> view: model dispatch: dispatch [
                 margin: '0,4';
                 fontSize: 28;
                 fontFamily: 'InterBold';
-                color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+                color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
                 yourself);
             add: (Label new
                 text: 'Add pull-to-refresh to scrollable content.';
@@ -3871,38 +3940,25 @@ RefreshViewDemoPageApp >> view: model dispatch: dispatch [
             yourself);
         add: (Card new
             padding: '14,10';
-            margin: 8;
             cornerRadius: 12;
             backgroundColor: '{AppThemeBinding Light=#EFEDF6, Dark=#24222F}';
             borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
             borderThickness: 1;
             rowWeight: 0;
             add: (Label new
-                text: ('Pull down to add items. Number of items: ', (model at: #itemsCount) asString);
-                margin: '0,4';
+                text: ('Pull down to add items. Number of items: ' , (count asString));
                 fontSize: 14;
                 fontFamily: 'InterRegular';
                 color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
                 yourself);
             yourself);
-        add: (VerticalStack new
-            spacing: 12;
+        add: (RefreshView new
             rowWeight: 1;
-            add: (Button new
-                text: 'Refresh items';
-                onTap: [ dispatch value: #refreshItems ];
-                yourself);
-            add: (Label new
-                text: ('Items after refresh: ', (((model at: #refreshCount) == nil) ifTrue: [ '0' ] ifFalse: [ (model at: #refreshCount) asString ]));
-                fontSize: 14;
-                fontFamily: 'InterRegular';
-                color: '#5B5670';
-                yourself);
-            add: (HorizontalStack new
-                spacing: 12;
-                add: (Card new width: 96; height: 96; cornerRadius: 20; padding: 0; borderThickness: 0; backgroundColor: '#F43F5E'; yourself);
-                add: (Card new width: 96; height: 96; cornerRadius: 20; padding: 0; borderThickness: 0; backgroundColor: '#16A34A'; yourself);
-                add: (Card new width: 96; height: 96; cornerRadius: 20; padding: 0; borderThickness: 0; backgroundColor: '#3B82F6'; yourself);
+            isRefreshing: ((model at: #isRefreshing) == true);
+            onRefresh: [ dispatch value: #{ #type -> #refresh } ];
+            add: (ScrollView new
+                padding: '0,0,0,24';
+                add: (self refreshItemsWrap: model);
                 yourself);
             yourself);
         yourself
@@ -4533,7 +4589,7 @@ StepperDemoPageApp >> view: model dispatch: dispatch [
         yourself
 ]
 
-"Migrated from MAUI SwipeViewDemoPage.xaml + SwipeViewDemoPageViewModel"
+"Migrated from MAUI SwipeViewDemoPage.xaml + SwipeViewDemoPage.DeleteCommand"
 SmalltalkMVUApp subclass: #SwipeViewDemoPageApp
     instanceVariableNames: ''
     classVariableNames: ''.
@@ -4541,10 +4597,9 @@ SmalltalkMVUApp subclass: #SwipeViewDemoPageApp
 SwipeViewDemoPageApp >> init [
     <protocol: 'mvu-lifecycle'>
     ^ #{
-        #animals -> #( ).
         #isDarkTheme -> false.
         #status -> 'Light theme'.
-        #items -> #( )
+        #items -> ('' mauiAnimals)
     }
 ]
 
@@ -4554,6 +4609,14 @@ SwipeViewDemoPageApp >> update: msg model: model [
     rawType := msg at: #type.
     msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
     ^ msgType match: #{
+        #deleteAnimal -> [
+            | name items next |
+            "MAUI DeleteCommand removes the Animal from Animals."
+            name := (msg at: #value) asString.
+            items := (model at: #items) ifNil: [ #( ) ].
+            next := items select: [ :a | (((a at: #name) asString) = name) not ].
+            model at: #items putImmutable: next
+        ].
         #switch_Toggled -> [
             | next dark |
             dark := (msg at: #value) == true.
@@ -4566,6 +4629,8 @@ SwipeViewDemoPageApp >> update: msg model: model [
 
 SwipeViewDemoPageApp >> view: model dispatch: dispatch [
     <protocol: 'ui-views'>
+    | items |
+    items := (model at: #items) ifNil: [ #( ) ].
     ^ VerticalStack new
         pageKey: #swipeViewDemo;
         equalChildren: true;
@@ -4588,7 +4653,7 @@ SwipeViewDemoPageApp >> view: model dispatch: dispatch [
                 margin: '0,4';
                 fontSize: 28;
                 fontFamily: 'InterBold';
-                color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+                color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
                 yourself);
             add: (Label new
                 text: 'Reveal context actions by swiping an item.';
@@ -4600,7 +4665,6 @@ SwipeViewDemoPageApp >> view: model dispatch: dispatch [
             yourself);
         add: (Card new
             padding: '14,10';
-            margin: 8;
             cornerRadius: 12;
             backgroundColor: '{AppThemeBinding Light=#EFEDF6, Dark=#24222F}';
             borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
@@ -4608,7 +4672,6 @@ SwipeViewDemoPageApp >> view: model dispatch: dispatch [
             rowWeight: 0;
             add: (Label new
                 text: 'Swipe an item to the left to delete it.';
-                margin: '0,4';
                 fontSize: 14;
                 fontFamily: 'InterRegular';
                 color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
@@ -4617,9 +4680,9 @@ SwipeViewDemoPageApp >> view: model dispatch: dispatch [
         add: (ScrollView new
             rowWeight: 1;
             add: (VerticalStack new
-                spacing: 0;
-                add: (self itemRows: (model at: #items) dispatch: dispatch);
-                add: (Spacer new height: 24; height: 24; minLength: 24; yourself);
+                spacing: 10;
+                add: (self itemRows: items dispatch: dispatch);
+                add: (Spacer new height: 24; minLength: 24; yourself);
                 yourself);
             yourself);
         yourself
@@ -4627,17 +4690,68 @@ SwipeViewDemoPageApp >> view: model dispatch: dispatch [
 
 SwipeViewDemoPageApp >> itemRows: items dispatch: dispatch [
     <protocol: 'ui-views'>
-    ^ items inject: (VerticalStack new spacing: 0; yourself) into: [ :col :item |
+    ^ items inject: (VerticalStack new spacing: 10; yourself) into: [ :col :item |
         col add: (self itemRow: item dispatch: dispatch)
     ]
 ]
 
+"MAUI SwipeView + Card row: icon tile, name, location; swipe left → DeepRose Delete."
 SwipeViewDemoPageApp >> itemRow: item dispatch: dispatch [
     <protocol: 'ui-views'>
-    ^ DockPanel new
-        padding: 12;
-        add: (Button new text: 'Delete'; dock: #right; backgroundColor: '#F43F5E'; foregroundColor: '#FFFFFF'; yourself);
-        add: (Label new text: 'Swipe item (actions shown inline on Live)' ; fontSize: 15; fontFamily: 'InterRegular'; color: '#17151F'; verticalAlignment: #center; yourself);
+    | name |
+    name := (item at: #name) asString.
+    ^ SwipeView new
+        rightItems: (Button new
+            text: 'Delete';
+            width: 88;
+            backgroundColor: '#BE123C';
+            foregroundColor: '#FFFFFF';
+            fontFamily: 'InterSemiBold';
+            onTap: [ dispatch value: #{ #type -> #deleteAnimal. #value -> name } ];
+            yourself);
+        add: (Card new
+            padding: 12;
+            cornerRadius: 18;
+            backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
+            borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+            borderThickness: 1;
+            add: (DockPanel new
+                spacing: 14;
+                add: (Card new
+                    width: 56;
+                    height: 56;
+                    dock: #left;
+                    padding: 0;
+                    cornerRadius: 14;
+                    borderThickness: 0;
+                    backgroundColor: '{AppThemeBinding Light=#EFEDF6, Dark=#24222F}';
+                    add: (Image new
+                        source: ((item at: #image) ifNil: [ '' ]) asString;
+                        width: 40;
+                        height: 40;
+                        alignment: #center;
+                        horizontalAlignment: #center;
+                        verticalAlignment: #center;
+                        yourself);
+                    yourself);
+                add: (VerticalStack new
+                    spacing: 2;
+                    verticalAlignment: #center;
+                    add: (Label new
+                        text: name;
+                        fontSize: 15;
+                        fontFamily: 'InterSemiBold';
+                        color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
+                        yourself);
+                    add: (Label new
+                        text: ((item at: #location) ifNil: [ '' ]) asString;
+                        fontSize: 12;
+                        fontFamily: 'InterRegular';
+                        color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+                        yourself);
+                    yourself);
+                yourself);
+            yourself);
         yourself
 ]
 
@@ -5039,7 +5153,6 @@ ControlGalleryApp >> init [
         #isDarkTheme -> false.
         #status -> 'Light theme'.
         #isChecked -> false.
-        #refreshCount -> 0.
         #selectedTime -> '9:00:00 AM'.
         #indicatorIndex -> 0.
         #absTicks -> 0.
@@ -5097,6 +5210,19 @@ ControlGalleryApp >> update: msg model: model [
             (((route asString) = 'progressBarDemo') ifTrue: [
                 next := next at: #progress putImmutable: 0
             ]).
+            "RefreshViewDemo seeds 50 color cards (shared #items was mauiAnimals)."
+            next := ((route asString) = 'refreshViewDemo')
+                ifTrue: [
+                    | seeded |
+                    seeded := next at: #isRefreshing putImmutable: false.
+                    seeded := seeded at: #items putImmutable: (RefreshViewDemoPageApp new makeItems: 50 startingAt: 1).
+                    seeded at: #nextItemNumber putImmutable: 51
+                ]
+                ifFalse: [ next ].
+            "SwipeView / CollectionView need animal rows after RefreshView overwrote #items."
+            next := ((route asString) = 'swipeViewDemo')
+                ifTrue: [ next at: #items putImmutable: ('' mauiAnimals) ]
+                ifFalse: [ next ].
             NavStackChrome withNav: #push model: next
         ].
         #setSearch -> [
@@ -5111,12 +5237,6 @@ ControlGalleryApp >> update: msg model: model [
                     NavStackChrome withNav: #pop model: (model at: #stack putImmutable: (stack removeAtImmutable: (stack size)))
                 ]
                 ifFalse: [ model ]
-        ].
-        #refreshItems -> [
-            | count |
-            count := model at: #refreshCount.
-            (count == nil) ifTrue: [ count := 0 ].
-            model at: #refreshCount putImmutable: (count + 1)
         ].
         #setSelectedTime -> [
             model at: #selectedTime putImmutable: ((msg at: #value) asString)

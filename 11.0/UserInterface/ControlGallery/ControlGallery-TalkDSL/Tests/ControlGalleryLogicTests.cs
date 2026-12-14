@@ -209,6 +209,67 @@ public class ControlGalleryLogicTests
     }
 
     [OptionalSiblingAppFact("ControlGallery")]
+    public void Open_refresh_view_demo_shows_wrap_grid_and_hint_count()
+    {
+        var (interp, app, model) = Boot();
+        var page = interp.Instantiate("RefreshViewDemoPageApp");
+        var pageModel = Assert.IsType<Dictionary<object, object?>>(interp.SendMessage(page, "init"));
+        Assert.Equal(50, Assert.IsType<List<object?>>(Dict(pageModel, "items")).Count);
+
+        var dump = Dump(View(interp, page!, pageModel));
+        Assert.Contains("RefreshView", dump, StringComparison.Ordinal);
+        Assert.Contains("WrapStack", dump, StringComparison.Ordinal);
+        Assert.Contains("Pull down to add items. Number of items: 50", dump, StringComparison.Ordinal);
+        Assert.Contains("Item 1", dump, StringComparison.Ordinal);
+        Assert.DoesNotContain("Refresh items", dump, StringComparison.Ordinal);
+        Assert.DoesNotContain("Items after refresh", dump, StringComparison.Ordinal);
+
+        var after = Send(interp, page!, pageModel, Dict(("type", Sym("refresh"))));
+        Assert.True(Dict(after, "isRefreshing") is true);
+
+        after = Send(interp, page!, after, Dict(("type", Sym("refreshDone"))));
+        Assert.False(Dict(after, "isRefreshing") is true);
+        Assert.Equal(100, Assert.IsType<List<object?>>(Dict(after, "items")).Count);
+        dump = Dump(View(interp, page!, after));
+        Assert.Contains("Number of items: 100", dump, StringComparison.Ordinal);
+
+        // Shell openControl must seed refresh items onto the shared gallery model.
+        model = Send(interp, app, model, Dict(("type", Sym("openControl")), ("route", Sym("refreshViewDemo"))));
+        Assert.Equal("refreshViewDemo", Top(model));
+        Assert.Equal(50, Assert.IsType<List<object?>>(Dict(model, "items")).Count);
+        Assert.Contains("Item 1", Dump(View(interp, app, model)), StringComparison.Ordinal);
+    }
+
+    [OptionalSiblingAppFact("ControlGallery")]
+    public void Open_swipe_view_demo_shows_animals_and_swipe_not_inline_delete()
+    {
+        var (interp, app, model) = Boot();
+        var page = interp.Instantiate("SwipeViewDemoPageApp");
+        var pageModel = Assert.IsType<Dictionary<object, object?>>(interp.SendMessage(page, "init"));
+        var items = Assert.IsType<List<object?>>(Dict(pageModel, "items"));
+        Assert.True(items.Count >= 3);
+
+        var dump = Dump(View(interp, page!, pageModel));
+        Assert.Contains("SwipeView", dump, StringComparison.Ordinal);
+        Assert.Contains("rightItems=", dump, StringComparison.Ordinal);
+        Assert.Contains("Monkey", dump, StringComparison.Ordinal);
+        Assert.Contains("Swipe an item to the left to delete it.", dump, StringComparison.Ordinal);
+        Assert.DoesNotContain("actions shown inline on Live", dump, StringComparison.Ordinal);
+
+        var firstName = Dict(Assert.IsType<Dictionary<object, object?>>(items[0]!), "name")?.ToString() ?? "Monkey";
+        var after = Send(interp, page!, pageModel, Dict(("type", Sym("deleteAnimal")), ("value", firstName)));
+        var remaining = Assert.IsType<List<object?>>(Dict(after, "items"));
+        Assert.Equal(items.Count - 1, remaining.Count);
+        Assert.DoesNotContain(firstName, Dump(View(interp, page!, after)), StringComparison.Ordinal);
+
+        model = Send(interp, app, model, Dict(("type", Sym("openControl")), ("route", Sym("swipeViewDemo"))));
+        Assert.Equal("swipeViewDemo", Top(model));
+        dump = Dump(View(interp, app, model));
+        Assert.Contains("SwipeView", dump, StringComparison.Ordinal);
+        Assert.Contains("Monkey", dump, StringComparison.Ordinal);
+    }
+
+    [OptionalSiblingAppFact("ControlGallery")]
     public void Open_collection_view_demo_uses_two_column_grid()
     {
         var (interp, app, model) = Boot();

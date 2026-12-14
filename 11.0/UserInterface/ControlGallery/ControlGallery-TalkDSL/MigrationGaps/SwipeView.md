@@ -2,16 +2,18 @@
 
 - **Status:** Resolved
 - **Category:** `Other`
-- **Summary:** SwipeView actions shown inline (Delete) on Live.
+- **Summary:** MAUI SwipeView — swipe left to reveal DeepRose Delete; animal cards with image/name/location.
 
 ## Implemented Smalltalk
 
 ```smalltalk
-"Resolved: DockPanel actions"
-"See Shared/ControlGallery.st — SwipeView actions shown inline (Delete) on Live."
+"See Shared/ControlGallery.st — SwipeViewDemoPageApp:
+  SwipeView rightItems: Delete; itemRow: animal Card;
+  #deleteAnimal removes from #items."
 ^ model
 ```
 
 ## Host / emitter notes
 
-SwipeView actions shown inline (Delete) on Live.
+- Live `BuildSwipeView` (HOST_PARITY: SwipeViewReveal).
+- Catalog + remigrate: `BundledResolvedGaps/SwipeView.md`, contract `SwipeViewDemo`.

@@ -3118,14 +3118,32 @@ public partial class RectangleDemoPageApp : TalkDSLMVUApp
 public partial class RefreshViewDemoPageApp : TalkDSLMVUApp
 {
 
-    #line 3807 "ControlGallery.st"
+    #line 3808 "ControlGallery.st"
+    public virtual object? Palette()
+    {
+        // Smalltalk: palette
+        return new List<object?> { "#7C5CFF", "#3B82F6", "#0284C7", "#0D9488", "#16A34A", "#F59E0B", "#EA580C", "#F43F5E", "#EC4899" };
+    }
+
+    #line 3813 "ControlGallery.st"
+    public virtual object? MakeItemsStartingAt(object? count, object? start)
+    {
+        // Smalltalk: makeItems:startingAt:
+        object? palette = null;
+        palette = this.Palette();
+        return 1.To(count).InjectInto(new List<object?>(), (Func<object?, object?, object?>)((object? items, object? i) => { return TalkDSLRuntime.AddImmutable(items, TalkDSLRuntime.Dict((new TalkDSLSymbol("name"), TalkDSLRuntime.Concat("Item ", TalkDSLRuntime.AsString(TalkDSLRuntime.Add(start, TalkDSLRuntime.Sub(i, 1))))), (new TalkDSLSymbol("color"), palette.AtRandom()))); }));
+    }
+
+    #line 3825 "ControlGallery.st"
     public override object? Init()
     {
         // Smalltalk: init
-        return TalkDSLRuntime.Dict((new TalkDSLSymbol("isRefreshing"), false), (new TalkDSLSymbol("items"), new List<object?>()), (new TalkDSLSymbol("status"), "Light theme"), (new TalkDSLSymbol("itemsCount"), ""), (new TalkDSLSymbol("isDarkTheme"), false));
+        object? items = null;
+        items = this.MakeItemsStartingAt(50, 1);
+        return TalkDSLRuntime.Dict((new TalkDSLSymbol("isRefreshing"), false), (new TalkDSLSymbol("items"), items), (new TalkDSLSymbol("nextItemNumber"), 51), (new TalkDSLSymbol("isDarkTheme"), false));
     }
 
-    #line 3818 "ControlGallery.st"
+    #line 3837 "ControlGallery.st"
     public override object? UpdateModel(object? msg, object? model)
     {
         // Smalltalk: update:model:
@@ -3133,30 +3151,50 @@ public partial class RefreshViewDemoPageApp : TalkDSLMVUApp
         object? msgType = null;
         rawType = TalkDSLRuntime.At(msg, new TalkDSLSymbol("type"));
         msgType = (TalkDSLRuntime.Bool(TalkDSLRuntime.Eq(rawType, null)) ? TalkDSLRuntime.CallBlock((Func<object?>)(() => { return msg; })) : TalkDSLRuntime.CallBlock((Func<object?>)(() => { return rawType; })));
-        return TalkDSLRuntime.Match(msgType, (new TalkDSLSymbol("refresh"), (Func<object?>)(() => { return TalkDSLRuntime.AtPutImmutable(model, new TalkDSLSymbol("status"), "refresh fired"); })), (new TalkDSLSymbol("switch_Toggled"), (Func<object?>)(() => { object? next = null; object? dark = null; dark = TalkDSLRuntime.Eq(TalkDSLRuntime.At(msg, new TalkDSLSymbol("value")), true); next = TalkDSLRuntime.AtPutImmutable(model, new TalkDSLSymbol("isDarkTheme"), dark); return TalkDSLRuntime.AtPutImmutable(next, new TalkDSLSymbol("status"), (TalkDSLRuntime.Bool(dark) ? TalkDSLRuntime.CallBlock((Func<object?>)(() => { return "Dark theme"; })) : TalkDSLRuntime.CallBlock((Func<object?>)(() => { return "Light theme"; })))); })), (new TalkDSLSymbol("_"), (Func<object?>)(() => { return model; })));
+        return TalkDSLRuntime.Match(msgType, (new TalkDSLSymbol("refresh"), (Func<object?>)(() => { object? next = null; _ = (TalkDSLRuntime.Bool(TalkDSLRuntime.Eq(TalkDSLRuntime.At(model, new TalkDSLSymbol("isRefreshing")), true)) ? TalkDSLRuntime.CallBlock((Func<object?>)(() => { return model; })) : null); next = TalkDSLRuntime.AtPutImmutable(model, new TalkDSLSymbol("isRefreshing"), true); return TalkDSLRuntime.WithCmd(next, TalkDSLCmd.Delay(2000, TalkDSLRuntime.Dict((new TalkDSLSymbol("type"), new TalkDSLSymbol("refreshDone"))))); })), (new TalkDSLSymbol("refreshDone"), (Func<object?>)(() => { object? items = null; object? start = null; object? added = null; object? next = null; object? n = null; items = TalkDSLRuntime.At(model, new TalkDSLSymbol("items")).IfNil((Func<object?>)(() => { return new List<object?>(); })); start = TalkDSLRuntime.At(model, new TalkDSLSymbol("nextItemNumber")).IfNil((Func<object?>)(() => { return TalkDSLRuntime.Add(TalkDSLRuntime.Size(items), 1); })); added = this.MakeItemsStartingAt(50, start); items = added.InjectInto(items, (Func<object?, object?, object?>)((object? acc, object? item) => { return TalkDSLRuntime.AddImmutable(acc, item); })); n = TalkDSLRuntime.Add(start, 50); next = TalkDSLRuntime.AtPutImmutable(model, new TalkDSLSymbol("items"), items); next = TalkDSLRuntime.AtPutImmutable(next, new TalkDSLSymbol("nextItemNumber"), n); return TalkDSLRuntime.AtPutImmutable(next, new TalkDSLSymbol("isRefreshing"), false); })), (new TalkDSLSymbol("switch_Toggled"), (Func<object?>)(() => { object? next = null; object? dark = null; dark = TalkDSLRuntime.Eq(TalkDSLRuntime.At(msg, new TalkDSLSymbol("value")), true); next = TalkDSLRuntime.AtPutImmutable(model, new TalkDSLSymbol("isDarkTheme"), dark); return next; })), (new TalkDSLSymbol("_"), (Func<object?>)(() => { return model; })));
     }
 
-    #line 3838 "ControlGallery.st"
+    #line 3871 "ControlGallery.st"
+    public virtual object? RefreshItemCard(object? item)
+    {
+        // Smalltalk: refreshItemCard:
+        return ((Func<object?>)(() => { object? _r1 = new TalkDSLWidget("VerticalStack"); _ = TalkDSLRuntime.WidgetProp(_r1, "width", 96); _ = TalkDSLRuntime.WidgetProp(_r1, "spacing", 6); _ = TalkDSLRuntime.WidgetProp(_r1, "margin", 6); _ = TalkDSLRuntime.WidgetAdd(_r1, ((Func<object?>)(() => { object? _r2 = new TalkDSLWidget("Card"); _ = TalkDSLRuntime.WidgetProp(_r2, "width", 96); _ = TalkDSLRuntime.WidgetProp(_r2, "height", 96); _ = TalkDSLRuntime.WidgetProp(_r2, "cornerRadius", 20); _ = TalkDSLRuntime.WidgetProp(_r2, "padding", 0); _ = TalkDSLRuntime.WidgetProp(_r2, "borderThickness", 0); _ = TalkDSLRuntime.WidgetProp(_r2, "backgroundColor", TalkDSLRuntime.At(item, new TalkDSLSymbol("color")).IfNil((Func<object?>)(() => { return "#7C5CFF"; }))); return _r2; }))()); _ = TalkDSLRuntime.WidgetAdd(_r1, ((Func<object?>)(() => { object? _r3 = new TalkDSLWidget("Label"); _ = TalkDSLRuntime.WidgetProp(_r3, "text", TalkDSLRuntime.AsString(TalkDSLRuntime.At(item, new TalkDSLSymbol("name")).IfNil((Func<object?>)(() => { return ""; })))); _ = TalkDSLRuntime.WidgetProp(_r3, "fontSize", 13); _ = TalkDSLRuntime.WidgetProp(_r3, "fontFamily", "InterRegular"); _ = TalkDSLRuntime.WidgetProp(_r3, "alignment", new TalkDSLSymbol("center")); _ = TalkDSLRuntime.WidgetProp(_r3, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r3; }))()); return _r1; }))();
+    }
+
+    #line 3895 "ControlGallery.st"
+    public virtual object? RefreshItemsWrap(object? model)
+    {
+        // Smalltalk: refreshItemsWrap:
+        object? items = null;
+        items = TalkDSLRuntime.At(model, new TalkDSLSymbol("items")).IfNil((Func<object?>)(() => { return new List<object?>(); }));
+        return items.InjectInto(((Func<object?>)(() => { object? _r1 = new TalkDSLWidget("WrapStack"); _ = TalkDSLRuntime.WidgetProp(_r1, "spacing", 0); return _r1; }))(), (Func<object?, object?, object?>)((object? row, object? item) => { return TalkDSLRuntime.WidgetAdd(row, this.RefreshItemCard(item)); }));
+    }
+
+    #line 3904 "ControlGallery.st"
     public override object? ViewDispatch(object? model, object? dispatch)
     {
         // Smalltalk: view:dispatch:
-        return ((Func<object?>)(() => { object? _r1 = new TalkDSLWidget("VerticalStack"); _ = TalkDSLRuntime.WidgetProp(_r1, "pageKey", new TalkDSLSymbol("refreshViewDemo")); _ = TalkDSLRuntime.WidgetProp(_r1, "equalChildren", true); _ = TalkDSLRuntime.WidgetProp(_r1, "spacing", 16); _ = TalkDSLRuntime.WidgetProp(_r1, "padding", "20,8,20,0"); _ = TalkDSLRuntime.WidgetProp(_r1, "userAppTheme", (TalkDSLRuntime.Bool(TalkDSLRuntime.Eq(TalkDSLRuntime.At(model, new TalkDSLSymbol("isDarkTheme")), true)) ? TalkDSLRuntime.CallBlock((Func<object?>)(() => { return new TalkDSLSymbol("dark"); })) : TalkDSLRuntime.CallBlock((Func<object?>)(() => { return new TalkDSLSymbol("light"); })))); _ = TalkDSLRuntime.WidgetAdd(_r1, ((Func<object?>)(() => { object? _r2 = new TalkDSLWidget("VerticalStack"); _ = TalkDSLRuntime.WidgetProp(_r2, "spacing", 6); _ = TalkDSLRuntime.WidgetProp(_r2, "rowWeight", 0); _ = TalkDSLRuntime.WidgetAdd(_r2, ((Func<object?>)(() => { object? _r3 = new TalkDSLWidget("Label"); _ = TalkDSLRuntime.WidgetProp(_r3, "text", "COLLECTIONS"); _ = TalkDSLRuntime.WidgetProp(_r3, "margin", "0,4"); _ = TalkDSLRuntime.WidgetProp(_r3, "fontSize", 12); _ = TalkDSLRuntime.WidgetProp(_r3, "fontFamily", "InterSemiBold"); _ = TalkDSLRuntime.WidgetProp(_r3, "characterSpacing", 1.2); _ = TalkDSLRuntime.WidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); return _r3; }))()); _ = TalkDSLRuntime.WidgetAdd(_r2, ((Func<object?>)(() => { object? _r4 = new TalkDSLWidget("Label"); _ = TalkDSLRuntime.WidgetProp(_r4, "text", "RefreshView"); _ = TalkDSLRuntime.WidgetProp(_r4, "margin", "0,4"); _ = TalkDSLRuntime.WidgetProp(_r4, "fontSize", 28); _ = TalkDSLRuntime.WidgetProp(_r4, "fontFamily", "InterBold"); _ = TalkDSLRuntime.WidgetProp(_r4, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r4; }))()); _ = TalkDSLRuntime.WidgetAdd(_r2, ((Func<object?>)(() => { object? _r5 = new TalkDSLWidget("Label"); _ = TalkDSLRuntime.WidgetProp(_r5, "text", "Add pull-to-refresh to scrollable content."); _ = TalkDSLRuntime.WidgetProp(_r5, "margin", "0,4"); _ = TalkDSLRuntime.WidgetProp(_r5, "fontSize", 16); _ = TalkDSLRuntime.WidgetProp(_r5, "fontFamily", "InterRegular"); _ = TalkDSLRuntime.WidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r5; }))()); return _r2; }))()); _ = TalkDSLRuntime.WidgetAdd(_r1, ((Func<object?>)(() => { object? _r6 = new TalkDSLWidget("Card"); _ = TalkDSLRuntime.WidgetProp(_r6, "padding", "14,10"); _ = TalkDSLRuntime.WidgetProp(_r6, "margin", 8); _ = TalkDSLRuntime.WidgetProp(_r6, "cornerRadius", 12); _ = TalkDSLRuntime.WidgetProp(_r6, "backgroundColor", "{AppThemeBinding Light=#EFEDF6, Dark=#24222F}"); _ = TalkDSLRuntime.WidgetProp(_r6, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); _ = TalkDSLRuntime.WidgetProp(_r6, "borderThickness", 1); _ = TalkDSLRuntime.WidgetProp(_r6, "rowWeight", 0); _ = TalkDSLRuntime.WidgetAdd(_r6, ((Func<object?>)(() => { object? _r7 = new TalkDSLWidget("Label"); _ = TalkDSLRuntime.WidgetProp(_r7, "text", TalkDSLRuntime.Concat("Pull down to add items. Number of items: ", TalkDSLRuntime.AsString(TalkDSLRuntime.At(model, new TalkDSLSymbol("itemsCount"))))); _ = TalkDSLRuntime.WidgetProp(_r7, "margin", "0,4"); _ = TalkDSLRuntime.WidgetProp(_r7, "fontSize", 14); _ = TalkDSLRuntime.WidgetProp(_r7, "fontFamily", "InterRegular"); _ = TalkDSLRuntime.WidgetProp(_r7, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r7; }))()); return _r6; }))()); _ = TalkDSLRuntime.WidgetAdd(_r1, ((Func<object?>)(() => { object? _r8 = new TalkDSLWidget("VerticalStack"); _ = TalkDSLRuntime.WidgetProp(_r8, "spacing", 12); _ = TalkDSLRuntime.WidgetProp(_r8, "rowWeight", 1); _ = TalkDSLRuntime.WidgetAdd(_r8, ((Func<object?>)(() => { object? _r9 = new TalkDSLWidget("Button"); _ = TalkDSLRuntime.WidgetProp(_r9, "text", "Refresh items"); _ = TalkDSLRuntime.WidgetProp(_r9, "onTap", (Func<object?>)(() => { return TalkDSLRuntime.CallBlock(dispatch, new TalkDSLSymbol("refreshItems")); })); return _r9; }))()); _ = TalkDSLRuntime.WidgetAdd(_r8, ((Func<object?>)(() => { object? _r10 = new TalkDSLWidget("Label"); _ = TalkDSLRuntime.WidgetProp(_r10, "text", TalkDSLRuntime.Concat("Items after refresh: ", (TalkDSLRuntime.Bool(TalkDSLRuntime.Eq(TalkDSLRuntime.At(model, new TalkDSLSymbol("refreshCount")), null)) ? TalkDSLRuntime.CallBlock((Func<object?>)(() => { return "0"; })) : TalkDSLRuntime.CallBlock((Func<object?>)(() => { return TalkDSLRuntime.AsString(TalkDSLRuntime.At(model, new TalkDSLSymbol("refreshCount"))); }))))); _ = TalkDSLRuntime.WidgetProp(_r10, "fontSize", 14); _ = TalkDSLRuntime.WidgetProp(_r10, "fontFamily", "InterRegular"); _ = TalkDSLRuntime.WidgetProp(_r10, "color", "#5B5670"); return _r10; }))()); _ = TalkDSLRuntime.WidgetAdd(_r8, ((Func<object?>)(() => { object? _r11 = new TalkDSLWidget("HorizontalStack"); _ = TalkDSLRuntime.WidgetProp(_r11, "spacing", 12); _ = TalkDSLRuntime.WidgetAdd(_r11, ((Func<object?>)(() => { object? _r12 = new TalkDSLWidget("Card"); _ = TalkDSLRuntime.WidgetProp(_r12, "width", 96); _ = TalkDSLRuntime.WidgetProp(_r12, "height", 96); _ = TalkDSLRuntime.WidgetProp(_r12, "cornerRadius", 20); _ = TalkDSLRuntime.WidgetProp(_r12, "padding", 0); _ = TalkDSLRuntime.WidgetProp(_r12, "borderThickness", 0); _ = TalkDSLRuntime.WidgetProp(_r12, "backgroundColor", "#F43F5E"); return _r12; }))()); _ = TalkDSLRuntime.WidgetAdd(_r11, ((Func<object?>)(() => { object? _r13 = new TalkDSLWidget("Card"); _ = TalkDSLRuntime.WidgetProp(_r13, "width", 96); _ = TalkDSLRuntime.WidgetProp(_r13, "height", 96); _ = TalkDSLRuntime.WidgetProp(_r13, "cornerRadius", 20); _ = TalkDSLRuntime.WidgetProp(_r13, "padding", 0); _ = TalkDSLRuntime.WidgetProp(_r13, "borderThickness", 0); _ = TalkDSLRuntime.WidgetProp(_r13, "backgroundColor", "#16A34A"); return _r13; }))()); _ = TalkDSLRuntime.WidgetAdd(_r11, ((Func<object?>)(() => { object? _r14 = new TalkDSLWidget("Card"); _ = TalkDSLRuntime.WidgetProp(_r14, "width", 96); _ = TalkDSLRuntime.WidgetProp(_r14, "height", 96); _ = TalkDSLRuntime.WidgetProp(_r14, "cornerRadius", 20); _ = TalkDSLRuntime.WidgetProp(_r14, "padding", 0); _ = TalkDSLRuntime.WidgetProp(_r14, "borderThickness", 0); _ = TalkDSLRuntime.WidgetProp(_r14, "backgroundColor", "#3B82F6"); return _r14; }))()); return _r11; }))()); return _r8; }))()); return _r1; }))();
+        object? items = null;
+        object? count = null;
+        items = TalkDSLRuntime.At(model, new TalkDSLSymbol("items")).IfNil((Func<object?>)(() => { return new List<object?>(); }));
+        count = TalkDSLRuntime.Size(items);
+        return ((Func<object?>)(() => { object? _r1 = new TalkDSLWidget("VerticalStack"); _ = TalkDSLRuntime.WidgetProp(_r1, "pageKey", new TalkDSLSymbol("refreshViewDemo")); _ = TalkDSLRuntime.WidgetProp(_r1, "equalChildren", true); _ = TalkDSLRuntime.WidgetProp(_r1, "spacing", 16); _ = TalkDSLRuntime.WidgetProp(_r1, "padding", "20,8,20,0"); _ = TalkDSLRuntime.WidgetProp(_r1, "userAppTheme", (TalkDSLRuntime.Bool(TalkDSLRuntime.Eq(TalkDSLRuntime.At(model, new TalkDSLSymbol("isDarkTheme")), true)) ? TalkDSLRuntime.CallBlock((Func<object?>)(() => { return new TalkDSLSymbol("dark"); })) : TalkDSLRuntime.CallBlock((Func<object?>)(() => { return new TalkDSLSymbol("light"); })))); _ = TalkDSLRuntime.WidgetAdd(_r1, ((Func<object?>)(() => { object? _r2 = new TalkDSLWidget("VerticalStack"); _ = TalkDSLRuntime.WidgetProp(_r2, "spacing", 6); _ = TalkDSLRuntime.WidgetProp(_r2, "rowWeight", 0); _ = TalkDSLRuntime.WidgetAdd(_r2, ((Func<object?>)(() => { object? _r3 = new TalkDSLWidget("Label"); _ = TalkDSLRuntime.WidgetProp(_r3, "text", "COLLECTIONS"); _ = TalkDSLRuntime.WidgetProp(_r3, "margin", "0,4"); _ = TalkDSLRuntime.WidgetProp(_r3, "fontSize", 12); _ = TalkDSLRuntime.WidgetProp(_r3, "fontFamily", "InterSemiBold"); _ = TalkDSLRuntime.WidgetProp(_r3, "characterSpacing", 1.2); _ = TalkDSLRuntime.WidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); return _r3; }))()); _ = TalkDSLRuntime.WidgetAdd(_r2, ((Func<object?>)(() => { object? _r4 = new TalkDSLWidget("Label"); _ = TalkDSLRuntime.WidgetProp(_r4, "text", "RefreshView"); _ = TalkDSLRuntime.WidgetProp(_r4, "margin", "0,4"); _ = TalkDSLRuntime.WidgetProp(_r4, "fontSize", 28); _ = TalkDSLRuntime.WidgetProp(_r4, "fontFamily", "InterBold"); _ = TalkDSLRuntime.WidgetProp(_r4, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); return _r4; }))()); _ = TalkDSLRuntime.WidgetAdd(_r2, ((Func<object?>)(() => { object? _r5 = new TalkDSLWidget("Label"); _ = TalkDSLRuntime.WidgetProp(_r5, "text", "Add pull-to-refresh to scrollable content."); _ = TalkDSLRuntime.WidgetProp(_r5, "margin", "0,4"); _ = TalkDSLRuntime.WidgetProp(_r5, "fontSize", 16); _ = TalkDSLRuntime.WidgetProp(_r5, "fontFamily", "InterRegular"); _ = TalkDSLRuntime.WidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r5; }))()); return _r2; }))()); _ = TalkDSLRuntime.WidgetAdd(_r1, ((Func<object?>)(() => { object? _r6 = new TalkDSLWidget("Card"); _ = TalkDSLRuntime.WidgetProp(_r6, "padding", "14,10"); _ = TalkDSLRuntime.WidgetProp(_r6, "cornerRadius", 12); _ = TalkDSLRuntime.WidgetProp(_r6, "backgroundColor", "{AppThemeBinding Light=#EFEDF6, Dark=#24222F}"); _ = TalkDSLRuntime.WidgetProp(_r6, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); _ = TalkDSLRuntime.WidgetProp(_r6, "borderThickness", 1); _ = TalkDSLRuntime.WidgetProp(_r6, "rowWeight", 0); _ = TalkDSLRuntime.WidgetAdd(_r6, ((Func<object?>)(() => { object? _r7 = new TalkDSLWidget("Label"); _ = TalkDSLRuntime.WidgetProp(_r7, "text", TalkDSLRuntime.Concat("Pull down to add items. Number of items: ", TalkDSLRuntime.AsString(count))); _ = TalkDSLRuntime.WidgetProp(_r7, "fontSize", 14); _ = TalkDSLRuntime.WidgetProp(_r7, "fontFamily", "InterRegular"); _ = TalkDSLRuntime.WidgetProp(_r7, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r7; }))()); return _r6; }))()); _ = TalkDSLRuntime.WidgetAdd(_r1, ((Func<object?>)(() => { object? _r8 = new TalkDSLWidget("RefreshView"); _ = TalkDSLRuntime.WidgetProp(_r8, "rowWeight", 1); _ = TalkDSLRuntime.WidgetProp(_r8, "isRefreshing", TalkDSLRuntime.Eq(TalkDSLRuntime.At(model, new TalkDSLSymbol("isRefreshing")), true)); _ = TalkDSLRuntime.WidgetProp(_r8, "onRefresh", (Func<object?>)(() => { return TalkDSLRuntime.CallBlock(dispatch, TalkDSLRuntime.Dict((new TalkDSLSymbol("type"), new TalkDSLSymbol("refresh")))); })); _ = TalkDSLRuntime.WidgetAdd(_r8, ((Func<object?>)(() => { object? _r9 = new TalkDSLWidget("ScrollView"); _ = TalkDSLRuntime.WidgetProp(_r9, "padding", "0,0,0,24"); _ = TalkDSLRuntime.WidgetAdd(_r9, this.RefreshItemsWrap(model)); return _r9; }))()); return _r8; }))()); return _r1; }))();
     }
 }
 #line default
 
-#line 3912 "ControlGallery.st"
+#line 3968 "ControlGallery.st"
 public partial class RelativeLayoutDemoPageApp : TalkDSLMVUApp
 {
 
-    #line 3916 "ControlGallery.st"
+    #line 3972 "ControlGallery.st"
     public override object? Init()
     {
         // Smalltalk: init
         return TalkDSLRuntime.Dict((new TalkDSLSymbol("isDarkTheme"), false), (new TalkDSLSymbol("status"), "Light theme"));
     }
 
-    #line 3924 "ControlGallery.st"
+    #line 3980 "ControlGallery.st"
     public override object? UpdateModel(object? msg, object? model)
     {
         // Smalltalk: update:model:
@@ -3167,7 +3205,7 @@ public partial class RelativeLayoutDemoPageApp : TalkDSLMVUApp
         return TalkDSLRuntime.Match(msgType, (new TalkDSLSymbol("switch_Toggled"), (Func<object?>)(() => { object? next = null; object? dark = null; dark = TalkDSLRuntime.Eq(TalkDSLRuntime.At(msg, new TalkDSLSymbol("value")), true); next = TalkDSLRuntime.AtPutImmutable(model, new TalkDSLSymbol("isDarkTheme"), dark); return TalkDSLRuntime.AtPutImmutable(next, new TalkDSLSymbol("status"), (TalkDSLRuntime.Bool(dark) ? TalkDSLRuntime.CallBlock((Func<object?>)(() => { return "Dark theme"; })) : TalkDSLRuntime.CallBlock((Func<object?>)(() => { return "Light theme"; })))); })), (new TalkDSLSymbol("_"), (Func<object?>)(() => { return model; })));
     }
 
-    #line 3940 "ControlGallery.st"
+    #line 3996 "ControlGallery.st"
     public override object? ViewDispatch(object? model, object? dispatch)
     {
         // Smalltalk: view:dispatch:
@@ -3176,18 +3214,18 @@ public partial class RelativeLayoutDemoPageApp : TalkDSLMVUApp
 }
 #line default
 
-#line 3991 "ControlGallery.st"
+#line 4047 "ControlGallery.st"
 public partial class ScrollViewDemoPageApp : TalkDSLMVUApp
 {
 
-    #line 3995 "ControlGallery.st"
+    #line 4051 "ControlGallery.st"
     public override object? Init()
     {
         // Smalltalk: init
         return TalkDSLRuntime.Dict((new TalkDSLSymbol("isDarkTheme"), false), (new TalkDSLSymbol("status"), "Light theme"));
     }
 
-    #line 4003 "ControlGallery.st"
+    #line 4059 "ControlGallery.st"
     public override object? UpdateModel(object? msg, object? model)
     {
         // Smalltalk: update:model:
@@ -3198,7 +3236,7 @@ public partial class ScrollViewDemoPageApp : TalkDSLMVUApp
         return TalkDSLRuntime.Match(msgType, (new TalkDSLSymbol("switch_Toggled"), (Func<object?>)(() => { object? next = null; object? dark = null; dark = TalkDSLRuntime.Eq(TalkDSLRuntime.At(msg, new TalkDSLSymbol("value")), true); next = TalkDSLRuntime.AtPutImmutable(model, new TalkDSLSymbol("isDarkTheme"), dark); return TalkDSLRuntime.AtPutImmutable(next, new TalkDSLSymbol("status"), (TalkDSLRuntime.Bool(dark) ? TalkDSLRuntime.CallBlock((Func<object?>)(() => { return "Dark theme"; })) : TalkDSLRuntime.CallBlock((Func<object?>)(() => { return "Light theme"; })))); })), (new TalkDSLSymbol("_"), (Func<object?>)(() => { return model; })));
     }
 
-    #line 4019 "ControlGallery.st"
+    #line 4075 "ControlGallery.st"
     public override object? ViewDispatch(object? model, object? dispatch)
     {
         // Smalltalk: view:dispatch:
@@ -3207,18 +3245,18 @@ public partial class ScrollViewDemoPageApp : TalkDSLMVUApp
 }
 #line default
 
-#line 4082 "ControlGallery.st"
+#line 4138 "ControlGallery.st"
 public partial class SearchBarDemoPageApp : TalkDSLMVUApp
 {
 
-    #line 4086 "ControlGallery.st"
+    #line 4142 "ControlGallery.st"
     public override object? Init()
     {
         // Smalltalk: init
         return TalkDSLRuntime.Dict((new TalkDSLSymbol("searchQuery"), ""), (new TalkDSLSymbol("searchResults"), "Results appear here. Try searching for Color or Margin."), (new TalkDSLSymbol("isDarkTheme"), false), (new TalkDSLSymbol("status"), "Light theme"));
     }
 
-    #line 4096 "ControlGallery.st"
+    #line 4152 "ControlGallery.st"
     public override object? UpdateModel(object? msg, object? model)
     {
         // Smalltalk: update:model:
@@ -3229,7 +3267,7 @@ public partial class SearchBarDemoPageApp : TalkDSLMVUApp
         return TalkDSLRuntime.Match(msgType, (new TalkDSLSymbol("setSearchQuery"), (Func<object?>)(() => { return TalkDSLRuntime.AtPutImmutable(model, new TalkDSLSymbol("searchQuery"), TalkDSLRuntime.AsString(TalkDSLRuntime.At(msg, new TalkDSLSymbol("value")))); })), (new TalkDSLSymbol("search"), (Func<object?>)(() => { return TalkDSLRuntime.AtPutImmutable(model, new TalkDSLSymbol("searchResults"), TalkDSLRuntime.SearchMauiProperties(TalkDSLRuntime.AsString(TalkDSLRuntime.At(model, new TalkDSLSymbol("searchQuery"))))); })), (new TalkDSLSymbol("switch_Toggled"), (Func<object?>)(() => { object? next = null; object? dark = null; dark = TalkDSLRuntime.Eq(TalkDSLRuntime.At(msg, new TalkDSLSymbol("value")), true); next = TalkDSLRuntime.AtPutImmutable(model, new TalkDSLSymbol("isDarkTheme"), dark); return TalkDSLRuntime.AtPutImmutable(next, new TalkDSLSymbol("status"), (TalkDSLRuntime.Bool(dark) ? TalkDSLRuntime.CallBlock((Func<object?>)(() => { return "Dark theme"; })) : TalkDSLRuntime.CallBlock((Func<object?>)(() => { return "Light theme"; })))); })), (new TalkDSLSymbol("_"), (Func<object?>)(() => { return model; })));
     }
 
-    #line 4118 "ControlGallery.st"
+    #line 4174 "ControlGallery.st"
     public override object? ViewDispatch(object? model, object? dispatch)
     {
         // Smalltalk: view:dispatch:
@@ -3238,18 +3276,18 @@ public partial class SearchBarDemoPageApp : TalkDSLMVUApp
 }
 #line default
 
-#line 4189 "ControlGallery.st"
+#line 4245 "ControlGallery.st"
 public partial class SliderDemoPageApp : TalkDSLMVUApp
 {
 
-    #line 4193 "ControlGallery.st"
+    #line 4249 "ControlGallery.st"
     public override object? Init()
     {
         // Smalltalk: init
         return TalkDSLRuntime.Dict((new TalkDSLSymbol("value"), 0), (new TalkDSLSymbol("isDarkTheme"), false), (new TalkDSLSymbol("status"), "Light theme"));
     }
 
-    #line 4202 "ControlGallery.st"
+    #line 4258 "ControlGallery.st"
     public override object? UpdateModel(object? msg, object? model)
     {
         // Smalltalk: update:model:
@@ -3260,7 +3298,7 @@ public partial class SliderDemoPageApp : TalkDSLMVUApp
         return TalkDSLRuntime.Match(msgType, (new TalkDSLSymbol("setValue"), (Func<object?>)(() => { return TalkDSLRuntime.AtPutImmutable(model, new TalkDSLSymbol("value"), TalkDSLRuntime.At(msg, new TalkDSLSymbol("value"))); })), (new TalkDSLSymbol("switch_Toggled"), (Func<object?>)(() => { object? next = null; object? dark = null; dark = TalkDSLRuntime.Eq(TalkDSLRuntime.At(msg, new TalkDSLSymbol("value")), true); next = TalkDSLRuntime.AtPutImmutable(model, new TalkDSLSymbol("isDarkTheme"), dark); return TalkDSLRuntime.AtPutImmutable(next, new TalkDSLSymbol("status"), (TalkDSLRuntime.Bool(dark) ? TalkDSLRuntime.CallBlock((Func<object?>)(() => { return "Dark theme"; })) : TalkDSLRuntime.CallBlock((Func<object?>)(() => { return "Light theme"; })))); })), (new TalkDSLSymbol("_"), (Func<object?>)(() => { return model; })));
     }
 
-    #line 4221 "ControlGallery.st"
+    #line 4277 "ControlGallery.st"
     public override object? ViewDispatch(object? model, object? dispatch)
     {
         // Smalltalk: view:dispatch:
@@ -3269,18 +3307,18 @@ public partial class SliderDemoPageApp : TalkDSLMVUApp
 }
 #line default
 
-#line 4285 "ControlGallery.st"
+#line 4341 "ControlGallery.st"
 public partial class StackLayoutDemoPageApp : TalkDSLMVUApp
 {
 
-    #line 4289 "ControlGallery.st"
+    #line 4345 "ControlGallery.st"
     public override object? Init()
     {
         // Smalltalk: init
         return TalkDSLRuntime.Dict((new TalkDSLSymbol("isDarkTheme"), false), (new TalkDSLSymbol("status"), "Light theme"));
     }
 
-    #line 4297 "ControlGallery.st"
+    #line 4353 "ControlGallery.st"
     public override object? UpdateModel(object? msg, object? model)
     {
         // Smalltalk: update:model:
@@ -3291,7 +3329,7 @@ public partial class StackLayoutDemoPageApp : TalkDSLMVUApp
         return TalkDSLRuntime.Match(msgType, (new TalkDSLSymbol("switch_Toggled"), (Func<object?>)(() => { object? next = null; object? dark = null; dark = TalkDSLRuntime.Eq(TalkDSLRuntime.At(msg, new TalkDSLSymbol("value")), true); next = TalkDSLRuntime.AtPutImmutable(model, new TalkDSLSymbol("isDarkTheme"), dark); return TalkDSLRuntime.AtPutImmutable(next, new TalkDSLSymbol("status"), (TalkDSLRuntime.Bool(dark) ? TalkDSLRuntime.CallBlock((Func<object?>)(() => { return "Dark theme"; })) : TalkDSLRuntime.CallBlock((Func<object?>)(() => { return "Light theme"; })))); })), (new TalkDSLSymbol("_"), (Func<object?>)(() => { return model; })));
     }
 
-    #line 4313 "ControlGallery.st"
+    #line 4369 "ControlGallery.st"
     public override object? ViewDispatch(object? model, object? dispatch)
     {
         // Smalltalk: view:dispatch:
@@ -3300,18 +3338,18 @@ public partial class StackLayoutDemoPageApp : TalkDSLMVUApp
 }
 #line default
 
-#line 4441 "ControlGallery.st"
+#line 4497 "ControlGallery.st"
 public partial class StepperDemoPageApp : TalkDSLMVUApp
 {
 
-    #line 4445 "ControlGallery.st"
+    #line 4501 "ControlGallery.st"
     public override object? Init()
     {
         // Smalltalk: init
         return TalkDSLRuntime.Dict((new TalkDSLSymbol("value"), 0), (new TalkDSLSymbol("isDarkTheme"), false), (new TalkDSLSymbol("status"), "Light theme"));
     }
 
-    #line 4454 "ControlGallery.st"
+    #line 4510 "ControlGallery.st"
     public override object? UpdateModel(object? msg, object? model)
     {
         // Smalltalk: update:model:
@@ -3322,7 +3360,7 @@ public partial class StepperDemoPageApp : TalkDSLMVUApp
         return TalkDSLRuntime.Match(msgType, (new TalkDSLSymbol("setValue"), (Func<object?>)(() => { return TalkDSLRuntime.AtPutImmutable(model, new TalkDSLSymbol("value"), TalkDSLRuntime.At(msg, new TalkDSLSymbol("value"))); })), (new TalkDSLSymbol("switch_Toggled"), (Func<object?>)(() => { object? next = null; object? dark = null; dark = TalkDSLRuntime.Eq(TalkDSLRuntime.At(msg, new TalkDSLSymbol("value")), true); next = TalkDSLRuntime.AtPutImmutable(model, new TalkDSLSymbol("isDarkTheme"), dark); return TalkDSLRuntime.AtPutImmutable(next, new TalkDSLSymbol("status"), (TalkDSLRuntime.Bool(dark) ? TalkDSLRuntime.CallBlock((Func<object?>)(() => { return "Dark theme"; })) : TalkDSLRuntime.CallBlock((Func<object?>)(() => { return "Light theme"; })))); })), (new TalkDSLSymbol("_"), (Func<object?>)(() => { return model; })));
     }
 
-    #line 4473 "ControlGallery.st"
+    #line 4529 "ControlGallery.st"
     public override object? ViewDispatch(object? model, object? dispatch)
     {
         // Smalltalk: view:dispatch:
@@ -3331,18 +3369,18 @@ public partial class StepperDemoPageApp : TalkDSLMVUApp
 }
 #line default
 
-#line 4537 "ControlGallery.st"
+#line 4593 "ControlGallery.st"
 public partial class SwipeViewDemoPageApp : TalkDSLMVUApp
 {
 
-    #line 4541 "ControlGallery.st"
+    #line 4597 "ControlGallery.st"
     public override object? Init()
     {
         // Smalltalk: init
-        return TalkDSLRuntime.Dict((new TalkDSLSymbol("animals"), new List<object?>()), (new TalkDSLSymbol("isDarkTheme"), false), (new TalkDSLSymbol("status"), "Light theme"), (new TalkDSLSymbol("items"), new List<object?>()));
+        return TalkDSLRuntime.Dict((new TalkDSLSymbol("isDarkTheme"), false), (new TalkDSLSymbol("status"), "Light theme"), (new TalkDSLSymbol("items"), TalkDSLRuntime.MauiAnimals()));
     }
 
-    #line 4551 "ControlGallery.st"
+    #line 4606 "ControlGallery.st"
     public override object? UpdateModel(object? msg, object? model)
     {
         // Smalltalk: update:model:
@@ -3350,44 +3388,48 @@ public partial class SwipeViewDemoPageApp : TalkDSLMVUApp
         object? msgType = null;
         rawType = TalkDSLRuntime.At(msg, new TalkDSLSymbol("type"));
         msgType = (TalkDSLRuntime.Bool(TalkDSLRuntime.Eq(rawType, null)) ? TalkDSLRuntime.CallBlock((Func<object?>)(() => { return msg; })) : TalkDSLRuntime.CallBlock((Func<object?>)(() => { return rawType; })));
-        return TalkDSLRuntime.Match(msgType, (new TalkDSLSymbol("switch_Toggled"), (Func<object?>)(() => { object? next = null; object? dark = null; dark = TalkDSLRuntime.Eq(TalkDSLRuntime.At(msg, new TalkDSLSymbol("value")), true); next = TalkDSLRuntime.AtPutImmutable(model, new TalkDSLSymbol("isDarkTheme"), dark); return TalkDSLRuntime.AtPutImmutable(next, new TalkDSLSymbol("status"), (TalkDSLRuntime.Bool(dark) ? TalkDSLRuntime.CallBlock((Func<object?>)(() => { return "Dark theme"; })) : TalkDSLRuntime.CallBlock((Func<object?>)(() => { return "Light theme"; })))); })), (new TalkDSLSymbol("_"), (Func<object?>)(() => { return model; })));
+        return TalkDSLRuntime.Match(msgType, (new TalkDSLSymbol("deleteAnimal"), (Func<object?>)(() => { object? name = null; object? items = null; object? next = null; name = TalkDSLRuntime.AsString(TalkDSLRuntime.At(msg, new TalkDSLSymbol("value"))); items = TalkDSLRuntime.At(model, new TalkDSLSymbol("items")).IfNil((Func<object?>)(() => { return new List<object?>(); })); next = TalkDSLRuntime.Select(items, (Func<object?, object?>)((object? a) => { return TalkDSLRuntime.Not(TalkDSLRuntime.Eq(TalkDSLRuntime.AsString(TalkDSLRuntime.At(a, new TalkDSLSymbol("name"))), name)); })); return TalkDSLRuntime.AtPutImmutable(model, new TalkDSLSymbol("items"), next); })), (new TalkDSLSymbol("switch_Toggled"), (Func<object?>)(() => { object? next = null; object? dark = null; dark = TalkDSLRuntime.Eq(TalkDSLRuntime.At(msg, new TalkDSLSymbol("value")), true); next = TalkDSLRuntime.AtPutImmutable(model, new TalkDSLSymbol("isDarkTheme"), dark); return TalkDSLRuntime.AtPutImmutable(next, new TalkDSLSymbol("status"), (TalkDSLRuntime.Bool(dark) ? TalkDSLRuntime.CallBlock((Func<object?>)(() => { return "Dark theme"; })) : TalkDSLRuntime.CallBlock((Func<object?>)(() => { return "Light theme"; })))); })), (new TalkDSLSymbol("_"), (Func<object?>)(() => { return model; })));
     }
 
-    #line 4567 "ControlGallery.st"
+    #line 4630 "ControlGallery.st"
     public override object? ViewDispatch(object? model, object? dispatch)
     {
         // Smalltalk: view:dispatch:
-        return ((Func<object?>)(() => { object? _r1 = new TalkDSLWidget("VerticalStack"); _ = TalkDSLRuntime.WidgetProp(_r1, "pageKey", new TalkDSLSymbol("swipeViewDemo")); _ = TalkDSLRuntime.WidgetProp(_r1, "equalChildren", true); _ = TalkDSLRuntime.WidgetProp(_r1, "spacing", 16); _ = TalkDSLRuntime.WidgetProp(_r1, "padding", "20,8,20,0"); _ = TalkDSLRuntime.WidgetProp(_r1, "userAppTheme", (TalkDSLRuntime.Bool(TalkDSLRuntime.Eq(TalkDSLRuntime.At(model, new TalkDSLSymbol("isDarkTheme")), true)) ? TalkDSLRuntime.CallBlock((Func<object?>)(() => { return new TalkDSLSymbol("dark"); })) : TalkDSLRuntime.CallBlock((Func<object?>)(() => { return new TalkDSLSymbol("light"); })))); _ = TalkDSLRuntime.WidgetAdd(_r1, ((Func<object?>)(() => { object? _r2 = new TalkDSLWidget("VerticalStack"); _ = TalkDSLRuntime.WidgetProp(_r2, "spacing", 6); _ = TalkDSLRuntime.WidgetProp(_r2, "rowWeight", 0); _ = TalkDSLRuntime.WidgetAdd(_r2, ((Func<object?>)(() => { object? _r3 = new TalkDSLWidget("Label"); _ = TalkDSLRuntime.WidgetProp(_r3, "text", "COLLECTIONS"); _ = TalkDSLRuntime.WidgetProp(_r3, "margin", "0,4"); _ = TalkDSLRuntime.WidgetProp(_r3, "fontSize", 12); _ = TalkDSLRuntime.WidgetProp(_r3, "fontFamily", "InterSemiBold"); _ = TalkDSLRuntime.WidgetProp(_r3, "characterSpacing", 1.2); _ = TalkDSLRuntime.WidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); return _r3; }))()); _ = TalkDSLRuntime.WidgetAdd(_r2, ((Func<object?>)(() => { object? _r4 = new TalkDSLWidget("Label"); _ = TalkDSLRuntime.WidgetProp(_r4, "text", "SwipeView"); _ = TalkDSLRuntime.WidgetProp(_r4, "margin", "0,4"); _ = TalkDSLRuntime.WidgetProp(_r4, "fontSize", 28); _ = TalkDSLRuntime.WidgetProp(_r4, "fontFamily", "InterBold"); _ = TalkDSLRuntime.WidgetProp(_r4, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r4; }))()); _ = TalkDSLRuntime.WidgetAdd(_r2, ((Func<object?>)(() => { object? _r5 = new TalkDSLWidget("Label"); _ = TalkDSLRuntime.WidgetProp(_r5, "text", "Reveal context actions by swiping an item."); _ = TalkDSLRuntime.WidgetProp(_r5, "margin", "0,4"); _ = TalkDSLRuntime.WidgetProp(_r5, "fontSize", 16); _ = TalkDSLRuntime.WidgetProp(_r5, "fontFamily", "InterRegular"); _ = TalkDSLRuntime.WidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r5; }))()); return _r2; }))()); _ = TalkDSLRuntime.WidgetAdd(_r1, ((Func<object?>)(() => { object? _r6 = new TalkDSLWidget("Card"); _ = TalkDSLRuntime.WidgetProp(_r6, "padding", "14,10"); _ = TalkDSLRuntime.WidgetProp(_r6, "margin", 8); _ = TalkDSLRuntime.WidgetProp(_r6, "cornerRadius", 12); _ = TalkDSLRuntime.WidgetProp(_r6, "backgroundColor", "{AppThemeBinding Light=#EFEDF6, Dark=#24222F}"); _ = TalkDSLRuntime.WidgetProp(_r6, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); _ = TalkDSLRuntime.WidgetProp(_r6, "borderThickness", 1); _ = TalkDSLRuntime.WidgetProp(_r6, "rowWeight", 0); _ = TalkDSLRuntime.WidgetAdd(_r6, ((Func<object?>)(() => { object? _r7 = new TalkDSLWidget("Label"); _ = TalkDSLRuntime.WidgetProp(_r7, "text", "Swipe an item to the left to delete it."); _ = TalkDSLRuntime.WidgetProp(_r7, "margin", "0,4"); _ = TalkDSLRuntime.WidgetProp(_r7, "fontSize", 14); _ = TalkDSLRuntime.WidgetProp(_r7, "fontFamily", "InterRegular"); _ = TalkDSLRuntime.WidgetProp(_r7, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r7; }))()); return _r6; }))()); _ = TalkDSLRuntime.WidgetAdd(_r1, ((Func<object?>)(() => { object? _r8 = new TalkDSLWidget("ScrollView"); _ = TalkDSLRuntime.WidgetProp(_r8, "rowWeight", 1); _ = TalkDSLRuntime.WidgetAdd(_r8, ((Func<object?>)(() => { object? _r9 = new TalkDSLWidget("VerticalStack"); _ = TalkDSLRuntime.WidgetProp(_r9, "spacing", 0); _ = TalkDSLRuntime.WidgetAdd(_r9, this.ItemRowsDispatch(TalkDSLRuntime.At(model, new TalkDSLSymbol("items")), dispatch)); _ = TalkDSLRuntime.WidgetAdd(_r9, ((Func<object?>)(() => { object? _r10 = new TalkDSLWidget("Spacer"); _ = TalkDSLRuntime.WidgetProp(_r10, "height", 24); _ = TalkDSLRuntime.WidgetProp(_r10, "height", 24); _ = TalkDSLRuntime.WidgetProp(_r10, "minLength", 24); return _r10; }))()); return _r9; }))()); return _r8; }))()); return _r1; }))();
+        object? items = null;
+        items = TalkDSLRuntime.At(model, new TalkDSLSymbol("items")).IfNil((Func<object?>)(() => { return new List<object?>(); }));
+        return ((Func<object?>)(() => { object? _r1 = new TalkDSLWidget("VerticalStack"); _ = TalkDSLRuntime.WidgetProp(_r1, "pageKey", new TalkDSLSymbol("swipeViewDemo")); _ = TalkDSLRuntime.WidgetProp(_r1, "equalChildren", true); _ = TalkDSLRuntime.WidgetProp(_r1, "spacing", 16); _ = TalkDSLRuntime.WidgetProp(_r1, "padding", "20,8,20,0"); _ = TalkDSLRuntime.WidgetProp(_r1, "userAppTheme", (TalkDSLRuntime.Bool(TalkDSLRuntime.Eq(TalkDSLRuntime.At(model, new TalkDSLSymbol("isDarkTheme")), true)) ? TalkDSLRuntime.CallBlock((Func<object?>)(() => { return new TalkDSLSymbol("dark"); })) : TalkDSLRuntime.CallBlock((Func<object?>)(() => { return new TalkDSLSymbol("light"); })))); _ = TalkDSLRuntime.WidgetAdd(_r1, ((Func<object?>)(() => { object? _r2 = new TalkDSLWidget("VerticalStack"); _ = TalkDSLRuntime.WidgetProp(_r2, "spacing", 6); _ = TalkDSLRuntime.WidgetProp(_r2, "rowWeight", 0); _ = TalkDSLRuntime.WidgetAdd(_r2, ((Func<object?>)(() => { object? _r3 = new TalkDSLWidget("Label"); _ = TalkDSLRuntime.WidgetProp(_r3, "text", "COLLECTIONS"); _ = TalkDSLRuntime.WidgetProp(_r3, "margin", "0,4"); _ = TalkDSLRuntime.WidgetProp(_r3, "fontSize", 12); _ = TalkDSLRuntime.WidgetProp(_r3, "fontFamily", "InterSemiBold"); _ = TalkDSLRuntime.WidgetProp(_r3, "characterSpacing", 1.2); _ = TalkDSLRuntime.WidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); return _r3; }))()); _ = TalkDSLRuntime.WidgetAdd(_r2, ((Func<object?>)(() => { object? _r4 = new TalkDSLWidget("Label"); _ = TalkDSLRuntime.WidgetProp(_r4, "text", "SwipeView"); _ = TalkDSLRuntime.WidgetProp(_r4, "margin", "0,4"); _ = TalkDSLRuntime.WidgetProp(_r4, "fontSize", 28); _ = TalkDSLRuntime.WidgetProp(_r4, "fontFamily", "InterBold"); _ = TalkDSLRuntime.WidgetProp(_r4, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); return _r4; }))()); _ = TalkDSLRuntime.WidgetAdd(_r2, ((Func<object?>)(() => { object? _r5 = new TalkDSLWidget("Label"); _ = TalkDSLRuntime.WidgetProp(_r5, "text", "Reveal context actions by swiping an item."); _ = TalkDSLRuntime.WidgetProp(_r5, "margin", "0,4"); _ = TalkDSLRuntime.WidgetProp(_r5, "fontSize", 16); _ = TalkDSLRuntime.WidgetProp(_r5, "fontFamily", "InterRegular"); _ = TalkDSLRuntime.WidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r5; }))()); return _r2; }))()); _ = TalkDSLRuntime.WidgetAdd(_r1, ((Func<object?>)(() => { object? _r6 = new TalkDSLWidget("Card"); _ = TalkDSLRuntime.WidgetProp(_r6, "padding", "14,10"); _ = TalkDSLRuntime.WidgetProp(_r6, "cornerRadius", 12); _ = TalkDSLRuntime.WidgetProp(_r6, "backgroundColor", "{AppThemeBinding Light=#EFEDF6, Dark=#24222F}"); _ = TalkDSLRuntime.WidgetProp(_r6, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); _ = TalkDSLRuntime.WidgetProp(_r6, "borderThickness", 1); _ = TalkDSLRuntime.WidgetProp(_r6, "rowWeight", 0); _ = TalkDSLRuntime.WidgetAdd(_r6, ((Func<object?>)(() => { object? _r7 = new TalkDSLWidget("Label"); _ = TalkDSLRuntime.WidgetProp(_r7, "text", "Swipe an item to the left to delete it."); _ = TalkDSLRuntime.WidgetProp(_r7, "fontSize", 14); _ = TalkDSLRuntime.WidgetProp(_r7, "fontFamily", "InterRegular"); _ = TalkDSLRuntime.WidgetProp(_r7, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r7; }))()); return _r6; }))()); _ = TalkDSLRuntime.WidgetAdd(_r1, ((Func<object?>)(() => { object? _r8 = new TalkDSLWidget("ScrollView"); _ = TalkDSLRuntime.WidgetProp(_r8, "rowWeight", 1); _ = TalkDSLRuntime.WidgetAdd(_r8, ((Func<object?>)(() => { object? _r9 = new TalkDSLWidget("VerticalStack"); _ = TalkDSLRuntime.WidgetProp(_r9, "spacing", 10); _ = TalkDSLRuntime.WidgetAdd(_r9, this.ItemRowsDispatch(items, dispatch)); _ = TalkDSLRuntime.WidgetAdd(_r9, ((Func<object?>)(() => { object? _r10 = new TalkDSLWidget("Spacer"); _ = TalkDSLRuntime.WidgetProp(_r10, "height", 24); _ = TalkDSLRuntime.WidgetProp(_r10, "minLength", 24); return _r10; }))()); return _r9; }))()); return _r8; }))()); return _r1; }))();
     }
 
-    #line 4628 "ControlGallery.st"
+    #line 4691 "ControlGallery.st"
     public virtual object? ItemRowsDispatch(object? items, object? dispatch)
     {
         // Smalltalk: itemRows:dispatch:
-        return items.InjectInto(((Func<object?>)(() => { object? _r1 = new TalkDSLWidget("VerticalStack"); _ = TalkDSLRuntime.WidgetProp(_r1, "spacing", 0); return _r1; }))(), (Func<object?, object?, object?>)((object? col, object? item) => { return TalkDSLRuntime.WidgetAdd(col, this.ItemRowDispatch(item, dispatch)); }));
+        return items.InjectInto(((Func<object?>)(() => { object? _r1 = new TalkDSLWidget("VerticalStack"); _ = TalkDSLRuntime.WidgetProp(_r1, "spacing", 10); return _r1; }))(), (Func<object?, object?, object?>)((object? col, object? item) => { return TalkDSLRuntime.WidgetAdd(col, this.ItemRowDispatch(item, dispatch)); }));
     }
 
-    #line 4635 "ControlGallery.st"
+    #line 4699 "ControlGallery.st"
     public virtual object? ItemRowDispatch(object? item, object? dispatch)
     {
         // Smalltalk: itemRow:dispatch:
-        return ((Func<object?>)(() => { object? _r1 = new TalkDSLWidget("DockPanel"); _ = TalkDSLRuntime.WidgetProp(_r1, "padding", 12); _ = TalkDSLRuntime.WidgetAdd(_r1, ((Func<object?>)(() => { object? _r2 = new TalkDSLWidget("Button"); _ = TalkDSLRuntime.WidgetProp(_r2, "text", "Delete"); _ = TalkDSLRuntime.WidgetProp(_r2, "dock", new TalkDSLSymbol("right")); _ = TalkDSLRuntime.WidgetProp(_r2, "backgroundColor", "#F43F5E"); _ = TalkDSLRuntime.WidgetProp(_r2, "foregroundColor", "#FFFFFF"); return _r2; }))()); _ = TalkDSLRuntime.WidgetAdd(_r1, ((Func<object?>)(() => { object? _r3 = new TalkDSLWidget("Label"); _ = TalkDSLRuntime.WidgetProp(_r3, "text", "Swipe item (actions shown inline on Live)"); _ = TalkDSLRuntime.WidgetProp(_r3, "fontSize", 15); _ = TalkDSLRuntime.WidgetProp(_r3, "fontFamily", "InterRegular"); _ = TalkDSLRuntime.WidgetProp(_r3, "color", "#17151F"); _ = TalkDSLRuntime.WidgetProp(_r3, "verticalAlignment", new TalkDSLSymbol("center")); return _r3; }))()); return _r1; }))();
+        object? name = null;
+        name = TalkDSLRuntime.AsString(TalkDSLRuntime.At(item, new TalkDSLSymbol("name")));
+        return ((Func<object?>)(() => { object? _r1 = new TalkDSLWidget("SwipeView"); _ = TalkDSLRuntime.WidgetProp(_r1, "rightItems", ((Func<object?>)(() => { object? _r2 = new TalkDSLWidget("Button"); _ = TalkDSLRuntime.WidgetProp(_r2, "text", "Delete"); _ = TalkDSLRuntime.WidgetProp(_r2, "width", 88); _ = TalkDSLRuntime.WidgetProp(_r2, "backgroundColor", "#BE123C"); _ = TalkDSLRuntime.WidgetProp(_r2, "foregroundColor", "#FFFFFF"); _ = TalkDSLRuntime.WidgetProp(_r2, "fontFamily", "InterSemiBold"); _ = TalkDSLRuntime.WidgetProp(_r2, "onTap", (Func<object?>)(() => { return TalkDSLRuntime.CallBlock(dispatch, TalkDSLRuntime.Dict((new TalkDSLSymbol("type"), new TalkDSLSymbol("deleteAnimal")), (new TalkDSLSymbol("value"), name))); })); return _r2; }))()); _ = TalkDSLRuntime.WidgetAdd(_r1, ((Func<object?>)(() => { object? _r3 = new TalkDSLWidget("Card"); _ = TalkDSLRuntime.WidgetProp(_r3, "padding", 12); _ = TalkDSLRuntime.WidgetProp(_r3, "cornerRadius", 18); _ = TalkDSLRuntime.WidgetProp(_r3, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); _ = TalkDSLRuntime.WidgetProp(_r3, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); _ = TalkDSLRuntime.WidgetProp(_r3, "borderThickness", 1); _ = TalkDSLRuntime.WidgetAdd(_r3, ((Func<object?>)(() => { object? _r4 = new TalkDSLWidget("DockPanel"); _ = TalkDSLRuntime.WidgetProp(_r4, "spacing", 14); _ = TalkDSLRuntime.WidgetAdd(_r4, ((Func<object?>)(() => { object? _r5 = new TalkDSLWidget("Card"); _ = TalkDSLRuntime.WidgetProp(_r5, "width", 56); _ = TalkDSLRuntime.WidgetProp(_r5, "height", 56); _ = TalkDSLRuntime.WidgetProp(_r5, "dock", new TalkDSLSymbol("left")); _ = TalkDSLRuntime.WidgetProp(_r5, "padding", 0); _ = TalkDSLRuntime.WidgetProp(_r5, "cornerRadius", 14); _ = TalkDSLRuntime.WidgetProp(_r5, "borderThickness", 0); _ = TalkDSLRuntime.WidgetProp(_r5, "backgroundColor", "{AppThemeBinding Light=#EFEDF6, Dark=#24222F}"); _ = TalkDSLRuntime.WidgetAdd(_r5, ((Func<object?>)(() => { object? _r6 = new TalkDSLWidget("Image"); _ = TalkDSLRuntime.WidgetProp(_r6, "source", TalkDSLRuntime.AsString(TalkDSLRuntime.At(item, new TalkDSLSymbol("image")).IfNil((Func<object?>)(() => { return ""; })))); _ = TalkDSLRuntime.WidgetProp(_r6, "width", 40); _ = TalkDSLRuntime.WidgetProp(_r6, "height", 40); _ = TalkDSLRuntime.WidgetProp(_r6, "alignment", new TalkDSLSymbol("center")); _ = TalkDSLRuntime.WidgetProp(_r6, "horizontalAlignment", new TalkDSLSymbol("center")); _ = TalkDSLRuntime.WidgetProp(_r6, "verticalAlignment", new TalkDSLSymbol("center")); return _r6; }))()); return _r5; }))()); _ = TalkDSLRuntime.WidgetAdd(_r4, ((Func<object?>)(() => { object? _r7 = new TalkDSLWidget("VerticalStack"); _ = TalkDSLRuntime.WidgetProp(_r7, "spacing", 2); _ = TalkDSLRuntime.WidgetProp(_r7, "verticalAlignment", new TalkDSLSymbol("center")); _ = TalkDSLRuntime.WidgetAdd(_r7, ((Func<object?>)(() => { object? _r8 = new TalkDSLWidget("Label"); _ = TalkDSLRuntime.WidgetProp(_r8, "text", name); _ = TalkDSLRuntime.WidgetProp(_r8, "fontSize", 15); _ = TalkDSLRuntime.WidgetProp(_r8, "fontFamily", "InterSemiBold"); _ = TalkDSLRuntime.WidgetProp(_r8, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); return _r8; }))()); _ = TalkDSLRuntime.WidgetAdd(_r7, ((Func<object?>)(() => { object? _r9 = new TalkDSLWidget("Label"); _ = TalkDSLRuntime.WidgetProp(_r9, "text", TalkDSLRuntime.AsString(TalkDSLRuntime.At(item, new TalkDSLSymbol("location")).IfNil((Func<object?>)(() => { return ""; })))); _ = TalkDSLRuntime.WidgetProp(_r9, "fontSize", 12); _ = TalkDSLRuntime.WidgetProp(_r9, "fontFamily", "InterRegular"); _ = TalkDSLRuntime.WidgetProp(_r9, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r9; }))()); return _r7; }))()); return _r4; }))()); return _r3; }))()); return _r1; }))();
     }
 }
 #line default
 
-#line 4645 "ControlGallery.st"
+#line 4759 "ControlGallery.st"
 public partial class SwitchDemoPageApp : TalkDSLMVUApp
 {
 
-    #line 4649 "ControlGallery.st"
+    #line 4763 "ControlGallery.st"
     public override object? Init()
     {
         // Smalltalk: init
         return TalkDSLRuntime.Dict((new TalkDSLSymbol("isToggled"), false), (new TalkDSLSymbol("isDarkTheme"), false), (new TalkDSLSymbol("status"), "Light theme"));
     }
 
-    #line 4658 "ControlGallery.st"
+    #line 4772 "ControlGallery.st"
     public override object? UpdateModel(object? msg, object? model)
     {
         // Smalltalk: update:model:
@@ -3398,7 +3440,7 @@ public partial class SwitchDemoPageApp : TalkDSLMVUApp
         return TalkDSLRuntime.Match(msgType, (new TalkDSLSymbol("setIsToggled"), (Func<object?>)(() => { return TalkDSLRuntime.AtPutImmutable(model, new TalkDSLSymbol("isToggled"), TalkDSLRuntime.Eq(TalkDSLRuntime.At(msg, new TalkDSLSymbol("value")), true)); })), (new TalkDSLSymbol("switch_Toggled"), (Func<object?>)(() => { object? next = null; object? dark = null; dark = TalkDSLRuntime.Eq(TalkDSLRuntime.At(msg, new TalkDSLSymbol("value")), true); next = TalkDSLRuntime.AtPutImmutable(model, new TalkDSLSymbol("isDarkTheme"), dark); return TalkDSLRuntime.AtPutImmutable(next, new TalkDSLSymbol("status"), (TalkDSLRuntime.Bool(dark) ? TalkDSLRuntime.CallBlock((Func<object?>)(() => { return "Dark theme"; })) : TalkDSLRuntime.CallBlock((Func<object?>)(() => { return "Light theme"; })))); })), (new TalkDSLSymbol("_"), (Func<object?>)(() => { return model; })));
     }
 
-    #line 4677 "ControlGallery.st"
+    #line 4791 "ControlGallery.st"
     public override object? ViewDispatch(object? model, object? dispatch)
     {
         // Smalltalk: view:dispatch:
@@ -3407,18 +3449,18 @@ public partial class SwitchDemoPageApp : TalkDSLMVUApp
 }
 #line default
 
-#line 4739 "ControlGallery.st"
+#line 4853 "ControlGallery.st"
 public partial class TabbedPageDemoPageApp : TalkDSLMVUApp
 {
 
-    #line 4743 "ControlGallery.st"
+    #line 4857 "ControlGallery.st"
     public override object? Init()
     {
         // Smalltalk: init
         return TalkDSLRuntime.Dict();
     }
 
-    #line 4748 "ControlGallery.st"
+    #line 4862 "ControlGallery.st"
     public override object? UpdateModel(object? msg, object? model)
     {
         // Smalltalk: update:model:
@@ -3429,7 +3471,7 @@ public partial class TabbedPageDemoPageApp : TalkDSLMVUApp
         return TalkDSLRuntime.Match(msgType, (new TalkDSLSymbol("_"), (Func<object?>)(() => { return model; })));
     }
 
-    #line 4758 "ControlGallery.st"
+    #line 4872 "ControlGallery.st"
     public override object? ViewDispatch(object? model, object? dispatch)
     {
         // Smalltalk: view:dispatch:
@@ -3438,18 +3480,18 @@ public partial class TabbedPageDemoPageApp : TalkDSLMVUApp
 }
 #line default
 
-#line 4767 "ControlGallery.st"
+#line 4881 "ControlGallery.st"
 public partial class TimePickerDemoPageApp : TalkDSLMVUApp
 {
 
-    #line 4771 "ControlGallery.st"
+    #line 4885 "ControlGallery.st"
     public override object? Init()
     {
         // Smalltalk: init
         return TalkDSLRuntime.Dict((new TalkDSLSymbol("isDarkTheme"), false), (new TalkDSLSymbol("status"), "Light theme"));
     }
 
-    #line 4779 "ControlGallery.st"
+    #line 4893 "ControlGallery.st"
     public override object? UpdateModel(object? msg, object? model)
     {
         // Smalltalk: update:model:
@@ -3460,7 +3502,7 @@ public partial class TimePickerDemoPageApp : TalkDSLMVUApp
         return TalkDSLRuntime.Match(msgType, (new TalkDSLSymbol("switch_Toggled"), (Func<object?>)(() => { object? next = null; object? dark = null; dark = TalkDSLRuntime.Eq(TalkDSLRuntime.At(msg, new TalkDSLSymbol("value")), true); next = TalkDSLRuntime.AtPutImmutable(model, new TalkDSLSymbol("isDarkTheme"), dark); return TalkDSLRuntime.AtPutImmutable(next, new TalkDSLSymbol("status"), (TalkDSLRuntime.Bool(dark) ? TalkDSLRuntime.CallBlock((Func<object?>)(() => { return "Dark theme"; })) : TalkDSLRuntime.CallBlock((Func<object?>)(() => { return "Light theme"; })))); })), (new TalkDSLSymbol("_"), (Func<object?>)(() => { return model; })));
     }
 
-    #line 4795 "ControlGallery.st"
+    #line 4909 "ControlGallery.st"
     public override object? ViewDispatch(object? model, object? dispatch)
     {
         // Smalltalk: view:dispatch:
@@ -3469,18 +3511,18 @@ public partial class TimePickerDemoPageApp : TalkDSLMVUApp
 }
 #line default
 
-#line 4855 "ControlGallery.st"
+#line 4969 "ControlGallery.st"
 public partial class VerticalStackLayoutDemoPageApp : TalkDSLMVUApp
 {
 
-    #line 4859 "ControlGallery.st"
+    #line 4973 "ControlGallery.st"
     public override object? Init()
     {
         // Smalltalk: init
         return TalkDSLRuntime.Dict((new TalkDSLSymbol("isDarkTheme"), false), (new TalkDSLSymbol("status"), "Light theme"));
     }
 
-    #line 4867 "ControlGallery.st"
+    #line 4981 "ControlGallery.st"
     public override object? UpdateModel(object? msg, object? model)
     {
         // Smalltalk: update:model:
@@ -3491,7 +3533,7 @@ public partial class VerticalStackLayoutDemoPageApp : TalkDSLMVUApp
         return TalkDSLRuntime.Match(msgType, (new TalkDSLSymbol("switch_Toggled"), (Func<object?>)(() => { object? next = null; object? dark = null; dark = TalkDSLRuntime.Eq(TalkDSLRuntime.At(msg, new TalkDSLSymbol("value")), true); next = TalkDSLRuntime.AtPutImmutable(model, new TalkDSLSymbol("isDarkTheme"), dark); return TalkDSLRuntime.AtPutImmutable(next, new TalkDSLSymbol("status"), (TalkDSLRuntime.Bool(dark) ? TalkDSLRuntime.CallBlock((Func<object?>)(() => { return "Dark theme"; })) : TalkDSLRuntime.CallBlock((Func<object?>)(() => { return "Light theme"; })))); })), (new TalkDSLSymbol("_"), (Func<object?>)(() => { return model; })));
     }
 
-    #line 4883 "ControlGallery.st"
+    #line 4997 "ControlGallery.st"
     public override object? ViewDispatch(object? model, object? dispatch)
     {
         // Smalltalk: view:dispatch:
@@ -3500,18 +3542,18 @@ public partial class VerticalStackLayoutDemoPageApp : TalkDSLMVUApp
 }
 #line default
 
-#line 4952 "ControlGallery.st"
+#line 5066 "ControlGallery.st"
 public partial class WebViewDemoPageApp : TalkDSLMVUApp
 {
 
-    #line 4956 "ControlGallery.st"
+    #line 5070 "ControlGallery.st"
     public override object? Init()
     {
         // Smalltalk: init
         return TalkDSLRuntime.Dict((new TalkDSLSymbol("isDarkTheme"), false), (new TalkDSLSymbol("status"), "Light theme"));
     }
 
-    #line 4964 "ControlGallery.st"
+    #line 5078 "ControlGallery.st"
     public override object? UpdateModel(object? msg, object? model)
     {
         // Smalltalk: update:model:
@@ -3522,7 +3564,7 @@ public partial class WebViewDemoPageApp : TalkDSLMVUApp
         return TalkDSLRuntime.Match(msgType, (new TalkDSLSymbol("switch_Toggled"), (Func<object?>)(() => { object? next = null; object? dark = null; dark = TalkDSLRuntime.Eq(TalkDSLRuntime.At(msg, new TalkDSLSymbol("value")), true); next = TalkDSLRuntime.AtPutImmutable(model, new TalkDSLSymbol("isDarkTheme"), dark); return TalkDSLRuntime.AtPutImmutable(next, new TalkDSLSymbol("status"), (TalkDSLRuntime.Bool(dark) ? TalkDSLRuntime.CallBlock((Func<object?>)(() => { return "Dark theme"; })) : TalkDSLRuntime.CallBlock((Func<object?>)(() => { return "Light theme"; })))); })), (new TalkDSLSymbol("_"), (Func<object?>)(() => { return model; })));
     }
 
-    #line 4980 "ControlGallery.st"
+    #line 5094 "ControlGallery.st"
     public override object? ViewDispatch(object? model, object? dispatch)
     {
         // Smalltalk: view:dispatch:
@@ -3531,18 +3573,18 @@ public partial class WebViewDemoPageApp : TalkDSLMVUApp
 }
 #line default
 
-#line 5028 "ControlGallery.st"
+#line 5142 "ControlGallery.st"
 public partial class ControlGalleryApp : TalkDSLMVUApp
 {
 
-    #line 5032 "ControlGallery.st"
+    #line 5146 "ControlGallery.st"
     public override object? Init()
     {
         // Smalltalk: init
-        return TalkDSLRuntime.Dict((new TalkDSLSymbol("stack"), TalkDSLRuntime.AddImmutable(new List<object?>(), new TalkDSLSymbol("main"))), (new TalkDSLSymbol("navTransition"), new TalkDSLSymbol("none")), (new TalkDSLSymbol("searchText"), ""), (new TalkDSLSymbol("selectedFilter"), "All"), (new TalkDSLSymbol("isDarkTheme"), false), (new TalkDSLSymbol("status"), "Light theme"), (new TalkDSLSymbol("isChecked"), false), (new TalkDSLSymbol("refreshCount"), 0), (new TalkDSLSymbol("selectedTime"), "9:00:00 AM"), (new TalkDSLSymbol("indicatorIndex"), 0), (new TalkDSLSymbol("absTicks"), 0), (new TalkDSLSymbol("absOffset"), 0), (new TalkDSLSymbol("clickCount"), 0), (new TalkDSLSymbol("clickStatus"), "0 button clicks"), (new TalkDSLSymbol("imageButtonClickCount"), 0), (new TalkDSLSymbol("imageButtonClickStatus"), "0 ImageButton clicks"), (new TalkDSLSymbol("colorNames"), new List<object?> { "Aqua", "Black", "Blue", "Fuchsia", "Gray", "Green", "Lime", "Maroon", "Navy", "Olive", "Purple", "Red", "Silver", "Teal", "White", "Yellow" }), (new TalkDSLSymbol("selectedColor"), ""), (new TalkDSLSymbol("backgroundColor"), "#000000"), (new TalkDSLSymbol("colorChoice"), ""), (new TalkDSLSymbol("fruitChoice"), ""), (new TalkDSLSymbol("colorStatus"), "You have chosen:"), (new TalkDSLSymbol("fruitStatus"), "You have chosen:"), (new TalkDSLSymbol("value"), 0), (new TalkDSLSymbol("isToggled"), false), (new TalkDSLSymbol("isRunning"), true), (new TalkDSLSymbol("progress"), 0), (new TalkDSLSymbol("animals"), TalkDSLRuntime.MauiAnimals()), (new TalkDSLSymbol("items"), TalkDSLRuntime.MauiAnimals()), (new TalkDSLSymbol("selectedItem"), ""), (new TalkDSLSymbol("searchQuery"), ""), (new TalkDSLSymbol("searchResults"), "Results appear here. Try searching for Color or Margin."));
+        return TalkDSLRuntime.Dict((new TalkDSLSymbol("stack"), TalkDSLRuntime.AddImmutable(new List<object?>(), new TalkDSLSymbol("main"))), (new TalkDSLSymbol("navTransition"), new TalkDSLSymbol("none")), (new TalkDSLSymbol("searchText"), ""), (new TalkDSLSymbol("selectedFilter"), "All"), (new TalkDSLSymbol("isDarkTheme"), false), (new TalkDSLSymbol("status"), "Light theme"), (new TalkDSLSymbol("isChecked"), false), (new TalkDSLSymbol("selectedTime"), "9:00:00 AM"), (new TalkDSLSymbol("indicatorIndex"), 0), (new TalkDSLSymbol("absTicks"), 0), (new TalkDSLSymbol("absOffset"), 0), (new TalkDSLSymbol("clickCount"), 0), (new TalkDSLSymbol("clickStatus"), "0 button clicks"), (new TalkDSLSymbol("imageButtonClickCount"), 0), (new TalkDSLSymbol("imageButtonClickStatus"), "0 ImageButton clicks"), (new TalkDSLSymbol("colorNames"), new List<object?> { "Aqua", "Black", "Blue", "Fuchsia", "Gray", "Green", "Lime", "Maroon", "Navy", "Olive", "Purple", "Red", "Silver", "Teal", "White", "Yellow" }), (new TalkDSLSymbol("selectedColor"), ""), (new TalkDSLSymbol("backgroundColor"), "#000000"), (new TalkDSLSymbol("colorChoice"), ""), (new TalkDSLSymbol("fruitChoice"), ""), (new TalkDSLSymbol("colorStatus"), "You have chosen:"), (new TalkDSLSymbol("fruitStatus"), "You have chosen:"), (new TalkDSLSymbol("value"), 0), (new TalkDSLSymbol("isToggled"), false), (new TalkDSLSymbol("isRunning"), true), (new TalkDSLSymbol("progress"), 0), (new TalkDSLSymbol("animals"), TalkDSLRuntime.MauiAnimals()), (new TalkDSLSymbol("items"), TalkDSLRuntime.MauiAnimals()), (new TalkDSLSymbol("selectedItem"), ""), (new TalkDSLSymbol("searchQuery"), ""), (new TalkDSLSymbol("searchResults"), "Results appear here. Try searching for Color or Margin."));
     }
 
-    #line 5070 "ControlGallery.st"
+    #line 5183 "ControlGallery.st"
     public override object? Subscriptions(object? model)
     {
         // Smalltalk: subscriptions:
@@ -3561,7 +3603,7 @@ public partial class ControlGalleryApp : TalkDSLMVUApp
         return TalkDSLSub.None;
     }
 
-    #line 5084 "ControlGallery.st"
+    #line 5197 "ControlGallery.st"
     public override object? UpdateModel(object? msg, object? model)
     {
         // Smalltalk: update:model:
@@ -3576,17 +3618,17 @@ public partial class ControlGalleryApp : TalkDSLMVUApp
         msgType = (TalkDSLRuntime.Bool(TalkDSLRuntime.Eq(rawType, null)) ? TalkDSLRuntime.CallBlock((Func<object?>)(() => { return msg; })) : TalkDSLRuntime.CallBlock((Func<object?>)(() => { return rawType; })));
         stack = TalkDSLRuntime.At(model, new TalkDSLSymbol("stack"));
         page = TalkDSLRuntime.At(stack, TalkDSLRuntime.Size(stack));
-        return TalkDSLRuntime.Match(msgType, (new TalkDSLSymbol("openControl"), (Func<object?>)(() => { route = TalkDSLRuntime.At(msg, new TalkDSLSymbol("route")); if (TalkDSLRuntime.Bool(TalkDSLRuntime.Eq(route, null))) {     return model; } next = TalkDSLRuntime.AtPutImmutable(model, new TalkDSLSymbol("stack"), TalkDSLRuntime.AddImmutable(stack, route)); _ = (TalkDSLRuntime.Bool(TalkDSLRuntime.Eq(TalkDSLRuntime.AsString(route), "progressBarDemo")) ? TalkDSLRuntime.CallBlock((Func<object?>)(() => { next = TalkDSLRuntime.AtPutImmutable(next, new TalkDSLSymbol("progress"), 0); return next; })) : null); return NavStackChrome.WithNavModel(new TalkDSLSymbol("push"), next); })), (new TalkDSLSymbol("setSearch"), (Func<object?>)(() => { return TalkDSLRuntime.AtPutImmutable(model, new TalkDSLSymbol("searchText"), TalkDSLRuntime.AsString(TalkDSLRuntime.At(msg, new TalkDSLSymbol("value")))); })), (new TalkDSLSymbol("selectFilter"), (Func<object?>)(() => { return TalkDSLRuntime.AtPutImmutable(model, new TalkDSLSymbol("selectedFilter"), TalkDSLRuntime.AsString(TalkDSLRuntime.At(msg, new TalkDSLSymbol("value")))); })), (new TalkDSLSymbol("pop"), (Func<object?>)(() => { if (TalkDSLRuntime.Bool(TalkDSLRuntime.Gt(TalkDSLRuntime.Size(stack), 1))) {     _ = NavStackChrome.WithNavModel(new TalkDSLSymbol("pop"), TalkDSLRuntime.AtPutImmutable(model, new TalkDSLSymbol("stack"), TalkDSLRuntime.RemoveAtImmutable(stack, TalkDSLRuntime.Size(stack)))); } else {     _ = model; } })), (new TalkDSLSymbol("refreshItems"), (Func<object?>)(() => { object? count = null; count = TalkDSLRuntime.At(model, new TalkDSLSymbol("refreshCount")); if (TalkDSLRuntime.Bool(TalkDSLRuntime.Eq(count, null))) {     count = 0; } return TalkDSLRuntime.AtPutImmutable(model, new TalkDSLSymbol("refreshCount"), TalkDSLRuntime.Add(count, 1)); })), (new TalkDSLSymbol("setSelectedTime"), (Func<object?>)(() => { return TalkDSLRuntime.AtPutImmutable(model, new TalkDSLSymbol("selectedTime"), TalkDSLRuntime.AsString(TalkDSLRuntime.At(msg, new TalkDSLSymbol("value")))); })), (new TalkDSLSymbol("_"), (Func<object?>)(() => { app = this.PageAppFor(page); if (TalkDSLRuntime.Bool(TalkDSLRuntime.Eq(app, null))) {     return model; } return app.UpdateModel(msg, model); })));
+        return TalkDSLRuntime.Match(msgType, (new TalkDSLSymbol("openControl"), (Func<object?>)(() => { route = TalkDSLRuntime.At(msg, new TalkDSLSymbol("route")); if (TalkDSLRuntime.Bool(TalkDSLRuntime.Eq(route, null))) {     return model; } next = TalkDSLRuntime.AtPutImmutable(model, new TalkDSLSymbol("stack"), TalkDSLRuntime.AddImmutable(stack, route)); _ = (TalkDSLRuntime.Bool(TalkDSLRuntime.Eq(TalkDSLRuntime.AsString(route), "progressBarDemo")) ? TalkDSLRuntime.CallBlock((Func<object?>)(() => { next = TalkDSLRuntime.AtPutImmutable(next, new TalkDSLSymbol("progress"), 0); return next; })) : null); next = (TalkDSLRuntime.Bool(TalkDSLRuntime.Eq(TalkDSLRuntime.AsString(route), "refreshViewDemo")) ? TalkDSLRuntime.CallBlock((Func<object?>)(() => { object? seeded = null; seeded = TalkDSLRuntime.AtPutImmutable(next, new TalkDSLSymbol("isRefreshing"), false); seeded = TalkDSLRuntime.AtPutImmutable(seeded, new TalkDSLSymbol("items"), new RefreshViewDemoPageApp().MakeItemsStartingAt(50, 1)); return TalkDSLRuntime.AtPutImmutable(seeded, new TalkDSLSymbol("nextItemNumber"), 51); })) : TalkDSLRuntime.CallBlock((Func<object?>)(() => { return next; }))); next = (TalkDSLRuntime.Bool(TalkDSLRuntime.Eq(TalkDSLRuntime.AsString(route), "swipeViewDemo")) ? TalkDSLRuntime.CallBlock((Func<object?>)(() => { return TalkDSLRuntime.AtPutImmutable(next, new TalkDSLSymbol("items"), TalkDSLRuntime.MauiAnimals()); })) : TalkDSLRuntime.CallBlock((Func<object?>)(() => { return next; }))); return NavStackChrome.WithNavModel(new TalkDSLSymbol("push"), next); })), (new TalkDSLSymbol("setSearch"), (Func<object?>)(() => { return TalkDSLRuntime.AtPutImmutable(model, new TalkDSLSymbol("searchText"), TalkDSLRuntime.AsString(TalkDSLRuntime.At(msg, new TalkDSLSymbol("value")))); })), (new TalkDSLSymbol("selectFilter"), (Func<object?>)(() => { return TalkDSLRuntime.AtPutImmutable(model, new TalkDSLSymbol("selectedFilter"), TalkDSLRuntime.AsString(TalkDSLRuntime.At(msg, new TalkDSLSymbol("value")))); })), (new TalkDSLSymbol("pop"), (Func<object?>)(() => { if (TalkDSLRuntime.Bool(TalkDSLRuntime.Gt(TalkDSLRuntime.Size(stack), 1))) {     _ = NavStackChrome.WithNavModel(new TalkDSLSymbol("pop"), TalkDSLRuntime.AtPutImmutable(model, new TalkDSLSymbol("stack"), TalkDSLRuntime.RemoveAtImmutable(stack, TalkDSLRuntime.Size(stack)))); } else {     _ = model; } })), (new TalkDSLSymbol("setSelectedTime"), (Func<object?>)(() => { return TalkDSLRuntime.AtPutImmutable(model, new TalkDSLSymbol("selectedTime"), TalkDSLRuntime.AsString(TalkDSLRuntime.At(msg, new TalkDSLSymbol("value")))); })), (new TalkDSLSymbol("_"), (Func<object?>)(() => { app = this.PageAppFor(page); if (TalkDSLRuntime.Bool(TalkDSLRuntime.Eq(app, null))) {     return model; } return app.UpdateModel(msg, model); })));
     }
 
-    #line 5132 "ControlGallery.st"
+    #line 5252 "ControlGallery.st"
     public virtual object? PageAppFor(object? page)
     {
         // Smalltalk: pageAppFor:
         return TalkDSLRuntime.Match(TalkDSLRuntime.AsString(page), (new TalkDSLSymbol("absoluteLayoutDemo"), (Func<object?>)(() => { return new AbsoluteLayoutDemoPageApp(); })), (new TalkDSLSymbol("activityIndicatorDemo"), (Func<object?>)(() => { return new ActivityIndicatorDemoPageApp(); })), (new TalkDSLSymbol("blazorWebViewDemo"), (Func<object?>)(() => { return new BlazorWebViewDemoPageApp(); })), (new TalkDSLSymbol("borderDemo"), (Func<object?>)(() => { return new BorderDemoPageApp(); })), (new TalkDSLSymbol("boxViewDemo"), (Func<object?>)(() => { return new BoxViewDemoPageApp(); })), (new TalkDSLSymbol("buttonDemo"), (Func<object?>)(() => { return new ButtonDemoPageApp(); })), (new TalkDSLSymbol("carouselViewDemo"), (Func<object?>)(() => { return new CarouselViewDemoPageApp(); })), (new TalkDSLSymbol("checkBox"), (Func<object?>)(() => { return new CheckBoxPageApp(); })), (new TalkDSLSymbol("collectionViewDemo"), (Func<object?>)(() => { return new CollectionViewDemoPageApp(); })), (new TalkDSLSymbol("contentPageDemo"), (Func<object?>)(() => { return new ContentPageDemoPageApp(); })), (new TalkDSLSymbol("contentViewDemo"), (Func<object?>)(() => { return new ContentViewDemoPageApp(); })), (new TalkDSLSymbol("datePickerDemo"), (Func<object?>)(() => { return new DatePickerDemoPageApp(); })), (new TalkDSLSymbol("editorDemo"), (Func<object?>)(() => { return new EditorDemoPageApp(); })), (new TalkDSLSymbol("ellipseDemo"), (Func<object?>)(() => { return new EllipseDemoPageApp(); })), (new TalkDSLSymbol("entryDemo"), (Func<object?>)(() => { return new EntryDemoPageApp(); })), (new TalkDSLSymbol("flexLayoutDemo"), (Func<object?>)(() => { return new FlexLayoutDemoPageApp(); })), (new TalkDSLSymbol("flyoutPageDemo"), (Func<object?>)(() => { return new MigratedFlyoutApp(); })), (new TalkDSLSymbol("graphicsViewDemo"), (Func<object?>)(() => { return new GraphicsViewDemoPageApp(); })), (new TalkDSLSymbol("gridDemo"), (Func<object?>)(() => { return new GridDemoPageApp(); })), (new TalkDSLSymbol("horizontalStackLayoutDemo"), (Func<object?>)(() => { return new HorizontalStackLayoutDemoPageApp(); })), (new TalkDSLSymbol("imageButtonDemo"), (Func<object?>)(() => { return new ImageButtonDemoPageApp(); })), (new TalkDSLSymbol("imageDemo"), (Func<object?>)(() => { return new ImageDemoPageApp(); })), (new TalkDSLSymbol("indicatorViewDemo"), (Func<object?>)(() => { return new IndicatorViewDemoPageApp(); })), (new TalkDSLSymbol("labelDemo"), (Func<object?>)(() => { return new LabelDemoPageApp(); })), (new TalkDSLSymbol("lineDemo"), (Func<object?>)(() => { return new LineDemoPageApp(); })), (new TalkDSLSymbol("main"), (Func<object?>)(() => { return new MainPageApp(); })), (new TalkDSLSymbol("navigationPageDemo"), (Func<object?>)(() => { return new NavigationPageDemoPageApp(); })), (new TalkDSLSymbol("pathDemo"), (Func<object?>)(() => { return new PathDemoPageApp(); })), (new TalkDSLSymbol("pickerDemo"), (Func<object?>)(() => { return new PickerDemoPageApp(); })), (new TalkDSLSymbol("polygonDemo"), (Func<object?>)(() => { return new PolygonDemoPageApp(); })), (new TalkDSLSymbol("polylineDemo"), (Func<object?>)(() => { return new PolylineDemoPageApp(); })), (new TalkDSLSymbol("progressBarDemo"), (Func<object?>)(() => { return new ProgressBarDemoPageApp(); })), (new TalkDSLSymbol("radioButtonDemo"), (Func<object?>)(() => { return new RadioButtonDemoPageApp(); })), (new TalkDSLSymbol("rectangleDemo"), (Func<object?>)(() => { return new RectangleDemoPageApp(); })), (new TalkDSLSymbol("refreshViewDemo"), (Func<object?>)(() => { return new RefreshViewDemoPageApp(); })), (new TalkDSLSymbol("relativeLayoutDemo"), (Func<object?>)(() => { return new RelativeLayoutDemoPageApp(); })), (new TalkDSLSymbol("scrollViewDemo"), (Func<object?>)(() => { return new ScrollViewDemoPageApp(); })), (new TalkDSLSymbol("searchBarDemo"), (Func<object?>)(() => { return new SearchBarDemoPageApp(); })), (new TalkDSLSymbol("sliderDemo"), (Func<object?>)(() => { return new SliderDemoPageApp(); })), (new TalkDSLSymbol("stackLayoutDemo"), (Func<object?>)(() => { return new StackLayoutDemoPageApp(); })), (new TalkDSLSymbol("stepperDemo"), (Func<object?>)(() => { return new StepperDemoPageApp(); })), (new TalkDSLSymbol("swipeViewDemo"), (Func<object?>)(() => { return new SwipeViewDemoPageApp(); })), (new TalkDSLSymbol("switchDemo"), (Func<object?>)(() => { return new SwitchDemoPageApp(); })), (new TalkDSLSymbol("tabbedPageDemo"), (Func<object?>)(() => { return new TabbedPageDemoPageApp(); })), (new TalkDSLSymbol("timePickerDemo"), (Func<object?>)(() => { return new TimePickerDemoPageApp(); })), (new TalkDSLSymbol("verticalStackLayoutDemo"), (Func<object?>)(() => { return new VerticalStackLayoutDemoPageApp(); })), (new TalkDSLSymbol("webViewDemo"), (Func<object?>)(() => { return new WebViewDemoPageApp(); })), (new TalkDSLSymbol("_"), (Func<object?>)(() => { return null; })));
     }
 
-    #line 5186 "ControlGallery.st"
+    #line 5306 "ControlGallery.st"
     public override object? ViewDispatch(object? model, object? dispatch)
     {
         // Smalltalk: view:dispatch:
@@ -3605,7 +3647,7 @@ public partial class ControlGalleryApp : TalkDSLMVUApp
         return ((Func<object?>)(() => { object? _r3 = new TalkDSLWidget("DockPanel"); _ = TalkDSLRuntime.WidgetProp(_r3, "pageKey", page); _ = _r3.FillHeight(true); _ = TalkDSLRuntime.WidgetProp(_r3, "horizontalSpacing", 0); _ = TalkDSLRuntime.WidgetProp(_r3, "verticalSpacing", 0); _ = TalkDSLRuntime.WidgetProp(_r3, "backgroundColor", "#F6F5FA"); _ = TalkDSLRuntime.WidgetProp(_r3, "userAppTheme", new TalkDSLSymbol("light")); _ = TalkDSLRuntime.WidgetAdd(_r3, ((Func<object?>)(() => { object? _r4 = this.NavBarDispatch(model, dispatch); _ = TalkDSLRuntime.WidgetProp(_r4, "dock", new TalkDSLSymbol("top")); return _r4; }))()); _ = TalkDSLRuntime.WidgetAdd(_r3, NavStackChrome.ApplyToScrollModel(body, model)); return _r3; }))();
     }
 
-    #line 5221 "ControlGallery.st"
+    #line 5341 "ControlGallery.st"
     public virtual object? NavBarDispatch(object? model, object? dispatch)
     {
         // Smalltalk: navBar:dispatch:
@@ -3618,7 +3660,7 @@ public partial class ControlGalleryApp : TalkDSLMVUApp
         return ((Func<object?>)(() => { object? _r2 = new TalkDSLWidget("DockPanel"); _ = TalkDSLRuntime.WidgetProp(_r2, "horizontalSpacing", 0); _ = TalkDSLRuntime.WidgetProp(_r2, "verticalSpacing", 0); _ = TalkDSLRuntime.WidgetProp(_r2, "padding", "8,4,8,4"); _ = TalkDSLRuntime.WidgetProp(_r2, "backgroundColor", "#F6F5FA"); _ = TalkDSLRuntime.WidgetAdd(_r2, ((Func<object?>)(() => { object? _r3 = new TalkDSLWidget("Card"); _ = TalkDSLRuntime.WidgetProp(_r3, "dock", new TalkDSLSymbol("left")); _ = TalkDSLRuntime.WidgetProp(_r3, "width", 36); _ = TalkDSLRuntime.WidgetProp(_r3, "height", 36); _ = TalkDSLRuntime.WidgetProp(_r3, "cornerRadius", 18); _ = TalkDSLRuntime.WidgetProp(_r3, "padding", 0); _ = TalkDSLRuntime.WidgetProp(_r3, "borderThickness", 0); _ = TalkDSLRuntime.WidgetProp(_r3, "backgroundColor", "#EFEDF6"); _ = TalkDSLRuntime.WidgetProp(_r3, "onTap", (Func<object?>)(() => { return TalkDSLRuntime.CallBlock(dispatch, new TalkDSLSymbol("pop")); })); _ = TalkDSLRuntime.WidgetAdd(_r3, ((Func<object?>)(() => { object? _r4 = new TalkDSLWidget("Label"); _ = TalkDSLRuntime.WidgetProp(_r4, "text", "‹"); _ = TalkDSLRuntime.WidgetProp(_r4, "fontSize", 28); _ = TalkDSLRuntime.WidgetProp(_r4, "color", "#17151F"); _ = TalkDSLRuntime.WidgetProp(_r4, "alignment", new TalkDSLSymbol("center")); _ = TalkDSLRuntime.WidgetProp(_r4, "verticalAlignment", new TalkDSLSymbol("center")); return _r4; }))()); return _r3; }))()); _ = TalkDSLRuntime.WidgetAdd(_r2, ((Func<object?>)(() => { object? _r5 = new TalkDSLWidget("Card"); _ = TalkDSLRuntime.WidgetProp(_r5, "width", 36); _ = TalkDSLRuntime.WidgetProp(_r5, "height", 36); _ = TalkDSLRuntime.WidgetProp(_r5, "padding", 0); _ = TalkDSLRuntime.WidgetProp(_r5, "borderThickness", 0); _ = TalkDSLRuntime.WidgetProp(_r5, "backgroundColor", "#F6F5FA"); _ = TalkDSLRuntime.WidgetProp(_r5, "dock", new TalkDSLSymbol("right")); return _r5; }))()); _ = TalkDSLRuntime.WidgetAdd(_r2, title); return _r2; }))();
     }
 
-    #line 5260 "ControlGallery.st"
+    #line 5380 "ControlGallery.st"
     public virtual object? PageTitle(object? page)
     {
         // Smalltalk: pageTitle:

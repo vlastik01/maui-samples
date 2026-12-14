@@ -2,16 +2,20 @@
 
 - **Status:** Resolved
 - **Category:** `Other`
-- **Summary:** RefreshView approximated with Refresh button + item Cards.
+- **Summary:** MAUI RefreshView pull-to-refresh + FlexLayout color cards (50 items, add 50 on refresh).
 
 ## Implemented Smalltalk
 
 ```smalltalk
-"Resolved: Scroll + button"
-"See Shared/ControlGallery.st — RefreshView approximated with Refresh button + item Cards."
+"See Shared/ControlGallery.st — RefreshViewDemoPageApp:
+  makeItems:startingAt: / refreshItemCard: / WrapStack grid;
+  RefreshView isRefreshing:/onRefresh:;
+  #refresh → Cmd delay: 2000 → #refreshDone adds 50 items."
 ^ model
 ```
 
 ## Host / emitter notes
 
-RefreshView approximated with Refresh button + item Cards.
+- Live `BuildRefreshView`: spinner while refreshing; pull/wheel at top fires `onRefresh:`.
+- No “Refresh items” button — MAUI is pull-only.
+- Catalog: `BundledResolvedGaps/RefreshView.md`; remigrate: `RefreshViewDemo`.
