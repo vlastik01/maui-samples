@@ -257,12 +257,13 @@ BorderDemoPageApp >> view: model dispatch: dispatch [
         add: (Card new
             padding: 20;
             cornerRadius: 24;
+            height: 180;
             backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
             borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
             borderThickness: 1;
             add: (Card new
                 padding: '20,10';
-                cornerRadius: 40;
+                cornerRadius: '40,0,0,40';
                 backgroundColor: '#7C5CFF';
                 alignment: #center;
                 verticalAlignment: #center;
@@ -2368,51 +2369,51 @@ MainPageApp >> update: msg model: model [
 MainPageApp >> catalog [
     <protocol: 'mvu-helpers'>
     ^ #(
-            #{ #name -> 'AbsoluteLayout'. #desc -> 'Arrange children by coordinate positions'. #glyph -> ''. #route -> #absoluteLayoutDemo. #category -> 'Layouts'. #accent -> '#3B82F6' }.
-            #{ #name -> 'Border'. #desc -> 'Draw a border or background around a control'. #glyph -> ''. #route -> #borderDemo. #category -> 'Layouts'. #accent -> '#3B82F6' }.
-            #{ #name -> 'ContentView'. #desc -> 'Host a single child'. #glyph -> ''. #route -> #contentViewDemo. #category -> 'Layouts'. #accent -> '#3B82F6' }.
-            #{ #name -> 'FlexLayout'. #desc -> 'Arrange children in a stack or a wrapped stack'. #glyph -> ''. #route -> #flexLayoutDemo. #category -> 'Layouts'. #accent -> '#3B82F6' }.
-            #{ #name -> 'Grid'. #desc -> 'Arrange children in rows and columns'. #glyph -> ''. #route -> #gridDemo. #category -> 'Layouts'. #accent -> '#3B82F6' }.
-            #{ #name -> 'HorizontalStackLayout'. #desc -> 'Arrange children in a horizontal stack'. #glyph -> ''. #route -> #horizontalStackLayoutDemo. #category -> 'Layouts'. #accent -> '#3B82F6' }.
-            #{ #name -> 'RelativeLayout'. #desc -> 'Arrange children relative to each other'. #glyph -> ''. #route -> #relativeLayoutDemo. #category -> 'Layouts'. #accent -> '#3B82F6' }.
-            #{ #name -> 'ScrollView'. #desc -> 'Scroll content that is too large for the page'. #glyph -> ''. #route -> #scrollViewDemo. #category -> 'Layouts'. #accent -> '#3B82F6' }.
-            #{ #name -> 'StackLayout'. #desc -> 'Arrange children in a stack'. #glyph -> ''. #route -> #stackLayoutDemo. #category -> 'Layouts'. #accent -> '#3B82F6' }.
-            #{ #name -> 'VerticalStackLayout'. #desc -> 'Arrange children in a vertical stack'. #glyph -> ''. #route -> #verticalStackLayoutDemo. #category -> 'Layouts'. #accent -> '#3B82F6' }.
-            #{ #name -> 'Button'. #desc -> 'Initiate a command'. #glyph -> ''. #route -> #buttonDemo. #category -> 'Input'. #accent -> '#7C5CFF' }.
-            #{ #name -> 'CheckBox'. #desc -> 'Select a Boolean value'. #glyph -> ''. #route -> #checkBox. #category -> 'Input'. #accent -> '#7C5CFF' }.
-            #{ #name -> 'DatePicker'. #desc -> 'Select a date'. #glyph -> ''. #route -> #datePickerDemo. #category -> 'Input'. #accent -> '#7C5CFF' }.
-            #{ #name -> 'Editor'. #desc -> 'Edit multiple lines of text'. #glyph -> ''. #route -> #editorDemo. #category -> 'Input'. #accent -> '#7C5CFF' }.
-            #{ #name -> 'Entry'. #desc -> 'Edit a single line of text'. #glyph -> ''. #route -> #entryDemo. #category -> 'Input'. #accent -> '#7C5CFF' }.
-            #{ #name -> 'ImageButton'. #desc -> 'Initiate a command with an image'. #glyph -> ''. #route -> #imageButtonDemo. #category -> 'Input'. #accent -> '#7C5CFF' }.
-            #{ #name -> 'Picker'. #desc -> 'Select an item from a list'. #glyph -> ''. #route -> #pickerDemo. #category -> 'Input'. #accent -> '#7C5CFF' }.
-            #{ #name -> 'RadioButton'. #desc -> 'Select one option from a set'. #glyph -> ''. #route -> #radioButtonDemo. #category -> 'Input'. #accent -> '#7C5CFF' }.
-            #{ #name -> 'SearchBar'. #desc -> 'Initiate a search'. #glyph -> ''. #route -> #searchBarDemo. #category -> 'Input'. #accent -> '#7C5CFF' }.
-            #{ #name -> 'Slider'. #desc -> 'Select a number from a continuous range'. #glyph -> ''. #route -> #sliderDemo. #category -> 'Input'. #accent -> '#7C5CFF' }.
-            #{ #name -> 'Stepper'. #desc -> 'Select a number from discrete increments'. #glyph -> ''. #route -> #stepperDemo. #category -> 'Input'. #accent -> '#7C5CFF' }.
-            #{ #name -> 'Switch'. #desc -> 'Toggle a Boolean value'. #glyph -> ''. #route -> #switchDemo. #category -> 'Input'. #accent -> '#7C5CFF' }.
-            #{ #name -> 'TimePicker'. #desc -> 'Select a time'. #glyph -> ''. #route -> #timePickerDemo. #category -> 'Input'. #accent -> '#7C5CFF' }.
-            #{ #name -> 'ActivityIndicator'. #desc -> 'Show that the app is busy'. #glyph -> ''. #route -> #activityIndicatorDemo. #category -> 'Display'. #accent -> '#0D9488' }.
-            #{ #name -> 'BoxView'. #desc -> 'Display a colored rectangle'. #glyph -> ''. #route -> #boxViewDemo. #category -> 'Display'. #accent -> '#0D9488' }.
-            #{ #name -> 'Image'. #desc -> 'Display a bitmap'. #glyph -> ''. #route -> #imageDemo. #category -> 'Display'. #accent -> '#0D9488' }.
-            #{ #name -> 'Label'. #desc -> 'Display a text string'. #glyph -> ''. #route -> #labelDemo. #category -> 'Display'. #accent -> '#0D9488' }.
-            #{ #name -> 'ProgressBar'. #desc -> 'Show the progress of a task'. #glyph -> ''. #route -> #progressBarDemo. #category -> 'Display'. #accent -> '#0D9488' }.
-            #{ #name -> 'CarouselView'. #desc -> 'Present data in a scrollable carousel'. #glyph -> ''. #route -> #carouselViewDemo. #category -> 'Collections'. #accent -> '#EA580C' }.
-            #{ #name -> 'CollectionView'. #desc -> 'Present a list or grid of data items'. #glyph -> ''. #route -> #collectionViewDemo. #category -> 'Collections'. #accent -> '#EA580C' }.
-            #{ #name -> 'IndicatorView'. #desc -> 'Show the position in a CarouselView'. #glyph -> ''. #route -> #indicatorViewDemo. #category -> 'Collections'. #accent -> '#EA580C' }.
-            #{ #name -> 'RefreshView'. #desc -> 'Add pull-to-refresh to scrollable content'. #glyph -> ''. #route -> #refreshViewDemo. #category -> 'Collections'. #accent -> '#EA580C' }.
-            #{ #name -> 'SwipeView'. #desc -> 'Reveal actions by swiping an item'. #glyph -> ''. #route -> #swipeViewDemo. #category -> 'Collections'. #accent -> '#EA580C' }.
-            #{ #name -> 'Ellipse'. #desc -> 'Display an ellipse or circle'. #glyph -> ''. #route -> #ellipseDemo. #category -> 'Shapes & graphics'. #accent -> '#EC4899' }.
-            #{ #name -> 'GraphicsView'. #desc -> 'Draw 2D graphics on a canvas'. #glyph -> ''. #route -> #graphicsViewDemo. #category -> 'Shapes & graphics'. #accent -> '#EC4899' }.
-            #{ #name -> 'Line'. #desc -> 'Display a line'. #glyph -> ''. #route -> #lineDemo. #category -> 'Shapes & graphics'. #accent -> '#EC4899' }.
-            #{ #name -> 'Path'. #desc -> 'Display curves and complex shapes'. #glyph -> ''. #route -> #pathDemo. #category -> 'Shapes & graphics'. #accent -> '#EC4899' }.
-            #{ #name -> 'Polygon'. #desc -> 'Display a polygon'. #glyph -> ''. #route -> #polygonDemo. #category -> 'Shapes & graphics'. #accent -> '#EC4899' }.
-            #{ #name -> 'Polyline'. #desc -> 'Display a series of connected lines'. #glyph -> ''. #route -> #polylineDemo. #category -> 'Shapes & graphics'. #accent -> '#EC4899' }.
-            #{ #name -> 'Rectangle'. #desc -> 'Display a rectangle or square'. #glyph -> ''. #route -> #rectangleDemo. #category -> 'Shapes & graphics'. #accent -> '#EC4899' }.
-            #{ #name -> 'ContentPage'. #desc -> 'Present a single view'. #glyph -> ''. #route -> #contentPageDemo. #category -> 'Pages'. #accent -> '#0284C7' }.
-            #{ #name -> 'FlyoutPage'. #desc -> 'Present a list and a detail page'. #glyph -> ''. #route -> #flyoutPageDemo. #category -> 'Pages'. #accent -> '#0284C7' }.
-            #{ #name -> 'NavigationPage'. #desc -> 'Navigate through a stack of pages'. #glyph -> ''. #route -> #navigationPageDemo. #category -> 'Pages'. #accent -> '#0284C7' }.
-            #{ #name -> 'TabbedPage'. #desc -> 'Present pages with tabs'. #glyph -> ''. #route -> #tabbedPageDemo. #category -> 'Pages'. #accent -> '#0284C7' }.
-            #{ #name -> 'BlazorWebView'. #desc -> 'Host a Blazor web app in your app'. #glyph -> ''. #route -> #blazorWebViewDemo. #category -> 'Web'. #accent -> '#16A34A' }.
+            #{ #name -> 'AbsoluteLayout'. #desc -> 'Arrange children by coordinate positions'. #glyph -> ''. #route -> #absoluteLayoutDemo. #category -> 'Layouts'. #accent -> '#3B82F6' }
+            #{ #name -> 'Border'. #desc -> 'Draw a border or background around a control'. #glyph -> ''. #route -> #borderDemo. #category -> 'Layouts'. #accent -> '#3B82F6' }
+            #{ #name -> 'ContentView'. #desc -> 'Host a single child'. #glyph -> ''. #route -> #contentViewDemo. #category -> 'Layouts'. #accent -> '#3B82F6' }
+            #{ #name -> 'FlexLayout'. #desc -> 'Arrange children in a stack or a wrapped stack'. #glyph -> ''. #route -> #flexLayoutDemo. #category -> 'Layouts'. #accent -> '#3B82F6' }
+            #{ #name -> 'Grid'. #desc -> 'Arrange children in rows and columns'. #glyph -> ''. #route -> #gridDemo. #category -> 'Layouts'. #accent -> '#3B82F6' }
+            #{ #name -> 'HorizontalStackLayout'. #desc -> 'Arrange children in a horizontal stack'. #glyph -> ''. #route -> #horizontalStackLayoutDemo. #category -> 'Layouts'. #accent -> '#3B82F6' }
+            #{ #name -> 'RelativeLayout'. #desc -> 'Arrange children relative to each other'. #glyph -> ''. #route -> #relativeLayoutDemo. #category -> 'Layouts'. #accent -> '#3B82F6' }
+            #{ #name -> 'ScrollView'. #desc -> 'Scroll content that is too large for the page'. #glyph -> ''. #route -> #scrollViewDemo. #category -> 'Layouts'. #accent -> '#3B82F6' }
+            #{ #name -> 'StackLayout'. #desc -> 'Arrange children in a stack'. #glyph -> ''. #route -> #stackLayoutDemo. #category -> 'Layouts'. #accent -> '#3B82F6' }
+            #{ #name -> 'VerticalStackLayout'. #desc -> 'Arrange children in a vertical stack'. #glyph -> ''. #route -> #verticalStackLayoutDemo. #category -> 'Layouts'. #accent -> '#3B82F6' }
+            #{ #name -> 'Button'. #desc -> 'Initiate a command'. #glyph -> ''. #route -> #buttonDemo. #category -> 'Input'. #accent -> '#7C5CFF' }
+            #{ #name -> 'CheckBox'. #desc -> 'Select a Boolean value'. #glyph -> ''. #route -> #checkBox. #category -> 'Input'. #accent -> '#7C5CFF' }
+            #{ #name -> 'DatePicker'. #desc -> 'Select a date'. #glyph -> ''. #route -> #datePickerDemo. #category -> 'Input'. #accent -> '#7C5CFF' }
+            #{ #name -> 'Editor'. #desc -> 'Edit multiple lines of text'. #glyph -> ''. #route -> #editorDemo. #category -> 'Input'. #accent -> '#7C5CFF' }
+            #{ #name -> 'Entry'. #desc -> 'Edit a single line of text'. #glyph -> ''. #route -> #entryDemo. #category -> 'Input'. #accent -> '#7C5CFF' }
+            #{ #name -> 'ImageButton'. #desc -> 'Initiate a command with an image'. #glyph -> ''. #route -> #imageButtonDemo. #category -> 'Input'. #accent -> '#7C5CFF' }
+            #{ #name -> 'Picker'. #desc -> 'Select an item from a list'. #glyph -> ''. #route -> #pickerDemo. #category -> 'Input'. #accent -> '#7C5CFF' }
+            #{ #name -> 'RadioButton'. #desc -> 'Select one option from a set'. #glyph -> ''. #route -> #radioButtonDemo. #category -> 'Input'. #accent -> '#7C5CFF' }
+            #{ #name -> 'SearchBar'. #desc -> 'Initiate a search'. #glyph -> ''. #route -> #searchBarDemo. #category -> 'Input'. #accent -> '#7C5CFF' }
+            #{ #name -> 'Slider'. #desc -> 'Select a number from a continuous range'. #glyph -> ''. #route -> #sliderDemo. #category -> 'Input'. #accent -> '#7C5CFF' }
+            #{ #name -> 'Stepper'. #desc -> 'Select a number from discrete increments'. #glyph -> ''. #route -> #stepperDemo. #category -> 'Input'. #accent -> '#7C5CFF' }
+            #{ #name -> 'Switch'. #desc -> 'Toggle a Boolean value'. #glyph -> ''. #route -> #switchDemo. #category -> 'Input'. #accent -> '#7C5CFF' }
+            #{ #name -> 'TimePicker'. #desc -> 'Select a time'. #glyph -> ''. #route -> #timePickerDemo. #category -> 'Input'. #accent -> '#7C5CFF' }
+            #{ #name -> 'ActivityIndicator'. #desc -> 'Show that the app is busy'. #glyph -> ''. #route -> #activityIndicatorDemo. #category -> 'Display'. #accent -> '#0D9488' }
+            #{ #name -> 'BoxView'. #desc -> 'Display a colored rectangle'. #glyph -> ''. #route -> #boxViewDemo. #category -> 'Display'. #accent -> '#0D9488' }
+            #{ #name -> 'Image'. #desc -> 'Display a bitmap'. #glyph -> ''. #route -> #imageDemo. #category -> 'Display'. #accent -> '#0D9488' }
+            #{ #name -> 'Label'. #desc -> 'Display a text string'. #glyph -> ''. #route -> #labelDemo. #category -> 'Display'. #accent -> '#0D9488' }
+            #{ #name -> 'ProgressBar'. #desc -> 'Show the progress of a task'. #glyph -> ''. #route -> #progressBarDemo. #category -> 'Display'. #accent -> '#0D9488' }
+            #{ #name -> 'CarouselView'. #desc -> 'Present data in a scrollable carousel'. #glyph -> ''. #route -> #carouselViewDemo. #category -> 'Collections'. #accent -> '#EA580C' }
+            #{ #name -> 'CollectionView'. #desc -> 'Present a list or grid of data items'. #glyph -> ''. #route -> #collectionViewDemo. #category -> 'Collections'. #accent -> '#EA580C' }
+            #{ #name -> 'IndicatorView'. #desc -> 'Show the position in a CarouselView'. #glyph -> ''. #route -> #indicatorViewDemo. #category -> 'Collections'. #accent -> '#EA580C' }
+            #{ #name -> 'RefreshView'. #desc -> 'Add pull-to-refresh to scrollable content'. #glyph -> ''. #route -> #refreshViewDemo. #category -> 'Collections'. #accent -> '#EA580C' }
+            #{ #name -> 'SwipeView'. #desc -> 'Reveal actions by swiping an item'. #glyph -> ''. #route -> #swipeViewDemo. #category -> 'Collections'. #accent -> '#EA580C' }
+            #{ #name -> 'Ellipse'. #desc -> 'Display an ellipse or circle'. #glyph -> ''. #route -> #ellipseDemo. #category -> 'Shapes & graphics'. #accent -> '#EC4899' }
+            #{ #name -> 'GraphicsView'. #desc -> 'Draw 2D graphics on a canvas'. #glyph -> ''. #route -> #graphicsViewDemo. #category -> 'Shapes & graphics'. #accent -> '#EC4899' }
+            #{ #name -> 'Line'. #desc -> 'Display a line'. #glyph -> ''. #route -> #lineDemo. #category -> 'Shapes & graphics'. #accent -> '#EC4899' }
+            #{ #name -> 'Path'. #desc -> 'Display curves and complex shapes'. #glyph -> ''. #route -> #pathDemo. #category -> 'Shapes & graphics'. #accent -> '#EC4899' }
+            #{ #name -> 'Polygon'. #desc -> 'Display a polygon'. #glyph -> ''. #route -> #polygonDemo. #category -> 'Shapes & graphics'. #accent -> '#EC4899' }
+            #{ #name -> 'Polyline'. #desc -> 'Display a series of connected lines'. #glyph -> ''. #route -> #polylineDemo. #category -> 'Shapes & graphics'. #accent -> '#EC4899' }
+            #{ #name -> 'Rectangle'. #desc -> 'Display a rectangle or square'. #glyph -> ''. #route -> #rectangleDemo. #category -> 'Shapes & graphics'. #accent -> '#EC4899' }
+            #{ #name -> 'ContentPage'. #desc -> 'Present a single view'. #glyph -> ''. #route -> #contentPageDemo. #category -> 'Pages'. #accent -> '#0284C7' }
+            #{ #name -> 'FlyoutPage'. #desc -> 'Present a list and a detail page'. #glyph -> ''. #route -> #flyoutPageDemo. #category -> 'Pages'. #accent -> '#0284C7' }
+            #{ #name -> 'NavigationPage'. #desc -> 'Navigate through a stack of pages'. #glyph -> ''. #route -> #navigationPageDemo. #category -> 'Pages'. #accent -> '#0284C7' }
+            #{ #name -> 'TabbedPage'. #desc -> 'Present pages with tabs'. #glyph -> ''. #route -> #tabbedPageDemo. #category -> 'Pages'. #accent -> '#0284C7' }
+            #{ #name -> 'BlazorWebView'. #desc -> 'Host a Blazor web app in your app'. #glyph -> ''. #route -> #blazorWebViewDemo. #category -> 'Web'. #accent -> '#16A34A' }
             #{ #name -> 'WebView'. #desc -> 'Display a web page'. #glyph -> ''. #route -> #webViewDemo. #category -> 'Web'. #accent -> '#16A34A' }
         )
 ]
@@ -4826,17 +4827,26 @@ ControlGalleryApp >> navBar: model dispatch: dispatch [
     ^ DockPanel new
         horizontalSpacing: 0;
         verticalSpacing: 0;
+        padding: '8,4,8,4';
         backgroundColor: '#F6F5FA';
-        add: (Label new
-            text: '‹';
-            fontSize: 32;
-            color: '#17151F';
-            width: 44;
-            alignment: #center;
+        add: (Card new
             dock: #left;
+            width: 36;
+            height: 36;
+            cornerRadius: 18;
+            padding: 0;
+            borderThickness: 0;
+            backgroundColor: '#EFEDF6';
             onTap: [ dispatch value: #pop ];
+            add: (Label new
+                text: '‹';
+                fontSize: 28;
+                color: '#17151F';
+                alignment: #center;
+                verticalAlignment: #center;
+                yourself);
             yourself);
-        add: (Card new width: 44; height: 44; padding: 0; borderThickness: 0; backgroundColor: '#F6F5FA'; dock: #right; yourself);
+        add: (Card new width: 36; height: 36; padding: 0; borderThickness: 0; backgroundColor: '#F6F5FA'; dock: #right; yourself);
         add: title;
         yourself
 ]
