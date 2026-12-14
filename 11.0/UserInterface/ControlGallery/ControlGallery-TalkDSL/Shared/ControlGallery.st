@@ -385,7 +385,9 @@ ButtonDemoPageApp >> init [
     <protocol: 'mvu-lifecycle'>
     ^ #{
         #isDarkTheme -> false.
-        #status -> 'Light theme'
+        #status -> 'Light theme'.
+        #clickCount -> 0.
+        #clickStatus -> '0 button clicks'
     }
 ]
 
@@ -395,6 +397,15 @@ ButtonDemoPageApp >> update: msg model: model [
     rawType := msg at: #type.
     msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
     ^ msgType match: #{
+        #buttonClicked -> [
+            | next count status |
+            count := model at: #clickCount.
+            (count == nil) ifTrue: [ count := 0 ].
+            count := (count asInteger) + 1.
+            status := (count asString) , ' button click' , (count = 1 ifTrue: [ '' ] ifFalse: [ 's' ]).
+            next := model at: #clickCount putImmutable: count.
+            next at: #clickStatus putImmutable: status
+        ].
         #switch_Toggled -> [
             | next dark |
             dark := (msg at: #value) == true.
@@ -407,6 +418,9 @@ ButtonDemoPageApp >> update: msg model: model [
 
 ButtonDemoPageApp >> view: model dispatch: dispatch [
     <protocol: 'ui-views'>
+    | clickText |
+    clickText := model at: #clickStatus.
+    (clickText == nil) ifTrue: [ clickText := '0 button clicks' ].
     ^ VerticalStack new
         pageKey: #buttonDemo;
         spacing: 16;
@@ -446,7 +460,7 @@ ButtonDemoPageApp >> view: model dispatch: dispatch [
                     onTap: [ dispatch value: #buttonClicked ];
                     yourself);
                 add: (Label new
-                    text: '0 button clicks';
+                    text: (clickText asString);
                     alignment: #center;
                     fontSize: 18;
                     fontFamily: 'InterSemiBold';
@@ -961,6 +975,7 @@ EditorDemoPageApp >> view: model dispatch: dispatch [
             borderThickness: 1;
             rowWeight: 1;
             add: (TextField new
+                multiline: true;
                 backgroundColor: #transparent;
                 placeholder: 'Type as many lines as you like.';
                 fontSize: 16;
@@ -1962,7 +1977,7 @@ HorizontalStackLayoutDemoPageApp >> view: model dispatch: dispatch [
                     yourself);
                 add: (Card new width: 30; height: 30; cornerRadius: 4; padding: 0; borderThickness: 0; backgroundColor: '#16A34A'; yourself);
                 add: (Label new
-                    text: '#16A34A';
+                    text: 'Green';
                     margin: '0,4';
                     verticalAlignment: #center;
                     fontSize: 20;
@@ -1971,7 +1986,7 @@ HorizontalStackLayoutDemoPageApp >> view: model dispatch: dispatch [
                     yourself);
                 add: (Card new width: 30; height: 30; cornerRadius: 4; padding: 0; borderThickness: 0; backgroundColor: '#3B82F6'; yourself);
                 add: (Label new
-                    text: '#3B82F6';
+                    text: 'Blue';
                     margin: '0,4';
                     verticalAlignment: #center;
                     fontSize: 20;
@@ -1992,7 +2007,9 @@ ImageButtonDemoPageApp >> init [
     <protocol: 'mvu-lifecycle'>
     ^ #{
         #isDarkTheme -> false.
-        #status -> 'Light theme'
+        #status -> 'Light theme'.
+        #imageButtonClickCount -> 0.
+        #imageButtonClickStatus -> '0 ImageButton clicks'
     }
 ]
 
@@ -2002,6 +2019,15 @@ ImageButtonDemoPageApp >> update: msg model: model [
     rawType := msg at: #type.
     msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
     ^ msgType match: #{
+        #imageButtonClicked -> [
+            | next count status |
+            count := model at: #imageButtonClickCount.
+            (count == nil) ifTrue: [ count := 0 ].
+            count := (count asInteger) + 1.
+            status := (count asString) , ' ImageButton click' , (count = 1 ifTrue: [ '' ] ifFalse: [ 's' ]).
+            next := model at: #imageButtonClickCount putImmutable: count.
+            next at: #imageButtonClickStatus putImmutable: status
+        ].
         #switch_Toggled -> [
             | next dark |
             dark := (msg at: #value) == true.
@@ -2014,6 +2040,9 @@ ImageButtonDemoPageApp >> update: msg model: model [
 
 ImageButtonDemoPageApp >> view: model dispatch: dispatch [
     <protocol: 'ui-views'>
+    | clickText |
+    clickText := model at: #imageButtonClickStatus.
+    (clickText == nil) ifTrue: [ clickText := '0 ImageButton clicks' ].
     ^ VerticalStack new
         pageKey: #imageButtonDemo;
         spacing: 16;
@@ -2023,30 +2052,16 @@ ImageButtonDemoPageApp >> view: model dispatch: dispatch [
             spacing: 6;
             add: (Label new
                 text: 'INPUT';
-                margin: '0,4';
                 fontSize: 12;
                 fontFamily: 'InterSemiBold';
                 characterSpacing: 1.2;
                 color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
                 yourself);
-            add: (Label new
-                text: 'ImageButton';
-                margin: '0,4';
-                fontSize: 28;
-                fontFamily: 'InterBold';
-                color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-                yourself);
-            add: (Label new
-                text: 'Initiate a command by tapping an image.';
-                margin: '0,4';
-                fontSize: 16;
-                fontFamily: 'InterRegular';
-                color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-                yourself);
+            add: (Label new text: 'ImageButton'; fontSize: 28; fontFamily: 'InterBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
+            add: (Label new text: 'Initiate a command by tapping an image.'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
             yourself);
         add: (Card new
             padding: 20;
-            margin: 8;
             cornerRadius: 24;
             backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
             borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
@@ -2056,18 +2071,16 @@ ImageButtonDemoPageApp >> view: model dispatch: dispatch [
                 verticalAlignment: #center;
                 add: (ImageButton new
                     source: 'dotnet_bot.png';
-                    cornerRadius: 0;
                     height: 160;
-                    opacity: 1;
                     alignment: #center;
+                    onTap: [ dispatch value: #imageButtonClicked ];
                     yourself);
                 add: (Label new
-                    text: '0 ImageButton clicks';
-                    margin: '0,4';
+                    text: (clickText asString);
                     alignment: #center;
                     fontSize: 18;
                     fontFamily: 'InterSemiBold';
-                    color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+                    color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
                     yourself);
                 yourself);
             yourself);
@@ -2503,8 +2516,13 @@ MainPageApp >> view: model dispatch: dispatch [
     <protocol: 'ui-views'>
     | items |
     items := self filteredControls: model.
+    "fillHeight so the list ScrollView gets a finite viewport (otherwise it grows with
+     content and never scrolls — Layouts / long filter lists)."
     ^ DockPanel new
         pageKey: #main;
+        fillHeight: true;
+        horizontalSpacing: 0;
+        verticalSpacing: 0;
         backgroundColor: '#F6F5FA';
         userAppTheme: #light;
         add: (self hero: model dock: #top);
@@ -2968,10 +2986,10 @@ SmalltalkMVUApp subclass: #PickerDemoPageApp
 PickerDemoPageApp >> init [
     <protocol: 'mvu-lifecycle'>
     ^ #{
-        #colorNames -> '' mauiColorNames.
-        #selectedColor -> 'MediumOrchid'.
-        #metrics -> 'MediumOrchid' colorConverterMetrics.
-        #backgroundColor -> (('MediumOrchid' colorConverterMetrics) at: #hex).
+        "MAUI PickerDemoPage.Items — paint BoxView via Colors field name."
+        #colorNames -> #('Aqua' 'Black' 'Blue' 'Fuchsia' 'Gray' 'Green' 'Lime' 'Maroon' 'Navy' 'Olive' 'Purple' 'Red' 'Silver' 'Teal' 'White' 'Yellow').
+        #selectedColor -> ''.
+        #backgroundColor -> '#000000'.
         #isDarkTheme -> false.
         #status -> 'Light theme'
     }
@@ -2984,12 +3002,12 @@ PickerDemoPageApp >> update: msg model: model [
     msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
     ^ msgType match: #{
         #selectColor -> [
-            | next |
-            next := model.
-            next := next at: #selectedColor putImmutable: (msg at: #value) asString.
-            next := next at: #metrics putImmutable: ((msg at: #value) asString colorConverterMetrics).
-            next := next at: #backgroundColor putImmutable: ((next at: #metrics) at: #hex).
-            next
+            | next name hex |
+            name := (msg at: #value) asString.
+            hex := ((name colorConverterMetrics) at: #hex).
+            (hex == nil) ifTrue: [ hex := '#000000' ].
+            next := model at: #selectedColor putImmutable: name.
+            next at: #backgroundColor putImmutable: hex
         ].
         #switch_Toggled -> [
             | next dark |
@@ -3003,6 +3021,14 @@ PickerDemoPageApp >> update: msg model: model [
 
 PickerDemoPageApp >> view: model dispatch: dispatch [
     <protocol: 'ui-views'>
+    | colors selected paint |
+    colors := model at: #colorNames.
+    (colors == nil) ifTrue: [
+        colors := #('Aqua' 'Black' 'Blue' 'Fuchsia' 'Gray' 'Green' 'Lime' 'Maroon' 'Navy' 'Olive' 'Purple' 'Red' 'Silver' 'Teal' 'White' 'Yellow') ].
+    selected := model at: #selectedColor.
+    (selected == nil) ifTrue: [ selected := '' ].
+    paint := model at: #backgroundColor.
+    (paint == nil) ifTrue: [ paint := '#000000' ].
     ^ VerticalStack new
         pageKey: #pickerDemo;
         spacing: 16;
@@ -3012,45 +3038,35 @@ PickerDemoPageApp >> view: model dispatch: dispatch [
             spacing: 6;
             add: (Label new
                 text: 'INPUT';
-                margin: '0,4';
                 fontSize: 12;
                 fontFamily: 'InterSemiBold';
                 characterSpacing: 1.2;
                 color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
                 yourself);
-            add: (Label new
-                text: 'Picker';
-                margin: '0,4';
-                fontSize: 28;
-                fontFamily: 'InterBold';
-                color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-                yourself);
-            add: (Label new
-                text: 'Select an item from a list. Pick a color to paint the box.';
-                margin: '0,4';
-                fontSize: 16;
-                fontFamily: 'InterRegular';
-                color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-                yourself);
+            add: (Label new text: 'Picker'; fontSize: 28; fontFamily: 'InterBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
+            add: (Label new text: 'Select an item from a list. Pick a color to paint the box.'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
             yourself);
         add: (Card new
             padding: 20;
-            margin: 8;
             cornerRadius: 24;
             backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
             borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
             borderThickness: 1;
             add: (VerticalStack new
                 spacing: 20;
-                add: (Picker new items: (model at: #colorNames); backgroundColor: #transparent; selectedItem: (model at: #selectedColor); onSelect: [ :item | dispatch value: #{ #type -> #selectColor. #value -> item asString } ]; yourself);
+                add: (Picker new
+                    title: 'Color';
+                    items: colors;
+                    selectedItem: selected;
+                    onSelect: [ :item | dispatch value: #{ #type -> #selectColor. #value -> item asString } ];
+                    yourself);
                 add: (Spacer new
                     cornerRadius: 24;
                     width: 150;
                     height: 150;
                     alignment: #center;
-                    height: 150;
                     minLength: 150;
-                    backgroundColor: (model at: #backgroundColor);
+                    backgroundColor: paint;
                     yourself);
                 yourself);
             yourself);
@@ -3310,7 +3326,11 @@ RadioButtonDemoPageApp >> init [
     <protocol: 'mvu-lifecycle'>
     ^ #{
         #isDarkTheme -> false.
-        #status -> 'Light theme'
+        #status -> 'Light theme'.
+        #colorChoice -> ''.
+        #fruitChoice -> ''.
+        #colorStatus -> 'You have chosen:'.
+        #fruitStatus -> 'You have chosen:'
     }
 ]
 
@@ -3320,6 +3340,18 @@ RadioButtonDemoPageApp >> update: msg model: model [
     rawType := msg at: #type.
     msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
     ^ msgType match: #{
+        #selectColorChoice -> [
+            | next choice |
+            choice := (msg at: #value) asString.
+            next := model at: #colorChoice putImmutable: choice.
+            next at: #colorStatus putImmutable: ('You have chosen: ' , choice)
+        ].
+        #selectFruitChoice -> [
+            | next choice |
+            choice := (msg at: #value) asString.
+            next := model at: #fruitChoice putImmutable: choice.
+            next at: #fruitStatus putImmutable: ('You have chosen: ' , choice)
+        ].
         #switch_Toggled -> [
             | next dark |
             dark := (msg at: #value) == true.
@@ -3332,6 +3364,15 @@ RadioButtonDemoPageApp >> update: msg model: model [
 
 RadioButtonDemoPageApp >> view: model dispatch: dispatch [
     <protocol: 'ui-views'>
+    | colorChoice fruitChoice colorStatus fruitStatus |
+    colorChoice := model at: #colorChoice.
+    (colorChoice == nil) ifTrue: [ colorChoice := '' ].
+    fruitChoice := model at: #fruitChoice.
+    (fruitChoice == nil) ifTrue: [ fruitChoice := '' ].
+    colorStatus := model at: #colorStatus.
+    (colorStatus == nil) ifTrue: [ colorStatus := 'You have chosen:' ].
+    fruitStatus := model at: #fruitStatus.
+    (fruitStatus == nil) ifTrue: [ fruitStatus := 'You have chosen:' ].
     ^ ScrollView new
         pageKey: #radioButtonDemo;
         userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
@@ -3342,30 +3383,16 @@ RadioButtonDemoPageApp >> view: model dispatch: dispatch [
                 spacing: 6;
                 add: (Label new
                     text: 'INPUT';
-                    margin: '0,4';
                     fontSize: 12;
                     fontFamily: 'InterSemiBold';
                     characterSpacing: 1.2;
                     color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
                     yourself);
-                add: (Label new
-                    text: 'RadioButton';
-                    margin: '0,4';
-                    fontSize: 28;
-                    fontFamily: 'InterBold';
-                    color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-                    yourself);
-                add: (Label new
-                    text: 'Select one option from a set. RadioButtons with the same GroupName are mutually exclusive.';
-                    margin: '0,4';
-                    fontSize: 16;
-                    fontFamily: 'InterRegular';
-                    color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-                    yourself);
+                add: (Label new text: 'RadioButton'; fontSize: 28; fontFamily: 'InterBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
+                add: (Label new text: 'Select one option from a set. RadioButtons with the same GroupName are mutually exclusive.'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
                 yourself);
             add: (Card new
                 padding: 20;
-                margin: 8;
                 cornerRadius: 24;
                 backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
                 borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
@@ -3377,14 +3404,34 @@ RadioButtonDemoPageApp >> view: model dispatch: dispatch [
                         margin: '0,0,0,6';
                         fontSize: 17;
                         fontFamily: 'InterSemiBold';
-                        color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+                        color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
                         yourself);
-                    add: (RadioButton new isChecked: false; backgroundColor: #transparent; text: 'Red'; group: 'colors'; yourself);
-                    add: (RadioButton new isChecked: false; backgroundColor: #transparent; text: '#16A34A'; group: 'colors'; yourself);
-                    add: (RadioButton new isChecked: false; backgroundColor: #transparent; text: '#3B82F6'; group: 'colors'; yourself);
-                    add: (RadioButton new isChecked: false; backgroundColor: #transparent; text: 'Other'; group: 'colors'; yourself);
+                    add: (RadioButton new
+                        text: 'Red';
+                        group: 'colors';
+                        isChecked: ((colorChoice asString) = 'Red');
+                        onChange: [ :on | (on == true) ifTrue: [ dispatch value: #{ #type -> #selectColorChoice. #value -> 'Red' } ] ];
+                        yourself);
+                    add: (RadioButton new
+                        text: 'Green';
+                        group: 'colors';
+                        isChecked: ((colorChoice asString) = 'Green');
+                        onChange: [ :on | (on == true) ifTrue: [ dispatch value: #{ #type -> #selectColorChoice. #value -> 'Green' } ] ];
+                        yourself);
+                    add: (RadioButton new
+                        text: 'Blue';
+                        group: 'colors';
+                        isChecked: ((colorChoice asString) = 'Blue');
+                        onChange: [ :on | (on == true) ifTrue: [ dispatch value: #{ #type -> #selectColorChoice. #value -> 'Blue' } ] ];
+                        yourself);
+                    add: (RadioButton new
+                        text: 'Other';
+                        group: 'colors';
+                        isChecked: ((colorChoice asString) = 'Other');
+                        onChange: [ :on | (on == true) ifTrue: [ dispatch value: #{ #type -> #selectColorChoice. #value -> 'Other' } ] ];
+                        yourself);
                     add: (Label new
-                        text: 'You have chosen:';
+                        text: (colorStatus asString);
                         margin: '0,6,0,0';
                         fontSize: 16;
                         fontFamily: 'InterRegular';
@@ -3394,7 +3441,6 @@ RadioButtonDemoPageApp >> view: model dispatch: dispatch [
                 yourself);
             add: (Card new
                 padding: 20;
-                margin: 8;
                 cornerRadius: 24;
                 backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
                 borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
@@ -3406,14 +3452,34 @@ RadioButtonDemoPageApp >> view: model dispatch: dispatch [
                         margin: '0,0,0,6';
                         fontSize: 17;
                         fontFamily: 'InterSemiBold';
-                        color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+                        color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
                         yourself);
-                    add: (RadioButton new isChecked: false; backgroundColor: #transparent; text: 'Apple'; group: 'fruits'; yourself);
-                    add: (RadioButton new isChecked: false; backgroundColor: #transparent; text: 'Banana'; group: 'fruits'; yourself);
-                    add: (RadioButton new isChecked: false; backgroundColor: #transparent; text: 'Pineapple'; group: 'fruits'; yourself);
-                    add: (RadioButton new isChecked: false; backgroundColor: #transparent; text: 'Other'; group: 'fruits'; yourself);
+                    add: (RadioButton new
+                        text: 'Apple';
+                        group: 'fruits';
+                        isChecked: ((fruitChoice asString) = 'Apple');
+                        onChange: [ :on | (on == true) ifTrue: [ dispatch value: #{ #type -> #selectFruitChoice. #value -> 'Apple' } ] ];
+                        yourself);
+                    add: (RadioButton new
+                        text: 'Banana';
+                        group: 'fruits';
+                        isChecked: ((fruitChoice asString) = 'Banana');
+                        onChange: [ :on | (on == true) ifTrue: [ dispatch value: #{ #type -> #selectFruitChoice. #value -> 'Banana' } ] ];
+                        yourself);
+                    add: (RadioButton new
+                        text: 'Pineapple';
+                        group: 'fruits';
+                        isChecked: ((fruitChoice asString) = 'Pineapple');
+                        onChange: [ :on | (on == true) ifTrue: [ dispatch value: #{ #type -> #selectFruitChoice. #value -> 'Pineapple' } ] ];
+                        yourself);
+                    add: (RadioButton new
+                        text: 'Other';
+                        group: 'fruits';
+                        isChecked: ((fruitChoice asString) = 'Other');
+                        onChange: [ :on | (on == true) ifTrue: [ dispatch value: #{ #type -> #selectFruitChoice. #value -> 'Other' } ] ];
+                        yourself);
                     add: (Label new
-                        text: 'You have chosen:';
+                        text: (fruitStatus asString);
                         margin: '0,6,0,0';
                         fontSize: 16;
                         fontFamily: 'InterRegular';
@@ -3790,6 +3856,8 @@ SmalltalkMVUApp subclass: #SearchBarDemoPageApp
 SearchBarDemoPageApp >> init [
     <protocol: 'mvu-lifecycle'>
     ^ #{
+        #searchQuery -> ''.
+        #searchResults -> 'Results appear here. Try searching for Color or Margin.'.
         #isDarkTheme -> false.
         #status -> 'Light theme'
     }
@@ -3801,6 +3869,12 @@ SearchBarDemoPageApp >> update: msg model: model [
     rawType := msg at: #type.
     msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
     ^ msgType match: #{
+        #setSearchQuery -> [
+            model at: #searchQuery putImmutable: (msg at: #value) asString
+        ].
+        #search -> [
+            model at: #searchResults putImmutable: ((model at: #searchQuery) asString searchMauiProperties)
+        ].
         #switch_Toggled -> [
             | next dark |
             dark := (msg at: #value) == true.
@@ -3849,11 +3923,16 @@ SearchBarDemoPageApp >> view: model dispatch: dispatch [
             backgroundColor: #transparent;
             searchBar;
             placeholder: '.NET MAUI property';
+            text: (model at: #searchQuery) asString;
+            onChange: [ :val | dispatch value: #{ #type -> #setSearchQuery. #value -> val } ];
+            onSubmit: [ dispatch value: #search ];
+            focusKey: #searchQuery;
             fontSize: 16;
             fontFamily: 'InterRegular';
             foregroundColor: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
             placeholderColor: '{AppThemeBinding Light=#6B6682, Dark=#8C879F}';
-           ; rowWeight: 0; yourself);
+            rowWeight: 0;
+            yourself);
         add: (Card new
             padding: '20,0';
             margin: 8;
@@ -3864,7 +3943,7 @@ SearchBarDemoPageApp >> view: model dispatch: dispatch [
             rowWeight: 1;
             add: (ScrollView new
                 add: (Label new
-                    text: 'Results appear here. Try searching for Color or Margin.';
+                    text: (((model at: #searchResults) == nil) ifTrue: [ 'Results appear here. Try searching for Color or Margin.' ] ifFalse: [ (model at: #searchResults) asString ]);
                     padding: '0,16';
                     margin: '0,4';
                     fontSize: 16;
@@ -4737,7 +4816,18 @@ ControlGalleryApp >> init [
         #selectedTime -> '9:00:00 AM'.
         #indicatorIndex -> 0.
         #absTicks -> 0.
-        #absOffset -> 0.0
+        #absOffset -> 0.0.
+        #clickCount -> 0.
+        #clickStatus -> '0 button clicks'.
+        #imageButtonClickCount -> 0.
+        #imageButtonClickStatus -> '0 ImageButton clicks'.
+        #colorNames -> #('Aqua' 'Black' 'Blue' 'Fuchsia' 'Gray' 'Green' 'Lime' 'Maroon' 'Navy' 'Olive' 'Purple' 'Red' 'Silver' 'Teal' 'White' 'Yellow').
+        #selectedColor -> ''.
+        #backgroundColor -> '#000000'.
+        #colorChoice -> ''.
+        #fruitChoice -> ''.
+        #colorStatus -> 'You have chosen:'.
+        #fruitStatus -> 'You have chosen:'
     }
 ]
 
@@ -4858,10 +4948,13 @@ ControlGalleryApp >> view: model dispatch: dispatch [
     body := (app == nil)
         ifTrue: [ Label new text: 'Missing page'; yourself ]
         ifFalse: [ app view: model dispatch: dispatch ].
+    "Root must fillHeight: StackPanel content-sizes children so ScrollView / Grid * never scroll or expand."
     ((page asString) = 'main') ifTrue: [
-        ^ VerticalStack new
-            spacing: 0;
+        ^ DockPanel new
             pageKey: page;
+            fillHeight: true;
+            horizontalSpacing: 0;
+            verticalSpacing: 0;
             backgroundColor: '#F6F5FA';
             userAppTheme: #light;
             add: (NavStackChrome applyToScroll: body model: model);

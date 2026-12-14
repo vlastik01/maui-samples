@@ -21,6 +21,9 @@ public class ControlGalleryLogicTests
         Assert.Contains("WebView", dump, StringComparison.Ordinal);
         Assert.Contains("Layouts", dump, StringComparison.Ordinal);
         Assert.Contains("Input", dump, StringComparison.Ordinal);
+        // List ScrollView needs a finite viewport (DockPanel fillHeight) or Layouts never scroll.
+        Assert.Contains("fillHeight=", dump, StringComparison.Ordinal);
+        Assert.Contains("ScrollView ", dump, StringComparison.Ordinal);
     }
 
     [OptionalSiblingAppFact("ControlGallery")]
@@ -50,9 +53,107 @@ public class ControlGalleryLogicTests
         var dump = Dump(View(interp, app, model));
         Assert.Contains("Button", dump, StringComparison.Ordinal);
         Assert.Contains("INPUT", dump, StringComparison.Ordinal);
+        Assert.Contains("0 button clicks", dump, StringComparison.Ordinal);
+
+        model = Send(interp, app, model, Sym("buttonClicked"));
+        dump = Dump(View(interp, app, model));
+        Assert.Contains("1 button click", dump, StringComparison.Ordinal);
+        Assert.DoesNotContain("1 button clicks", dump, StringComparison.Ordinal);
+
+        model = Send(interp, app, model, Sym("buttonClicked"));
+        dump = Dump(View(interp, app, model));
+        Assert.Contains("2 button clicks", dump, StringComparison.Ordinal);
 
         model = Send(interp, app, model, Sym("pop"));
         Assert.Equal("main", Top(model));
+    }
+
+    [OptionalSiblingAppFact("ControlGallery")]
+    public void Open_radio_button_demo_shows_choice()
+    {
+        var (interp, app, model) = Boot();
+        model = Send(interp, app, model, Dict(("type", Sym("openControl")), ("route", Sym("radioButtonDemo"))));
+        Assert.Equal("radioButtonDemo", Top(model));
+        var dump = Dump(View(interp, app, model));
+        Assert.Contains("RadioButton", dump, StringComparison.Ordinal);
+        Assert.Contains("You have chosen:", dump, StringComparison.Ordinal);
+
+        model = Send(interp, app, model, Dict(("type", Sym("selectColorChoice")), ("value", "Green")));
+        dump = Dump(View(interp, app, model));
+        Assert.Contains("You have chosen: Green", dump, StringComparison.Ordinal);
+        Assert.Contains("isChecked=True", dump, StringComparison.Ordinal);
+
+        model = Send(interp, app, model, Dict(("type", Sym("selectFruitChoice")), ("value", "Banana")));
+        dump = Dump(View(interp, app, model));
+        Assert.Contains("You have chosen: Banana", dump, StringComparison.Ordinal);
+    }
+
+    [OptionalSiblingAppFact("ControlGallery")]
+    public void Open_picker_demo_lists_colors()
+    {
+        var (interp, app, model) = Boot();
+        model = Send(interp, app, model, Dict(("type", Sym("openControl")), ("route", Sym("pickerDemo"))));
+        Assert.Equal("pickerDemo", Top(model));
+        var tree = View(interp, app, model);
+        var dump = Dump(tree);
+        Assert.Contains("Picker", dump, StringComparison.Ordinal);
+        Assert.Contains("title=Color", dump, StringComparison.Ordinal);
+        var picker = FindKind(tree, "Picker");
+        Assert.NotNull(picker);
+        var items = Assert.IsAssignableFrom<System.Collections.IList>(Prop(picker!, "items"));
+        Assert.Equal(16, items.Count);
+        Assert.Contains("Aqua", items.Cast<object?>().Select(o => o?.ToString()));
+        Assert.Contains("Yellow", items.Cast<object?>().Select(o => o?.ToString()));
+
+        model = Send(interp, app, model, Dict(("type", Sym("selectColor")), ("value", "Red")));
+        dump = Dump(View(interp, app, model));
+        Assert.Contains("selectedItem=Red", dump, StringComparison.Ordinal);
+        Assert.Contains("#FF0000", dump, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [OptionalSiblingAppFact("ControlGallery")]
+    public void Open_image_button_demo_and_click()
+    {
+        var (interp, app, model) = Boot();
+        model = Send(interp, app, model, Dict(("type", Sym("openControl")), ("route", Sym("imageButtonDemo"))));
+        Assert.Equal("imageButtonDemo", Top(model));
+        var dump = Dump(View(interp, app, model));
+        Assert.Contains("ImageButton", dump, StringComparison.Ordinal);
+        Assert.Contains("dotnet_bot.png", dump, StringComparison.Ordinal);
+        Assert.Contains("height=160", dump, StringComparison.Ordinal);
+        Assert.Contains("0 ImageButton clicks", dump, StringComparison.Ordinal);
+
+        model = Send(interp, app, model, Sym("imageButtonClicked"));
+        dump = Dump(View(interp, app, model));
+        Assert.Contains("1 ImageButton click", dump, StringComparison.Ordinal);
+        Assert.DoesNotContain("1 ImageButton clicks", dump, StringComparison.Ordinal);
+
+        model = Send(interp, app, model, Sym("imageButtonClicked"));
+        dump = Dump(View(interp, app, model));
+        Assert.Contains("2 ImageButton clicks", dump, StringComparison.Ordinal);
+    }
+
+    [OptionalSiblingAppFact("ControlGallery")]
+    public void Open_search_bar_demo_and_search_margin()
+    {
+        var (interp, app, model) = Boot();
+        model = Send(interp, app, model, Dict(("type", Sym("openControl")), ("route", Sym("searchBarDemo"))));
+        Assert.Equal("searchBarDemo", Top(model));
+        var dump = Dump(View(interp, app, model));
+        Assert.Contains("SearchBar", dump, StringComparison.Ordinal);
+        Assert.Contains("searchBar=", dump, StringComparison.Ordinal);
+        Assert.Contains("Results appear here. Try searching for Color or Margin.", dump, StringComparison.Ordinal);
+
+        model = Send(interp, app, model, Dict(("type", Sym("setSearchQuery")), ("value", "Margin")));
+        model = Send(interp, app, model, Sym("search"));
+        dump = Dump(View(interp, app, model));
+        Assert.Contains("type defines a property named Margin", dump, StringComparison.Ordinal);
+        Assert.Contains("Thickness", dump, StringComparison.Ordinal);
+
+        model = Send(interp, app, model, Dict(("type", Sym("setSearchQuery")), ("value", "NoSuchProp")));
+        model = Send(interp, app, model, Sym("search"));
+        dump = Dump(View(interp, app, model));
+        Assert.Contains("No .NET MAUI properties with the name of NoSuchProp were found", dump, StringComparison.Ordinal);
     }
 
     [OptionalSiblingAppFact("ControlGallery")]
@@ -142,5 +243,28 @@ public class ControlGalleryLogicTests
         sb.AppendLine();
         foreach (var child in node.Children)
             Walk(child, sb);
+    }
+
+    private static StWidgetNode? FindKind(StWidgetNode node, string kind)
+    {
+        if (string.Equals(node.Kind, kind, StringComparison.OrdinalIgnoreCase))
+            return node;
+        foreach (var child in node.Children)
+        {
+            var hit = FindKind(child, kind);
+            if (hit is not null)
+                return hit;
+        }
+        return null;
+    }
+
+    private static object? Prop(StWidgetNode node, string key)
+    {
+        foreach (var kv in node.Props)
+        {
+            if (string.Equals(kv.Key, key, StringComparison.OrdinalIgnoreCase))
+                return kv.Value;
+        }
+        return null;
     }
 }
