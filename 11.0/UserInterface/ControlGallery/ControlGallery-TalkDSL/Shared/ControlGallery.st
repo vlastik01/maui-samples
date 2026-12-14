@@ -7,21 +7,35 @@ AbsoluteLayoutDemoPageApp >> init [
     <protocol: 'mvu-lifecycle'>
     ^ #{
         #isDarkTheme -> false.
-        #status -> 'Light theme'
+        #status -> 'Light theme'.
+        #absTicks -> 0.
+        #absOffset -> 0.0
     }
 ]
 
 AbsoluteLayoutDemoPageApp >> update: msg model: model [
     <protocol: 'mvu-lifecycle'>
-    | rawType msgType |
+    | rawType msgType next t period half o |
     rawType := msg at: #type.
     msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
     ^ msgType match: #{
         #switch_Toggled -> [
-            | next dark |
+            | dark |
             dark := (msg at: #value) == true.
             next := model at: #isDarkTheme putImmutable: dark.
             next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
+        ].
+        #absTick -> [
+            "MAUI AbsoluteLayoutDemoPage: offset = 1 - Abs((seconds % 2) - 1); ~30fps."
+            t := ((model at: #absTicks) ifNil: [ 0 ]) + 1.
+            period := 60.
+            half := 30.
+            o := t \\ period.
+            o := (o <= half)
+                ifTrue: [ (0.0 + o) / half ]
+                ifFalse: [ (0.0 + (period - o)) / half ].
+            next := model at: #absTicks putImmutable: t.
+            next at: #absOffset putImmutable: o
         ].
         #_ -> [ model ]
     }
@@ -29,6 +43,11 @@ AbsoluteLayoutDemoPageApp >> update: msg model: model [
 
 AbsoluteLayoutDemoPageApp >> view: model dispatch: dispatch [
     <protocol: 'ui-views'>
+    | offset bounds1 bounds2 |
+    offset := (model at: #absOffset) ifNil: [ 0.0 ].
+    "MAUI Rect(offset, offset, AutoSize, AutoSize) / Rect(1 - offset, offset, AutoSize, AutoSize)."
+    bounds1 := (offset asString) , ',' , (offset asString) , ',AutoSize,AutoSize'.
+    bounds2 := ((1.0 - offset) asString) , ',' , (offset asString) , ',AutoSize,AutoSize'.
     ^ VerticalStack new
         pageKey: #absoluteLayoutDemo;
         equalChildren: true;
@@ -55,9 +74,24 @@ AbsoluteLayoutDemoPageApp >> view: model dispatch: dispatch [
             borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
             borderThickness: 1;
             rowWeight: 1;
-            add: (Overlay new
-                add: (Label new text: 'AbsoluteLayout'; fontSize: 17; fontFamily: 'InterSemiBold'; color: '#17151F'; alignment: #start; verticalAlignment: #start; yourself);
-                add: (Label new text: 'AbsoluteLayout'; fontSize: 17; fontFamily: 'InterSemiBold'; color: '#512BD4'; alignment: #end; verticalAlignment: #end; yourself);
+            add: (AbsoluteLayout new
+                minHeight: 280;
+                add: (Label new
+                    text: 'AbsoluteLayout';
+                    fontSize: 17;
+                    fontFamily: 'InterSemiBold';
+                    color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
+                    layoutBounds: bounds1;
+                    layoutFlags: #positionProportional;
+                    yourself);
+                add: (Label new
+                    text: 'AbsoluteLayout';
+                    fontSize: 17;
+                    fontFamily: 'InterSemiBold';
+                    color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+                    layoutBounds: bounds2;
+                    layoutFlags: #positionProportional;
+                    yourself);
                 yourself);
             yourself);
         yourself
@@ -257,7 +291,7 @@ BorderDemoPageApp >> view: model dispatch: dispatch [
         add: (Card new
             padding: 20;
             cornerRadius: 24;
-            height: 180;
+            minHeight: 180;
             backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
             borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
             borderThickness: 1;
@@ -1133,6 +1167,7 @@ FlexLayoutDemoPageApp >> update: msg model: model [
 
 FlexLayoutDemoPageApp >> view: model dispatch: dispatch [
     <protocol: 'ui-views'>
+    "MAUI FlexLayoutDemo: Direction=Column cards (Order=-1 image on top, Grow spacer + Learn more at bottom)."
     ^ VerticalStack new
         pageKey: #flexLayoutDemo;
         equalChildren: true;
@@ -1144,7 +1179,6 @@ FlexLayoutDemoPageApp >> view: model dispatch: dispatch [
             rowWeight: 0;
             add: (Label new
                 text: 'LAYOUTS';
-                margin: '0,4';
                 fontSize: 12;
                 fontFamily: 'InterSemiBold';
                 characterSpacing: 1.2;
@@ -1152,219 +1186,222 @@ FlexLayoutDemoPageApp >> view: model dispatch: dispatch [
                 yourself);
             add: (Label new
                 text: 'FlexLayout';
-                margin: '0,4';
                 fontSize: 28;
                 fontFamily: 'InterBold';
-                color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+                color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
                 yourself);
             add: (Label new
                 text: 'Arrange children in a row or column that can wrap. Each card is also a FlexLayout. Scroll sideways to see more.';
-                margin: '0,4';
                 fontSize: 16;
                 fontFamily: 'InterRegular';
                 color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
                 yourself);
             yourself);
         add: (ScrollView new
+            orientation: #both;
             margin: '-20,0';
+            padding: '12,0';
             rowWeight: 1;
-            add: (HorizontalStack new
-            spacing: 8;
             add: (Card new
-                    padding: 16;
-                    margin: 8;
-                    cornerRadius: 20;
-                    width: 300;
-                    height: 530;
-                    backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
-                    borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-                    borderThickness: 1;
-                    add: (HorizontalStack new
-                    spacing: 8;
-                    add: (Label new
+                padding: 16;
+                margin: 8;
+                cornerRadius: 20;
+                width: 300;
+                height: 530;
+                backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
+                borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+                borderThickness: 1;
+                add: (DockPanel new
+                    fillHeight;
+                    add: (Button new
+                        dock: #bottom;
+                        text: 'Learn more';
+                        padding: '20,12';
+                        cornerRadius: 14;
+                        backgroundColor: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+                        fontSize: 16;
+                        fontFamily: 'InterSemiBold';
+                        foregroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1B0C52}';
+                        alignment: #stretch;
+                        height: 48;
+                        yourself);
+                    add: (VerticalStack new
+                        spacing: 0;
+                        add: (Image new
+                            source: 'seatedmonkey.jpg';
+                            width: 180;
+                            height: 180;
+                            alignment: #center;
+                            yourself);
+                        add: (Label new
                             text: 'Seated Monkey';
                             margin: '0,8';
                             fontSize: 22;
                             fontFamily: 'InterSemiBold';
                             color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
                             yourself);
-                    add: (Label new
+                        add: (Label new
                             text: 'This monkey is laid back and relaxed, and likes to watch the world go by.';
                             margin: '0,4';
                             fontSize: 16;
                             fontFamily: 'InterRegular';
                             color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
                             yourself);
-                    add: (Label new
+                        add: (Label new
                             text: '• Doesn''t make a lot of noise';
                             margin: '0,4';
                             fontSize: 16;
                             fontFamily: 'InterRegular';
                             color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
                             yourself);
-                    add: (Label new
+                        add: (Label new
                             text: '• Often smiles mysteriously';
                             margin: '0,4';
                             fontSize: 16;
                             fontFamily: 'InterRegular';
                             color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
                             yourself);
-                    add: (Label new
+                        add: (Label new
                             text: '• Sleeps sitting up';
                             margin: '0,4';
                             fontSize: 16;
                             fontFamily: 'InterRegular';
                             color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
                             yourself);
-                    add: (Image new source: 'seatedmonkey.jpg'; width: 180; height: 180; yourself);
-                    add: (Label new
-                            text: '';
-                            margin: '0,4';
-                            fontSize: 16;
-                            fontFamily: 'InterRegular';
-                            color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-                            yourself);
-                    add: (Button new
-                            text: 'Learn more';
-                            padding: '20,12';
-                            cornerRadius: 14;
-                            backgroundColor: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-                            fontSize: 16;
-                            fontFamily: 'InterSemiBold';
-                            foregroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1B0C52}';
-                            alignment: #stretch;
-                            minimumWidth: 48;
-                            yourself);
+                        yourself);
                     yourself);
-                    yourself);
+                yourself);
             add: (Card new
-                    padding: 16;
-                    margin: 8;
-                    cornerRadius: 20;
-                    width: 300;
-                    height: 530;
-                    backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
-                    borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-                    borderThickness: 1;
-                    add: (HorizontalStack new
-                    spacing: 8;
-                    add: (Label new
+                padding: 16;
+                margin: 8;
+                cornerRadius: 20;
+                width: 300;
+                height: 530;
+                backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
+                borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+                borderThickness: 1;
+                add: (DockPanel new
+                    fillHeight;
+                    add: (Button new
+                        dock: #bottom;
+                        text: 'Learn more';
+                        padding: '20,12';
+                        cornerRadius: 14;
+                        backgroundColor: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+                        fontSize: 16;
+                        fontFamily: 'InterSemiBold';
+                        foregroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1B0C52}';
+                        alignment: #stretch;
+                        height: 48;
+                        yourself);
+                    add: (VerticalStack new
+                        spacing: 0;
+                        add: (Image new
+                            source: 'banana.jpg';
+                            width: 240;
+                            height: 180;
+                            alignment: #center;
+                            yourself);
+                        add: (Label new
                             text: 'Banana Monkey';
                             margin: '0,8';
                             fontSize: 22;
                             fontFamily: 'InterSemiBold';
                             color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
                             yourself);
-                    add: (Label new
+                        add: (Label new
                             text: 'Watch this monkey eat a giant banana.';
                             margin: '0,4';
                             fontSize: 16;
                             fontFamily: 'InterRegular';
                             color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
                             yourself);
-                    add: (Label new
+                        add: (Label new
                             text: '• More fun than a barrel of monkeys';
                             margin: '0,4';
                             fontSize: 16;
                             fontFamily: 'InterRegular';
                             color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
                             yourself);
-                    add: (Label new
+                        add: (Label new
                             text: '• Banana not included';
                             margin: '0,4';
                             fontSize: 16;
                             fontFamily: 'InterRegular';
                             color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
                             yourself);
-                    add: (Image new source: 'banana.jpg'; width: 240; height: 180; yourself);
-                    add: (Label new
-                            text: '';
-                            margin: '0,4';
-                            fontSize: 16;
-                            fontFamily: 'InterRegular';
-                            color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-                            yourself);
-                    add: (Button new
-                            text: 'Learn more';
-                            padding: '20,12';
-                            cornerRadius: 14;
-                            backgroundColor: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-                            fontSize: 16;
-                            fontFamily: 'InterSemiBold';
-                            foregroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1B0C52}';
-                            alignment: #stretch;
-                            minimumWidth: 48;
-                            yourself);
+                        yourself);
                     yourself);
-                    yourself);
+                yourself);
             add: (Card new
-                    padding: 16;
-                    margin: 8;
-                    cornerRadius: 20;
-                    width: 300;
-                    height: 530;
-                    backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
-                    borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-                    borderThickness: 1;
-                    add: (HorizontalStack new
-                    spacing: 8;
-                    add: (Label new
+                padding: 16;
+                margin: 8;
+                cornerRadius: 20;
+                width: 300;
+                height: 530;
+                backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
+                borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+                borderThickness: 1;
+                add: (DockPanel new
+                    fillHeight;
+                    add: (Button new
+                        dock: #bottom;
+                        text: 'Learn more';
+                        padding: '20,12';
+                        cornerRadius: 14;
+                        backgroundColor: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+                        fontSize: 16;
+                        fontFamily: 'InterSemiBold';
+                        foregroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1B0C52}';
+                        alignment: #stretch;
+                        height: 48;
+                        yourself);
+                    add: (VerticalStack new
+                        spacing: 0;
+                        add: (Image new
+                            source: 'facepalm.jpg';
+                            width: 180;
+                            height: 180;
+                            alignment: #center;
+                            yourself);
+                        add: (Label new
                             text: 'Face-Palm Monkey';
                             margin: '0,8';
                             fontSize: 22;
                             fontFamily: 'InterSemiBold';
                             color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
                             yourself);
-                    add: (Label new
+                        add: (Label new
                             text: 'This monkey reacts appropriately to ridiculous assertions and actions.';
                             margin: '0,4';
                             fontSize: 16;
                             fontFamily: 'InterRegular';
                             color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
                             yourself);
-                    add: (Label new
+                        add: (Label new
                             text: '• Cynical but not unfriendly';
                             margin: '0,4';
                             fontSize: 16;
                             fontFamily: 'InterRegular';
                             color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
                             yourself);
-                    add: (Label new
+                        add: (Label new
                             text: '• Seven varieties of grimaces';
                             margin: '0,4';
                             fontSize: 16;
                             fontFamily: 'InterRegular';
                             color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
                             yourself);
-                    add: (Label new
+                        add: (Label new
                             text: '• Doesn''t laugh at your jokes';
                             margin: '0,4';
                             fontSize: 16;
                             fontFamily: 'InterRegular';
                             color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
                             yourself);
-                    add: (Image new source: 'facepalm.jpg'; width: 180; height: 180; yourself);
-                    add: (Label new
-                            text: '';
-                            margin: '0,4';
-                            fontSize: 16;
-                            fontFamily: 'InterRegular';
-                            color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-                            yourself);
-                    add: (Button new
-                            text: 'Learn more';
-                            padding: '20,12';
-                            cornerRadius: 14;
-                            backgroundColor: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-                            fontSize: 16;
-                            fontFamily: 'InterSemiBold';
-                            foregroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1B0C52}';
-                            alignment: #stretch;
-                            minimumWidth: 48;
-                            yourself);
+                        yourself);
                     yourself);
-                    yourself);
-            yourself);
+                yourself);
             yourself);
         yourself
 ]
@@ -1741,7 +1778,7 @@ GridDemoPageApp >> view: model dispatch: dispatch [
                 margin: '0,4';
                 fontSize: 28;
                 fontFamily: 'InterBold';
-                color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+                color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
                 yourself);
             add: (Label new
                 text: 'Arrange children in rows and columns with auto, star, and fixed sizes.';
@@ -1753,74 +1790,89 @@ GridDemoPageApp >> view: model dispatch: dispatch [
             yourself);
         add: (Card new
             padding: 12;
-            margin: 8;
             cornerRadius: 24;
+            minHeight: 180;
             backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
             borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
             borderThickness: 1;
             rowWeight: 1;
-            add: (VerticalStack new
+            add: (Grid new
+                columns: 3;
+                rows: 3;
+                columnWidths: 'auto,*,100';
+                rowHeights: 'auto,*,100';
                 spacing: 8;
-                add: (HorizontalStack new
-                    spacing: 8;
-                    add: (Label new
-                        text: 'Autosized cell';
-                        padding: 8;
-                        margin: '0,4';
-                        backgroundColor: '#1D4ED8';
-                        fontSize: 16;
-                        fontFamily: 'InterRegular';
-                        color: '#FFFFFF';
-                        yourself);
-                    add: (Spacer new height: 0; height: 0; minLength: 0; yourself);
-                    add: (Label new
-                        text: 'Span two rows (or more if you want)';
-                        padding: 8;
-                        margin: '0,4';
-                        backgroundColor: '#0F766E';
-                        alignment: #center;
-                        verticalAlignment: #center;
-                        fontSize: 16;
-                        fontFamily: 'InterRegular';
-                        color: '#FFFFFF';
-                        yourself);
+                add: (Label new
+                    text: 'Autosized cell';
+                    padding: 8;
+                    backgroundColor: '#1D4ED8';
+                    fontSize: 16;
+                    fontFamily: 'InterRegular';
+                    color: '#FFFFFF';
+                    row: 0;
+                    column: 0;
                     yourself);
-                add: (HorizontalStack new
-                    spacing: 8;
-                    add: (Spacer new minLength: 12; yourself);
-                    add: (Label new
-                        text: 'Leftover space';
-                        margin: '0,4';
-                        backgroundColor: '#5B21B6';
-                        alignment: #center;
-                        verticalAlignment: #center;
-                        fontSize: 16;
-                        fontFamily: 'InterRegular';
-                        color: '#FFFFFF';
-                        yourself);
+                "MAUI Sky BoxView HeightRequest=0 — keep the star column without painting a strip."
+                add: (Spacer new
+                    height: 0;
+                    minLength: 0;
+                    row: 0;
+                    column: 1;
                     yourself);
-                add: (HorizontalStack new
-                    spacing: 8;
-                    add: (Label new
-                        text: 'Span 2 columns';
-                        margin: '0,4';
-                        backgroundColor: '#BE123C';
-                        alignment: #center;
-                        verticalAlignment: #center;
-                        fontSize: 16;
-                        fontFamily: 'InterRegular';
-                        color: '#FFFFFF';
-                        yourself);
-                    add: (Label new
-                        text: 'Fixed 100x100';
-                        margin: '0,4';
-                        backgroundColor: '#BE185D';
-                        alignment: #center;
-                        verticalAlignment: #center;
-                        fontSize: 16;
-                        fontFamily: 'InterRegular';
-                        color: '#FFFFFF';
-                        yourself);
+                add: (Card new
+                    backgroundColor: '#7C5CFF';
+                    borderThickness: 0;
+                    padding: 0;
+                    cornerRadius: 0;
+                    row: 1;
+                    column: 0;
+                    yourself);
+                add: (Label new
+                    text: 'Leftover space';
+                    backgroundColor: '#5B21B6';
+                    alignment: #center;
+                    verticalAlignment: #center;
+                    fontSize: 16;
+                    fontFamily: 'InterRegular';
+                    color: '#FFFFFF';
+                    row: 1;
+                    column: 1;
+                    yourself);
+                add: (Label new
+                    text: 'Span two rows (or more if you want)';
+                    padding: 8;
+                    backgroundColor: '#0F766E';
+                    alignment: #center;
+                    verticalAlignment: #center;
+                    fontSize: 16;
+                    fontFamily: 'InterRegular';
+                    color: '#FFFFFF';
+                    row: 0;
+                    column: 2;
+                    rowSpan: 2;
+                    yourself);
+                add: (Label new
+                    text: 'Span 2 columns';
+                    backgroundColor: '#BE123C';
+                    alignment: #center;
+                    verticalAlignment: #center;
+                    fontSize: 16;
+                    fontFamily: 'InterRegular';
+                    color: '#FFFFFF';
+                    row: 2;
+                    column: 0;
+                    columnSpan: 2;
+                    yourself);
+                add: (Label new
+                    text: 'Fixed 100x100';
+                    backgroundColor: '#BE185D';
+                    alignment: #center;
+                    verticalAlignment: #center;
+                    fontSize: 16;
+                    fontFamily: 'InterRegular';
+                    color: '#FFFFFF';
+                    row: 2;
+                    column: 2;
                     yourself);
                 yourself);
             yourself);
@@ -4683,8 +4735,21 @@ ControlGalleryApp >> init [
         #isChecked -> false.
         #refreshCount -> 0.
         #selectedTime -> '9:00:00 AM'.
-        #indicatorIndex -> 0
+        #indicatorIndex -> 0.
+        #absTicks -> 0.
+        #absOffset -> 0.0
     }
+]
+
+ControlGalleryApp >> subscriptions: model [
+    <protocol: 'mvu-lifecycle'>
+    | stack page |
+    stack := model at: #stack.
+    page := stack at: (stack size).
+    ((page asString) = 'absoluteLayoutDemo') ifTrue: [
+        ^ Sub key: #absLayout every: 33 dispatch: #absTick
+    ].
+    ^ Sub none
 ]
 
 ControlGalleryApp >> update: msg model: model [
@@ -4802,12 +4867,16 @@ ControlGalleryApp >> view: model dispatch: dispatch [
             add: (NavStackChrome applyToScroll: body model: model);
             yourself
     ].
-    ^ VerticalStack new
-        spacing: 0;
+    "MAUI ContentPage: nav Auto, body *. StackPanel would content-size the body and
+     collapse Grid star rows (ControlGallery Grid leftover space)."
+    ^ DockPanel new
         pageKey: page;
+        fillHeight: true;
+        horizontalSpacing: 0;
+        verticalSpacing: 0;
         backgroundColor: '#F6F5FA';
         userAppTheme: #light;
-        add: (self navBar: model dispatch: dispatch);
+        add: ((self navBar: model dispatch: dispatch) dock: #top; yourself);
         add: (NavStackChrome applyToScroll: body model: model);
         yourself
 ]

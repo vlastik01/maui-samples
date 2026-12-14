@@ -1,17 +1,10 @@
 # Migration gap — AbsoluteLayout
 
-- **Status:** Resolved
-- **Category:** `Other`
-- **Summary:** AbsoluteLayoutDemoPageApp uses Overlay with start/end Labels for proportional placement.
+- **Category:** `Layouts`
+- **Source:** `Views/XAML/AbsoluteLayoutDemoPage.xaml`
+- **Status:** Resolved — `AbsoluteLayout` widget + `#absTick` proportional bounce (MAUI Timer).
+- **Summary:** Labels move with `layoutBounds:` / `layoutFlags: #positionProportional`; gallery `subscriptions:` runs while on this page.
 
 ## Implemented Smalltalk
 
-```smalltalk
-"Resolved: Overlay"
-"See Shared/ControlGallery.st — AbsoluteLayoutDemoPageApp uses Overlay with start/end Labels for proportional placement."
-^ model
-```
-
-## Host / emitter notes
-
-AbsoluteLayoutDemoPageApp uses Overlay with start/end Labels for proportional placement.
+See `Shared/ControlGallery.st` `AbsoluteLayoutDemoPageApp` and `ControlGalleryApp>>subscriptions:`. Bundled catalog: `BundledResolvedGaps/AbsoluteLayout.md`.

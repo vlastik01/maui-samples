@@ -55,6 +55,25 @@ public class ControlGalleryLogicTests
         Assert.Equal("main", Top(model));
     }
 
+    [OptionalSiblingAppFact("ControlGallery")]
+    public void Grid_demo_uses_star_tracks_and_spans()
+    {
+        var (interp, app, model) = Boot();
+        model = Send(interp, app, model, Dict(("type", Sym("openControl")), ("route", Sym("gridDemo"))));
+        Assert.Equal("gridDemo", Top(model));
+        var dump = Dump(View(interp, app, model));
+        // Page chrome must DockPanel-fill so Grid * rows get leftover height (not StackPanel).
+        Assert.Contains("DockPanel ", dump, StringComparison.Ordinal);
+        Assert.Contains("fillHeight=", dump, StringComparison.Ordinal);
+        Assert.Contains("Grid ", dump, StringComparison.Ordinal);
+        Assert.Contains("columnWidths=auto,*,100", dump, StringComparison.Ordinal);
+        Assert.Contains("rowHeights=auto,*,100", dump, StringComparison.Ordinal);
+        Assert.Contains("rowSpan=2", dump, StringComparison.Ordinal);
+        Assert.Contains("columnSpan=2", dump, StringComparison.Ordinal);
+        Assert.Contains("Leftover space", dump, StringComparison.Ordinal);
+        Assert.Contains("Fixed 100x100", dump, StringComparison.Ordinal);
+    }
+
     private static string Top(Dictionary<object, object?> model)
     {
         var stack = Assert.IsType<List<object?>>(Dict(model, "stack"));
