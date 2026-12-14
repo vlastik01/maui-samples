@@ -106,7 +106,8 @@ ActivityIndicatorDemoPageApp >> init [
     <protocol: 'mvu-lifecycle'>
     ^ #{
         #isDarkTheme -> false.
-        #status -> 'Light theme'
+        #status -> 'Light theme'.
+        #isRunning -> true
     }
 ]
 
@@ -116,6 +117,9 @@ ActivityIndicatorDemoPageApp >> update: msg model: model [
     rawType := msg at: #type.
     msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
     ^ msgType match: #{
+        #setIsRunning -> [
+            model at: #isRunning putImmutable: ((msg at: #value) == true)
+        ].
         #switch_Toggled -> [
             | next dark |
             dark := (msg at: #value) == true.
@@ -154,7 +158,10 @@ ActivityIndicatorDemoPageApp >> view: model dispatch: dispatch [
             add: (VerticalStack new
                 spacing: 20;
                 verticalAlignment: #center;
-                add: (Label new text: 'Downloading…'; alignment: #center; fontSize: 14; color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}'; opacity: (((model at: #isToggled) == true) ifTrue: [ 1 ] ifFalse: [ 0 ]); alignment: #center; yourself);
+                add: (Spinner new
+                    isRunning: (model at: #isRunning);
+                    foregroundColor: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+                    yourself);
                 add: (HorizontalStack new
                     spacing: 12;
                     alignment: #center;
@@ -165,7 +172,11 @@ ActivityIndicatorDemoPageApp >> view: model dispatch: dispatch [
                         fontFamily: 'InterRegular';
                         color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
                         yourself);
-                    add: (Switch new isOn: true; foregroundColor: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}'; yourself);
+                    add: (Switch new
+                        isOn: (model at: #isRunning);
+                        onChange: [ :val | dispatch value: #{ #type -> #setIsRunning. #value -> val } ];
+                        foregroundColor: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+                        yourself);
                     yourself);
                 yourself);
             yourself);
@@ -363,14 +374,15 @@ BoxViewDemoPageApp >> view: model dispatch: dispatch [
             backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
             borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
             borderThickness: 1;
-            add: (Spacer new
+            add: (Card new
+                backgroundColor: '#0284C7';
                 cornerRadius: 24;
                 width: 150;
                 height: 150;
+                padding: 0;
+                borderThickness: 0;
                 alignment: #center;
                 verticalAlignment: #center;
-                height: 150;
-                minLength: 150;
                 yourself);
             yourself);
         yourself
@@ -3963,7 +3975,7 @@ SmalltalkMVUApp subclass: #SliderDemoPageApp
 SliderDemoPageApp >> init [
     <protocol: 'mvu-lifecycle'>
     ^ #{
-        #value -> ''.
+        #value -> 0.
         #isDarkTheme -> false.
         #status -> 'Light theme'
     }
@@ -3975,6 +3987,9 @@ SliderDemoPageApp >> update: msg model: model [
     rawType := msg at: #type.
     msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
     ^ msgType match: #{
+        #setValue -> [
+            model at: #value putImmutable: (msg at: #value)
+        ].
         #switch_Toggled -> [
             | next dark |
             dark := (msg at: #value) == true.
@@ -4027,9 +4042,16 @@ SliderDemoPageApp >> view: model dispatch: dispatch [
             add: (VerticalStack new
                 spacing: 16;
                 verticalAlignment: #center;
-                add: (Slider new value: 0; min: 0; max: 100; foregroundColor: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}'; yourself);
+                add: (Slider new
+                    value: (model at: #value);
+                    min: 0;
+                    max: 100;
+                    sliderKey: #value;
+                    onChange: [ :val | dispatch value: #{ #type -> #setValue. #value -> val } ];
+                    foregroundColor: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+                    yourself);
                 add: (Label new
-                    text: ('Slider value is ', (model at: #value) asString);
+                    text: ('Slider value is ', ((model at: #value) asFixed1));
                     margin: '0,4';
                     alignment: #center;
                     fontSize: 18;
@@ -4205,7 +4227,7 @@ SmalltalkMVUApp subclass: #StepperDemoPageApp
 StepperDemoPageApp >> init [
     <protocol: 'mvu-lifecycle'>
     ^ #{
-        #value -> ''.
+        #value -> 0.
         #isDarkTheme -> false.
         #status -> 'Light theme'
     }
@@ -4217,6 +4239,9 @@ StepperDemoPageApp >> update: msg model: model [
     rawType := msg at: #type.
     msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
     ^ msgType match: #{
+        #setValue -> [
+            model at: #value putImmutable: (msg at: #value)
+        ].
         #switch_Toggled -> [
             | next dark |
             dark := (msg at: #value) == true.
@@ -4270,14 +4295,15 @@ StepperDemoPageApp >> view: model dispatch: dispatch [
                 spacing: 16;
                 verticalAlignment: #center;
                 add: (Stepper new
-                    value: 0;
+                    value: (model at: #value);
                     alignment: #center;
                     min: 0;
                     max: 10;
                     increment: 0.1;
+                    onChange: [ :val | dispatch value: #{ #type -> #setValue. #value -> val } ];
                     yourself);
                 add: (Label new
-                    text: ('Stepper value is ', (model at: #value) asString);
+                    text: ('Stepper value is ', ((model at: #value) asFixed1));
                     margin: '0,4';
                     alignment: #center;
                     fontSize: 18;
@@ -4406,7 +4432,6 @@ SwitchDemoPageApp >> init [
     <protocol: 'mvu-lifecycle'>
     ^ #{
         #isToggled -> false.
-        #isToggledTrigger -> false.
         #isDarkTheme -> false.
         #status -> 'Light theme'
     }
@@ -4418,6 +4443,9 @@ SwitchDemoPageApp >> update: msg model: model [
     rawType := msg at: #type.
     msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
     ^ msgType match: #{
+        #setIsToggled -> [
+            model at: #isToggled putImmutable: ((msg at: #value) == true)
+        ].
         #switch_Toggled -> [
             | next dark |
             dark := (msg at: #value) == true.
@@ -4470,39 +4498,20 @@ SwitchDemoPageApp >> view: model dispatch: dispatch [
             add: (VerticalStack new
                 spacing: 12;
                 verticalAlignment: #center;
-                add: (Switch new isOn: false; alignment: #center; foregroundColor: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}'; yourself);
-                add: ((model at: #isToggledTrigger) match: #{
-                        #Normal -> [
-                            Label new
-                                text: 'Switch is now False';
-                                margin: '0,4';
-                                alignment: #center;
-                                fontSize: 18;
-                                fontFamily: 'InterSemiBold';
-                                color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-                                yourself
-                        ].
-                        #Triggered -> [
-                            Label new
-                                text: 'Switch is now False';
-                                margin: '0,4';
-                                alignment: #center;
-                                fontSize: 18;
-                                fontFamily: 'InterSemiBold';
-                                color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-                                yourself
-                        ].
-                        #_ -> [
-                            Label new
-                                text: 'Switch is now False';
-                                margin: '0,4';
-                                alignment: #center;
-                                fontSize: 18;
-                                fontFamily: 'InterSemiBold';
-                                color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-                                yourself
-                        ]
-                    });
+                add: (Switch new
+                    isOn: (model at: #isToggled);
+                    alignment: #center;
+                    onChange: [ :val | dispatch value: #{ #type -> #setIsToggled. #value -> val } ];
+                    foregroundColor: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+                    yourself);
+                add: (Label new
+                    text: (((model at: #isToggled) == true) ifTrue: [ 'Switch is now True' ] ifFalse: [ 'Switch is now False' ]);
+                    margin: '0,4';
+                    alignment: #center;
+                    fontSize: 18;
+                    fontFamily: 'InterSemiBold';
+                    color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+                    yourself);
                 yourself);
             yourself);
         yourself
@@ -4827,7 +4836,12 @@ ControlGalleryApp >> init [
         #colorChoice -> ''.
         #fruitChoice -> ''.
         #colorStatus -> 'You have chosen:'.
-        #fruitStatus -> 'You have chosen:'
+        #fruitStatus -> 'You have chosen:'.
+        #value -> 0.
+        #isToggled -> false.
+        #isRunning -> true.
+        #searchQuery -> ''.
+        #searchResults -> 'Results appear here. Try searching for Color or Margin.'
     }
 ]
 

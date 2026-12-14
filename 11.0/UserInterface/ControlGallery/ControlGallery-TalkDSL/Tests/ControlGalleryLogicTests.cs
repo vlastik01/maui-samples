@@ -134,6 +134,87 @@ public class ControlGalleryLogicTests
     }
 
     [OptionalSiblingAppFact("ControlGallery")]
+    public void Open_slider_demo_and_drag_updates_label()
+    {
+        var (interp, app, model) = Boot();
+        model = Send(interp, app, model, Dict(("type", Sym("openControl")), ("route", Sym("sliderDemo"))));
+        Assert.Equal("sliderDemo", Top(model));
+        var dump = Dump(View(interp, app, model));
+        Assert.Contains("Slider", dump, StringComparison.Ordinal);
+        Assert.Contains("Slider value is", dump, StringComparison.Ordinal);
+        Assert.Contains("0.0", dump, StringComparison.Ordinal);
+
+        model = Send(interp, app, model, Dict(("type", Sym("setValue")), ("value", 42.5)));
+        dump = Dump(View(interp, app, model));
+        Assert.Contains("Slider value is 42.5", dump, StringComparison.Ordinal);
+        Assert.Contains("value=42.5", dump, StringComparison.Ordinal);
+    }
+
+    [OptionalSiblingAppFact("ControlGallery")]
+    public void Open_stepper_demo_and_step_updates_label()
+    {
+        var (interp, app, model) = Boot();
+        model = Send(interp, app, model, Dict(("type", Sym("openControl")), ("route", Sym("stepperDemo"))));
+        Assert.Equal("stepperDemo", Top(model));
+        var dump = Dump(View(interp, app, model));
+        Assert.Contains("Stepper", dump, StringComparison.Ordinal);
+        Assert.Contains("Stepper value is", dump, StringComparison.Ordinal);
+        Assert.Contains("increment=0.1", dump, StringComparison.Ordinal);
+
+        model = Send(interp, app, model, Dict(("type", Sym("setValue")), ("value", 1.5)));
+        dump = Dump(View(interp, app, model));
+        Assert.Contains("Stepper value is 1.5", dump, StringComparison.Ordinal);
+        Assert.Contains("value=1.5", dump, StringComparison.Ordinal);
+    }
+
+    [OptionalSiblingAppFact("ControlGallery")]
+    public void Open_switch_demo_and_toggle_updates_label()
+    {
+        var (interp, app, model) = Boot();
+        model = Send(interp, app, model, Dict(("type", Sym("openControl")), ("route", Sym("switchDemo"))));
+        Assert.Equal("switchDemo", Top(model));
+        var dump = Dump(View(interp, app, model));
+        Assert.Contains("Switch", dump, StringComparison.Ordinal);
+        Assert.Contains("Switch is now False", dump, StringComparison.Ordinal);
+        Assert.Contains("isOn=False", dump, StringComparison.OrdinalIgnoreCase);
+
+        model = Send(interp, app, model, Dict(("type", Sym("setIsToggled")), ("value", true)));
+        dump = Dump(View(interp, app, model));
+        Assert.Contains("Switch is now True", dump, StringComparison.Ordinal);
+        Assert.Contains("isOn=True", dump, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [OptionalSiblingAppFact("ControlGallery")]
+    public void Open_box_view_demo_shows_filled_rectangle()
+    {
+        var (interp, app, model) = Boot();
+        model = Send(interp, app, model, Dict(("type", Sym("openControl")), ("route", Sym("boxViewDemo"))));
+        Assert.Equal("boxViewDemo", Top(model));
+        var dump = Dump(View(interp, app, model));
+        Assert.Contains("BoxView", dump, StringComparison.Ordinal);
+        Assert.Contains("#0284C7", dump, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("width=150", dump, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("height=150", dump, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("cornerRadius=24", dump, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [OptionalSiblingAppFact("ControlGallery")]
+    public void Open_activity_indicator_demo_and_toggle_isRunning()
+    {
+        var (interp, app, model) = Boot();
+        model = Send(interp, app, model, Dict(("type", Sym("openControl")), ("route", Sym("activityIndicatorDemo"))));
+        Assert.Equal("activityIndicatorDemo", Top(model));
+        var dump = Dump(View(interp, app, model));
+        Assert.Contains("Spinner", dump, StringComparison.Ordinal);
+        Assert.Contains("isRunning=True", dump, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("IsRunning", dump, StringComparison.Ordinal);
+
+        model = Send(interp, app, model, Dict(("type", Sym("setIsRunning")), ("value", false)));
+        dump = Dump(View(interp, app, model));
+        Assert.Contains("isRunning=False", dump, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [OptionalSiblingAppFact("ControlGallery")]
     public void Open_search_bar_demo_and_search_margin()
     {
         var (interp, app, model) = Boot();
