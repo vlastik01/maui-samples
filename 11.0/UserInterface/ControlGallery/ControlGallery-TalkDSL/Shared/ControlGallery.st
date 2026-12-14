@@ -491,7 +491,7 @@ SmalltalkMVUApp subclass: #CarouselViewDemoPageApp
 CarouselViewDemoPageApp >> init [
     <protocol: 'mvu-lifecycle'>
     ^ #{
-        #animals -> #( ).
+        #animals -> ('' mauiAnimals).
         #selectedItem -> ''.
         #status -> 'Light theme'.
         #isDarkTheme -> false
@@ -542,13 +542,71 @@ CarouselViewDemoPageApp >> view: model dispatch: dispatch [
             add: (Label new text: 'CarouselView'; fontSize: 28; fontFamily: 'InterBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
             add: (Label new text: 'Present data in a scrollable layout. Swipe to move between items.'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
             yourself);
-        add: (ListView new
-            items: (model at: #animals);
+        add: (ScrollView new
+            orientation: #horizontal;
             margin: '-20,0';
-            spacing: 8;
-            selectedItem: (model at: #selectedItem);
-            onSelect: [ :item | dispatch value: #{ #type -> #selectCarouselItem. #value -> item asString } ];
-           ; rowWeight: 1; yourself);
+            rowWeight: 1;
+            add: (self animalCards: (model at: #animals) dispatch: dispatch);
+            yourself);
+        yourself
+]
+
+CarouselViewDemoPageApp >> animalCards: items dispatch: dispatch [
+    <protocol: 'ui-views'>
+    ^ items inject: (HorizontalStack new spacing: 12; padding: '20,0'; yourself) into: [ :col :item |
+        col add: (self animalCard: item dispatch: dispatch)
+    ]
+]
+
+CarouselViewDemoPageApp >> animalCard: item dispatch: dispatch [
+    <protocol: 'ui-views'>
+    ^ Card new
+        width: 300;
+        margin: '6,0';
+        padding: 0;
+        cornerRadius: 18;
+        backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
+        borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        borderThickness: 1;
+        onTap: [ dispatch value: #{ #type -> #selectCarouselItem. #value -> (item at: #name) asString } ];
+        add: (VerticalStack new
+            spacing: 0;
+            add: (Card new
+                height: 200;
+                padding: 0;
+                cornerRadius: 0;
+                borderThickness: 0;
+                backgroundColor: '{AppThemeBinding Light=#EFEDF6, Dark=#24222F}';
+                add: (Image new
+                    source: (item at: #image) asString;
+                    width: 128;
+                    height: 128;
+                    yourself);
+                yourself);
+            add: (VerticalStack new
+                padding: 20;
+                spacing: 6;
+                add: (Label new
+                    text: (item at: #name) asString;
+                    fontSize: 22;
+                    fontFamily: 'InterBold';
+                    color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
+                    yourself);
+                add: (Label new
+                    text: (item at: #location) asString;
+                    fontSize: 12;
+                    fontFamily: 'InterSemiBold';
+                    characterSpacing: 1.2;
+                    color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+                    yourself);
+                add: (Label new
+                    text: (item at: #details) asString;
+                    fontSize: 14;
+                    fontFamily: 'InterRegular';
+                    color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+                    yourself);
+                yourself);
+            yourself);
         yourself
 ]
 
@@ -657,10 +715,10 @@ SmalltalkMVUApp subclass: #CollectionViewDemoPageApp
 CollectionViewDemoPageApp >> init [
     <protocol: 'mvu-lifecycle'>
     ^ #{
-        #animals -> #( ).
+        #animals -> ('' mauiAnimals).
         #isDarkTheme -> false.
         #status -> 'Light theme'.
-        #items -> #( )
+        #items -> ('' mauiAnimals)
     }
 ]
 
@@ -704,39 +762,77 @@ CollectionViewDemoPageApp >> view: model dispatch: dispatch [
         add: (ScrollView new
             rowWeight: 1;
             add: (VerticalStack new
-                spacing: 0;
+                spacing: 12;
                 add: (self itemRows: (model at: #items) dispatch: dispatch);
-                add: (Spacer new height: 24; height: 24; minLength: 24; yourself);
+                add: (Spacer new height: 24; minLength: 24; yourself);
                 yourself);
             yourself);
         yourself
 ]
 
+"MAUI GridItemsLayout Span=2 — pair animals into equal *,* columns."
 CollectionViewDemoPageApp >> itemRows: items dispatch: dispatch [
     <protocol: 'ui-views'>
-    ^ items inject: (VerticalStack new spacing: 0; yourself) into: [ :col :item |
-        col add: (self itemRow: item dispatch: dispatch)
+    ^ (items inGroupsOf: 2) inject: (VerticalStack new spacing: 12; yourself) into: [ :col :pair |
+        col add: (self itemPair: pair dispatch: dispatch)
+    ]
+]
+
+CollectionViewDemoPageApp >> itemPair: pair dispatch: dispatch [
+    <protocol: 'ui-views'>
+    | grid |
+    grid := Grid new
+        columnWidths: '*,*';
+        spacing: 12;
+        yourself.
+    ^ (1 to: (pair size)) inject: grid into: [ :g :i |
+        g add: ((self itemRow: (pair at: i) dispatch: dispatch) column: (i - 1); yourself)
     ]
 ]
 
 CollectionViewDemoPageApp >> itemRow: item dispatch: dispatch [
     <protocol: 'ui-views'>
     ^ Card new
+        padding: 0;
+        cornerRadius: 18;
+        backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
+        borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        borderThickness: 1;
+        add: (VerticalStack new
+            spacing: 0;
+            add: (Card new
+                height: 120;
                 padding: 0;
-                add: (VerticalStack new
-                    spacing: 8;
-                    add: (VerticalStack new
-                        spacing: 8;
-                        add: (Image new source: (item at: #image) asString; width: 80; height: 80; yourself);
-                        yourself);
-                    add: (VerticalStack new
-                        padding: '12,10,12,12';
-                        spacing: 2;
-                        add: (Label new text: (item at: #name) asString; fontSize: 15; color: '#17151F'; yourself);
-                        add: (Label new text: (item at: #location) asString; color: '#17151F'; yourself);
-                        yourself);
+                cornerRadius: 0;
+                borderThickness: 0;
+                backgroundColor: '{AppThemeBinding Light=#EFEDF6, Dark=#24222F}';
+                add: (Image new
+                    source: (item at: #image) asString;
+                    width: 80;
+                    height: 80;
+                    alignment: #center;
+                    horizontalAlignment: #center;
+                    verticalAlignment: #center;
                     yourself);
-                yourself
+                yourself);
+            add: (VerticalStack new
+                padding: '12,10,12,12';
+                spacing: 2;
+                add: (Label new
+                    text: (item at: #name) asString;
+                    fontSize: 15;
+                    fontFamily: 'InterSemiBold';
+                    color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
+                    yourself);
+                add: (Label new
+                    text: (item at: #location) asString;
+                    fontSize: 12;
+                    fontFamily: 'InterRegular';
+                    color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+                    yourself);
+                yourself);
+            yourself);
+        yourself
 ]
 
 "Migrated from MAUI ContentPageDemoPage.xaml + ContentPageDemoPageViewModel"
@@ -2150,7 +2246,7 @@ ImageDemoPageApp >> view: model dispatch: dispatch [
                 margin: '0,4';
                 fontSize: 28;
                 fontFamily: 'InterBold';
-                color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+                color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
                 yourself);
             add: (Label new
                 text: 'Display an image from a file, a URI, a stream, or an embedded resource.';
@@ -2167,7 +2263,11 @@ ImageDemoPageApp >> view: model dispatch: dispatch [
             backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
             borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
             borderThickness: 1;
-            add: (Image new source: 'https://aka.ms/campus.jpg'; height: 260; aspect: #fill; yourself);
+            add: (Image new
+                source: 'https://aka.ms/campus.jpg';
+                height: 260;
+                aspect: #fill;
+                yourself);
             yourself);
         yourself
 ]
@@ -2180,8 +2280,9 @@ SmalltalkMVUApp subclass: #IndicatorViewDemoPageApp
 IndicatorViewDemoPageApp >> init [
     <protocol: 'mvu-lifecycle'>
     ^ #{
-        #animals -> #( ).
+        #animals -> ('' mauiAnimals).
         #selectedItem -> ''.
+        #indicatorIndex -> 0.
         #status -> 'Light theme'.
         #isDarkTheme -> false
     }
@@ -2194,11 +2295,41 @@ IndicatorViewDemoPageApp >> update: msg model: model [
     msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
     ^ msgType match: #{
         #selectCarouselItem -> [
-            | next |
-            next := model.
-            next := next at: #selectedItem putImmutable: (msg at: #value) asString.
-            next := next at: #status putImmutable: ('Selected ' , (msg at: #value) asString).
-            next
+            | name animals names page next dot |
+            "Card tap → page, then proportional IndicatorView dot."
+            name := (msg at: #value) asString.
+            animals := (model at: #animals) ifNil: [ #( ) ].
+            names := animals collect: [ :a | (a at: #name) asString ].
+            page := names indexOf: name.
+            (page < 1) ifTrue: [ page := 1 ].
+            page := page - 1.
+            dot := self dotForPage: page animals: animals.
+            next := model at: #selectedItem putImmutable: name.
+            next := next at: #indicatorIndex putImmutable: dot.
+            next at: #status putImmutable: ('Selected ' , name)
+        ].
+        #selectIndicator -> [
+            | idx animals page animal next |
+            "From carousel scroll (onCarouselPosition) — highlight tracks Offset like a swipe."
+            idx := (msg at: #value) asInteger.
+            animals := (model at: #animals) ifNil: [ #( ) ].
+            (idx < 0) ifTrue: [ idx := 0 ].
+            (((model at: #indicatorIndex) ifNil: [ -1 ]) = idx) ifTrue: [ ^ model ].
+            page := self pageForDot: idx animals: animals.
+            (page < 0) ifTrue: [ ^ model ].
+            (page >= (animals size)) ifTrue: [ ^ model ].
+            animal := animals at: (page + 1).
+            next := model at: #indicatorIndex putImmutable: idx.
+            next := next at: #selectedItem putImmutable: ((animal at: #name) asString).
+            next at: #status putImmutable: ('Selected ' , ((animal at: #name) asString))
+        ].
+        #swipeToIndicator -> [
+            | idx |
+            "Dot tap → Cmd swipe:to: (host scrubs Offset like a finger swipe; scroll reports #selectIndicator)."
+            idx := (msg at: #value) asInteger.
+            (idx < 0) ifTrue: [ idx := 0 ].
+            (((model at: #indicatorIndex) ifNil: [ -1 ]) = idx) ifTrue: [ ^ model ].
+            ^ model withCmd: (Cmd swipe: #indicatorCarousel to: idx)
         ].
         #switch_Toggled -> [
             | next dark |
@@ -2232,7 +2363,7 @@ IndicatorViewDemoPageApp >> view: model dispatch: dispatch [
                 margin: '0,4';
                 fontSize: 28;
                 fontFamily: 'InterBold';
-                color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+                color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
                 yourself);
             add: (Label new
                 text: 'Show the number of items in a CarouselView, and the current position.';
@@ -2242,22 +2373,96 @@ IndicatorViewDemoPageApp >> view: model dispatch: dispatch [
                 color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
                 yourself);
             yourself);
-        add: (ListView new
-            items: (model at: #animals);
-            margin: '-20,0';
-            height: 440;
-            spacing: 8;
-            selectedItem: (model at: #selectedItem);
-            onSelect: [ :item | dispatch value: #{ #type -> #selectCarouselItem. #value -> item asString } ];
-            yourself);
-        add: (HorizontalStack new
-            spacing: 8;
-            alignment: #center;
-            add: (Card new width: 10; height: 10; cornerRadius: 5; padding: 0; borderThickness: 0; backgroundColor: '#512BD4'; yourself);
-            add: (Card new width: 10; height: 10; cornerRadius: 5; padding: 0; borderThickness: 0; backgroundColor: '#C4B5FD'; yourself);
-            add: (Card new width: 10; height: 10; cornerRadius: 5; padding: 0; borderThickness: 0; backgroundColor: '#C4B5FD'; yourself);
-            yourself);
+        add: (self indicatorCarousel: model dispatch: dispatch);
+        add: (self indicatorDots: model dispatch: dispatch);
         yourself
+]
+
+"MAUI MaximumVisible — min(count, 12) dots spanning the full carousel."
+IndicatorViewDemoPageApp >> visibleDotCount: animals [
+    <protocol: 'ui-views'>
+    | count max |
+    count := animals size.
+    max := 12.
+    (count < 1) ifTrue: [ ^ 0 ].
+    ^ (count > max) ifTrue: [ max ] ifFalse: [ count ]
+]
+
+"Page 0 → first dot; last page → last dot; in between, proportional."
+IndicatorViewDemoPageApp >> dotForPage: page animals: animals [
+    <protocol: 'ui-views'>
+    | pages dots |
+    pages := animals size.
+    dots := self visibleDotCount: animals.
+    (pages <= 1) ifTrue: [ ^ 0 ].
+    (dots <= 1) ifTrue: [ ^ 0 ].
+    (page <= 0) ifTrue: [ ^ 0 ].
+    (page >= (pages - 1)) ifTrue: [ ^ dots - 1 ].
+    ^ (((page asNumber) * (dots - 1) / (pages - 1)) + 0.5) asInteger
+]
+
+"Dot 0 → first page; last dot → last page; tap maps proportionally onto a card."
+IndicatorViewDemoPageApp >> pageForDot: dot animals: animals [
+    <protocol: 'ui-views'>
+    | pages dots |
+    pages := animals size.
+    dots := self visibleDotCount: animals.
+    (pages <= 1) ifTrue: [ ^ 0 ].
+    (dots <= 1) ifTrue: [ ^ 0 ].
+    (dot <= 0) ifTrue: [ ^ 0 ].
+    (dot >= (dots - 1)) ifTrue: [ ^ pages - 1 ].
+    ^ (((dot asNumber) * (pages - 1) / (dots - 1)) + 0.5) asInteger
+]
+
+"Horizontal pages as direct ScrollView children; Position is the proportional dot."
+IndicatorViewDemoPageApp >> indicatorCarousel: model dispatch: dispatch [
+    <protocol: 'ui-views'>
+    | scroll animals dots |
+    animals := (model at: #animals) ifNil: [ #( ) ].
+    dots := self visibleDotCount: animals.
+    scroll := ScrollView new
+        orientation: #horizontal;
+        margin: '-20,0';
+        height: 440;
+        spacing: 12;
+        padding: '20,0';
+        animationKey: #indicatorCarousel;
+        carouselDotCount: dots;
+        carouselPosition: (model at: #indicatorIndex);
+        onCarouselPosition: [ :idx | dispatch value: #{ #type -> #selectIndicator. #value -> idx } ];
+        yourself.
+    ^ animals inject: scroll into: [ :sv :item |
+        sv add: (CarouselViewDemoPageApp new animalCard: item dispatch: dispatch)
+    ]
+]
+
+"MAUI IndicatorView — MaximumVisible 12 dots; #indicatorIndex is the highlighted dot."
+IndicatorViewDemoPageApp >> indicatorDots: model dispatch: dispatch [
+    <protocol: 'ui-views'>
+    | animals visible highlight |
+    animals := (model at: #animals) ifNil: [ #( ) ].
+    visible := self visibleDotCount: animals.
+    (visible < 1) ifTrue: [ ^ HorizontalStack new yourself ].
+    highlight := (model at: #indicatorIndex) ifNil: [ 0 ].
+    (highlight >= visible) ifTrue: [ highlight := visible - 1 ].
+    (highlight < 0) ifTrue: [ highlight := 0 ].
+    ^ (1 to: visible) inject: (HorizontalStack new
+        spacing: 8;
+        alignment: #center;
+        pageKey: (#indicatorDots , (highlight asString));
+        yourself) into: [ :row :i |
+        | on |
+        on := ((highlight + 1) = i).
+        row add: (Card new
+            width: 12;
+            height: 12;
+            cornerRadius: 6;
+            padding: 0;
+            borderThickness: 0;
+            backgroundColor: (on ifTrue: [ '#512BD4' ] ifFalse: [ '#C4B5FD' ]);
+            onTap: [ dispatch value: #{ #type -> #swipeToIndicator. #value -> (i - 1) } ];
+            yourself)
+    ]
 ]
 
 "Migrated from MAUI LabelDemoPage.xaml + LabelDemoPageViewModel"
@@ -3251,7 +3456,7 @@ SmalltalkMVUApp subclass: #ProgressBarDemoPageApp
 ProgressBarDemoPageApp >> init [
     <protocol: 'mvu-lifecycle'>
     ^ #{
-        #progress -> ''.
+        #progress -> 0.
         #isDarkTheme -> false.
         #status -> 'Light theme'
     }
@@ -3263,6 +3468,15 @@ ProgressBarDemoPageApp >> update: msg model: model [
     rawType := msg at: #type.
     msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
     ^ msgType match: #{
+        #progressTick -> [
+            | p next |
+            "MAUI ProgressBarDemoPage timer: Progress += 0.01 every 0.1s until 1."
+            p := (model at: #progress) ifNil: [ 0 ].
+            (p >= 1) ifTrue: [ ^ model ].
+            next := p + 0.01.
+            (next > 1) ifTrue: [ next := 1 ].
+            model at: #progress putImmutable: next
+        ].
         #switch_Toggled -> [
             | next dark |
             dark := (msg at: #value) == true.
@@ -3295,7 +3509,7 @@ ProgressBarDemoPageApp >> view: model dispatch: dispatch [
                 margin: '0,4';
                 fontSize: 28;
                 fontFamily: 'InterBold';
-                color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+                color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
                 yourself);
             add: (Label new
                 text: 'Show the progress of a task. This one is advanced by a timer.';
@@ -3315,14 +3529,18 @@ ProgressBarDemoPageApp >> view: model dispatch: dispatch [
             add: (VerticalStack new
                 spacing: 16;
                 verticalAlignment: #center;
-                add: (ProgressBar new progress: 0; foregroundColor: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}'; height: 8; yourself);
+                add: (ProgressBar new
+                    progress: (model at: #progress);
+                    foregroundColor: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+                    height: 8;
+                    yourself);
                 add: (Label new
-                    text: ((model at: #progress) asString, ' complete');
+                    text: (((model at: #progress) asPercent0) , ' complete');
                     margin: '0,4';
                     alignment: #center;
                     fontSize: 18;
                     fontFamily: 'InterSemiBold';
-                    color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+                    color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
                     yourself);
                 yourself);
             yourself);
@@ -4840,6 +5058,10 @@ ControlGalleryApp >> init [
         #value -> 0.
         #isToggled -> false.
         #isRunning -> true.
+        #progress -> 0.
+        #animals -> ('' mauiAnimals).
+        #items -> ('' mauiAnimals).
+        #selectedItem -> ''.
         #searchQuery -> ''.
         #searchResults -> 'Results appear here. Try searching for Color or Margin.'
     }
@@ -4852,6 +5074,9 @@ ControlGalleryApp >> subscriptions: model [
     page := stack at: (stack size).
     ((page asString) = 'absoluteLayoutDemo') ifTrue: [
         ^ Sub key: #absLayout every: 33 dispatch: #absTick
+    ].
+    ((page asString) = 'progressBarDemo') ifTrue: [
+        ^ Sub key: #progressBar every: 100 dispatch: #progressTick
     ].
     ^ Sub none
 ]
@@ -4867,7 +5092,12 @@ ControlGalleryApp >> update: msg model: model [
         #openControl -> [
             route := msg at: #route.
             (route == nil) ifTrue: [ ^ model ].
-            NavStackChrome withNav: #push model: (model at: #stack putImmutable: (stack addImmutable: route))
+            next := model at: #stack putImmutable: (stack addImmutable: route).
+            "MAUI ProgressBarDemo OnAppearing starts a fresh timer from 0."
+            (((route asString) = 'progressBarDemo') ifTrue: [
+                next := next at: #progress putImmutable: 0
+            ]).
+            NavStackChrome withNav: #push model: next
         ].
         #setSearch -> [
             model at: #searchText putImmutable: ((msg at: #value) asString)

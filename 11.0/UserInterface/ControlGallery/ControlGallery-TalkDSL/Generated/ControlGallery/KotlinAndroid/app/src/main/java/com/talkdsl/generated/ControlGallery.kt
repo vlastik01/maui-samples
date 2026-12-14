@@ -344,6 +344,7 @@ sealed class TalkDSLCmd {
     data class Batch(val cmds: List<TalkDSLCmd>) : TalkDSLCmd()
     data class Cancel(val key: String) : TalkDSLCmd()
     data class Animate(val key: String) : TalkDSLCmd()
+    data class Swipe(val key: String, val position: Int) : TalkDSLCmd()
     data class RunTask(val task: TalkDSLTask, val key: String?, val onSuccess: Any?, val onError: Any?) : TalkDSLCmd()
     data class RunBlock(val work: Any?, val key: String?, val onSuccess: Any?, val onError: Any?) : TalkDSLCmd()
 
@@ -359,6 +360,7 @@ sealed class TalkDSLCmd {
         }
         fun cancel(key: Any?): TalkDSLCmd = Cancel(ssKeyString(key))
         fun animate(key: Any?): TalkDSLCmd = Animate(ssKeyString(key))
+        fun swipe(key: Any?, position: Any?): TalkDSLCmd = Swipe(ssKeyString(key), ssInt(position))
     }
 }
 
@@ -374,6 +376,17 @@ object TalkDSLAnimateHook {
     fun request(key: String) {
         if (key.isBlank()) return
         handler?.invoke(key)
+    }
+}
+
+/** Host chrome for `Cmd swipe:to:` — scrub keyed carousel like a finger swipe. */
+object TalkDSLSwipeHook {
+    @Volatile
+    var handler: ((String, Int) -> Unit)? = null
+
+    fun request(key: String, position: Int) {
+        if (key.isBlank()) return
+        handler?.invoke(key, position)
     }
 }
 
@@ -538,6 +551,7 @@ class TalkDSLMVUStore(private val app: TalkDSLMVUApp) {
             is TalkDSLCmd.Batch -> cmd.cmds.forEach { execute(it) }
             is TalkDSLCmd.Cancel -> activeCmds.remove(cmd.key)?.invoke()
             is TalkDSLCmd.Animate -> TalkDSLAnimateHook.request(cmd.key)
+            is TalkDSLCmd.Swipe -> TalkDSLSwipeHook.request(cmd.key, cmd.position)
             is TalkDSLCmd.Delay -> {
                 val trackKey = cmd.key ?: "__anon_${UUID.randomUUID()}"
                 val cancelled = AtomicBoolean(false)
@@ -822,6 +836,32 @@ fun ssTryParseFloat(value: Any?): Double? =
 fun ssAsFixed1(value: Any?): String =
     String.format(java.util.Locale.US, "%.1f", ssDouble(value))
 
+/** MAUI StringFormat '{0:P0}' (e.g. 0.5 → "50%"). */
+fun ssAsPercent0(value: Any?): String {
+    val pct = kotlin.math.round(ssDouble(value) * 100.0).toInt()
+    return "$pct%"
+}
+
+/** ControlGallery AnimalData.All — CarouselView / CollectionView seed. */
+fun ssMauiAnimals(): List<Any?> = listOf(
+    ssDict(listOf(TalkDSLSymbol("name") to "Monkey", TalkDSLSymbol("location") to "Africa, Asia & the Americas", TalkDSLSymbol("image") to "monkey.png", TalkDSLSymbol("details") to "There are more than 260 species of monkeys. Old World monkeys live in Africa and Asia, and New World monkeys from southern Mexico to South America.")),
+    ssDict(listOf(TalkDSLSymbol("name") to "Gorilla", TalkDSLSymbol("location") to "Central Africa", TalkDSLSymbol("image") to "gorilla.png", TalkDSLSymbol("details") to "Gorillas are the largest living primates. They live in family groups led by a dominant adult male, known as a silverback.")),
+    ssDict(listOf(TalkDSLSymbol("name") to "Orangutan", TalkDSLSymbol("location") to "Borneo & Sumatra", TalkDSLSymbol("image") to "orangutan.png", TalkDSLSymbol("details") to "Orangutans spend most of their lives in trees, more than any other great ape. Their name comes from Malay words meaning \"person of the forest\".")),
+    ssDict(listOf(TalkDSLSymbol("name") to "Lion", TalkDSLSymbol("location") to "Africa & India", TalkDSLSymbol("image") to "lion.png", TalkDSLSymbol("details") to "Lions live in social groups called prides. A lion's roar can be heard up to 8 kilometers away.")),
+    ssDict(listOf(TalkDSLSymbol("name") to "Tiger", TalkDSLSymbol("location") to "Asia", TalkDSLSymbol("image") to "tiger.png", TalkDSLSymbol("details") to "Tigers are the largest living cat species. Like fingerprints, no two tigers have the same pattern of stripes.")),
+    ssDict(listOf(TalkDSLSymbol("name") to "Elephant", TalkDSLSymbol("location") to "Africa & Asia", TalkDSLSymbol("image") to "elephant.png", TalkDSLSymbol("details") to "Elephants are the largest living land animals. They use their trunks to breathe, smell, drink, and pick things up.")),
+    ssDict(listOf(TalkDSLSymbol("name") to "Giraffe", TalkDSLSymbol("location") to "Africa", TalkDSLSymbol("image") to "giraffe.png", TalkDSLSymbol("details") to "Giraffes are the tallest living land animals. Despite their long necks, they have seven neck vertebrae, the same number as humans.")),
+    ssDict(listOf(TalkDSLSymbol("name") to "Zebra", TalkDSLSymbol("location") to "Africa", TalkDSLSymbol("image") to "zebra.png", TalkDSLSymbol("details") to "Every zebra has its own pattern of black and white stripes. Zebras live in herds and often graze alongside wildebeest.")),
+    ssDict(listOf(TalkDSLSymbol("name") to "Giant panda", TalkDSLSymbol("location") to "China", TalkDSLSymbol("image") to "panda.png", TalkDSLSymbol("details") to "Giant pandas eat almost nothing but bamboo, and can spend more than 12 hours a day eating it.")),
+    ssDict(listOf(TalkDSLSymbol("name") to "Koala", TalkDSLSymbol("location") to "Australia", TalkDSLSymbol("image") to "koala.png", TalkDSLSymbol("details") to "Koalas feed almost entirely on eucalyptus leaves, and sleep for up to 20 hours a day.")),
+    ssDict(listOf(TalkDSLSymbol("name") to "Polar bear", TalkDSLSymbol("location") to "The Arctic", TalkDSLSymbol("image") to "polar_bear.png", TalkDSLSymbol("details") to "Polar bears have black skin under their thick, translucent fur. They mainly hunt seals from the sea ice.")),
+    ssDict(listOf(TalkDSLSymbol("name") to "Penguin", TalkDSLSymbol("location") to "Southern Hemisphere", TalkDSLSymbol("image") to "penguin.png", TalkDSLSymbol("details") to "Penguins can't fly, but their flippers make them excellent swimmers. Almost all species live in the Southern Hemisphere.")),
+    ssDict(listOf(TalkDSLSymbol("name") to "Kangaroo", TalkDSLSymbol("location") to "Australia", TalkDSLSymbol("image") to "kangaroo.png", TalkDSLSymbol("details") to "Kangaroos are marsupials that carry their young, called joeys, in a pouch. They move by hopping on their powerful hind legs.")),
+    ssDict(listOf(TalkDSLSymbol("name") to "Sloth", TalkDSLSymbol("location") to "Central & South America", TalkDSLSymbol("image") to "sloth.png", TalkDSLSymbol("details") to "Sloths spend most of their lives hanging upside down in trees. They move so slowly that algae can grow in their fur.")),
+    ssDict(listOf(TalkDSLSymbol("name") to "Flamingo", TalkDSLSymbol("location") to "Africa, Asia, Europe & the Americas", TalkDSLSymbol("image") to "flamingo.png", TalkDSLSymbol("details") to "Flamingos get their pink color from pigments in the algae and shrimp they eat. They often rest standing on one leg.")),
+    ssDict(listOf(TalkDSLSymbol("name") to "Red fox", TalkDSLSymbol("location") to "Northern Hemisphere & Australia", TalkDSLSymbol("image") to "fox.png", TalkDSLSymbol("details") to "The red fox has the widest range of any wild carnivore. It lives across Europe, Asia, North America, and North Africa, and was introduced to Australia."))
+)
+
 /** ControlGallery SearchBarDemoPage — curated MAUI property name search (Live parity). */
 fun ssSearchMauiProperties(value: Any?): String {
     val q = ssAsString(value).trim()
@@ -965,6 +1005,25 @@ fun ssInject(collection: Any?, initial: Any?, fn: Any?): Any? {
     for (item in ssCoerceList(collection))
         acc = ssCallBlock(fn, acc, item)
     return acc
+}
+
+/** MAUI GridItemsLayout Span — chunk a flat list into groups of N. */
+fun ssInGroupsOf(collection: Any?, groupSize: Any?): List<Any?> {
+    val n = maxOf(1, ssInt(groupSize))
+    val list = ssCoerceList(collection)
+    val groups = mutableListOf<Any?>()
+    var i = 0
+    while (i < list.size) {
+        val group = mutableListOf<Any?>()
+        var j = i
+        while (j < list.size && j < i + n) {
+            group.add(list[j])
+            j++
+        }
+        groups.add(group)
+        i += n
+    }
+    return groups
 }
 
 fun ssAdd(lhs: Any?, rhs: Any?): Any {
@@ -2057,13 +2116,13 @@ open class CarouselViewDemoPageApp : TalkDSLMVUApp() {
     // Source: ControlGallery.st:491
     override fun init(): Any? {
         // ST (ControlGallery.st:492): ^ #{
-        // ST (ControlGallery.st:493): #animals -> #( ).
+        // ST (ControlGallery.st:493): #animals -> ('' mauiAnimals).
         // ST (ControlGallery.st:494): #selectedItem -> ''.
         // ST (ControlGallery.st:495): #status -> 'Light theme'.
         // ST (ControlGallery.st:496): #isDarkTheme -> false
         // ST (ControlGallery.st:497): }
         // Smalltalk: init
-        return ssDict(listOf(TalkDSLSymbol("animals") to emptyList<Any?>(), TalkDSLSymbol("selectedItem") to "", TalkDSLSymbol("status") to "Light theme", TalkDSLSymbol("isDarkTheme") to false))
+        return ssDict(listOf(TalkDSLSymbol("animals") to ssMauiAnimals(), TalkDSLSymbol("selectedItem") to "", TalkDSLSymbol("status") to "Light theme", TalkDSLSymbol("isDarkTheme") to false))
     }
 
     // Source: ControlGallery.st:501
@@ -2115,50 +2174,112 @@ open class CarouselViewDemoPageApp : TalkDSLMVUApp() {
         // ST (ControlGallery.st:541): add: (Label new text: 'CarouselView'; fontSize: 28; fontFamily: 'InterBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
         // ST (ControlGallery.st:542): add: (Label new text: 'Present data in a scrollable layout. Swipe to move between items.'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
         // ST (ControlGallery.st:543): yourself);
-        // ST (ControlGallery.st:544): add: (ListView new
-        // ST (ControlGallery.st:545): items: (model at: #animals);
+        // ST (ControlGallery.st:544): add: (ScrollView new
+        // ST (ControlGallery.st:545): orientation: #horizontal;
         // ST (ControlGallery.st:546): margin: '-20,0';
-        // ST (ControlGallery.st:547): spacing: 8;
-        // ST (ControlGallery.st:548): selectedItem: (model at: #selectedItem);
-        // ST (ControlGallery.st:549): onSelect: [ :item | dispatch value: #{ #type -> #selectCarouselItem. #value -> item asString } ];
-        // ST (ControlGallery.st:550): ; rowWeight: 1; yourself);
-        // ST (ControlGallery.st:551): yourself
+        // ST (ControlGallery.st:547): rowWeight: 1;
+        // ST (ControlGallery.st:548): add: (self animalCards: (model at: #animals) dispatch: dispatch);
+        // ST (ControlGallery.st:549): yourself);
+        // ST (ControlGallery.st:550): yourself
         // Smalltalk: view:dispatch:
-        return run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("carouselViewDemo")); ssWidgetProp(_r1, "equalChildren", true); ssWidgetProp(_r1, "spacing", 16); ssWidgetProp(_r1, "padding", "20,8,20,24"); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 6); ssWidgetProp(_r2, "rowWeight", 0); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r3, "text", "COLLECTIONS"); ssWidgetProp(_r3, "fontSize", 12); ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); ssWidgetProp(_r3, "characterSpacing", 1.2); ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r3 }); ssWidgetAdd(_r2, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", "CarouselView"); ssWidgetProp(_r4, "fontSize", 28); ssWidgetProp(_r4, "fontFamily", "InterBold"); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r4 }); ssWidgetAdd(_r2, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "Present data in a scrollable layout. Swipe to move between items."); ssWidgetProp(_r5, "fontSize", 16); ssWidgetProp(_r5, "fontFamily", "InterRegular"); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r5 }); _r2 }); ssWidgetAdd(_r1, run { val _r6: Any? = TalkDSLWidget("ListView"); ssWidgetProp(_r6, "items", ssAt(model, TalkDSLSymbol("animals"))); ssWidgetProp(_r6, "margin", "-20,0"); ssWidgetProp(_r6, "spacing", 8); ssWidgetProp(_r6, "selectedItem", ssAt(model, TalkDSLSymbol("selectedItem"))); ssWidgetProp(_r6, "onSelect", { item: Any? -> ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("selectCarouselItem"), TalkDSLSymbol("value") to ssAsString(item)))) }); ssSend(_r6, ""); ssWidgetProp(_r6, "rowWeight", 1); _r6 }); _r1 }
+        return run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("carouselViewDemo")); ssWidgetProp(_r1, "equalChildren", true); ssWidgetProp(_r1, "spacing", 16); ssWidgetProp(_r1, "padding", "20,8,20,24"); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 6); ssWidgetProp(_r2, "rowWeight", 0); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r3, "text", "COLLECTIONS"); ssWidgetProp(_r3, "fontSize", 12); ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); ssWidgetProp(_r3, "characterSpacing", 1.2); ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r3 }); ssWidgetAdd(_r2, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", "CarouselView"); ssWidgetProp(_r4, "fontSize", 28); ssWidgetProp(_r4, "fontFamily", "InterBold"); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r4 }); ssWidgetAdd(_r2, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "Present data in a scrollable layout. Swipe to move between items."); ssWidgetProp(_r5, "fontSize", 16); ssWidgetProp(_r5, "fontFamily", "InterRegular"); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r5 }); _r2 }); ssWidgetAdd(_r1, run { val _r6: Any? = TalkDSLWidget("ScrollView"); ssWidgetProp(_r6, "orientation", TalkDSLSymbol("horizontal")); ssWidgetProp(_r6, "margin", "-20,0"); ssWidgetProp(_r6, "rowWeight", 1); ssWidgetAdd(_r6, ssSend(this, "animalCardsDispatch", ssAt(model, TalkDSLSymbol("animals")), dispatch)); _r6 }); _r1 }
+    }
+
+    // Source: ControlGallery.st:554
+    open fun animalCardsDispatch(items: Any?, dispatch: Any?): Any? {
+        // ST (ControlGallery.st:555): ^ items inject: (HorizontalStack new spacing: 12; padding: '20,0'; yourself) into: [ :col :item |
+        // ST (ControlGallery.st:556): col add: (self animalCard: item dispatch: dispatch)
+        // ST (ControlGallery.st:557): ]
+        // Smalltalk: animalCards:dispatch:
+        return ssInject(items, run { val _r1: Any? = TalkDSLWidget("HorizontalStack"); ssWidgetProp(_r1, "spacing", 12); ssWidgetProp(_r1, "padding", "20,0"); _r1 }, { col: Any?, item: Any? -> ssWidgetAdd(col, ssSend(this, "animalCardDispatch", item, dispatch)) })
+    }
+
+    // Source: ControlGallery.st:561
+    open fun animalCardDispatch(item: Any?, dispatch: Any?): Any? {
+        // ST (ControlGallery.st:562): ^ Card new
+        // ST (ControlGallery.st:563): width: 300;
+        // ST (ControlGallery.st:564): margin: '6,0';
+        // ST (ControlGallery.st:565): padding: 0;
+        // ST (ControlGallery.st:566): cornerRadius: 18;
+        // ST (ControlGallery.st:567): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
+        // ST (ControlGallery.st:568): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (ControlGallery.st:569): borderThickness: 1;
+        // ST (ControlGallery.st:570): onTap: [ dispatch value: #{ #type -> #selectCarouselItem. #value -> (item at: #name) asString } ];
+        // ST (ControlGallery.st:571): add: (VerticalStack new
+        // ST (ControlGallery.st:572): spacing: 0;
+        // ST (ControlGallery.st:573): add: (Card new
+        // ST (ControlGallery.st:574): height: 200;
+        // ST (ControlGallery.st:575): padding: 0;
+        // ST (ControlGallery.st:576): cornerRadius: 0;
+        // ST (ControlGallery.st:577): borderThickness: 0;
+        // ST (ControlGallery.st:578): backgroundColor: '{AppThemeBinding Light=#EFEDF6, Dark=#24222F}';
+        // ST (ControlGallery.st:579): add: (Image new
+        // ST (ControlGallery.st:580): source: (item at: #image) asString;
+        // ST (ControlGallery.st:581): width: 128;
+        // ST (ControlGallery.st:582): height: 128;
+        // ST (ControlGallery.st:583): yourself);
+        // ST (ControlGallery.st:584): yourself);
+        // ST (ControlGallery.st:585): add: (VerticalStack new
+        // ST (ControlGallery.st:586): padding: 20;
+        // ST (ControlGallery.st:587): spacing: 6;
+        // ST (ControlGallery.st:588): add: (Label new
+        // ST (ControlGallery.st:589): text: (item at: #name) asString;
+        // ST (ControlGallery.st:590): fontSize: 22;
+        // ST (ControlGallery.st:591): fontFamily: 'InterBold';
+        // ST (ControlGallery.st:592): color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
+        // ST (ControlGallery.st:593): yourself);
+        // ST (ControlGallery.st:594): add: (Label new
+        // ST (ControlGallery.st:595): text: (item at: #location) asString;
+        // ST (ControlGallery.st:596): fontSize: 12;
+        // ST (ControlGallery.st:597): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:598): characterSpacing: 1.2;
+        // ST (ControlGallery.st:599): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (ControlGallery.st:600): yourself);
+        // ST (ControlGallery.st:601): add: (Label new
+        // ST (ControlGallery.st:602): text: (item at: #details) asString;
+        // ST (ControlGallery.st:603): fontSize: 14;
+        // ST (ControlGallery.st:604): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:605): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:606): yourself);
+        // ST (ControlGallery.st:607): yourself);
+        // ST (ControlGallery.st:608): yourself);
+        // ST (ControlGallery.st:609): yourself
+        // Smalltalk: animalCard:dispatch:
+        return run { val _r1: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r1, "width", 300); ssWidgetProp(_r1, "margin", "6,0"); ssWidgetProp(_r1, "padding", 0); ssWidgetProp(_r1, "cornerRadius", 18); ssWidgetProp(_r1, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); ssWidgetProp(_r1, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r1, "borderThickness", 1); ssWidgetProp(_r1, "onTap", { ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("selectCarouselItem"), TalkDSLSymbol("value") to ssAsString(ssAt(item, TalkDSLSymbol("name")))))) }); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 0); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r3, "height", 200); ssWidgetProp(_r3, "padding", 0); ssWidgetProp(_r3, "cornerRadius", 0); ssWidgetProp(_r3, "borderThickness", 0); ssWidgetProp(_r3, "backgroundColor", "{AppThemeBinding Light=#EFEDF6, Dark=#24222F}"); ssWidgetAdd(_r3, run { val _r4: Any? = TalkDSLWidget("Image"); ssWidgetProp(_r4, "source", ssAsString(ssAt(item, TalkDSLSymbol("image")))); ssWidgetProp(_r4, "width", 128); ssWidgetProp(_r4, "height", 128); _r4 }); _r3 }); ssWidgetAdd(_r2, run { val _r5: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r5, "padding", 20); ssWidgetProp(_r5, "spacing", 6); ssWidgetAdd(_r5, run { val _r6: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r6, "text", ssAsString(ssAt(item, TalkDSLSymbol("name")))); ssWidgetProp(_r6, "fontSize", 22); ssWidgetProp(_r6, "fontFamily", "InterBold"); ssWidgetProp(_r6, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r6 }); ssWidgetAdd(_r5, run { val _r7: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r7, "text", ssAsString(ssAt(item, TalkDSLSymbol("location")))); ssWidgetProp(_r7, "fontSize", 12); ssWidgetProp(_r7, "fontFamily", "InterSemiBold"); ssWidgetProp(_r7, "characterSpacing", 1.2); ssWidgetProp(_r7, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r7 }); ssWidgetAdd(_r5, run { val _r8: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r8, "text", ssAsString(ssAt(item, TalkDSLSymbol("details")))); ssWidgetProp(_r8, "fontSize", 14); ssWidgetProp(_r8, "fontFamily", "InterRegular"); ssWidgetProp(_r8, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r8 }); _r5 }); _r2 }); _r1 }
     }
 }
 
-// Source: ControlGallery.st:556
+// Source: ControlGallery.st:614
 open class CheckBoxPageApp : TalkDSLMVUApp() {
 
-    // Source: ControlGallery.st:560
+    // Source: ControlGallery.st:618
     override fun init(): Any? {
-        // ST (ControlGallery.st:561): ^ #{
-        // ST (ControlGallery.st:562): #isChecked -> false.
-        // ST (ControlGallery.st:563): #isCheckedTrigger -> false.
-        // ST (ControlGallery.st:564): #isDarkTheme -> false.
-        // ST (ControlGallery.st:565): #status -> 'Light theme'
-        // ST (ControlGallery.st:566): }
+        // ST (ControlGallery.st:619): ^ #{
+        // ST (ControlGallery.st:620): #isChecked -> false.
+        // ST (ControlGallery.st:621): #isCheckedTrigger -> false.
+        // ST (ControlGallery.st:622): #isDarkTheme -> false.
+        // ST (ControlGallery.st:623): #status -> 'Light theme'
+        // ST (ControlGallery.st:624): }
         // Smalltalk: init
         return ssDict(listOf(TalkDSLSymbol("isChecked") to false, TalkDSLSymbol("isCheckedTrigger") to false, TalkDSLSymbol("isDarkTheme") to false, TalkDSLSymbol("status") to "Light theme"))
     }
 
-    // Source: ControlGallery.st:570
+    // Source: ControlGallery.st:628
     override fun updateModel(msg: Any?, model: Any?): Any? {
-        // ST (ControlGallery.st:571): rawType := msg at: #type.
-        // ST (ControlGallery.st:572): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
-        // ST (ControlGallery.st:573): ^ msgType match: #{
-        // ST (ControlGallery.st:574): #setIsChecked -> [
-        // ST (ControlGallery.st:575): model at: #isChecked putImmutable: (msg at: #value)
-        // ST (ControlGallery.st:576): ].
-        // ST (ControlGallery.st:577): #switch_Toggled -> [
-        // ST (ControlGallery.st:578): | next dark |
-        // ST (ControlGallery.st:579): dark := (msg at: #value) == true.
-        // ST (ControlGallery.st:580): next := model at: #isDarkTheme putImmutable: dark.
-        // ST (ControlGallery.st:581): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
-        // ST (ControlGallery.st:582): ].
-        // ST (ControlGallery.st:583): #_ -> [ model ]
-        // ST (ControlGallery.st:584): }
+        // ST (ControlGallery.st:629): rawType := msg at: #type.
+        // ST (ControlGallery.st:630): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
+        // ST (ControlGallery.st:631): ^ msgType match: #{
+        // ST (ControlGallery.st:632): #setIsChecked -> [
+        // ST (ControlGallery.st:633): model at: #isChecked putImmutable: (msg at: #value)
+        // ST (ControlGallery.st:634): ].
+        // ST (ControlGallery.st:635): #switch_Toggled -> [
+        // ST (ControlGallery.st:636): | next dark |
+        // ST (ControlGallery.st:637): dark := (msg at: #value) == true.
+        // ST (ControlGallery.st:638): next := model at: #isDarkTheme putImmutable: dark.
+        // ST (ControlGallery.st:639): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
+        // ST (ControlGallery.st:640): ].
+        // ST (ControlGallery.st:641): #_ -> [ model ]
+        // ST (ControlGallery.st:642): }
         // Smalltalk: update:model:
         var rawType: Any? = null
         var msgType: Any? = null
@@ -2167,100 +2288,100 @@ open class CheckBoxPageApp : TalkDSLMVUApp() {
         return ssMatch(msgType, listOf(TalkDSLSymbol("setIsChecked") to { ssAtPutImmutable(model, TalkDSLSymbol("isChecked"), ssAt(msg, TalkDSLSymbol("value"))) }, TalkDSLSymbol("switch_Toggled") to { var next: Any? = null; var dark: Any? = null; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); ssAtPutImmutable(next, TalkDSLSymbol("status"), (if (ssBool(dark)) ssCallBlock({ "Dark theme" }) else ssCallBlock({ "Light theme" }))) }, TalkDSLSymbol("_") to { model }))
     }
 
-    // Source: ControlGallery.st:589
+    // Source: ControlGallery.st:647
     override fun viewDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (ControlGallery.st:590): ^ VerticalStack new
-        // ST (ControlGallery.st:591): pageKey: #checkBox;
-        // ST (ControlGallery.st:592): spacing: 16;
-        // ST (ControlGallery.st:593): padding: '20,8,20,24';
-        // ST (ControlGallery.st:594): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
-        // ST (ControlGallery.st:595): add: (VerticalStack new
-        // ST (ControlGallery.st:596): spacing: 6;
-        // ST (ControlGallery.st:597): add: (Label new
-        // ST (ControlGallery.st:598): text: 'INPUT';
-        // ST (ControlGallery.st:599): fontSize: 12;
-        // ST (ControlGallery.st:600): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:601): characterSpacing: 1.2;
-        // ST (ControlGallery.st:602): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-        // ST (ControlGallery.st:603): yourself);
-        // ST (ControlGallery.st:604): add: (Label new text: 'CheckBox'; fontSize: 28; fontFamily: 'InterBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
-        // ST (ControlGallery.st:605): add: (Label new text: 'Select a Boolean value.'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
-        // ST (ControlGallery.st:606): yourself);
-        // ST (ControlGallery.st:607): add: (Card new
-        // ST (ControlGallery.st:608): padding: 20;
-        // ST (ControlGallery.st:609): cornerRadius: 24;
-        // ST (ControlGallery.st:610): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
-        // ST (ControlGallery.st:611): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-        // ST (ControlGallery.st:612): borderThickness: 1;
-        // ST (ControlGallery.st:613): add: (VerticalStack new
-        // ST (ControlGallery.st:614): spacing: 12;
-        // ST (ControlGallery.st:615): verticalAlignment: #center;
-        // ST (ControlGallery.st:616): add: (Switch new isOn: (model at: #isChecked); alignment: #center; onChange: [ :val | dispatch value: #{ #type -> #setIsChecked. #value -> val } ]; foregroundColor: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}'; yourself);
-        // ST (ControlGallery.st:617): add: ((model at: #isCheckedTrigger) match: #{
-        // ST (ControlGallery.st:618): #Normal -> [
-        // ST (ControlGallery.st:619): Label new
-        // ST (ControlGallery.st:620): text: 'CheckBox is now False';
-        // ST (ControlGallery.st:621): alignment: #center;
-        // ST (ControlGallery.st:622): fontSize: 18;
-        // ST (ControlGallery.st:623): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:624): color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
-        // ST (ControlGallery.st:625): yourself
-        // ST (ControlGallery.st:626): ].
-        // ST (ControlGallery.st:627): #Triggered -> [
-        // ST (ControlGallery.st:628): Label new
-        // ST (ControlGallery.st:629): text: 'CheckBox is now False';
-        // ST (ControlGallery.st:630): alignment: #center;
-        // ST (ControlGallery.st:631): fontSize: 18;
-        // ST (ControlGallery.st:632): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:633): color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
-        // ST (ControlGallery.st:634): yourself
-        // ST (ControlGallery.st:635): ].
-        // ST (ControlGallery.st:636): #_ -> [
-        // ST (ControlGallery.st:637): Label new
-        // ST (ControlGallery.st:638): text: 'CheckBox is now False';
-        // ST (ControlGallery.st:639): alignment: #center;
-        // ST (ControlGallery.st:640): fontSize: 18;
-        // ST (ControlGallery.st:641): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:642): color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
-        // ST (ControlGallery.st:643): yourself
-        // ST (ControlGallery.st:644): ]
-        // ST (ControlGallery.st:645): });
-        // ST (ControlGallery.st:646): yourself);
-        // ST (ControlGallery.st:647): yourself);
-        // ST (ControlGallery.st:648): yourself
+        // ST (ControlGallery.st:648): ^ VerticalStack new
+        // ST (ControlGallery.st:649): pageKey: #checkBox;
+        // ST (ControlGallery.st:650): spacing: 16;
+        // ST (ControlGallery.st:651): padding: '20,8,20,24';
+        // ST (ControlGallery.st:652): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
+        // ST (ControlGallery.st:653): add: (VerticalStack new
+        // ST (ControlGallery.st:654): spacing: 6;
+        // ST (ControlGallery.st:655): add: (Label new
+        // ST (ControlGallery.st:656): text: 'INPUT';
+        // ST (ControlGallery.st:657): fontSize: 12;
+        // ST (ControlGallery.st:658): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:659): characterSpacing: 1.2;
+        // ST (ControlGallery.st:660): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (ControlGallery.st:661): yourself);
+        // ST (ControlGallery.st:662): add: (Label new text: 'CheckBox'; fontSize: 28; fontFamily: 'InterBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
+        // ST (ControlGallery.st:663): add: (Label new text: 'Select a Boolean value.'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
+        // ST (ControlGallery.st:664): yourself);
+        // ST (ControlGallery.st:665): add: (Card new
+        // ST (ControlGallery.st:666): padding: 20;
+        // ST (ControlGallery.st:667): cornerRadius: 24;
+        // ST (ControlGallery.st:668): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
+        // ST (ControlGallery.st:669): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (ControlGallery.st:670): borderThickness: 1;
+        // ST (ControlGallery.st:671): add: (VerticalStack new
+        // ST (ControlGallery.st:672): spacing: 12;
+        // ST (ControlGallery.st:673): verticalAlignment: #center;
+        // ST (ControlGallery.st:674): add: (Switch new isOn: (model at: #isChecked); alignment: #center; onChange: [ :val | dispatch value: #{ #type -> #setIsChecked. #value -> val } ]; foregroundColor: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}'; yourself);
+        // ST (ControlGallery.st:675): add: ((model at: #isCheckedTrigger) match: #{
+        // ST (ControlGallery.st:676): #Normal -> [
+        // ST (ControlGallery.st:677): Label new
+        // ST (ControlGallery.st:678): text: 'CheckBox is now False';
+        // ST (ControlGallery.st:679): alignment: #center;
+        // ST (ControlGallery.st:680): fontSize: 18;
+        // ST (ControlGallery.st:681): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:682): color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
+        // ST (ControlGallery.st:683): yourself
+        // ST (ControlGallery.st:684): ].
+        // ST (ControlGallery.st:685): #Triggered -> [
+        // ST (ControlGallery.st:686): Label new
+        // ST (ControlGallery.st:687): text: 'CheckBox is now False';
+        // ST (ControlGallery.st:688): alignment: #center;
+        // ST (ControlGallery.st:689): fontSize: 18;
+        // ST (ControlGallery.st:690): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:691): color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
+        // ST (ControlGallery.st:692): yourself
+        // ST (ControlGallery.st:693): ].
+        // ST (ControlGallery.st:694): #_ -> [
+        // ST (ControlGallery.st:695): Label new
+        // ST (ControlGallery.st:696): text: 'CheckBox is now False';
+        // ST (ControlGallery.st:697): alignment: #center;
+        // ST (ControlGallery.st:698): fontSize: 18;
+        // ST (ControlGallery.st:699): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:700): color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
+        // ST (ControlGallery.st:701): yourself
+        // ST (ControlGallery.st:702): ]
+        // ST (ControlGallery.st:703): });
+        // ST (ControlGallery.st:704): yourself);
+        // ST (ControlGallery.st:705): yourself);
+        // ST (ControlGallery.st:706): yourself
         // Smalltalk: view:dispatch:
         return run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("checkBox")); ssWidgetProp(_r1, "spacing", 16); ssWidgetProp(_r1, "padding", "20,8,20,24"); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 6); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r3, "text", "INPUT"); ssWidgetProp(_r3, "fontSize", 12); ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); ssWidgetProp(_r3, "characterSpacing", 1.2); ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r3 }); ssWidgetAdd(_r2, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", "CheckBox"); ssWidgetProp(_r4, "fontSize", 28); ssWidgetProp(_r4, "fontFamily", "InterBold"); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r4 }); ssWidgetAdd(_r2, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "Select a Boolean value."); ssWidgetProp(_r5, "fontSize", 16); ssWidgetProp(_r5, "fontFamily", "InterRegular"); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r5 }); _r2 }); ssWidgetAdd(_r1, run { val _r6: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r6, "padding", 20); ssWidgetProp(_r6, "cornerRadius", 24); ssWidgetProp(_r6, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); ssWidgetProp(_r6, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r6, "borderThickness", 1); ssWidgetAdd(_r6, run { val _r7: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r7, "spacing", 12); ssWidgetProp(_r7, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetAdd(_r7, run { val _r8: Any? = TalkDSLWidget("Switch"); ssWidgetProp(_r8, "isOn", ssAt(model, TalkDSLSymbol("isChecked"))); ssWidgetProp(_r8, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r8, "onChange", { `val`: Any? -> ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("setIsChecked"), TalkDSLSymbol("value") to `val`))) }); ssWidgetProp(_r8, "foregroundColor", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r8 }); ssWidgetAdd(_r7, ssMatch(ssAt(model, TalkDSLSymbol("isCheckedTrigger")), listOf(TalkDSLSymbol("Normal") to { run { val _r9: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r9, "text", "CheckBox is now False"); ssWidgetProp(_r9, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r9, "fontSize", 18); ssWidgetProp(_r9, "fontFamily", "InterSemiBold"); ssWidgetProp(_r9, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r9 } }, TalkDSLSymbol("Triggered") to { run { val _r10: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r10, "text", "CheckBox is now False"); ssWidgetProp(_r10, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r10, "fontSize", 18); ssWidgetProp(_r10, "fontFamily", "InterSemiBold"); ssWidgetProp(_r10, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r10 } }, TalkDSLSymbol("_") to { run { val _r11: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r11, "text", "CheckBox is now False"); ssWidgetProp(_r11, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r11, "fontSize", 18); ssWidgetProp(_r11, "fontFamily", "InterSemiBold"); ssWidgetProp(_r11, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r11 } }))); _r7 }); _r6 }); _r1 }
     }
 }
 
-// Source: ControlGallery.st:653
+// Source: ControlGallery.st:711
 open class CollectionViewDemoPageApp : TalkDSLMVUApp() {
 
-    // Source: ControlGallery.st:657
+    // Source: ControlGallery.st:715
     override fun init(): Any? {
-        // ST (ControlGallery.st:658): ^ #{
-        // ST (ControlGallery.st:659): #animals -> #( ).
-        // ST (ControlGallery.st:660): #isDarkTheme -> false.
-        // ST (ControlGallery.st:661): #status -> 'Light theme'.
-        // ST (ControlGallery.st:662): #items -> #( )
-        // ST (ControlGallery.st:663): }
+        // ST (ControlGallery.st:716): ^ #{
+        // ST (ControlGallery.st:717): #animals -> ('' mauiAnimals).
+        // ST (ControlGallery.st:718): #isDarkTheme -> false.
+        // ST (ControlGallery.st:719): #status -> 'Light theme'.
+        // ST (ControlGallery.st:720): #items -> ('' mauiAnimals)
+        // ST (ControlGallery.st:721): }
         // Smalltalk: init
-        return ssDict(listOf(TalkDSLSymbol("animals") to emptyList<Any?>(), TalkDSLSymbol("isDarkTheme") to false, TalkDSLSymbol("status") to "Light theme", TalkDSLSymbol("items") to emptyList<Any?>()))
+        return ssDict(listOf(TalkDSLSymbol("animals") to ssMauiAnimals(), TalkDSLSymbol("isDarkTheme") to false, TalkDSLSymbol("status") to "Light theme", TalkDSLSymbol("items") to ssMauiAnimals()))
     }
 
-    // Source: ControlGallery.st:667
+    // Source: ControlGallery.st:725
     override fun updateModel(msg: Any?, model: Any?): Any? {
-        // ST (ControlGallery.st:668): rawType := msg at: #type.
-        // ST (ControlGallery.st:669): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
-        // ST (ControlGallery.st:670): ^ msgType match: #{
-        // ST (ControlGallery.st:671): #switch_Toggled -> [
-        // ST (ControlGallery.st:672): | next dark |
-        // ST (ControlGallery.st:673): dark := (msg at: #value) == true.
-        // ST (ControlGallery.st:674): next := model at: #isDarkTheme putImmutable: dark.
-        // ST (ControlGallery.st:675): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
-        // ST (ControlGallery.st:676): ].
-        // ST (ControlGallery.st:677): #_ -> [ model ]
-        // ST (ControlGallery.st:678): }
+        // ST (ControlGallery.st:726): rawType := msg at: #type.
+        // ST (ControlGallery.st:727): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
+        // ST (ControlGallery.st:728): ^ msgType match: #{
+        // ST (ControlGallery.st:729): #switch_Toggled -> [
+        // ST (ControlGallery.st:730): | next dark |
+        // ST (ControlGallery.st:731): dark := (msg at: #value) == true.
+        // ST (ControlGallery.st:732): next := model at: #isDarkTheme putImmutable: dark.
+        // ST (ControlGallery.st:733): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
+        // ST (ControlGallery.st:734): ].
+        // ST (ControlGallery.st:735): #_ -> [ model ]
+        // ST (ControlGallery.st:736): }
         // Smalltalk: update:model:
         var rawType: Any? = null
         var msgType: Any? = null
@@ -2269,98 +2390,138 @@ open class CollectionViewDemoPageApp : TalkDSLMVUApp() {
         return ssMatch(msgType, listOf(TalkDSLSymbol("switch_Toggled") to { var next: Any? = null; var dark: Any? = null; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); ssAtPutImmutable(next, TalkDSLSymbol("status"), (if (ssBool(dark)) ssCallBlock({ "Dark theme" }) else ssCallBlock({ "Light theme" }))) }, TalkDSLSymbol("_") to { model }))
     }
 
-    // Source: ControlGallery.st:683
+    // Source: ControlGallery.st:741
     override fun viewDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (ControlGallery.st:684): ^ VerticalStack new
-        // ST (ControlGallery.st:685): pageKey: #collectionViewDemo;
-        // ST (ControlGallery.st:686): equalChildren: true;
-        // ST (ControlGallery.st:687): spacing: 16;
-        // ST (ControlGallery.st:688): padding: '20,8,20,0';
-        // ST (ControlGallery.st:689): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
-        // ST (ControlGallery.st:690): add: (VerticalStack new
-        // ST (ControlGallery.st:691): spacing: 6;
-        // ST (ControlGallery.st:692): rowWeight: 0;
-        // ST (ControlGallery.st:693): add: (Label new
-        // ST (ControlGallery.st:694): text: 'COLLECTIONS';
-        // ST (ControlGallery.st:695): fontSize: 12;
-        // ST (ControlGallery.st:696): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:697): characterSpacing: 1.2;
-        // ST (ControlGallery.st:698): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-        // ST (ControlGallery.st:699): yourself);
-        // ST (ControlGallery.st:700): add: (Label new text: 'CollectionView'; fontSize: 28; fontFamily: 'InterBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
-        // ST (ControlGallery.st:701): add: (Label new text: 'Present a list or grid of data. This one uses a two-column vertical grid.'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
-        // ST (ControlGallery.st:702): yourself);
-        // ST (ControlGallery.st:703): add: (ScrollView new
-        // ST (ControlGallery.st:704): rowWeight: 1;
-        // ST (ControlGallery.st:705): add: (VerticalStack new
-        // ST (ControlGallery.st:706): spacing: 0;
-        // ST (ControlGallery.st:707): add: (self itemRows: (model at: #items) dispatch: dispatch);
-        // ST (ControlGallery.st:708): add: (Spacer new height: 24; height: 24; minLength: 24; yourself);
-        // ST (ControlGallery.st:709): yourself);
-        // ST (ControlGallery.st:710): yourself);
-        // ST (ControlGallery.st:711): yourself
+        // ST (ControlGallery.st:742): ^ VerticalStack new
+        // ST (ControlGallery.st:743): pageKey: #collectionViewDemo;
+        // ST (ControlGallery.st:744): equalChildren: true;
+        // ST (ControlGallery.st:745): spacing: 16;
+        // ST (ControlGallery.st:746): padding: '20,8,20,0';
+        // ST (ControlGallery.st:747): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
+        // ST (ControlGallery.st:748): add: (VerticalStack new
+        // ST (ControlGallery.st:749): spacing: 6;
+        // ST (ControlGallery.st:750): rowWeight: 0;
+        // ST (ControlGallery.st:751): add: (Label new
+        // ST (ControlGallery.st:752): text: 'COLLECTIONS';
+        // ST (ControlGallery.st:753): fontSize: 12;
+        // ST (ControlGallery.st:754): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:755): characterSpacing: 1.2;
+        // ST (ControlGallery.st:756): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (ControlGallery.st:757): yourself);
+        // ST (ControlGallery.st:758): add: (Label new text: 'CollectionView'; fontSize: 28; fontFamily: 'InterBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
+        // ST (ControlGallery.st:759): add: (Label new text: 'Present a list or grid of data. This one uses a two-column vertical grid.'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
+        // ST (ControlGallery.st:760): yourself);
+        // ST (ControlGallery.st:761): add: (ScrollView new
+        // ST (ControlGallery.st:762): rowWeight: 1;
+        // ST (ControlGallery.st:763): add: (VerticalStack new
+        // ST (ControlGallery.st:764): spacing: 12;
+        // ST (ControlGallery.st:765): add: (self itemRows: (model at: #items) dispatch: dispatch);
+        // ST (ControlGallery.st:766): add: (Spacer new height: 24; minLength: 24; yourself);
+        // ST (ControlGallery.st:767): yourself);
+        // ST (ControlGallery.st:768): yourself);
+        // ST (ControlGallery.st:769): yourself
         // Smalltalk: view:dispatch:
-        return run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("collectionViewDemo")); ssWidgetProp(_r1, "equalChildren", true); ssWidgetProp(_r1, "spacing", 16); ssWidgetProp(_r1, "padding", "20,8,20,0"); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 6); ssWidgetProp(_r2, "rowWeight", 0); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r3, "text", "COLLECTIONS"); ssWidgetProp(_r3, "fontSize", 12); ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); ssWidgetProp(_r3, "characterSpacing", 1.2); ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r3 }); ssWidgetAdd(_r2, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", "CollectionView"); ssWidgetProp(_r4, "fontSize", 28); ssWidgetProp(_r4, "fontFamily", "InterBold"); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r4 }); ssWidgetAdd(_r2, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "Present a list or grid of data. This one uses a two-column vertical grid."); ssWidgetProp(_r5, "fontSize", 16); ssWidgetProp(_r5, "fontFamily", "InterRegular"); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r5 }); _r2 }); ssWidgetAdd(_r1, run { val _r6: Any? = TalkDSLWidget("ScrollView"); ssWidgetProp(_r6, "rowWeight", 1); ssWidgetAdd(_r6, run { val _r7: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r7, "spacing", 0); ssWidgetAdd(_r7, ssSend(this, "itemRowsDispatch", ssAt(model, TalkDSLSymbol("items")), dispatch)); ssWidgetAdd(_r7, run { val _r8: Any? = TalkDSLWidget("Spacer"); ssWidgetProp(_r8, "height", 24); ssWidgetProp(_r8, "height", 24); ssWidgetProp(_r8, "minLength", 24); _r8 }); _r7 }); _r6 }); _r1 }
+        return run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("collectionViewDemo")); ssWidgetProp(_r1, "equalChildren", true); ssWidgetProp(_r1, "spacing", 16); ssWidgetProp(_r1, "padding", "20,8,20,0"); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 6); ssWidgetProp(_r2, "rowWeight", 0); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r3, "text", "COLLECTIONS"); ssWidgetProp(_r3, "fontSize", 12); ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); ssWidgetProp(_r3, "characterSpacing", 1.2); ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r3 }); ssWidgetAdd(_r2, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", "CollectionView"); ssWidgetProp(_r4, "fontSize", 28); ssWidgetProp(_r4, "fontFamily", "InterBold"); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r4 }); ssWidgetAdd(_r2, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "Present a list or grid of data. This one uses a two-column vertical grid."); ssWidgetProp(_r5, "fontSize", 16); ssWidgetProp(_r5, "fontFamily", "InterRegular"); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r5 }); _r2 }); ssWidgetAdd(_r1, run { val _r6: Any? = TalkDSLWidget("ScrollView"); ssWidgetProp(_r6, "rowWeight", 1); ssWidgetAdd(_r6, run { val _r7: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r7, "spacing", 12); ssWidgetAdd(_r7, ssSend(this, "itemRowsDispatch", ssAt(model, TalkDSLSymbol("items")), dispatch)); ssWidgetAdd(_r7, run { val _r8: Any? = TalkDSLWidget("Spacer"); ssWidgetProp(_r8, "height", 24); ssWidgetProp(_r8, "minLength", 24); _r8 }); _r7 }); _r6 }); _r1 }
     }
 
-    // Source: ControlGallery.st:715
+    // Source: ControlGallery.st:774
     open fun itemRowsDispatch(items: Any?, dispatch: Any?): Any? {
-        // ST (ControlGallery.st:716): ^ items inject: (VerticalStack new spacing: 0; yourself) into: [ :col :item |
-        // ST (ControlGallery.st:717): col add: (self itemRow: item dispatch: dispatch)
-        // ST (ControlGallery.st:718): ]
+        // ST (ControlGallery.st:775): ^ (items inGroupsOf: 2) inject: (VerticalStack new spacing: 12; yourself) into: [ :col :pair |
+        // ST (ControlGallery.st:776): col add: (self itemPair: pair dispatch: dispatch)
+        // ST (ControlGallery.st:777): ]
         // Smalltalk: itemRows:dispatch:
-        return ssInject(items, run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "spacing", 0); _r1 }, { col: Any?, item: Any? -> ssWidgetAdd(col, ssSend(this, "itemRowDispatch", item, dispatch)) })
+        return ssInject(ssInGroupsOf(items, 2), run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "spacing", 12); _r1 }, { col: Any?, pair: Any? -> ssWidgetAdd(col, ssSend(this, "itemPairDispatch", pair, dispatch)) })
     }
 
-    // Source: ControlGallery.st:722
+    // Source: ControlGallery.st:781
+    open fun itemPairDispatch(pair: Any?, dispatch: Any?): Any? {
+        // ST (ControlGallery.st:782): grid := Grid new
+        // ST (ControlGallery.st:783): columnWidths: '*,*';
+        // ST (ControlGallery.st:784): spacing: 12;
+        // ST (ControlGallery.st:785): yourself.
+        // ST (ControlGallery.st:786): ^ (1 to: (pair size)) inject: grid into: [ :g :i |
+        // ST (ControlGallery.st:787): g add: ((self itemRow: (pair at: i) dispatch: dispatch) column: (i - 1); yourself)
+        // ST (ControlGallery.st:788): ]
+        // Smalltalk: itemPair:dispatch:
+        var grid: Any? = null
+        grid = run { val _r1: Any? = TalkDSLWidget("Grid"); ssWidgetProp(_r1, "columnWidths", "*,*"); ssWidgetProp(_r1, "spacing", 12); _r1 }
+        return ssInject(ssSend(1, "to", ssSize(pair)), grid, { g: Any?, i: Any? -> ssWidgetAdd(g, run { val _r2: Any? = ssSend(this, "itemRowDispatch", ssAt(pair, i), dispatch); ssWidgetProp(_r2, "column", ssSub(i, 1)); _r2 }) })
+    }
+
+    // Source: ControlGallery.st:793
     open fun itemRowDispatch(item: Any?, dispatch: Any?): Any? {
-        // ST (ControlGallery.st:723): ^ Card new
-        // ST (ControlGallery.st:724): padding: 0;
-        // ST (ControlGallery.st:725): add: (VerticalStack new
-        // ST (ControlGallery.st:726): spacing: 8;
-        // ST (ControlGallery.st:727): add: (VerticalStack new
-        // ST (ControlGallery.st:728): spacing: 8;
-        // ST (ControlGallery.st:729): add: (Image new source: (item at: #image) asString; width: 80; height: 80; yourself);
-        // ST (ControlGallery.st:730): yourself);
-        // ST (ControlGallery.st:731): add: (VerticalStack new
-        // ST (ControlGallery.st:732): padding: '12,10,12,12';
-        // ST (ControlGallery.st:733): spacing: 2;
-        // ST (ControlGallery.st:734): add: (Label new text: (item at: #name) asString; fontSize: 15; color: '#17151F'; yourself);
-        // ST (ControlGallery.st:735): add: (Label new text: (item at: #location) asString; color: '#17151F'; yourself);
-        // ST (ControlGallery.st:736): yourself);
-        // ST (ControlGallery.st:737): yourself);
-        // ST (ControlGallery.st:738): yourself
+        // ST (ControlGallery.st:794): ^ Card new
+        // ST (ControlGallery.st:795): padding: 0;
+        // ST (ControlGallery.st:796): cornerRadius: 18;
+        // ST (ControlGallery.st:797): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
+        // ST (ControlGallery.st:798): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (ControlGallery.st:799): borderThickness: 1;
+        // ST (ControlGallery.st:800): add: (VerticalStack new
+        // ST (ControlGallery.st:801): spacing: 0;
+        // ST (ControlGallery.st:802): add: (Card new
+        // ST (ControlGallery.st:803): height: 120;
+        // ST (ControlGallery.st:804): padding: 0;
+        // ST (ControlGallery.st:805): cornerRadius: 0;
+        // ST (ControlGallery.st:806): borderThickness: 0;
+        // ST (ControlGallery.st:807): backgroundColor: '{AppThemeBinding Light=#EFEDF6, Dark=#24222F}';
+        // ST (ControlGallery.st:808): add: (Image new
+        // ST (ControlGallery.st:809): source: (item at: #image) asString;
+        // ST (ControlGallery.st:810): width: 80;
+        // ST (ControlGallery.st:811): height: 80;
+        // ST (ControlGallery.st:812): alignment: #center;
+        // ST (ControlGallery.st:813): horizontalAlignment: #center;
+        // ST (ControlGallery.st:814): verticalAlignment: #center;
+        // ST (ControlGallery.st:815): yourself);
+        // ST (ControlGallery.st:816): yourself);
+        // ST (ControlGallery.st:817): add: (VerticalStack new
+        // ST (ControlGallery.st:818): padding: '12,10,12,12';
+        // ST (ControlGallery.st:819): spacing: 2;
+        // ST (ControlGallery.st:820): add: (Label new
+        // ST (ControlGallery.st:821): text: (item at: #name) asString;
+        // ST (ControlGallery.st:822): fontSize: 15;
+        // ST (ControlGallery.st:823): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:824): color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
+        // ST (ControlGallery.st:825): yourself);
+        // ST (ControlGallery.st:826): add: (Label new
+        // ST (ControlGallery.st:827): text: (item at: #location) asString;
+        // ST (ControlGallery.st:828): fontSize: 12;
+        // ST (ControlGallery.st:829): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:830): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:831): yourself);
+        // ST (ControlGallery.st:832): yourself);
+        // ST (ControlGallery.st:833): yourself);
+        // ST (ControlGallery.st:834): yourself
         // Smalltalk: itemRow:dispatch:
-        return run { val _r1: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r1, "padding", 0); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 8); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r3, "spacing", 8); ssWidgetAdd(_r3, run { val _r4: Any? = TalkDSLWidget("Image"); ssWidgetProp(_r4, "source", ssAsString(ssAt(item, TalkDSLSymbol("image")))); ssWidgetProp(_r4, "width", 80); ssWidgetProp(_r4, "height", 80); _r4 }); _r3 }); ssWidgetAdd(_r2, run { val _r5: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r5, "padding", "12,10,12,12"); ssWidgetProp(_r5, "spacing", 2); ssWidgetAdd(_r5, run { val _r6: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r6, "text", ssAsString(ssAt(item, TalkDSLSymbol("name")))); ssWidgetProp(_r6, "fontSize", 15); ssWidgetProp(_r6, "color", "#17151F"); _r6 }); ssWidgetAdd(_r5, run { val _r7: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r7, "text", ssAsString(ssAt(item, TalkDSLSymbol("location")))); ssWidgetProp(_r7, "color", "#17151F"); _r7 }); _r5 }); _r2 }); _r1 }
+        return run { val _r1: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r1, "padding", 0); ssWidgetProp(_r1, "cornerRadius", 18); ssWidgetProp(_r1, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); ssWidgetProp(_r1, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r1, "borderThickness", 1); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 0); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r3, "height", 120); ssWidgetProp(_r3, "padding", 0); ssWidgetProp(_r3, "cornerRadius", 0); ssWidgetProp(_r3, "borderThickness", 0); ssWidgetProp(_r3, "backgroundColor", "{AppThemeBinding Light=#EFEDF6, Dark=#24222F}"); ssWidgetAdd(_r3, run { val _r4: Any? = TalkDSLWidget("Image"); ssWidgetProp(_r4, "source", ssAsString(ssAt(item, TalkDSLSymbol("image")))); ssWidgetProp(_r4, "width", 80); ssWidgetProp(_r4, "height", 80); ssWidgetProp(_r4, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r4, "horizontalAlignment", TalkDSLSymbol("center")); ssWidgetProp(_r4, "verticalAlignment", TalkDSLSymbol("center")); _r4 }); _r3 }); ssWidgetAdd(_r2, run { val _r5: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r5, "padding", "12,10,12,12"); ssWidgetProp(_r5, "spacing", 2); ssWidgetAdd(_r5, run { val _r6: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r6, "text", ssAsString(ssAt(item, TalkDSLSymbol("name")))); ssWidgetProp(_r6, "fontSize", 15); ssWidgetProp(_r6, "fontFamily", "InterSemiBold"); ssWidgetProp(_r6, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r6 }); ssWidgetAdd(_r5, run { val _r7: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r7, "text", ssAsString(ssAt(item, TalkDSLSymbol("location")))); ssWidgetProp(_r7, "fontSize", 12); ssWidgetProp(_r7, "fontFamily", "InterRegular"); ssWidgetProp(_r7, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r7 }); _r5 }); _r2 }); _r1 }
     }
 }
 
-// Source: ControlGallery.st:743
+// Source: ControlGallery.st:839
 open class ContentPageDemoPageApp : TalkDSLMVUApp() {
 
-    // Source: ControlGallery.st:747
+    // Source: ControlGallery.st:843
     override fun init(): Any? {
-        // ST (ControlGallery.st:748): ^ #{
-        // ST (ControlGallery.st:749): #isDarkTheme -> false.
-        // ST (ControlGallery.st:750): #status -> 'Light theme'
-        // ST (ControlGallery.st:751): }
+        // ST (ControlGallery.st:844): ^ #{
+        // ST (ControlGallery.st:845): #isDarkTheme -> false.
+        // ST (ControlGallery.st:846): #status -> 'Light theme'
+        // ST (ControlGallery.st:847): }
         // Smalltalk: init
         return ssDict(listOf(TalkDSLSymbol("isDarkTheme") to false, TalkDSLSymbol("status") to "Light theme"))
     }
 
-    // Source: ControlGallery.st:755
+    // Source: ControlGallery.st:851
     override fun updateModel(msg: Any?, model: Any?): Any? {
-        // ST (ControlGallery.st:756): rawType := msg at: #type.
-        // ST (ControlGallery.st:757): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
-        // ST (ControlGallery.st:758): ^ msgType match: #{
-        // ST (ControlGallery.st:759): #switch_Toggled -> [
-        // ST (ControlGallery.st:760): | next dark |
-        // ST (ControlGallery.st:761): dark := (msg at: #value) == true.
-        // ST (ControlGallery.st:762): next := model at: #isDarkTheme putImmutable: dark.
-        // ST (ControlGallery.st:763): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
-        // ST (ControlGallery.st:764): ].
-        // ST (ControlGallery.st:765): #_ -> [ model ]
-        // ST (ControlGallery.st:766): }
+        // ST (ControlGallery.st:852): rawType := msg at: #type.
+        // ST (ControlGallery.st:853): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
+        // ST (ControlGallery.st:854): ^ msgType match: #{
+        // ST (ControlGallery.st:855): #switch_Toggled -> [
+        // ST (ControlGallery.st:856): | next dark |
+        // ST (ControlGallery.st:857): dark := (msg at: #value) == true.
+        // ST (ControlGallery.st:858): next := model at: #isDarkTheme putImmutable: dark.
+        // ST (ControlGallery.st:859): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
+        // ST (ControlGallery.st:860): ].
+        // ST (ControlGallery.st:861): #_ -> [ model ]
+        // ST (ControlGallery.st:862): }
         // Smalltalk: update:model:
         var rawType: Any? = null
         var msgType: Any? = null
@@ -2369,69 +2530,69 @@ open class ContentPageDemoPageApp : TalkDSLMVUApp() {
         return ssMatch(msgType, listOf(TalkDSLSymbol("switch_Toggled") to { var next: Any? = null; var dark: Any? = null; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); ssAtPutImmutable(next, TalkDSLSymbol("status"), (if (ssBool(dark)) ssCallBlock({ "Dark theme" }) else ssCallBlock({ "Light theme" }))) }, TalkDSLSymbol("_") to { model }))
     }
 
-    // Source: ControlGallery.st:771
+    // Source: ControlGallery.st:867
     override fun viewDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (ControlGallery.st:772): ^ VerticalStack new
-        // ST (ControlGallery.st:773): pageKey: #contentPageDemo;
-        // ST (ControlGallery.st:774): spacing: 16;
-        // ST (ControlGallery.st:775): padding: '20,8,20,24';
-        // ST (ControlGallery.st:776): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
-        // ST (ControlGallery.st:777): add: (VerticalStack new
-        // ST (ControlGallery.st:778): spacing: 6;
-        // ST (ControlGallery.st:779): add: (Label new
-        // ST (ControlGallery.st:780): text: 'PAGES';
-        // ST (ControlGallery.st:781): fontSize: 12;
-        // ST (ControlGallery.st:782): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:783): characterSpacing: 1.2;
-        // ST (ControlGallery.st:784): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-        // ST (ControlGallery.st:785): yourself);
-        // ST (ControlGallery.st:786): add: (Label new text: 'ContentPage'; fontSize: 28; fontFamily: 'InterBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
-        // ST (ControlGallery.st:787): add: (Label new text: 'The simplest type of page: it displays a single view.'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
-        // ST (ControlGallery.st:788): yourself);
-        // ST (ControlGallery.st:789): add: (Card new
-        // ST (ControlGallery.st:790): padding: 20;
-        // ST (ControlGallery.st:791): cornerRadius: 24;
-        // ST (ControlGallery.st:792): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
-        // ST (ControlGallery.st:793): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-        // ST (ControlGallery.st:794): borderThickness: 1;
-        // ST (ControlGallery.st:795): add: (VerticalStack new
-        // ST (ControlGallery.st:796): spacing: 12;
-        // ST (ControlGallery.st:797): add: (Label new text: 'The content of a ContentPage is generally a layout, which can then be the parent of multiple children.'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
-        // ST (ControlGallery.st:798): add: (Label new text: 'This ContentPage contains a Grid with two rows: a header with three Labels, and a Border with this text.'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
-        // ST (ControlGallery.st:799): yourself);
-        // ST (ControlGallery.st:800): yourself);
-        // ST (ControlGallery.st:801): yourself
+        // ST (ControlGallery.st:868): ^ VerticalStack new
+        // ST (ControlGallery.st:869): pageKey: #contentPageDemo;
+        // ST (ControlGallery.st:870): spacing: 16;
+        // ST (ControlGallery.st:871): padding: '20,8,20,24';
+        // ST (ControlGallery.st:872): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
+        // ST (ControlGallery.st:873): add: (VerticalStack new
+        // ST (ControlGallery.st:874): spacing: 6;
+        // ST (ControlGallery.st:875): add: (Label new
+        // ST (ControlGallery.st:876): text: 'PAGES';
+        // ST (ControlGallery.st:877): fontSize: 12;
+        // ST (ControlGallery.st:878): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:879): characterSpacing: 1.2;
+        // ST (ControlGallery.st:880): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (ControlGallery.st:881): yourself);
+        // ST (ControlGallery.st:882): add: (Label new text: 'ContentPage'; fontSize: 28; fontFamily: 'InterBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
+        // ST (ControlGallery.st:883): add: (Label new text: 'The simplest type of page: it displays a single view.'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
+        // ST (ControlGallery.st:884): yourself);
+        // ST (ControlGallery.st:885): add: (Card new
+        // ST (ControlGallery.st:886): padding: 20;
+        // ST (ControlGallery.st:887): cornerRadius: 24;
+        // ST (ControlGallery.st:888): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
+        // ST (ControlGallery.st:889): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (ControlGallery.st:890): borderThickness: 1;
+        // ST (ControlGallery.st:891): add: (VerticalStack new
+        // ST (ControlGallery.st:892): spacing: 12;
+        // ST (ControlGallery.st:893): add: (Label new text: 'The content of a ContentPage is generally a layout, which can then be the parent of multiple children.'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
+        // ST (ControlGallery.st:894): add: (Label new text: 'This ContentPage contains a Grid with two rows: a header with three Labels, and a Border with this text.'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
+        // ST (ControlGallery.st:895): yourself);
+        // ST (ControlGallery.st:896): yourself);
+        // ST (ControlGallery.st:897): yourself
         // Smalltalk: view:dispatch:
         return run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("contentPageDemo")); ssWidgetProp(_r1, "spacing", 16); ssWidgetProp(_r1, "padding", "20,8,20,24"); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 6); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r3, "text", "PAGES"); ssWidgetProp(_r3, "fontSize", 12); ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); ssWidgetProp(_r3, "characterSpacing", 1.2); ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r3 }); ssWidgetAdd(_r2, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", "ContentPage"); ssWidgetProp(_r4, "fontSize", 28); ssWidgetProp(_r4, "fontFamily", "InterBold"); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r4 }); ssWidgetAdd(_r2, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "The simplest type of page: it displays a single view."); ssWidgetProp(_r5, "fontSize", 16); ssWidgetProp(_r5, "fontFamily", "InterRegular"); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r5 }); _r2 }); ssWidgetAdd(_r1, run { val _r6: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r6, "padding", 20); ssWidgetProp(_r6, "cornerRadius", 24); ssWidgetProp(_r6, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); ssWidgetProp(_r6, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r6, "borderThickness", 1); ssWidgetAdd(_r6, run { val _r7: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r7, "spacing", 12); ssWidgetAdd(_r7, run { val _r8: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r8, "text", "The content of a ContentPage is generally a layout, which can then be the parent of multiple children."); ssWidgetProp(_r8, "fontSize", 16); ssWidgetProp(_r8, "fontFamily", "InterRegular"); ssWidgetProp(_r8, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r8 }); ssWidgetAdd(_r7, run { val _r9: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r9, "text", "This ContentPage contains a Grid with two rows: a header with three Labels, and a Border with this text."); ssWidgetProp(_r9, "fontSize", 16); ssWidgetProp(_r9, "fontFamily", "InterRegular"); ssWidgetProp(_r9, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r9 }); _r7 }); _r6 }); _r1 }
     }
 }
 
-// Source: ControlGallery.st:806
+// Source: ControlGallery.st:902
 open class ContentViewDemoPageApp : TalkDSLMVUApp() {
 
-    // Source: ControlGallery.st:810
+    // Source: ControlGallery.st:906
     override fun init(): Any? {
-        // ST (ControlGallery.st:811): ^ #{
-        // ST (ControlGallery.st:812): #isDarkTheme -> false.
-        // ST (ControlGallery.st:813): #status -> 'Light theme'
-        // ST (ControlGallery.st:814): }
+        // ST (ControlGallery.st:907): ^ #{
+        // ST (ControlGallery.st:908): #isDarkTheme -> false.
+        // ST (ControlGallery.st:909): #status -> 'Light theme'
+        // ST (ControlGallery.st:910): }
         // Smalltalk: init
         return ssDict(listOf(TalkDSLSymbol("isDarkTheme") to false, TalkDSLSymbol("status") to "Light theme"))
     }
 
-    // Source: ControlGallery.st:818
+    // Source: ControlGallery.st:914
     override fun updateModel(msg: Any?, model: Any?): Any? {
-        // ST (ControlGallery.st:819): rawType := msg at: #type.
-        // ST (ControlGallery.st:820): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
-        // ST (ControlGallery.st:821): ^ msgType match: #{
-        // ST (ControlGallery.st:822): #switch_Toggled -> [
-        // ST (ControlGallery.st:823): | next dark |
-        // ST (ControlGallery.st:824): dark := (msg at: #value) == true.
-        // ST (ControlGallery.st:825): next := model at: #isDarkTheme putImmutable: dark.
-        // ST (ControlGallery.st:826): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
-        // ST (ControlGallery.st:827): ].
-        // ST (ControlGallery.st:828): #_ -> [ model ]
-        // ST (ControlGallery.st:829): }
+        // ST (ControlGallery.st:915): rawType := msg at: #type.
+        // ST (ControlGallery.st:916): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
+        // ST (ControlGallery.st:917): ^ msgType match: #{
+        // ST (ControlGallery.st:918): #switch_Toggled -> [
+        // ST (ControlGallery.st:919): | next dark |
+        // ST (ControlGallery.st:920): dark := (msg at: #value) == true.
+        // ST (ControlGallery.st:921): next := model at: #isDarkTheme putImmutable: dark.
+        // ST (ControlGallery.st:922): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
+        // ST (ControlGallery.st:923): ].
+        // ST (ControlGallery.st:924): #_ -> [ model ]
+        // ST (ControlGallery.st:925): }
         // Smalltalk: update:model:
         var rawType: Any? = null
         var msgType: Any? = null
@@ -2440,69 +2601,69 @@ open class ContentViewDemoPageApp : TalkDSLMVUApp() {
         return ssMatch(msgType, listOf(TalkDSLSymbol("switch_Toggled") to { var next: Any? = null; var dark: Any? = null; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); ssAtPutImmutable(next, TalkDSLSymbol("status"), (if (ssBool(dark)) ssCallBlock({ "Dark theme" }) else ssCallBlock({ "Light theme" }))) }, TalkDSLSymbol("_") to { model }))
     }
 
-    // Source: ControlGallery.st:834
+    // Source: ControlGallery.st:930
     override fun viewDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (ControlGallery.st:835): ^ VerticalStack new
-        // ST (ControlGallery.st:836): pageKey: #contentViewDemo;
-        // ST (ControlGallery.st:837): spacing: 16;
-        // ST (ControlGallery.st:838): padding: '20,8,20,24';
-        // ST (ControlGallery.st:839): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
-        // ST (ControlGallery.st:840): add: (VerticalStack new
-        // ST (ControlGallery.st:841): spacing: 6;
-        // ST (ControlGallery.st:842): add: (Label new
-        // ST (ControlGallery.st:843): text: 'LAYOUTS';
-        // ST (ControlGallery.st:844): fontSize: 12;
-        // ST (ControlGallery.st:845): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:846): characterSpacing: 1.2;
-        // ST (ControlGallery.st:847): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-        // ST (ControlGallery.st:848): yourself);
-        // ST (ControlGallery.st:849): add: (Label new text: 'ContentView'; fontSize: 28; fontFamily: 'InterBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
-        // ST (ControlGallery.st:850): add: (Label new text: 'Host a single child. Useful for adding padding or a background, or as a base for custom controls.'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
-        // ST (ControlGallery.st:851): yourself);
-        // ST (ControlGallery.st:852): add: (Card new
-        // ST (ControlGallery.st:853): padding: 20;
-        // ST (ControlGallery.st:854): cornerRadius: 24;
-        // ST (ControlGallery.st:855): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
-        // ST (ControlGallery.st:856): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-        // ST (ControlGallery.st:857): borderThickness: 1;
-        // ST (ControlGallery.st:858): add: (VerticalStack new
-        // ST (ControlGallery.st:859): padding: 24;
-        // ST (ControlGallery.st:860): backgroundColor: '{AppThemeBinding Light=#ECE7FF, Dark=#2D2363}';
-        // ST (ControlGallery.st:861): add: (Label new text: 'This ContentView (tinted in this example) has a single child, this Label. ContentView doesn''t do much else, but it''s a convenient way to give its child a background color or some padding.'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#2A1077, Dark=#E5DEFF}'; yourself);
-        // ST (ControlGallery.st:862): yourself);
-        // ST (ControlGallery.st:863): yourself);
-        // ST (ControlGallery.st:864): yourself
+        // ST (ControlGallery.st:931): ^ VerticalStack new
+        // ST (ControlGallery.st:932): pageKey: #contentViewDemo;
+        // ST (ControlGallery.st:933): spacing: 16;
+        // ST (ControlGallery.st:934): padding: '20,8,20,24';
+        // ST (ControlGallery.st:935): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
+        // ST (ControlGallery.st:936): add: (VerticalStack new
+        // ST (ControlGallery.st:937): spacing: 6;
+        // ST (ControlGallery.st:938): add: (Label new
+        // ST (ControlGallery.st:939): text: 'LAYOUTS';
+        // ST (ControlGallery.st:940): fontSize: 12;
+        // ST (ControlGallery.st:941): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:942): characterSpacing: 1.2;
+        // ST (ControlGallery.st:943): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (ControlGallery.st:944): yourself);
+        // ST (ControlGallery.st:945): add: (Label new text: 'ContentView'; fontSize: 28; fontFamily: 'InterBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
+        // ST (ControlGallery.st:946): add: (Label new text: 'Host a single child. Useful for adding padding or a background, or as a base for custom controls.'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
+        // ST (ControlGallery.st:947): yourself);
+        // ST (ControlGallery.st:948): add: (Card new
+        // ST (ControlGallery.st:949): padding: 20;
+        // ST (ControlGallery.st:950): cornerRadius: 24;
+        // ST (ControlGallery.st:951): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
+        // ST (ControlGallery.st:952): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (ControlGallery.st:953): borderThickness: 1;
+        // ST (ControlGallery.st:954): add: (VerticalStack new
+        // ST (ControlGallery.st:955): padding: 24;
+        // ST (ControlGallery.st:956): backgroundColor: '{AppThemeBinding Light=#ECE7FF, Dark=#2D2363}';
+        // ST (ControlGallery.st:957): add: (Label new text: 'This ContentView (tinted in this example) has a single child, this Label. ContentView doesn''t do much else, but it''s a convenient way to give its child a background color or some padding.'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#2A1077, Dark=#E5DEFF}'; yourself);
+        // ST (ControlGallery.st:958): yourself);
+        // ST (ControlGallery.st:959): yourself);
+        // ST (ControlGallery.st:960): yourself
         // Smalltalk: view:dispatch:
         return run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("contentViewDemo")); ssWidgetProp(_r1, "spacing", 16); ssWidgetProp(_r1, "padding", "20,8,20,24"); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 6); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r3, "text", "LAYOUTS"); ssWidgetProp(_r3, "fontSize", 12); ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); ssWidgetProp(_r3, "characterSpacing", 1.2); ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r3 }); ssWidgetAdd(_r2, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", "ContentView"); ssWidgetProp(_r4, "fontSize", 28); ssWidgetProp(_r4, "fontFamily", "InterBold"); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r4 }); ssWidgetAdd(_r2, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "Host a single child. Useful for adding padding or a background, or as a base for custom controls."); ssWidgetProp(_r5, "fontSize", 16); ssWidgetProp(_r5, "fontFamily", "InterRegular"); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r5 }); _r2 }); ssWidgetAdd(_r1, run { val _r6: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r6, "padding", 20); ssWidgetProp(_r6, "cornerRadius", 24); ssWidgetProp(_r6, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); ssWidgetProp(_r6, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r6, "borderThickness", 1); ssWidgetAdd(_r6, run { val _r7: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r7, "padding", 24); ssWidgetProp(_r7, "backgroundColor", "{AppThemeBinding Light=#ECE7FF, Dark=#2D2363}"); ssWidgetAdd(_r7, run { val _r8: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r8, "text", "This ContentView (tinted in this example) has a single child, this Label. ContentView doesn't do much else, but it's a convenient way to give its child a background color or some padding."); ssWidgetProp(_r8, "fontSize", 16); ssWidgetProp(_r8, "fontFamily", "InterRegular"); ssWidgetProp(_r8, "color", "{AppThemeBinding Light=#2A1077, Dark=#E5DEFF}"); _r8 }); _r7 }); _r6 }); _r1 }
     }
 }
 
-// Source: ControlGallery.st:869
+// Source: ControlGallery.st:965
 open class DatePickerDemoPageApp : TalkDSLMVUApp() {
 
-    // Source: ControlGallery.st:873
+    // Source: ControlGallery.st:969
     override fun init(): Any? {
-        // ST (ControlGallery.st:874): ^ #{
-        // ST (ControlGallery.st:875): #isDarkTheme -> false.
-        // ST (ControlGallery.st:876): #status -> 'Light theme'
-        // ST (ControlGallery.st:877): }
+        // ST (ControlGallery.st:970): ^ #{
+        // ST (ControlGallery.st:971): #isDarkTheme -> false.
+        // ST (ControlGallery.st:972): #status -> 'Light theme'
+        // ST (ControlGallery.st:973): }
         // Smalltalk: init
         return ssDict(listOf(TalkDSLSymbol("isDarkTheme") to false, TalkDSLSymbol("status") to "Light theme"))
     }
 
-    // Source: ControlGallery.st:881
+    // Source: ControlGallery.st:977
     override fun updateModel(msg: Any?, model: Any?): Any? {
-        // ST (ControlGallery.st:882): rawType := msg at: #type.
-        // ST (ControlGallery.st:883): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
-        // ST (ControlGallery.st:884): ^ msgType match: #{
-        // ST (ControlGallery.st:885): #switch_Toggled -> [
-        // ST (ControlGallery.st:886): | next dark |
-        // ST (ControlGallery.st:887): dark := (msg at: #value) == true.
-        // ST (ControlGallery.st:888): next := model at: #isDarkTheme putImmutable: dark.
-        // ST (ControlGallery.st:889): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
-        // ST (ControlGallery.st:890): ].
-        // ST (ControlGallery.st:891): #_ -> [ model ]
-        // ST (ControlGallery.st:892): }
+        // ST (ControlGallery.st:978): rawType := msg at: #type.
+        // ST (ControlGallery.st:979): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
+        // ST (ControlGallery.st:980): ^ msgType match: #{
+        // ST (ControlGallery.st:981): #switch_Toggled -> [
+        // ST (ControlGallery.st:982): | next dark |
+        // ST (ControlGallery.st:983): dark := (msg at: #value) == true.
+        // ST (ControlGallery.st:984): next := model at: #isDarkTheme putImmutable: dark.
+        // ST (ControlGallery.st:985): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
+        // ST (ControlGallery.st:986): ].
+        // ST (ControlGallery.st:987): #_ -> [ model ]
+        // ST (ControlGallery.st:988): }
         // Smalltalk: update:model:
         var rawType: Any? = null
         var msgType: Any? = null
@@ -2511,70 +2672,70 @@ open class DatePickerDemoPageApp : TalkDSLMVUApp() {
         return ssMatch(msgType, listOf(TalkDSLSymbol("switch_Toggled") to { var next: Any? = null; var dark: Any? = null; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); ssAtPutImmutable(next, TalkDSLSymbol("status"), (if (ssBool(dark)) ssCallBlock({ "Dark theme" }) else ssCallBlock({ "Light theme" }))) }, TalkDSLSymbol("_") to { model }))
     }
 
-    // Source: ControlGallery.st:897
+    // Source: ControlGallery.st:993
     override fun viewDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (ControlGallery.st:898): ^ VerticalStack new
-        // ST (ControlGallery.st:899): pageKey: #datePickerDemo;
-        // ST (ControlGallery.st:900): spacing: 16;
-        // ST (ControlGallery.st:901): padding: '20,8,20,24';
-        // ST (ControlGallery.st:902): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
-        // ST (ControlGallery.st:903): add: (VerticalStack new
-        // ST (ControlGallery.st:904): spacing: 6;
-        // ST (ControlGallery.st:905): add: (Label new
-        // ST (ControlGallery.st:906): text: 'INPUT';
-        // ST (ControlGallery.st:907): fontSize: 12;
-        // ST (ControlGallery.st:908): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:909): characterSpacing: 1.2;
-        // ST (ControlGallery.st:910): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-        // ST (ControlGallery.st:911): yourself);
-        // ST (ControlGallery.st:912): add: (Label new text: 'DatePicker'; fontSize: 28; fontFamily: 'InterBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
-        // ST (ControlGallery.st:913): add: (Label new text: 'Select a date.'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
-        // ST (ControlGallery.st:914): yourself);
-        // ST (ControlGallery.st:915): add: (Card new
-        // ST (ControlGallery.st:916): padding: 20;
-        // ST (ControlGallery.st:917): cornerRadius: 24;
-        // ST (ControlGallery.st:918): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
-        // ST (ControlGallery.st:919): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-        // ST (ControlGallery.st:920): borderThickness: 1;
-        // ST (ControlGallery.st:921): add: (VerticalStack new
-        // ST (ControlGallery.st:922): spacing: 4;
-        // ST (ControlGallery.st:923): verticalAlignment: #center;
-        // ST (ControlGallery.st:924): add: (Label new text: 'Date'; fontSize: 13; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
-        // ST (ControlGallery.st:925): add: (DatePicker new value: ('' todayDateString); backgroundColor: #transparent; yourself);
-        // ST (ControlGallery.st:926): yourself);
-        // ST (ControlGallery.st:927): yourself);
-        // ST (ControlGallery.st:928): yourself
+        // ST (ControlGallery.st:994): ^ VerticalStack new
+        // ST (ControlGallery.st:995): pageKey: #datePickerDemo;
+        // ST (ControlGallery.st:996): spacing: 16;
+        // ST (ControlGallery.st:997): padding: '20,8,20,24';
+        // ST (ControlGallery.st:998): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
+        // ST (ControlGallery.st:999): add: (VerticalStack new
+        // ST (ControlGallery.st:1000): spacing: 6;
+        // ST (ControlGallery.st:1001): add: (Label new
+        // ST (ControlGallery.st:1002): text: 'INPUT';
+        // ST (ControlGallery.st:1003): fontSize: 12;
+        // ST (ControlGallery.st:1004): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:1005): characterSpacing: 1.2;
+        // ST (ControlGallery.st:1006): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (ControlGallery.st:1007): yourself);
+        // ST (ControlGallery.st:1008): add: (Label new text: 'DatePicker'; fontSize: 28; fontFamily: 'InterBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
+        // ST (ControlGallery.st:1009): add: (Label new text: 'Select a date.'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
+        // ST (ControlGallery.st:1010): yourself);
+        // ST (ControlGallery.st:1011): add: (Card new
+        // ST (ControlGallery.st:1012): padding: 20;
+        // ST (ControlGallery.st:1013): cornerRadius: 24;
+        // ST (ControlGallery.st:1014): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
+        // ST (ControlGallery.st:1015): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (ControlGallery.st:1016): borderThickness: 1;
+        // ST (ControlGallery.st:1017): add: (VerticalStack new
+        // ST (ControlGallery.st:1018): spacing: 4;
+        // ST (ControlGallery.st:1019): verticalAlignment: #center;
+        // ST (ControlGallery.st:1020): add: (Label new text: 'Date'; fontSize: 13; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
+        // ST (ControlGallery.st:1021): add: (DatePicker new value: ('' todayDateString); backgroundColor: #transparent; yourself);
+        // ST (ControlGallery.st:1022): yourself);
+        // ST (ControlGallery.st:1023): yourself);
+        // ST (ControlGallery.st:1024): yourself
         // Smalltalk: view:dispatch:
         return run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("datePickerDemo")); ssWidgetProp(_r1, "spacing", 16); ssWidgetProp(_r1, "padding", "20,8,20,24"); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 6); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r3, "text", "INPUT"); ssWidgetProp(_r3, "fontSize", 12); ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); ssWidgetProp(_r3, "characterSpacing", 1.2); ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r3 }); ssWidgetAdd(_r2, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", "DatePicker"); ssWidgetProp(_r4, "fontSize", 28); ssWidgetProp(_r4, "fontFamily", "InterBold"); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r4 }); ssWidgetAdd(_r2, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "Select a date."); ssWidgetProp(_r5, "fontSize", 16); ssWidgetProp(_r5, "fontFamily", "InterRegular"); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r5 }); _r2 }); ssWidgetAdd(_r1, run { val _r6: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r6, "padding", 20); ssWidgetProp(_r6, "cornerRadius", 24); ssWidgetProp(_r6, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); ssWidgetProp(_r6, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r6, "borderThickness", 1); ssWidgetAdd(_r6, run { val _r7: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r7, "spacing", 4); ssWidgetProp(_r7, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetAdd(_r7, run { val _r8: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r8, "text", "Date"); ssWidgetProp(_r8, "fontSize", 13); ssWidgetProp(_r8, "fontFamily", "InterRegular"); ssWidgetProp(_r8, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r8 }); ssWidgetAdd(_r7, run { val _r9: Any? = TalkDSLWidget("DatePicker"); ssWidgetProp(_r9, "value", ssTodayDateString("")); ssWidgetProp(_r9, "backgroundColor", TalkDSLSymbol("transparent")); _r9 }); _r7 }); _r6 }); _r1 }
     }
 }
 
-// Source: ControlGallery.st:933
+// Source: ControlGallery.st:1029
 open class EditorDemoPageApp : TalkDSLMVUApp() {
 
-    // Source: ControlGallery.st:937
+    // Source: ControlGallery.st:1033
     override fun init(): Any? {
-        // ST (ControlGallery.st:938): ^ #{
-        // ST (ControlGallery.st:939): #isDarkTheme -> false.
-        // ST (ControlGallery.st:940): #status -> 'Light theme'
-        // ST (ControlGallery.st:941): }
+        // ST (ControlGallery.st:1034): ^ #{
+        // ST (ControlGallery.st:1035): #isDarkTheme -> false.
+        // ST (ControlGallery.st:1036): #status -> 'Light theme'
+        // ST (ControlGallery.st:1037): }
         // Smalltalk: init
         return ssDict(listOf(TalkDSLSymbol("isDarkTheme") to false, TalkDSLSymbol("status") to "Light theme"))
     }
 
-    // Source: ControlGallery.st:945
+    // Source: ControlGallery.st:1041
     override fun updateModel(msg: Any?, model: Any?): Any? {
-        // ST (ControlGallery.st:946): rawType := msg at: #type.
-        // ST (ControlGallery.st:947): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
-        // ST (ControlGallery.st:948): ^ msgType match: #{
-        // ST (ControlGallery.st:949): #switch_Toggled -> [
-        // ST (ControlGallery.st:950): | next dark |
-        // ST (ControlGallery.st:951): dark := (msg at: #value) == true.
-        // ST (ControlGallery.st:952): next := model at: #isDarkTheme putImmutable: dark.
-        // ST (ControlGallery.st:953): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
-        // ST (ControlGallery.st:954): ].
-        // ST (ControlGallery.st:955): #_ -> [ model ]
-        // ST (ControlGallery.st:956): }
+        // ST (ControlGallery.st:1042): rawType := msg at: #type.
+        // ST (ControlGallery.st:1043): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
+        // ST (ControlGallery.st:1044): ^ msgType match: #{
+        // ST (ControlGallery.st:1045): #switch_Toggled -> [
+        // ST (ControlGallery.st:1046): | next dark |
+        // ST (ControlGallery.st:1047): dark := (msg at: #value) == true.
+        // ST (ControlGallery.st:1048): next := model at: #isDarkTheme putImmutable: dark.
+        // ST (ControlGallery.st:1049): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
+        // ST (ControlGallery.st:1050): ].
+        // ST (ControlGallery.st:1051): #_ -> [ model ]
+        // ST (ControlGallery.st:1052): }
         // Smalltalk: update:model:
         var rawType: Any? = null
         var msgType: Any? = null
@@ -2583,76 +2744,76 @@ open class EditorDemoPageApp : TalkDSLMVUApp() {
         return ssMatch(msgType, listOf(TalkDSLSymbol("switch_Toggled") to { var next: Any? = null; var dark: Any? = null; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); ssAtPutImmutable(next, TalkDSLSymbol("status"), (if (ssBool(dark)) ssCallBlock({ "Dark theme" }) else ssCallBlock({ "Light theme" }))) }, TalkDSLSymbol("_") to { model }))
     }
 
-    // Source: ControlGallery.st:961
+    // Source: ControlGallery.st:1057
     override fun viewDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (ControlGallery.st:962): ^ VerticalStack new
-        // ST (ControlGallery.st:963): pageKey: #editorDemo;
-        // ST (ControlGallery.st:964): equalChildren: true;
-        // ST (ControlGallery.st:965): spacing: 16;
-        // ST (ControlGallery.st:966): padding: '20,8,20,24';
-        // ST (ControlGallery.st:967): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
-        // ST (ControlGallery.st:968): add: (VerticalStack new
-        // ST (ControlGallery.st:969): spacing: 6;
-        // ST (ControlGallery.st:970): rowWeight: 0;
-        // ST (ControlGallery.st:971): add: (Label new
-        // ST (ControlGallery.st:972): text: 'INPUT';
-        // ST (ControlGallery.st:973): fontSize: 12;
-        // ST (ControlGallery.st:974): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:975): characterSpacing: 1.2;
-        // ST (ControlGallery.st:976): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-        // ST (ControlGallery.st:977): yourself);
-        // ST (ControlGallery.st:978): add: (Label new text: 'Editor'; fontSize: 28; fontFamily: 'InterBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
-        // ST (ControlGallery.st:979): add: (Label new text: 'Edit multiple lines of text.'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
-        // ST (ControlGallery.st:980): yourself);
-        // ST (ControlGallery.st:981): add: (Card new
-        // ST (ControlGallery.st:982): padding: 20;
-        // ST (ControlGallery.st:983): cornerRadius: 24;
-        // ST (ControlGallery.st:984): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
-        // ST (ControlGallery.st:985): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-        // ST (ControlGallery.st:986): borderThickness: 1;
-        // ST (ControlGallery.st:987): rowWeight: 1;
-        // ST (ControlGallery.st:988): add: (TextField new
-        // ST (ControlGallery.st:989): multiline: true;
-        // ST (ControlGallery.st:990): backgroundColor: #transparent;
-        // ST (ControlGallery.st:991): placeholder: 'Type as many lines as you like.';
-        // ST (ControlGallery.st:992): fontSize: 16;
-        // ST (ControlGallery.st:993): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:994): foregroundColor: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
-        // ST (ControlGallery.st:995): placeholderColor: '{AppThemeBinding Light=#6B6682, Dark=#8C879F}';
-        // ST (ControlGallery.st:996): yourself);
-        // ST (ControlGallery.st:997): yourself);
-        // ST (ControlGallery.st:998): yourself
+        // ST (ControlGallery.st:1058): ^ VerticalStack new
+        // ST (ControlGallery.st:1059): pageKey: #editorDemo;
+        // ST (ControlGallery.st:1060): equalChildren: true;
+        // ST (ControlGallery.st:1061): spacing: 16;
+        // ST (ControlGallery.st:1062): padding: '20,8,20,24';
+        // ST (ControlGallery.st:1063): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
+        // ST (ControlGallery.st:1064): add: (VerticalStack new
+        // ST (ControlGallery.st:1065): spacing: 6;
+        // ST (ControlGallery.st:1066): rowWeight: 0;
+        // ST (ControlGallery.st:1067): add: (Label new
+        // ST (ControlGallery.st:1068): text: 'INPUT';
+        // ST (ControlGallery.st:1069): fontSize: 12;
+        // ST (ControlGallery.st:1070): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:1071): characterSpacing: 1.2;
+        // ST (ControlGallery.st:1072): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (ControlGallery.st:1073): yourself);
+        // ST (ControlGallery.st:1074): add: (Label new text: 'Editor'; fontSize: 28; fontFamily: 'InterBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
+        // ST (ControlGallery.st:1075): add: (Label new text: 'Edit multiple lines of text.'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
+        // ST (ControlGallery.st:1076): yourself);
+        // ST (ControlGallery.st:1077): add: (Card new
+        // ST (ControlGallery.st:1078): padding: 20;
+        // ST (ControlGallery.st:1079): cornerRadius: 24;
+        // ST (ControlGallery.st:1080): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
+        // ST (ControlGallery.st:1081): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (ControlGallery.st:1082): borderThickness: 1;
+        // ST (ControlGallery.st:1083): rowWeight: 1;
+        // ST (ControlGallery.st:1084): add: (TextField new
+        // ST (ControlGallery.st:1085): multiline: true;
+        // ST (ControlGallery.st:1086): backgroundColor: #transparent;
+        // ST (ControlGallery.st:1087): placeholder: 'Type as many lines as you like.';
+        // ST (ControlGallery.st:1088): fontSize: 16;
+        // ST (ControlGallery.st:1089): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:1090): foregroundColor: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
+        // ST (ControlGallery.st:1091): placeholderColor: '{AppThemeBinding Light=#6B6682, Dark=#8C879F}';
+        // ST (ControlGallery.st:1092): yourself);
+        // ST (ControlGallery.st:1093): yourself);
+        // ST (ControlGallery.st:1094): yourself
         // Smalltalk: view:dispatch:
         return run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("editorDemo")); ssWidgetProp(_r1, "equalChildren", true); ssWidgetProp(_r1, "spacing", 16); ssWidgetProp(_r1, "padding", "20,8,20,24"); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 6); ssWidgetProp(_r2, "rowWeight", 0); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r3, "text", "INPUT"); ssWidgetProp(_r3, "fontSize", 12); ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); ssWidgetProp(_r3, "characterSpacing", 1.2); ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r3 }); ssWidgetAdd(_r2, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", "Editor"); ssWidgetProp(_r4, "fontSize", 28); ssWidgetProp(_r4, "fontFamily", "InterBold"); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r4 }); ssWidgetAdd(_r2, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "Edit multiple lines of text."); ssWidgetProp(_r5, "fontSize", 16); ssWidgetProp(_r5, "fontFamily", "InterRegular"); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r5 }); _r2 }); ssWidgetAdd(_r1, run { val _r6: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r6, "padding", 20); ssWidgetProp(_r6, "cornerRadius", 24); ssWidgetProp(_r6, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); ssWidgetProp(_r6, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r6, "borderThickness", 1); ssWidgetProp(_r6, "rowWeight", 1); ssWidgetAdd(_r6, run { val _r7: Any? = TalkDSLWidget("TextField"); ssWidgetProp(_r7, "multiline", true); ssWidgetProp(_r7, "backgroundColor", TalkDSLSymbol("transparent")); ssWidgetProp(_r7, "placeholder", "Type as many lines as you like."); ssWidgetProp(_r7, "fontSize", 16); ssWidgetProp(_r7, "fontFamily", "InterRegular"); ssWidgetProp(_r7, "foregroundColor", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); ssWidgetProp(_r7, "placeholderColor", "{AppThemeBinding Light=#6B6682, Dark=#8C879F}"); _r7 }); _r6 }); _r1 }
     }
 }
 
-// Source: ControlGallery.st:1003
+// Source: ControlGallery.st:1099
 open class EllipseDemoPageApp : TalkDSLMVUApp() {
 
-    // Source: ControlGallery.st:1007
+    // Source: ControlGallery.st:1103
     override fun init(): Any? {
-        // ST (ControlGallery.st:1008): ^ #{
-        // ST (ControlGallery.st:1009): #isDarkTheme -> false.
-        // ST (ControlGallery.st:1010): #status -> 'Light theme'
-        // ST (ControlGallery.st:1011): }
+        // ST (ControlGallery.st:1104): ^ #{
+        // ST (ControlGallery.st:1105): #isDarkTheme -> false.
+        // ST (ControlGallery.st:1106): #status -> 'Light theme'
+        // ST (ControlGallery.st:1107): }
         // Smalltalk: init
         return ssDict(listOf(TalkDSLSymbol("isDarkTheme") to false, TalkDSLSymbol("status") to "Light theme"))
     }
 
-    // Source: ControlGallery.st:1015
+    // Source: ControlGallery.st:1111
     override fun updateModel(msg: Any?, model: Any?): Any? {
-        // ST (ControlGallery.st:1016): rawType := msg at: #type.
-        // ST (ControlGallery.st:1017): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
-        // ST (ControlGallery.st:1018): ^ msgType match: #{
-        // ST (ControlGallery.st:1019): #switch_Toggled -> [
-        // ST (ControlGallery.st:1020): | next dark |
-        // ST (ControlGallery.st:1021): dark := (msg at: #value) == true.
-        // ST (ControlGallery.st:1022): next := model at: #isDarkTheme putImmutable: dark.
-        // ST (ControlGallery.st:1023): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
-        // ST (ControlGallery.st:1024): ].
-        // ST (ControlGallery.st:1025): #_ -> [ model ]
-        // ST (ControlGallery.st:1026): }
+        // ST (ControlGallery.st:1112): rawType := msg at: #type.
+        // ST (ControlGallery.st:1113): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
+        // ST (ControlGallery.st:1114): ^ msgType match: #{
+        // ST (ControlGallery.st:1115): #switch_Toggled -> [
+        // ST (ControlGallery.st:1116): | next dark |
+        // ST (ControlGallery.st:1117): dark := (msg at: #value) == true.
+        // ST (ControlGallery.st:1118): next := model at: #isDarkTheme putImmutable: dark.
+        // ST (ControlGallery.st:1119): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
+        // ST (ControlGallery.st:1120): ].
+        // ST (ControlGallery.st:1121): #_ -> [ model ]
+        // ST (ControlGallery.st:1122): }
         // Smalltalk: update:model:
         var rawType: Any? = null
         var msgType: Any? = null
@@ -2661,70 +2822,70 @@ open class EllipseDemoPageApp : TalkDSLMVUApp() {
         return ssMatch(msgType, listOf(TalkDSLSymbol("switch_Toggled") to { var next: Any? = null; var dark: Any? = null; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); ssAtPutImmutable(next, TalkDSLSymbol("status"), (if (ssBool(dark)) ssCallBlock({ "Dark theme" }) else ssCallBlock({ "Light theme" }))) }, TalkDSLSymbol("_") to { model }))
     }
 
-    // Source: ControlGallery.st:1031
+    // Source: ControlGallery.st:1127
     override fun viewDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (ControlGallery.st:1032): ^ VerticalStack new
-        // ST (ControlGallery.st:1033): pageKey: #ellipseDemo;
-        // ST (ControlGallery.st:1034): spacing: 16;
-        // ST (ControlGallery.st:1035): padding: '20,8,20,24';
-        // ST (ControlGallery.st:1036): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
-        // ST (ControlGallery.st:1037): add: (VerticalStack new
-        // ST (ControlGallery.st:1038): spacing: 6;
-        // ST (ControlGallery.st:1039): add: (Label new
-        // ST (ControlGallery.st:1040): text: 'SHAPES & GRAPHICS';
-        // ST (ControlGallery.st:1041): fontSize: 12;
-        // ST (ControlGallery.st:1042): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:1043): characterSpacing: 1.2;
-        // ST (ControlGallery.st:1044): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-        // ST (ControlGallery.st:1045): yourself);
-        // ST (ControlGallery.st:1046): add: (Label new text: 'Ellipse'; fontSize: 28; fontFamily: 'InterBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
-        // ST (ControlGallery.st:1047): add: (Label new text: 'Display an ellipse or a circle, filled or outlined.'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
-        // ST (ControlGallery.st:1048): yourself);
-        // ST (ControlGallery.st:1049): add: (Card new
-        // ST (ControlGallery.st:1050): padding: 20;
-        // ST (ControlGallery.st:1051): cornerRadius: 24;
-        // ST (ControlGallery.st:1052): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
-        // ST (ControlGallery.st:1053): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-        // ST (ControlGallery.st:1054): borderThickness: 1;
-        // ST (ControlGallery.st:1055): add: (VerticalStack new
-        // ST (ControlGallery.st:1056): spacing: 24;
-        // ST (ControlGallery.st:1057): verticalAlignment: #center;
-        // ST (ControlGallery.st:1058): add: (Card new width: 150; height: 50; cornerRadius: 25; borderThickness: 0; backgroundColor: '#7C5CFF'; alignment: #center; yourself);
-        // ST (ControlGallery.st:1059): add: (Card new width: 150; height: 150; cornerRadius: 75; borderThickness: 0; backgroundColor: '#90CAF9'; alignment: #center; yourself);
-        // ST (ControlGallery.st:1060): yourself);
-        // ST (ControlGallery.st:1061): yourself);
-        // ST (ControlGallery.st:1062): yourself
+        // ST (ControlGallery.st:1128): ^ VerticalStack new
+        // ST (ControlGallery.st:1129): pageKey: #ellipseDemo;
+        // ST (ControlGallery.st:1130): spacing: 16;
+        // ST (ControlGallery.st:1131): padding: '20,8,20,24';
+        // ST (ControlGallery.st:1132): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
+        // ST (ControlGallery.st:1133): add: (VerticalStack new
+        // ST (ControlGallery.st:1134): spacing: 6;
+        // ST (ControlGallery.st:1135): add: (Label new
+        // ST (ControlGallery.st:1136): text: 'SHAPES & GRAPHICS';
+        // ST (ControlGallery.st:1137): fontSize: 12;
+        // ST (ControlGallery.st:1138): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:1139): characterSpacing: 1.2;
+        // ST (ControlGallery.st:1140): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (ControlGallery.st:1141): yourself);
+        // ST (ControlGallery.st:1142): add: (Label new text: 'Ellipse'; fontSize: 28; fontFamily: 'InterBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
+        // ST (ControlGallery.st:1143): add: (Label new text: 'Display an ellipse or a circle, filled or outlined.'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
+        // ST (ControlGallery.st:1144): yourself);
+        // ST (ControlGallery.st:1145): add: (Card new
+        // ST (ControlGallery.st:1146): padding: 20;
+        // ST (ControlGallery.st:1147): cornerRadius: 24;
+        // ST (ControlGallery.st:1148): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
+        // ST (ControlGallery.st:1149): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (ControlGallery.st:1150): borderThickness: 1;
+        // ST (ControlGallery.st:1151): add: (VerticalStack new
+        // ST (ControlGallery.st:1152): spacing: 24;
+        // ST (ControlGallery.st:1153): verticalAlignment: #center;
+        // ST (ControlGallery.st:1154): add: (Card new width: 150; height: 50; cornerRadius: 25; borderThickness: 0; backgroundColor: '#7C5CFF'; alignment: #center; yourself);
+        // ST (ControlGallery.st:1155): add: (Card new width: 150; height: 150; cornerRadius: 75; borderThickness: 0; backgroundColor: '#90CAF9'; alignment: #center; yourself);
+        // ST (ControlGallery.st:1156): yourself);
+        // ST (ControlGallery.st:1157): yourself);
+        // ST (ControlGallery.st:1158): yourself
         // Smalltalk: view:dispatch:
         return run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("ellipseDemo")); ssWidgetProp(_r1, "spacing", 16); ssWidgetProp(_r1, "padding", "20,8,20,24"); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 6); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r3, "text", "SHAPES & GRAPHICS"); ssWidgetProp(_r3, "fontSize", 12); ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); ssWidgetProp(_r3, "characterSpacing", 1.2); ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r3 }); ssWidgetAdd(_r2, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", "Ellipse"); ssWidgetProp(_r4, "fontSize", 28); ssWidgetProp(_r4, "fontFamily", "InterBold"); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r4 }); ssWidgetAdd(_r2, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "Display an ellipse or a circle, filled or outlined."); ssWidgetProp(_r5, "fontSize", 16); ssWidgetProp(_r5, "fontFamily", "InterRegular"); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r5 }); _r2 }); ssWidgetAdd(_r1, run { val _r6: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r6, "padding", 20); ssWidgetProp(_r6, "cornerRadius", 24); ssWidgetProp(_r6, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); ssWidgetProp(_r6, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r6, "borderThickness", 1); ssWidgetAdd(_r6, run { val _r7: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r7, "spacing", 24); ssWidgetProp(_r7, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetAdd(_r7, run { val _r8: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r8, "width", 150); ssWidgetProp(_r8, "height", 50); ssWidgetProp(_r8, "cornerRadius", 25); ssWidgetProp(_r8, "borderThickness", 0); ssWidgetProp(_r8, "backgroundColor", "#7C5CFF"); ssWidgetProp(_r8, "alignment", TalkDSLSymbol("center")); _r8 }); ssWidgetAdd(_r7, run { val _r9: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r9, "width", 150); ssWidgetProp(_r9, "height", 150); ssWidgetProp(_r9, "cornerRadius", 75); ssWidgetProp(_r9, "borderThickness", 0); ssWidgetProp(_r9, "backgroundColor", "#90CAF9"); ssWidgetProp(_r9, "alignment", TalkDSLSymbol("center")); _r9 }); _r7 }); _r6 }); _r1 }
     }
 }
 
-// Source: ControlGallery.st:1067
+// Source: ControlGallery.st:1163
 open class EntryDemoPageApp : TalkDSLMVUApp() {
 
-    // Source: ControlGallery.st:1071
+    // Source: ControlGallery.st:1167
     override fun init(): Any? {
-        // ST (ControlGallery.st:1072): ^ #{
-        // ST (ControlGallery.st:1073): #isDarkTheme -> false.
-        // ST (ControlGallery.st:1074): #status -> 'Light theme'
-        // ST (ControlGallery.st:1075): }
+        // ST (ControlGallery.st:1168): ^ #{
+        // ST (ControlGallery.st:1169): #isDarkTheme -> false.
+        // ST (ControlGallery.st:1170): #status -> 'Light theme'
+        // ST (ControlGallery.st:1171): }
         // Smalltalk: init
         return ssDict(listOf(TalkDSLSymbol("isDarkTheme") to false, TalkDSLSymbol("status") to "Light theme"))
     }
 
-    // Source: ControlGallery.st:1079
+    // Source: ControlGallery.st:1175
     override fun updateModel(msg: Any?, model: Any?): Any? {
-        // ST (ControlGallery.st:1080): rawType := msg at: #type.
-        // ST (ControlGallery.st:1081): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
-        // ST (ControlGallery.st:1082): ^ msgType match: #{
-        // ST (ControlGallery.st:1083): #switch_Toggled -> [
-        // ST (ControlGallery.st:1084): | next dark |
-        // ST (ControlGallery.st:1085): dark := (msg at: #value) == true.
-        // ST (ControlGallery.st:1086): next := model at: #isDarkTheme putImmutable: dark.
-        // ST (ControlGallery.st:1087): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
-        // ST (ControlGallery.st:1088): ].
-        // ST (ControlGallery.st:1089): #_ -> [ model ]
-        // ST (ControlGallery.st:1090): }
+        // ST (ControlGallery.st:1176): rawType := msg at: #type.
+        // ST (ControlGallery.st:1177): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
+        // ST (ControlGallery.st:1178): ^ msgType match: #{
+        // ST (ControlGallery.st:1179): #switch_Toggled -> [
+        // ST (ControlGallery.st:1180): | next dark |
+        // ST (ControlGallery.st:1181): dark := (msg at: #value) == true.
+        // ST (ControlGallery.st:1182): next := model at: #isDarkTheme putImmutable: dark.
+        // ST (ControlGallery.st:1183): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
+        // ST (ControlGallery.st:1184): ].
+        // ST (ControlGallery.st:1185): #_ -> [ model ]
+        // ST (ControlGallery.st:1186): }
         // Smalltalk: update:model:
         var rawType: Any? = null
         var msgType: Any? = null
@@ -2733,106 +2894,106 @@ open class EntryDemoPageApp : TalkDSLMVUApp() {
         return ssMatch(msgType, listOf(TalkDSLSymbol("switch_Toggled") to { var next: Any? = null; var dark: Any? = null; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); ssAtPutImmutable(next, TalkDSLSymbol("status"), (if (ssBool(dark)) ssCallBlock({ "Dark theme" }) else ssCallBlock({ "Light theme" }))) }, TalkDSLSymbol("_") to { model }))
     }
 
-    // Source: ControlGallery.st:1095
+    // Source: ControlGallery.st:1191
     override fun viewDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (ControlGallery.st:1096): ^ ScrollView new
-        // ST (ControlGallery.st:1097): pageKey: #entryDemo;
-        // ST (ControlGallery.st:1098): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
-        // ST (ControlGallery.st:1099): add: (VerticalStack new
-        // ST (ControlGallery.st:1100): spacing: 16;
-        // ST (ControlGallery.st:1101): padding: '20,8,20,24';
-        // ST (ControlGallery.st:1102): add: (VerticalStack new
-        // ST (ControlGallery.st:1103): spacing: 6;
-        // ST (ControlGallery.st:1104): add: (Label new
-        // ST (ControlGallery.st:1105): text: 'INPUT';
-        // ST (ControlGallery.st:1106): fontSize: 12;
-        // ST (ControlGallery.st:1107): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:1108): characterSpacing: 1.2;
-        // ST (ControlGallery.st:1109): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-        // ST (ControlGallery.st:1110): yourself);
-        // ST (ControlGallery.st:1111): add: (Label new text: 'Entry'; fontSize: 28; fontFamily: 'InterBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
-        // ST (ControlGallery.st:1112): add: (Label new text: 'Edit a single line of text. Keyboard sets the on-screen keyboard type.'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
-        // ST (ControlGallery.st:1113): yourself);
-        // ST (ControlGallery.st:1114): add: (Card new
-        // ST (ControlGallery.st:1115): padding: 20;
-        // ST (ControlGallery.st:1116): cornerRadius: 24;
-        // ST (ControlGallery.st:1117): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
-        // ST (ControlGallery.st:1118): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-        // ST (ControlGallery.st:1119): borderThickness: 1;
-        // ST (ControlGallery.st:1120): add: (VerticalStack new
-        // ST (ControlGallery.st:1121): spacing: 16;
-        // ST (ControlGallery.st:1122): add: (VerticalStack new
-        // ST (ControlGallery.st:1123): spacing: 4;
-        // ST (ControlGallery.st:1124): add: (Label new text: 'Email'; fontSize: 13; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
-        // ST (ControlGallery.st:1125): add: (TextField new
-        // ST (ControlGallery.st:1126): backgroundColor: #transparent;
-        // ST (ControlGallery.st:1127): placeholder: 'Enter email address';
-        // ST (ControlGallery.st:1128): fontSize: 16;
-        // ST (ControlGallery.st:1129): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:1130): foregroundColor: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
-        // ST (ControlGallery.st:1131): placeholderColor: '{AppThemeBinding Light=#6B6682, Dark=#8C879F}';
-        // ST (ControlGallery.st:1132): yourself);
-        // ST (ControlGallery.st:1133): yourself);
-        // ST (ControlGallery.st:1134): add: (VerticalStack new
-        // ST (ControlGallery.st:1135): spacing: 4;
-        // ST (ControlGallery.st:1136): add: (Label new text: 'Password'; fontSize: 13; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
-        // ST (ControlGallery.st:1137): add: (TextField new
-        // ST (ControlGallery.st:1138): backgroundColor: #transparent;
-        // ST (ControlGallery.st:1139): placeholder: 'Enter password';
-        // ST (ControlGallery.st:1140): isPassword: true;
-        // ST (ControlGallery.st:1141): fontSize: 16;
-        // ST (ControlGallery.st:1142): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:1143): foregroundColor: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
-        // ST (ControlGallery.st:1144): placeholderColor: '{AppThemeBinding Light=#6B6682, Dark=#8C879F}';
-        // ST (ControlGallery.st:1145): yourself);
-        // ST (ControlGallery.st:1146): yourself);
-        // ST (ControlGallery.st:1147): add: (VerticalStack new
-        // ST (ControlGallery.st:1148): spacing: 4;
-        // ST (ControlGallery.st:1149): add: (Label new text: 'Phone'; fontSize: 13; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
-        // ST (ControlGallery.st:1150): add: (TextField new
-        // ST (ControlGallery.st:1151): backgroundColor: #transparent;
-        // ST (ControlGallery.st:1152): placeholder: 'Enter phone number';
-        // ST (ControlGallery.st:1153): fontSize: 16;
-        // ST (ControlGallery.st:1154): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:1155): foregroundColor: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
-        // ST (ControlGallery.st:1156): placeholderColor: '{AppThemeBinding Light=#6B6682, Dark=#8C879F}';
-        // ST (ControlGallery.st:1157): yourself);
-        // ST (ControlGallery.st:1158): yourself);
-        // ST (ControlGallery.st:1159): yourself);
-        // ST (ControlGallery.st:1160): yourself);
-        // ST (ControlGallery.st:1161): yourself);
-        // ST (ControlGallery.st:1162): yourself
+        // ST (ControlGallery.st:1192): ^ ScrollView new
+        // ST (ControlGallery.st:1193): pageKey: #entryDemo;
+        // ST (ControlGallery.st:1194): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
+        // ST (ControlGallery.st:1195): add: (VerticalStack new
+        // ST (ControlGallery.st:1196): spacing: 16;
+        // ST (ControlGallery.st:1197): padding: '20,8,20,24';
+        // ST (ControlGallery.st:1198): add: (VerticalStack new
+        // ST (ControlGallery.st:1199): spacing: 6;
+        // ST (ControlGallery.st:1200): add: (Label new
+        // ST (ControlGallery.st:1201): text: 'INPUT';
+        // ST (ControlGallery.st:1202): fontSize: 12;
+        // ST (ControlGallery.st:1203): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:1204): characterSpacing: 1.2;
+        // ST (ControlGallery.st:1205): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (ControlGallery.st:1206): yourself);
+        // ST (ControlGallery.st:1207): add: (Label new text: 'Entry'; fontSize: 28; fontFamily: 'InterBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
+        // ST (ControlGallery.st:1208): add: (Label new text: 'Edit a single line of text. Keyboard sets the on-screen keyboard type.'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
+        // ST (ControlGallery.st:1209): yourself);
+        // ST (ControlGallery.st:1210): add: (Card new
+        // ST (ControlGallery.st:1211): padding: 20;
+        // ST (ControlGallery.st:1212): cornerRadius: 24;
+        // ST (ControlGallery.st:1213): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
+        // ST (ControlGallery.st:1214): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (ControlGallery.st:1215): borderThickness: 1;
+        // ST (ControlGallery.st:1216): add: (VerticalStack new
+        // ST (ControlGallery.st:1217): spacing: 16;
+        // ST (ControlGallery.st:1218): add: (VerticalStack new
+        // ST (ControlGallery.st:1219): spacing: 4;
+        // ST (ControlGallery.st:1220): add: (Label new text: 'Email'; fontSize: 13; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
+        // ST (ControlGallery.st:1221): add: (TextField new
+        // ST (ControlGallery.st:1222): backgroundColor: #transparent;
+        // ST (ControlGallery.st:1223): placeholder: 'Enter email address';
+        // ST (ControlGallery.st:1224): fontSize: 16;
+        // ST (ControlGallery.st:1225): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:1226): foregroundColor: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
+        // ST (ControlGallery.st:1227): placeholderColor: '{AppThemeBinding Light=#6B6682, Dark=#8C879F}';
+        // ST (ControlGallery.st:1228): yourself);
+        // ST (ControlGallery.st:1229): yourself);
+        // ST (ControlGallery.st:1230): add: (VerticalStack new
+        // ST (ControlGallery.st:1231): spacing: 4;
+        // ST (ControlGallery.st:1232): add: (Label new text: 'Password'; fontSize: 13; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
+        // ST (ControlGallery.st:1233): add: (TextField new
+        // ST (ControlGallery.st:1234): backgroundColor: #transparent;
+        // ST (ControlGallery.st:1235): placeholder: 'Enter password';
+        // ST (ControlGallery.st:1236): isPassword: true;
+        // ST (ControlGallery.st:1237): fontSize: 16;
+        // ST (ControlGallery.st:1238): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:1239): foregroundColor: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
+        // ST (ControlGallery.st:1240): placeholderColor: '{AppThemeBinding Light=#6B6682, Dark=#8C879F}';
+        // ST (ControlGallery.st:1241): yourself);
+        // ST (ControlGallery.st:1242): yourself);
+        // ST (ControlGallery.st:1243): add: (VerticalStack new
+        // ST (ControlGallery.st:1244): spacing: 4;
+        // ST (ControlGallery.st:1245): add: (Label new text: 'Phone'; fontSize: 13; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
+        // ST (ControlGallery.st:1246): add: (TextField new
+        // ST (ControlGallery.st:1247): backgroundColor: #transparent;
+        // ST (ControlGallery.st:1248): placeholder: 'Enter phone number';
+        // ST (ControlGallery.st:1249): fontSize: 16;
+        // ST (ControlGallery.st:1250): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:1251): foregroundColor: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
+        // ST (ControlGallery.st:1252): placeholderColor: '{AppThemeBinding Light=#6B6682, Dark=#8C879F}';
+        // ST (ControlGallery.st:1253): yourself);
+        // ST (ControlGallery.st:1254): yourself);
+        // ST (ControlGallery.st:1255): yourself);
+        // ST (ControlGallery.st:1256): yourself);
+        // ST (ControlGallery.st:1257): yourself);
+        // ST (ControlGallery.st:1258): yourself
         // Smalltalk: view:dispatch:
         return run { val _r1: Any? = TalkDSLWidget("ScrollView"); ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("entryDemo")); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 16); ssWidgetProp(_r2, "padding", "20,8,20,24"); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r3, "spacing", 6); ssWidgetAdd(_r3, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", "INPUT"); ssWidgetProp(_r4, "fontSize", 12); ssWidgetProp(_r4, "fontFamily", "InterSemiBold"); ssWidgetProp(_r4, "characterSpacing", 1.2); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r4 }); ssWidgetAdd(_r3, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "Entry"); ssWidgetProp(_r5, "fontSize", 28); ssWidgetProp(_r5, "fontFamily", "InterBold"); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r5 }); ssWidgetAdd(_r3, run { val _r6: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r6, "text", "Edit a single line of text. Keyboard sets the on-screen keyboard type."); ssWidgetProp(_r6, "fontSize", 16); ssWidgetProp(_r6, "fontFamily", "InterRegular"); ssWidgetProp(_r6, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r6 }); _r3 }); ssWidgetAdd(_r2, run { val _r7: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r7, "padding", 20); ssWidgetProp(_r7, "cornerRadius", 24); ssWidgetProp(_r7, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); ssWidgetProp(_r7, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r7, "borderThickness", 1); ssWidgetAdd(_r7, run { val _r8: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r8, "spacing", 16); ssWidgetAdd(_r8, run { val _r9: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r9, "spacing", 4); ssWidgetAdd(_r9, run { val _r10: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r10, "text", "Email"); ssWidgetProp(_r10, "fontSize", 13); ssWidgetProp(_r10, "fontFamily", "InterRegular"); ssWidgetProp(_r10, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r10 }); ssWidgetAdd(_r9, run { val _r11: Any? = TalkDSLWidget("TextField"); ssWidgetProp(_r11, "backgroundColor", TalkDSLSymbol("transparent")); ssWidgetProp(_r11, "placeholder", "Enter email address"); ssWidgetProp(_r11, "fontSize", 16); ssWidgetProp(_r11, "fontFamily", "InterRegular"); ssWidgetProp(_r11, "foregroundColor", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); ssWidgetProp(_r11, "placeholderColor", "{AppThemeBinding Light=#6B6682, Dark=#8C879F}"); _r11 }); _r9 }); ssWidgetAdd(_r8, run { val _r12: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r12, "spacing", 4); ssWidgetAdd(_r12, run { val _r13: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r13, "text", "Password"); ssWidgetProp(_r13, "fontSize", 13); ssWidgetProp(_r13, "fontFamily", "InterRegular"); ssWidgetProp(_r13, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r13 }); ssWidgetAdd(_r12, run { val _r14: Any? = TalkDSLWidget("TextField"); ssWidgetProp(_r14, "backgroundColor", TalkDSLSymbol("transparent")); ssWidgetProp(_r14, "placeholder", "Enter password"); ssWidgetProp(_r14, "isPassword", true); ssWidgetProp(_r14, "fontSize", 16); ssWidgetProp(_r14, "fontFamily", "InterRegular"); ssWidgetProp(_r14, "foregroundColor", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); ssWidgetProp(_r14, "placeholderColor", "{AppThemeBinding Light=#6B6682, Dark=#8C879F}"); _r14 }); _r12 }); ssWidgetAdd(_r8, run { val _r15: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r15, "spacing", 4); ssWidgetAdd(_r15, run { val _r16: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r16, "text", "Phone"); ssWidgetProp(_r16, "fontSize", 13); ssWidgetProp(_r16, "fontFamily", "InterRegular"); ssWidgetProp(_r16, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r16 }); ssWidgetAdd(_r15, run { val _r17: Any? = TalkDSLWidget("TextField"); ssWidgetProp(_r17, "backgroundColor", TalkDSLSymbol("transparent")); ssWidgetProp(_r17, "placeholder", "Enter phone number"); ssWidgetProp(_r17, "fontSize", 16); ssWidgetProp(_r17, "fontFamily", "InterRegular"); ssWidgetProp(_r17, "foregroundColor", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); ssWidgetProp(_r17, "placeholderColor", "{AppThemeBinding Light=#6B6682, Dark=#8C879F}"); _r17 }); _r15 }); _r8 }); _r7 }); _r2 }); _r1 }
     }
 }
 
-// Source: ControlGallery.st:1167
+// Source: ControlGallery.st:1263
 open class FlexLayoutDemoPageApp : TalkDSLMVUApp() {
 
-    // Source: ControlGallery.st:1171
+    // Source: ControlGallery.st:1267
     override fun init(): Any? {
-        // ST (ControlGallery.st:1172): ^ #{
-        // ST (ControlGallery.st:1173): #isDarkTheme -> false.
-        // ST (ControlGallery.st:1174): #status -> 'Light theme'
-        // ST (ControlGallery.st:1175): }
+        // ST (ControlGallery.st:1268): ^ #{
+        // ST (ControlGallery.st:1269): #isDarkTheme -> false.
+        // ST (ControlGallery.st:1270): #status -> 'Light theme'
+        // ST (ControlGallery.st:1271): }
         // Smalltalk: init
         return ssDict(listOf(TalkDSLSymbol("isDarkTheme") to false, TalkDSLSymbol("status") to "Light theme"))
     }
 
-    // Source: ControlGallery.st:1179
+    // Source: ControlGallery.st:1275
     override fun updateModel(msg: Any?, model: Any?): Any? {
-        // ST (ControlGallery.st:1180): rawType := msg at: #type.
-        // ST (ControlGallery.st:1181): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
-        // ST (ControlGallery.st:1182): ^ msgType match: #{
-        // ST (ControlGallery.st:1183): #switch_Toggled -> [
-        // ST (ControlGallery.st:1184): | next dark |
-        // ST (ControlGallery.st:1185): dark := (msg at: #value) == true.
-        // ST (ControlGallery.st:1186): next := model at: #isDarkTheme putImmutable: dark.
-        // ST (ControlGallery.st:1187): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
-        // ST (ControlGallery.st:1188): ].
-        // ST (ControlGallery.st:1189): #_ -> [ model ]
-        // ST (ControlGallery.st:1190): }
+        // ST (ControlGallery.st:1276): rawType := msg at: #type.
+        // ST (ControlGallery.st:1277): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
+        // ST (ControlGallery.st:1278): ^ msgType match: #{
+        // ST (ControlGallery.st:1279): #switch_Toggled -> [
+        // ST (ControlGallery.st:1280): | next dark |
+        // ST (ControlGallery.st:1281): dark := (msg at: #value) == true.
+        // ST (ControlGallery.st:1282): next := model at: #isDarkTheme putImmutable: dark.
+        // ST (ControlGallery.st:1283): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
+        // ST (ControlGallery.st:1284): ].
+        // ST (ControlGallery.st:1285): #_ -> [ model ]
+        // ST (ControlGallery.st:1286): }
         // Smalltalk: update:model:
         var rawType: Any? = null
         var msgType: Any? = null
@@ -2841,292 +3002,292 @@ open class FlexLayoutDemoPageApp : TalkDSLMVUApp() {
         return ssMatch(msgType, listOf(TalkDSLSymbol("switch_Toggled") to { var next: Any? = null; var dark: Any? = null; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); ssAtPutImmutable(next, TalkDSLSymbol("status"), (if (ssBool(dark)) ssCallBlock({ "Dark theme" }) else ssCallBlock({ "Light theme" }))) }, TalkDSLSymbol("_") to { model }))
     }
 
-    // Source: ControlGallery.st:1195
+    // Source: ControlGallery.st:1291
     override fun viewDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (ControlGallery.st:1196): "MAUI FlexLayoutDemo: Direction=Column cards (Order=-1 image on top, Grow spacer + Learn more at bottom)."
-        // ST (ControlGallery.st:1197): ^ VerticalStack new
-        // ST (ControlGallery.st:1198): pageKey: #flexLayoutDemo;
-        // ST (ControlGallery.st:1199): equalChildren: true;
-        // ST (ControlGallery.st:1200): spacing: 16;
-        // ST (ControlGallery.st:1201): padding: '20,8,20,0';
-        // ST (ControlGallery.st:1202): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
-        // ST (ControlGallery.st:1203): add: (VerticalStack new
-        // ST (ControlGallery.st:1204): spacing: 6;
-        // ST (ControlGallery.st:1205): rowWeight: 0;
-        // ST (ControlGallery.st:1206): add: (Label new
-        // ST (ControlGallery.st:1207): text: 'LAYOUTS';
-        // ST (ControlGallery.st:1208): fontSize: 12;
-        // ST (ControlGallery.st:1209): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:1210): characterSpacing: 1.2;
-        // ST (ControlGallery.st:1211): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-        // ST (ControlGallery.st:1212): yourself);
-        // ST (ControlGallery.st:1213): add: (Label new
-        // ST (ControlGallery.st:1214): text: 'FlexLayout';
-        // ST (ControlGallery.st:1215): fontSize: 28;
-        // ST (ControlGallery.st:1216): fontFamily: 'InterBold';
-        // ST (ControlGallery.st:1217): color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
-        // ST (ControlGallery.st:1218): yourself);
-        // ST (ControlGallery.st:1219): add: (Label new
-        // ST (ControlGallery.st:1220): text: 'Arrange children in a row or column that can wrap. Each card is also a FlexLayout. Scroll sideways to see more.';
-        // ST (ControlGallery.st:1221): fontSize: 16;
-        // ST (ControlGallery.st:1222): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:1223): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:1224): yourself);
-        // ST (ControlGallery.st:1225): yourself);
-        // ST (ControlGallery.st:1226): add: (ScrollView new
-        // ST (ControlGallery.st:1227): orientation: #both;
-        // ST (ControlGallery.st:1228): margin: '-20,0';
-        // ST (ControlGallery.st:1229): padding: '12,0';
-        // ST (ControlGallery.st:1230): rowWeight: 1;
-        // ST (ControlGallery.st:1231): add: (Card new
-        // ST (ControlGallery.st:1232): padding: 16;
-        // ST (ControlGallery.st:1233): margin: 8;
-        // ST (ControlGallery.st:1234): cornerRadius: 20;
-        // ST (ControlGallery.st:1235): width: 300;
-        // ST (ControlGallery.st:1236): height: 530;
-        // ST (ControlGallery.st:1237): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
-        // ST (ControlGallery.st:1238): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-        // ST (ControlGallery.st:1239): borderThickness: 1;
-        // ST (ControlGallery.st:1240): add: (DockPanel new
-        // ST (ControlGallery.st:1241): fillHeight;
-        // ST (ControlGallery.st:1242): add: (Button new
-        // ST (ControlGallery.st:1243): dock: #bottom;
-        // ST (ControlGallery.st:1244): text: 'Learn more';
-        // ST (ControlGallery.st:1245): padding: '20,12';
-        // ST (ControlGallery.st:1246): cornerRadius: 14;
-        // ST (ControlGallery.st:1247): backgroundColor: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-        // ST (ControlGallery.st:1248): fontSize: 16;
-        // ST (ControlGallery.st:1249): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:1250): foregroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1B0C52}';
-        // ST (ControlGallery.st:1251): alignment: #stretch;
-        // ST (ControlGallery.st:1252): height: 48;
-        // ST (ControlGallery.st:1253): yourself);
-        // ST (ControlGallery.st:1254): add: (VerticalStack new
-        // ST (ControlGallery.st:1255): spacing: 0;
-        // ST (ControlGallery.st:1256): add: (Image new
-        // ST (ControlGallery.st:1257): source: 'seatedmonkey.jpg';
-        // ST (ControlGallery.st:1258): width: 180;
-        // ST (ControlGallery.st:1259): height: 180;
-        // ST (ControlGallery.st:1260): alignment: #center;
-        // ST (ControlGallery.st:1261): yourself);
-        // ST (ControlGallery.st:1262): add: (Label new
-        // ST (ControlGallery.st:1263): text: 'Seated Monkey';
-        // ST (ControlGallery.st:1264): margin: '0,8';
-        // ST (ControlGallery.st:1265): fontSize: 22;
-        // ST (ControlGallery.st:1266): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:1267): color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
-        // ST (ControlGallery.st:1268): yourself);
-        // ST (ControlGallery.st:1269): add: (Label new
-        // ST (ControlGallery.st:1270): text: 'This monkey is laid back and relaxed, and likes to watch the world go by.';
-        // ST (ControlGallery.st:1271): margin: '0,4';
-        // ST (ControlGallery.st:1272): fontSize: 16;
-        // ST (ControlGallery.st:1273): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:1274): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:1275): yourself);
-        // ST (ControlGallery.st:1276): add: (Label new
-        // ST (ControlGallery.st:1277): text: '• Doesn''t make a lot of noise';
-        // ST (ControlGallery.st:1278): margin: '0,4';
-        // ST (ControlGallery.st:1279): fontSize: 16;
-        // ST (ControlGallery.st:1280): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:1281): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:1282): yourself);
-        // ST (ControlGallery.st:1283): add: (Label new
-        // ST (ControlGallery.st:1284): text: '• Often smiles mysteriously';
-        // ST (ControlGallery.st:1285): margin: '0,4';
-        // ST (ControlGallery.st:1286): fontSize: 16;
-        // ST (ControlGallery.st:1287): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:1288): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:1289): yourself);
-        // ST (ControlGallery.st:1290): add: (Label new
-        // ST (ControlGallery.st:1291): text: '• Sleeps sitting up';
-        // ST (ControlGallery.st:1292): margin: '0,4';
-        // ST (ControlGallery.st:1293): fontSize: 16;
-        // ST (ControlGallery.st:1294): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:1295): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:1296): yourself);
-        // ST (ControlGallery.st:1297): yourself);
-        // ST (ControlGallery.st:1298): yourself);
-        // ST (ControlGallery.st:1299): yourself);
-        // ST (ControlGallery.st:1300): add: (Card new
-        // ST (ControlGallery.st:1301): padding: 16;
-        // ST (ControlGallery.st:1302): margin: 8;
-        // ST (ControlGallery.st:1303): cornerRadius: 20;
-        // ST (ControlGallery.st:1304): width: 300;
-        // ST (ControlGallery.st:1305): height: 530;
-        // ST (ControlGallery.st:1306): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
-        // ST (ControlGallery.st:1307): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-        // ST (ControlGallery.st:1308): borderThickness: 1;
-        // ST (ControlGallery.st:1309): add: (DockPanel new
-        // ST (ControlGallery.st:1310): fillHeight;
-        // ST (ControlGallery.st:1311): add: (Button new
-        // ST (ControlGallery.st:1312): dock: #bottom;
-        // ST (ControlGallery.st:1313): text: 'Learn more';
-        // ST (ControlGallery.st:1314): padding: '20,12';
-        // ST (ControlGallery.st:1315): cornerRadius: 14;
-        // ST (ControlGallery.st:1316): backgroundColor: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (ControlGallery.st:1292): "MAUI FlexLayoutDemo: Direction=Column cards (Order=-1 image on top, Grow spacer + Learn more at bottom)."
+        // ST (ControlGallery.st:1293): ^ VerticalStack new
+        // ST (ControlGallery.st:1294): pageKey: #flexLayoutDemo;
+        // ST (ControlGallery.st:1295): equalChildren: true;
+        // ST (ControlGallery.st:1296): spacing: 16;
+        // ST (ControlGallery.st:1297): padding: '20,8,20,0';
+        // ST (ControlGallery.st:1298): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
+        // ST (ControlGallery.st:1299): add: (VerticalStack new
+        // ST (ControlGallery.st:1300): spacing: 6;
+        // ST (ControlGallery.st:1301): rowWeight: 0;
+        // ST (ControlGallery.st:1302): add: (Label new
+        // ST (ControlGallery.st:1303): text: 'LAYOUTS';
+        // ST (ControlGallery.st:1304): fontSize: 12;
+        // ST (ControlGallery.st:1305): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:1306): characterSpacing: 1.2;
+        // ST (ControlGallery.st:1307): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (ControlGallery.st:1308): yourself);
+        // ST (ControlGallery.st:1309): add: (Label new
+        // ST (ControlGallery.st:1310): text: 'FlexLayout';
+        // ST (ControlGallery.st:1311): fontSize: 28;
+        // ST (ControlGallery.st:1312): fontFamily: 'InterBold';
+        // ST (ControlGallery.st:1313): color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
+        // ST (ControlGallery.st:1314): yourself);
+        // ST (ControlGallery.st:1315): add: (Label new
+        // ST (ControlGallery.st:1316): text: 'Arrange children in a row or column that can wrap. Each card is also a FlexLayout. Scroll sideways to see more.';
         // ST (ControlGallery.st:1317): fontSize: 16;
-        // ST (ControlGallery.st:1318): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:1319): foregroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1B0C52}';
-        // ST (ControlGallery.st:1320): alignment: #stretch;
-        // ST (ControlGallery.st:1321): height: 48;
-        // ST (ControlGallery.st:1322): yourself);
-        // ST (ControlGallery.st:1323): add: (VerticalStack new
-        // ST (ControlGallery.st:1324): spacing: 0;
-        // ST (ControlGallery.st:1325): add: (Image new
-        // ST (ControlGallery.st:1326): source: 'banana.jpg';
-        // ST (ControlGallery.st:1327): width: 240;
-        // ST (ControlGallery.st:1328): height: 180;
-        // ST (ControlGallery.st:1329): alignment: #center;
-        // ST (ControlGallery.st:1330): yourself);
-        // ST (ControlGallery.st:1331): add: (Label new
-        // ST (ControlGallery.st:1332): text: 'Banana Monkey';
-        // ST (ControlGallery.st:1333): margin: '0,8';
-        // ST (ControlGallery.st:1334): fontSize: 22;
-        // ST (ControlGallery.st:1335): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:1336): color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
-        // ST (ControlGallery.st:1337): yourself);
-        // ST (ControlGallery.st:1338): add: (Label new
-        // ST (ControlGallery.st:1339): text: 'Watch this monkey eat a giant banana.';
-        // ST (ControlGallery.st:1340): margin: '0,4';
-        // ST (ControlGallery.st:1341): fontSize: 16;
-        // ST (ControlGallery.st:1342): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:1343): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:1344): yourself);
-        // ST (ControlGallery.st:1345): add: (Label new
-        // ST (ControlGallery.st:1346): text: '• More fun than a barrel of monkeys';
-        // ST (ControlGallery.st:1347): margin: '0,4';
-        // ST (ControlGallery.st:1348): fontSize: 16;
-        // ST (ControlGallery.st:1349): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:1350): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:1351): yourself);
-        // ST (ControlGallery.st:1352): add: (Label new
-        // ST (ControlGallery.st:1353): text: '• Banana not included';
-        // ST (ControlGallery.st:1354): margin: '0,4';
-        // ST (ControlGallery.st:1355): fontSize: 16;
-        // ST (ControlGallery.st:1356): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:1357): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:1358): yourself);
-        // ST (ControlGallery.st:1359): yourself);
-        // ST (ControlGallery.st:1360): yourself);
-        // ST (ControlGallery.st:1361): yourself);
-        // ST (ControlGallery.st:1362): add: (Card new
-        // ST (ControlGallery.st:1363): padding: 16;
-        // ST (ControlGallery.st:1364): margin: 8;
-        // ST (ControlGallery.st:1365): cornerRadius: 20;
-        // ST (ControlGallery.st:1366): width: 300;
-        // ST (ControlGallery.st:1367): height: 530;
-        // ST (ControlGallery.st:1368): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
-        // ST (ControlGallery.st:1369): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-        // ST (ControlGallery.st:1370): borderThickness: 1;
-        // ST (ControlGallery.st:1371): add: (DockPanel new
-        // ST (ControlGallery.st:1372): fillHeight;
-        // ST (ControlGallery.st:1373): add: (Button new
-        // ST (ControlGallery.st:1374): dock: #bottom;
-        // ST (ControlGallery.st:1375): text: 'Learn more';
-        // ST (ControlGallery.st:1376): padding: '20,12';
-        // ST (ControlGallery.st:1377): cornerRadius: 14;
-        // ST (ControlGallery.st:1378): backgroundColor: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-        // ST (ControlGallery.st:1379): fontSize: 16;
-        // ST (ControlGallery.st:1380): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:1381): foregroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1B0C52}';
-        // ST (ControlGallery.st:1382): alignment: #stretch;
-        // ST (ControlGallery.st:1383): height: 48;
-        // ST (ControlGallery.st:1384): yourself);
-        // ST (ControlGallery.st:1385): add: (VerticalStack new
-        // ST (ControlGallery.st:1386): spacing: 0;
-        // ST (ControlGallery.st:1387): add: (Image new
-        // ST (ControlGallery.st:1388): source: 'facepalm.jpg';
-        // ST (ControlGallery.st:1389): width: 180;
-        // ST (ControlGallery.st:1390): height: 180;
-        // ST (ControlGallery.st:1391): alignment: #center;
+        // ST (ControlGallery.st:1318): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:1319): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:1320): yourself);
+        // ST (ControlGallery.st:1321): yourself);
+        // ST (ControlGallery.st:1322): add: (ScrollView new
+        // ST (ControlGallery.st:1323): orientation: #both;
+        // ST (ControlGallery.st:1324): margin: '-20,0';
+        // ST (ControlGallery.st:1325): padding: '12,0';
+        // ST (ControlGallery.st:1326): rowWeight: 1;
+        // ST (ControlGallery.st:1327): add: (Card new
+        // ST (ControlGallery.st:1328): padding: 16;
+        // ST (ControlGallery.st:1329): margin: 8;
+        // ST (ControlGallery.st:1330): cornerRadius: 20;
+        // ST (ControlGallery.st:1331): width: 300;
+        // ST (ControlGallery.st:1332): height: 530;
+        // ST (ControlGallery.st:1333): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
+        // ST (ControlGallery.st:1334): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (ControlGallery.st:1335): borderThickness: 1;
+        // ST (ControlGallery.st:1336): add: (DockPanel new
+        // ST (ControlGallery.st:1337): fillHeight;
+        // ST (ControlGallery.st:1338): add: (Button new
+        // ST (ControlGallery.st:1339): dock: #bottom;
+        // ST (ControlGallery.st:1340): text: 'Learn more';
+        // ST (ControlGallery.st:1341): padding: '20,12';
+        // ST (ControlGallery.st:1342): cornerRadius: 14;
+        // ST (ControlGallery.st:1343): backgroundColor: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (ControlGallery.st:1344): fontSize: 16;
+        // ST (ControlGallery.st:1345): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:1346): foregroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1B0C52}';
+        // ST (ControlGallery.st:1347): alignment: #stretch;
+        // ST (ControlGallery.st:1348): height: 48;
+        // ST (ControlGallery.st:1349): yourself);
+        // ST (ControlGallery.st:1350): add: (VerticalStack new
+        // ST (ControlGallery.st:1351): spacing: 0;
+        // ST (ControlGallery.st:1352): add: (Image new
+        // ST (ControlGallery.st:1353): source: 'seatedmonkey.jpg';
+        // ST (ControlGallery.st:1354): width: 180;
+        // ST (ControlGallery.st:1355): height: 180;
+        // ST (ControlGallery.st:1356): alignment: #center;
+        // ST (ControlGallery.st:1357): yourself);
+        // ST (ControlGallery.st:1358): add: (Label new
+        // ST (ControlGallery.st:1359): text: 'Seated Monkey';
+        // ST (ControlGallery.st:1360): margin: '0,8';
+        // ST (ControlGallery.st:1361): fontSize: 22;
+        // ST (ControlGallery.st:1362): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:1363): color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
+        // ST (ControlGallery.st:1364): yourself);
+        // ST (ControlGallery.st:1365): add: (Label new
+        // ST (ControlGallery.st:1366): text: 'This monkey is laid back and relaxed, and likes to watch the world go by.';
+        // ST (ControlGallery.st:1367): margin: '0,4';
+        // ST (ControlGallery.st:1368): fontSize: 16;
+        // ST (ControlGallery.st:1369): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:1370): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:1371): yourself);
+        // ST (ControlGallery.st:1372): add: (Label new
+        // ST (ControlGallery.st:1373): text: '• Doesn''t make a lot of noise';
+        // ST (ControlGallery.st:1374): margin: '0,4';
+        // ST (ControlGallery.st:1375): fontSize: 16;
+        // ST (ControlGallery.st:1376): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:1377): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:1378): yourself);
+        // ST (ControlGallery.st:1379): add: (Label new
+        // ST (ControlGallery.st:1380): text: '• Often smiles mysteriously';
+        // ST (ControlGallery.st:1381): margin: '0,4';
+        // ST (ControlGallery.st:1382): fontSize: 16;
+        // ST (ControlGallery.st:1383): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:1384): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:1385): yourself);
+        // ST (ControlGallery.st:1386): add: (Label new
+        // ST (ControlGallery.st:1387): text: '• Sleeps sitting up';
+        // ST (ControlGallery.st:1388): margin: '0,4';
+        // ST (ControlGallery.st:1389): fontSize: 16;
+        // ST (ControlGallery.st:1390): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:1391): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
         // ST (ControlGallery.st:1392): yourself);
-        // ST (ControlGallery.st:1393): add: (Label new
-        // ST (ControlGallery.st:1394): text: 'Face-Palm Monkey';
-        // ST (ControlGallery.st:1395): margin: '0,8';
-        // ST (ControlGallery.st:1396): fontSize: 22;
-        // ST (ControlGallery.st:1397): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:1398): color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
-        // ST (ControlGallery.st:1399): yourself);
-        // ST (ControlGallery.st:1400): add: (Label new
-        // ST (ControlGallery.st:1401): text: 'This monkey reacts appropriately to ridiculous assertions and actions.';
-        // ST (ControlGallery.st:1402): margin: '0,4';
-        // ST (ControlGallery.st:1403): fontSize: 16;
-        // ST (ControlGallery.st:1404): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:1405): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:1406): yourself);
-        // ST (ControlGallery.st:1407): add: (Label new
-        // ST (ControlGallery.st:1408): text: '• Cynical but not unfriendly';
-        // ST (ControlGallery.st:1409): margin: '0,4';
-        // ST (ControlGallery.st:1410): fontSize: 16;
-        // ST (ControlGallery.st:1411): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:1412): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:1413): yourself);
-        // ST (ControlGallery.st:1414): add: (Label new
-        // ST (ControlGallery.st:1415): text: '• Seven varieties of grimaces';
-        // ST (ControlGallery.st:1416): margin: '0,4';
-        // ST (ControlGallery.st:1417): fontSize: 16;
-        // ST (ControlGallery.st:1418): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:1419): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:1420): yourself);
-        // ST (ControlGallery.st:1421): add: (Label new
-        // ST (ControlGallery.st:1422): text: '• Doesn''t laugh at your jokes';
-        // ST (ControlGallery.st:1423): margin: '0,4';
-        // ST (ControlGallery.st:1424): fontSize: 16;
-        // ST (ControlGallery.st:1425): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:1426): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:1427): yourself);
-        // ST (ControlGallery.st:1428): yourself);
-        // ST (ControlGallery.st:1429): yourself);
-        // ST (ControlGallery.st:1430): yourself);
-        // ST (ControlGallery.st:1431): yourself);
-        // ST (ControlGallery.st:1432): yourself
+        // ST (ControlGallery.st:1393): yourself);
+        // ST (ControlGallery.st:1394): yourself);
+        // ST (ControlGallery.st:1395): yourself);
+        // ST (ControlGallery.st:1396): add: (Card new
+        // ST (ControlGallery.st:1397): padding: 16;
+        // ST (ControlGallery.st:1398): margin: 8;
+        // ST (ControlGallery.st:1399): cornerRadius: 20;
+        // ST (ControlGallery.st:1400): width: 300;
+        // ST (ControlGallery.st:1401): height: 530;
+        // ST (ControlGallery.st:1402): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
+        // ST (ControlGallery.st:1403): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (ControlGallery.st:1404): borderThickness: 1;
+        // ST (ControlGallery.st:1405): add: (DockPanel new
+        // ST (ControlGallery.st:1406): fillHeight;
+        // ST (ControlGallery.st:1407): add: (Button new
+        // ST (ControlGallery.st:1408): dock: #bottom;
+        // ST (ControlGallery.st:1409): text: 'Learn more';
+        // ST (ControlGallery.st:1410): padding: '20,12';
+        // ST (ControlGallery.st:1411): cornerRadius: 14;
+        // ST (ControlGallery.st:1412): backgroundColor: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (ControlGallery.st:1413): fontSize: 16;
+        // ST (ControlGallery.st:1414): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:1415): foregroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1B0C52}';
+        // ST (ControlGallery.st:1416): alignment: #stretch;
+        // ST (ControlGallery.st:1417): height: 48;
+        // ST (ControlGallery.st:1418): yourself);
+        // ST (ControlGallery.st:1419): add: (VerticalStack new
+        // ST (ControlGallery.st:1420): spacing: 0;
+        // ST (ControlGallery.st:1421): add: (Image new
+        // ST (ControlGallery.st:1422): source: 'banana.jpg';
+        // ST (ControlGallery.st:1423): width: 240;
+        // ST (ControlGallery.st:1424): height: 180;
+        // ST (ControlGallery.st:1425): alignment: #center;
+        // ST (ControlGallery.st:1426): yourself);
+        // ST (ControlGallery.st:1427): add: (Label new
+        // ST (ControlGallery.st:1428): text: 'Banana Monkey';
+        // ST (ControlGallery.st:1429): margin: '0,8';
+        // ST (ControlGallery.st:1430): fontSize: 22;
+        // ST (ControlGallery.st:1431): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:1432): color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
+        // ST (ControlGallery.st:1433): yourself);
+        // ST (ControlGallery.st:1434): add: (Label new
+        // ST (ControlGallery.st:1435): text: 'Watch this monkey eat a giant banana.';
+        // ST (ControlGallery.st:1436): margin: '0,4';
+        // ST (ControlGallery.st:1437): fontSize: 16;
+        // ST (ControlGallery.st:1438): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:1439): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:1440): yourself);
+        // ST (ControlGallery.st:1441): add: (Label new
+        // ST (ControlGallery.st:1442): text: '• More fun than a barrel of monkeys';
+        // ST (ControlGallery.st:1443): margin: '0,4';
+        // ST (ControlGallery.st:1444): fontSize: 16;
+        // ST (ControlGallery.st:1445): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:1446): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:1447): yourself);
+        // ST (ControlGallery.st:1448): add: (Label new
+        // ST (ControlGallery.st:1449): text: '• Banana not included';
+        // ST (ControlGallery.st:1450): margin: '0,4';
+        // ST (ControlGallery.st:1451): fontSize: 16;
+        // ST (ControlGallery.st:1452): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:1453): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:1454): yourself);
+        // ST (ControlGallery.st:1455): yourself);
+        // ST (ControlGallery.st:1456): yourself);
+        // ST (ControlGallery.st:1457): yourself);
+        // ST (ControlGallery.st:1458): add: (Card new
+        // ST (ControlGallery.st:1459): padding: 16;
+        // ST (ControlGallery.st:1460): margin: 8;
+        // ST (ControlGallery.st:1461): cornerRadius: 20;
+        // ST (ControlGallery.st:1462): width: 300;
+        // ST (ControlGallery.st:1463): height: 530;
+        // ST (ControlGallery.st:1464): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
+        // ST (ControlGallery.st:1465): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (ControlGallery.st:1466): borderThickness: 1;
+        // ST (ControlGallery.st:1467): add: (DockPanel new
+        // ST (ControlGallery.st:1468): fillHeight;
+        // ST (ControlGallery.st:1469): add: (Button new
+        // ST (ControlGallery.st:1470): dock: #bottom;
+        // ST (ControlGallery.st:1471): text: 'Learn more';
+        // ST (ControlGallery.st:1472): padding: '20,12';
+        // ST (ControlGallery.st:1473): cornerRadius: 14;
+        // ST (ControlGallery.st:1474): backgroundColor: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (ControlGallery.st:1475): fontSize: 16;
+        // ST (ControlGallery.st:1476): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:1477): foregroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1B0C52}';
+        // ST (ControlGallery.st:1478): alignment: #stretch;
+        // ST (ControlGallery.st:1479): height: 48;
+        // ST (ControlGallery.st:1480): yourself);
+        // ST (ControlGallery.st:1481): add: (VerticalStack new
+        // ST (ControlGallery.st:1482): spacing: 0;
+        // ST (ControlGallery.st:1483): add: (Image new
+        // ST (ControlGallery.st:1484): source: 'facepalm.jpg';
+        // ST (ControlGallery.st:1485): width: 180;
+        // ST (ControlGallery.st:1486): height: 180;
+        // ST (ControlGallery.st:1487): alignment: #center;
+        // ST (ControlGallery.st:1488): yourself);
+        // ST (ControlGallery.st:1489): add: (Label new
+        // ST (ControlGallery.st:1490): text: 'Face-Palm Monkey';
+        // ST (ControlGallery.st:1491): margin: '0,8';
+        // ST (ControlGallery.st:1492): fontSize: 22;
+        // ST (ControlGallery.st:1493): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:1494): color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
+        // ST (ControlGallery.st:1495): yourself);
+        // ST (ControlGallery.st:1496): add: (Label new
+        // ST (ControlGallery.st:1497): text: 'This monkey reacts appropriately to ridiculous assertions and actions.';
+        // ST (ControlGallery.st:1498): margin: '0,4';
+        // ST (ControlGallery.st:1499): fontSize: 16;
+        // ST (ControlGallery.st:1500): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:1501): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:1502): yourself);
+        // ST (ControlGallery.st:1503): add: (Label new
+        // ST (ControlGallery.st:1504): text: '• Cynical but not unfriendly';
+        // ST (ControlGallery.st:1505): margin: '0,4';
+        // ST (ControlGallery.st:1506): fontSize: 16;
+        // ST (ControlGallery.st:1507): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:1508): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:1509): yourself);
+        // ST (ControlGallery.st:1510): add: (Label new
+        // ST (ControlGallery.st:1511): text: '• Seven varieties of grimaces';
+        // ST (ControlGallery.st:1512): margin: '0,4';
+        // ST (ControlGallery.st:1513): fontSize: 16;
+        // ST (ControlGallery.st:1514): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:1515): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:1516): yourself);
+        // ST (ControlGallery.st:1517): add: (Label new
+        // ST (ControlGallery.st:1518): text: '• Doesn''t laugh at your jokes';
+        // ST (ControlGallery.st:1519): margin: '0,4';
+        // ST (ControlGallery.st:1520): fontSize: 16;
+        // ST (ControlGallery.st:1521): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:1522): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:1523): yourself);
+        // ST (ControlGallery.st:1524): yourself);
+        // ST (ControlGallery.st:1525): yourself);
+        // ST (ControlGallery.st:1526): yourself);
+        // ST (ControlGallery.st:1527): yourself);
+        // ST (ControlGallery.st:1528): yourself
         // Smalltalk: view:dispatch:
         return run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("flexLayoutDemo")); ssWidgetProp(_r1, "equalChildren", true); ssWidgetProp(_r1, "spacing", 16); ssWidgetProp(_r1, "padding", "20,8,20,0"); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 6); ssWidgetProp(_r2, "rowWeight", 0); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r3, "text", "LAYOUTS"); ssWidgetProp(_r3, "fontSize", 12); ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); ssWidgetProp(_r3, "characterSpacing", 1.2); ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r3 }); ssWidgetAdd(_r2, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", "FlexLayout"); ssWidgetProp(_r4, "fontSize", 28); ssWidgetProp(_r4, "fontFamily", "InterBold"); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r4 }); ssWidgetAdd(_r2, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "Arrange children in a row or column that can wrap. Each card is also a FlexLayout. Scroll sideways to see more."); ssWidgetProp(_r5, "fontSize", 16); ssWidgetProp(_r5, "fontFamily", "InterRegular"); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r5 }); _r2 }); ssWidgetAdd(_r1, run { val _r6: Any? = TalkDSLWidget("ScrollView"); ssWidgetProp(_r6, "orientation", TalkDSLSymbol("both")); ssWidgetProp(_r6, "margin", "-20,0"); ssWidgetProp(_r6, "padding", "12,0"); ssWidgetProp(_r6, "rowWeight", 1); ssWidgetAdd(_r6, run { val _r7: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r7, "padding", 16); ssWidgetProp(_r7, "margin", 8); ssWidgetProp(_r7, "cornerRadius", 20); ssWidgetProp(_r7, "width", 300); ssWidgetProp(_r7, "height", 530); ssWidgetProp(_r7, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); ssWidgetProp(_r7, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r7, "borderThickness", 1); ssWidgetAdd(_r7, run { val _r8: Any? = TalkDSLWidget("DockPanel"); ssSend(_r8, "fillHeight"); ssWidgetAdd(_r8, run { val _r9: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r9, "dock", TalkDSLSymbol("bottom")); ssWidgetProp(_r9, "text", "Learn more"); ssWidgetProp(_r9, "padding", "20,12"); ssWidgetProp(_r9, "cornerRadius", 14); ssWidgetProp(_r9, "backgroundColor", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); ssWidgetProp(_r9, "fontSize", 16); ssWidgetProp(_r9, "fontFamily", "InterSemiBold"); ssWidgetProp(_r9, "foregroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1B0C52}"); ssWidgetProp(_r9, "alignment", TalkDSLSymbol("stretch")); ssWidgetProp(_r9, "height", 48); _r9 }); ssWidgetAdd(_r8, run { val _r10: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r10, "spacing", 0); ssWidgetAdd(_r10, run { val _r11: Any? = TalkDSLWidget("Image"); ssWidgetProp(_r11, "source", "seatedmonkey.jpg"); ssWidgetProp(_r11, "width", 180); ssWidgetProp(_r11, "height", 180); ssWidgetProp(_r11, "alignment", TalkDSLSymbol("center")); _r11 }); ssWidgetAdd(_r10, run { val _r12: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r12, "text", "Seated Monkey"); ssWidgetProp(_r12, "margin", "0,8"); ssWidgetProp(_r12, "fontSize", 22); ssWidgetProp(_r12, "fontFamily", "InterSemiBold"); ssWidgetProp(_r12, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r12 }); ssWidgetAdd(_r10, run { val _r13: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r13, "text", "This monkey is laid back and relaxed, and likes to watch the world go by."); ssWidgetProp(_r13, "margin", "0,4"); ssWidgetProp(_r13, "fontSize", 16); ssWidgetProp(_r13, "fontFamily", "InterRegular"); ssWidgetProp(_r13, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r13 }); ssWidgetAdd(_r10, run { val _r14: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r14, "text", "• Doesn't make a lot of noise"); ssWidgetProp(_r14, "margin", "0,4"); ssWidgetProp(_r14, "fontSize", 16); ssWidgetProp(_r14, "fontFamily", "InterRegular"); ssWidgetProp(_r14, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r14 }); ssWidgetAdd(_r10, run { val _r15: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r15, "text", "• Often smiles mysteriously"); ssWidgetProp(_r15, "margin", "0,4"); ssWidgetProp(_r15, "fontSize", 16); ssWidgetProp(_r15, "fontFamily", "InterRegular"); ssWidgetProp(_r15, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r15 }); ssWidgetAdd(_r10, run { val _r16: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r16, "text", "• Sleeps sitting up"); ssWidgetProp(_r16, "margin", "0,4"); ssWidgetProp(_r16, "fontSize", 16); ssWidgetProp(_r16, "fontFamily", "InterRegular"); ssWidgetProp(_r16, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r16 }); _r10 }); _r8 }); _r7 }); ssWidgetAdd(_r6, run { val _r17: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r17, "padding", 16); ssWidgetProp(_r17, "margin", 8); ssWidgetProp(_r17, "cornerRadius", 20); ssWidgetProp(_r17, "width", 300); ssWidgetProp(_r17, "height", 530); ssWidgetProp(_r17, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); ssWidgetProp(_r17, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r17, "borderThickness", 1); ssWidgetAdd(_r17, run { val _r18: Any? = TalkDSLWidget("DockPanel"); ssSend(_r18, "fillHeight"); ssWidgetAdd(_r18, run { val _r19: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r19, "dock", TalkDSLSymbol("bottom")); ssWidgetProp(_r19, "text", "Learn more"); ssWidgetProp(_r19, "padding", "20,12"); ssWidgetProp(_r19, "cornerRadius", 14); ssWidgetProp(_r19, "backgroundColor", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); ssWidgetProp(_r19, "fontSize", 16); ssWidgetProp(_r19, "fontFamily", "InterSemiBold"); ssWidgetProp(_r19, "foregroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1B0C52}"); ssWidgetProp(_r19, "alignment", TalkDSLSymbol("stretch")); ssWidgetProp(_r19, "height", 48); _r19 }); ssWidgetAdd(_r18, run { val _r20: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r20, "spacing", 0); ssWidgetAdd(_r20, run { val _r21: Any? = TalkDSLWidget("Image"); ssWidgetProp(_r21, "source", "banana.jpg"); ssWidgetProp(_r21, "width", 240); ssWidgetProp(_r21, "height", 180); ssWidgetProp(_r21, "alignment", TalkDSLSymbol("center")); _r21 }); ssWidgetAdd(_r20, run { val _r22: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r22, "text", "Banana Monkey"); ssWidgetProp(_r22, "margin", "0,8"); ssWidgetProp(_r22, "fontSize", 22); ssWidgetProp(_r22, "fontFamily", "InterSemiBold"); ssWidgetProp(_r22, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r22 }); ssWidgetAdd(_r20, run { val _r23: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r23, "text", "Watch this monkey eat a giant banana."); ssWidgetProp(_r23, "margin", "0,4"); ssWidgetProp(_r23, "fontSize", 16); ssWidgetProp(_r23, "fontFamily", "InterRegular"); ssWidgetProp(_r23, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r23 }); ssWidgetAdd(_r20, run { val _r24: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r24, "text", "• More fun than a barrel of monkeys"); ssWidgetProp(_r24, "margin", "0,4"); ssWidgetProp(_r24, "fontSize", 16); ssWidgetProp(_r24, "fontFamily", "InterRegular"); ssWidgetProp(_r24, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r24 }); ssWidgetAdd(_r20, run { val _r25: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r25, "text", "• Banana not included"); ssWidgetProp(_r25, "margin", "0,4"); ssWidgetProp(_r25, "fontSize", 16); ssWidgetProp(_r25, "fontFamily", "InterRegular"); ssWidgetProp(_r25, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r25 }); _r20 }); _r18 }); _r17 }); ssWidgetAdd(_r6, run { val _r26: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r26, "padding", 16); ssWidgetProp(_r26, "margin", 8); ssWidgetProp(_r26, "cornerRadius", 20); ssWidgetProp(_r26, "width", 300); ssWidgetProp(_r26, "height", 530); ssWidgetProp(_r26, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); ssWidgetProp(_r26, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r26, "borderThickness", 1); ssWidgetAdd(_r26, run { val _r27: Any? = TalkDSLWidget("DockPanel"); ssSend(_r27, "fillHeight"); ssWidgetAdd(_r27, run { val _r28: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r28, "dock", TalkDSLSymbol("bottom")); ssWidgetProp(_r28, "text", "Learn more"); ssWidgetProp(_r28, "padding", "20,12"); ssWidgetProp(_r28, "cornerRadius", 14); ssWidgetProp(_r28, "backgroundColor", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); ssWidgetProp(_r28, "fontSize", 16); ssWidgetProp(_r28, "fontFamily", "InterSemiBold"); ssWidgetProp(_r28, "foregroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1B0C52}"); ssWidgetProp(_r28, "alignment", TalkDSLSymbol("stretch")); ssWidgetProp(_r28, "height", 48); _r28 }); ssWidgetAdd(_r27, run { val _r29: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r29, "spacing", 0); ssWidgetAdd(_r29, run { val _r30: Any? = TalkDSLWidget("Image"); ssWidgetProp(_r30, "source", "facepalm.jpg"); ssWidgetProp(_r30, "width", 180); ssWidgetProp(_r30, "height", 180); ssWidgetProp(_r30, "alignment", TalkDSLSymbol("center")); _r30 }); ssWidgetAdd(_r29, run { val _r31: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r31, "text", "Face-Palm Monkey"); ssWidgetProp(_r31, "margin", "0,8"); ssWidgetProp(_r31, "fontSize", 22); ssWidgetProp(_r31, "fontFamily", "InterSemiBold"); ssWidgetProp(_r31, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r31 }); ssWidgetAdd(_r29, run { val _r32: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r32, "text", "This monkey reacts appropriately to ridiculous assertions and actions."); ssWidgetProp(_r32, "margin", "0,4"); ssWidgetProp(_r32, "fontSize", 16); ssWidgetProp(_r32, "fontFamily", "InterRegular"); ssWidgetProp(_r32, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r32 }); ssWidgetAdd(_r29, run { val _r33: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r33, "text", "• Cynical but not unfriendly"); ssWidgetProp(_r33, "margin", "0,4"); ssWidgetProp(_r33, "fontSize", 16); ssWidgetProp(_r33, "fontFamily", "InterRegular"); ssWidgetProp(_r33, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r33 }); ssWidgetAdd(_r29, run { val _r34: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r34, "text", "• Seven varieties of grimaces"); ssWidgetProp(_r34, "margin", "0,4"); ssWidgetProp(_r34, "fontSize", 16); ssWidgetProp(_r34, "fontFamily", "InterRegular"); ssWidgetProp(_r34, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r34 }); ssWidgetAdd(_r29, run { val _r35: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r35, "text", "• Doesn't laugh at your jokes"); ssWidgetProp(_r35, "margin", "0,4"); ssWidgetProp(_r35, "fontSize", 16); ssWidgetProp(_r35, "fontFamily", "InterRegular"); ssWidgetProp(_r35, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r35 }); _r29 }); _r27 }); _r26 }); _r6 }); _r1 }
     }
 }
 
-// Source: ControlGallery.st:1437
+// Source: ControlGallery.st:1533
 open class MigratedFlyoutApp : TalkDSLMVUApp() {
 
-    // Source: ControlGallery.st:1441
+    // Source: ControlGallery.st:1537
     override fun init(): Any? {
-        // ST (ControlGallery.st:1442): ^ #{
-        // ST (ControlGallery.st:1443): #red -> ''.
-        // ST (ControlGallery.st:1444): #green -> ''.
-        // ST (ControlGallery.st:1445): #blue -> ''.
-        // ST (ControlGallery.st:1446): #hue -> ''.
-        // ST (ControlGallery.st:1447): #saturation -> ''.
-        // ST (ControlGallery.st:1448): #luminosity -> ''.
-        // ST (ControlGallery.st:1449): #isDarkTheme -> false.
-        // ST (ControlGallery.st:1450): #status -> 'Light theme'.
-        // ST (ControlGallery.st:1451): #isFlyoutOpen -> false
-        // ST (ControlGallery.st:1452): }
+        // ST (ControlGallery.st:1538): ^ #{
+        // ST (ControlGallery.st:1539): #red -> ''.
+        // ST (ControlGallery.st:1540): #green -> ''.
+        // ST (ControlGallery.st:1541): #blue -> ''.
+        // ST (ControlGallery.st:1542): #hue -> ''.
+        // ST (ControlGallery.st:1543): #saturation -> ''.
+        // ST (ControlGallery.st:1544): #luminosity -> ''.
+        // ST (ControlGallery.st:1545): #isDarkTheme -> false.
+        // ST (ControlGallery.st:1546): #status -> 'Light theme'.
+        // ST (ControlGallery.st:1547): #isFlyoutOpen -> false
+        // ST (ControlGallery.st:1548): }
         // Smalltalk: init
         return ssDict(listOf(TalkDSLSymbol("red") to "", TalkDSLSymbol("green") to "", TalkDSLSymbol("blue") to "", TalkDSLSymbol("hue") to "", TalkDSLSymbol("saturation") to "", TalkDSLSymbol("luminosity") to "", TalkDSLSymbol("isDarkTheme") to false, TalkDSLSymbol("status") to "Light theme", TalkDSLSymbol("isFlyoutOpen") to false))
     }
 
-    // Source: ControlGallery.st:1456
+    // Source: ControlGallery.st:1552
     override fun updateModel(msg: Any?, model: Any?): Any? {
-        // ST (ControlGallery.st:1457): rawType := msg at: #type.
-        // ST (ControlGallery.st:1458): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
-        // ST (ControlGallery.st:1459): ^ msgType match: #{
-        // ST (ControlGallery.st:1460): #closeFlyout -> [
-        // ST (ControlGallery.st:1461): model at: #isFlyoutOpen putImmutable: false
-        // ST (ControlGallery.st:1462): ].
-        // ST (ControlGallery.st:1463): #toggleFlyout -> [
-        // ST (ControlGallery.st:1464): model at: #isFlyoutOpen putImmutable: ((model at: #isFlyoutOpen) ifTrue: [ false ] ifFalse: [ true ])
-        // ST (ControlGallery.st:1465): ].
-        // ST (ControlGallery.st:1466): #selectMenuItem -> [
-        // ST (ControlGallery.st:1467): model at: #isFlyoutOpen putImmutable: false
-        // ST (ControlGallery.st:1468): ].
-        // ST (ControlGallery.st:1469): #switch_Toggled -> [
-        // ST (ControlGallery.st:1470): | next dark |
-        // ST (ControlGallery.st:1471): dark := (msg at: #value) == true.
-        // ST (ControlGallery.st:1472): next := model at: #isDarkTheme putImmutable: dark.
-        // ST (ControlGallery.st:1473): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
-        // ST (ControlGallery.st:1474): ].
-        // ST (ControlGallery.st:1475): #_ -> [ model ]
-        // ST (ControlGallery.st:1476): }
+        // ST (ControlGallery.st:1553): rawType := msg at: #type.
+        // ST (ControlGallery.st:1554): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
+        // ST (ControlGallery.st:1555): ^ msgType match: #{
+        // ST (ControlGallery.st:1556): #closeFlyout -> [
+        // ST (ControlGallery.st:1557): model at: #isFlyoutOpen putImmutable: false
+        // ST (ControlGallery.st:1558): ].
+        // ST (ControlGallery.st:1559): #toggleFlyout -> [
+        // ST (ControlGallery.st:1560): model at: #isFlyoutOpen putImmutable: ((model at: #isFlyoutOpen) ifTrue: [ false ] ifFalse: [ true ])
+        // ST (ControlGallery.st:1561): ].
+        // ST (ControlGallery.st:1562): #selectMenuItem -> [
+        // ST (ControlGallery.st:1563): model at: #isFlyoutOpen putImmutable: false
+        // ST (ControlGallery.st:1564): ].
+        // ST (ControlGallery.st:1565): #switch_Toggled -> [
+        // ST (ControlGallery.st:1566): | next dark |
+        // ST (ControlGallery.st:1567): dark := (msg at: #value) == true.
+        // ST (ControlGallery.st:1568): next := model at: #isDarkTheme putImmutable: dark.
+        // ST (ControlGallery.st:1569): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
+        // ST (ControlGallery.st:1570): ].
+        // ST (ControlGallery.st:1571): #_ -> [ model ]
+        // ST (ControlGallery.st:1572): }
         // Smalltalk: update:model:
         var rawType: Any? = null
         var msgType: Any? = null
@@ -3135,231 +3296,231 @@ open class MigratedFlyoutApp : TalkDSLMVUApp() {
         return ssMatch(msgType, listOf(TalkDSLSymbol("closeFlyout") to { ssAtPutImmutable(model, TalkDSLSymbol("isFlyoutOpen"), false) }, TalkDSLSymbol("toggleFlyout") to { ssAtPutImmutable(model, TalkDSLSymbol("isFlyoutOpen"), (if (ssBool(ssAt(model, TalkDSLSymbol("isFlyoutOpen")))) ssCallBlock({ false }) else ssCallBlock({ true }))) }, TalkDSLSymbol("selectMenuItem") to { ssAtPutImmutable(model, TalkDSLSymbol("isFlyoutOpen"), false) }, TalkDSLSymbol("switch_Toggled") to { var next: Any? = null; var dark: Any? = null; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); ssAtPutImmutable(next, TalkDSLSymbol("status"), (if (ssBool(dark)) ssCallBlock({ "Dark theme" }) else ssCallBlock({ "Light theme" }))) }, TalkDSLSymbol("_") to { model }))
     }
 
-    // Source: ControlGallery.st:1481
+    // Source: ControlGallery.st:1577
     override fun viewDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (ControlGallery.st:1482): ^ Flyout new
-        // ST (ControlGallery.st:1483): isOpen: (model at: #isFlyoutOpen);
-        // ST (ControlGallery.st:1484): paneWidth: 280;
-        // ST (ControlGallery.st:1485): onDismiss: [ dispatch value: #closeFlyout ];
-        // ST (ControlGallery.st:1486): flyout: (VerticalStack new
-        // ST (ControlGallery.st:1487): equalChildren: true;
-        // ST (ControlGallery.st:1488): spacing: 12;
-        // ST (ControlGallery.st:1489): padding: '12,16,12,0';
-        // ST (ControlGallery.st:1490): backgroundColor: '#FFFFFF';
-        // ST (ControlGallery.st:1491): add: (VerticalStack new
-        // ST (ControlGallery.st:1492): padding: '8,0';
-        // ST (ControlGallery.st:1493): spacing: 6;
-        // ST (ControlGallery.st:1494): rowWeight: 0;
-        // ST (ControlGallery.st:1495): add: (Label new
-        // ST (ControlGallery.st:1496): text: 'PAGES';
-        // ST (ControlGallery.st:1497): margin: '0,4';
-        // ST (ControlGallery.st:1498): fontSize: 12;
-        // ST (ControlGallery.st:1499): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:1500): characterSpacing: 1.2;
-        // ST (ControlGallery.st:1501): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-        // ST (ControlGallery.st:1502): yourself);
-        // ST (ControlGallery.st:1503): add: (Label new
-        // ST (ControlGallery.st:1504): text: 'FlyoutPage';
-        // ST (ControlGallery.st:1505): margin: '0,4';
-        // ST (ControlGallery.st:1506): fontSize: 28;
-        // ST (ControlGallery.st:1507): fontFamily: 'InterBold';
-        // ST (ControlGallery.st:1508): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:1509): yourself);
-        // ST (ControlGallery.st:1510): add: (Label new
-        // ST (ControlGallery.st:1511): text: 'Pick a color to show it in the detail page.';
-        // ST (ControlGallery.st:1512): margin: '0,4';
-        // ST (ControlGallery.st:1513): fontSize: 13;
-        // ST (ControlGallery.st:1514): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:1515): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:1516): yourself);
-        // ST (ControlGallery.st:1517): yourself);
-        // ST (ControlGallery.st:1518): add: (ScrollView new
-        // ST (ControlGallery.st:1519): rowWeight: 1;
-        // ST (ControlGallery.st:1520): add: (VerticalStack new
-        // ST (ControlGallery.st:1521): spacing: 0;
-        // ST (ControlGallery.st:1522): add: (self itemRows: (model at: #items) dispatch: dispatch);
-        // ST (ControlGallery.st:1523): yourself);
-        // ST (ControlGallery.st:1524): yourself);
-        // ST (ControlGallery.st:1525): yourself);
-        // ST (ControlGallery.st:1526): detail: (VerticalStack new
-        // ST (ControlGallery.st:1527): spacing: 0;
-        // ST (ControlGallery.st:1528): backgroundColor: '#FFFFFF';
-        // ST (ControlGallery.st:1529): add: (VerticalStack new
-        // ST (ControlGallery.st:1530): spacing: 0;
-        // ST (ControlGallery.st:1531): backgroundColor: '#FFFFFF';
-        // ST (ControlGallery.st:1532): add: (Label new text: '{Binding Name}'; fontSize: 17; bold; color: '#1C1C1E'; padding: 12; yourself);
-        // ST (ControlGallery.st:1533): yourself);
-        // ST (ControlGallery.st:1534): add: (ScrollView new
-        // ST (ControlGallery.st:1535): backgroundColor: '#FFFFFF';
-        // ST (ControlGallery.st:1536): add: (VerticalStack new
-        // ST (ControlGallery.st:1537): spacing: 24;
-        // ST (ControlGallery.st:1538): padding: '20,24';
-        // ST (ControlGallery.st:1539): add: (Card new
-        // ST (ControlGallery.st:1540): padding: 16;
-        // ST (ControlGallery.st:1541): margin: 8;
-        // ST (ControlGallery.st:1542): cornerRadius: 32;
-        // ST (ControlGallery.st:1543): width: 160;
-        // ST (ControlGallery.st:1544): height: 160;
-        // ST (ControlGallery.st:1545): alignment: #center;
-        // ST (ControlGallery.st:1546): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-        // ST (ControlGallery.st:1547): borderThickness: 0;
-        // ST (ControlGallery.st:1548): yourself);
-        // ST (ControlGallery.st:1549): add: (Card new
-        // ST (ControlGallery.st:1550): padding: 20;
-        // ST (ControlGallery.st:1551): margin: 8;
-        // ST (ControlGallery.st:1552): cornerRadius: 24;
-        // ST (ControlGallery.st:1553): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
-        // ST (ControlGallery.st:1554): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-        // ST (ControlGallery.st:1555): borderThickness: 1;
-        // ST (ControlGallery.st:1556): add: (VerticalStack new
-        // ST (ControlGallery.st:1557): spacing: 8;
-        // ST (ControlGallery.st:1558): add: (DockPanel new
-        // ST (ControlGallery.st:1559): equalChildren: true;
-        // ST (ControlGallery.st:1560): spacing: 16;
-        // ST (ControlGallery.st:1561): add: (VerticalStack new
-        // ST (ControlGallery.st:1562): spacing: 6;
-        // ST (ControlGallery.st:1563): add: (Label new
-        // ST (ControlGallery.st:1564): text: 'RGB';
-        // ST (ControlGallery.st:1565): margin: '0,4';
-        // ST (ControlGallery.st:1566): fontSize: 12;
-        // ST (ControlGallery.st:1567): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:1568): characterSpacing: 1.2;
-        // ST (ControlGallery.st:1569): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-        // ST (ControlGallery.st:1570): yourself);
-        // ST (ControlGallery.st:1571): add: (Label new
-        // ST (ControlGallery.st:1572): text: ('R = ', (model at: #red) asString);
-        // ST (ControlGallery.st:1573): margin: '0,4';
-        // ST (ControlGallery.st:1574): fontSize: 16;
-        // ST (ControlGallery.st:1575): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:1576): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:1577): yourself);
-        // ST (ControlGallery.st:1578): add: (Label new
-        // ST (ControlGallery.st:1579): text: ('G = ', (model at: #green) asString);
-        // ST (ControlGallery.st:1580): margin: '0,4';
-        // ST (ControlGallery.st:1581): fontSize: 16;
-        // ST (ControlGallery.st:1582): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:1583): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:1584): yourself);
-        // ST (ControlGallery.st:1585): add: (Label new
-        // ST (ControlGallery.st:1586): text: ('B = ', (model at: #blue) asString);
-        // ST (ControlGallery.st:1587): margin: '0,4';
-        // ST (ControlGallery.st:1588): fontSize: 16;
-        // ST (ControlGallery.st:1589): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:1590): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:1591): yourself);
-        // ST (ControlGallery.st:1592): yourself);
-        // ST (ControlGallery.st:1593): add: (VerticalStack new
-        // ST (ControlGallery.st:1594): spacing: 6;
-        // ST (ControlGallery.st:1595): add: (Label new
-        // ST (ControlGallery.st:1596): text: 'HSL';
-        // ST (ControlGallery.st:1597): margin: '0,4';
-        // ST (ControlGallery.st:1598): fontSize: 12;
-        // ST (ControlGallery.st:1599): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:1600): characterSpacing: 1.2;
-        // ST (ControlGallery.st:1601): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-        // ST (ControlGallery.st:1602): yourself);
-        // ST (ControlGallery.st:1603): add: (Label new
-        // ST (ControlGallery.st:1604): text: ('Hue = ', (model at: #hue) asString);
-        // ST (ControlGallery.st:1605): margin: '0,4';
-        // ST (ControlGallery.st:1606): fontSize: 16;
-        // ST (ControlGallery.st:1607): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:1608): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:1609): yourself);
-        // ST (ControlGallery.st:1610): add: (Label new
-        // ST (ControlGallery.st:1611): text: ('Saturation = ', (model at: #saturation) asString);
-        // ST (ControlGallery.st:1612): margin: '0,4';
-        // ST (ControlGallery.st:1613): fontSize: 16;
-        // ST (ControlGallery.st:1614): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:1615): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:1616): yourself);
-        // ST (ControlGallery.st:1617): add: (Label new
-        // ST (ControlGallery.st:1618): text: ('Luminosity = ', (model at: #luminosity) asString);
-        // ST (ControlGallery.st:1619): margin: '0,4';
-        // ST (ControlGallery.st:1620): fontSize: 16;
-        // ST (ControlGallery.st:1621): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:1622): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:1623): yourself);
-        // ST (ControlGallery.st:1624): yourself);
-        // ST (ControlGallery.st:1625): yourself);
-        // ST (ControlGallery.st:1626): yourself);
-        // ST (ControlGallery.st:1627): yourself);
-        // ST (ControlGallery.st:1628): add: (Button new
-        // ST (ControlGallery.st:1629): text: 'Choose a color';
-        // ST (ControlGallery.st:1630): padding: '20,12';
-        // ST (ControlGallery.st:1631): cornerRadius: 14;
-        // ST (ControlGallery.st:1632): backgroundColor: '{AppThemeBinding Light=#ECE7FF, Dark=#2D2363}';
-        // ST (ControlGallery.st:1633): fontSize: 16;
-        // ST (ControlGallery.st:1634): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:1635): foregroundColor: '{AppThemeBinding Light=#2A1077, Dark=#E5DEFF}';
-        // ST (ControlGallery.st:1636): alignment: #stretch;
-        // ST (ControlGallery.st:1637): minimumWidth: 48;
-        // ST (ControlGallery.st:1638): onTap: [ dispatch value: #showFlyoutClicked ];
-        // ST (ControlGallery.st:1639): yourself);
-        // ST (ControlGallery.st:1640): yourself);
-        // ST (ControlGallery.st:1641): yourself);
-        // ST (ControlGallery.st:1642): yourself);
-        // ST (ControlGallery.st:1643): yourself
+        // ST (ControlGallery.st:1578): ^ Flyout new
+        // ST (ControlGallery.st:1579): isOpen: (model at: #isFlyoutOpen);
+        // ST (ControlGallery.st:1580): paneWidth: 280;
+        // ST (ControlGallery.st:1581): onDismiss: [ dispatch value: #closeFlyout ];
+        // ST (ControlGallery.st:1582): flyout: (VerticalStack new
+        // ST (ControlGallery.st:1583): equalChildren: true;
+        // ST (ControlGallery.st:1584): spacing: 12;
+        // ST (ControlGallery.st:1585): padding: '12,16,12,0';
+        // ST (ControlGallery.st:1586): backgroundColor: '#FFFFFF';
+        // ST (ControlGallery.st:1587): add: (VerticalStack new
+        // ST (ControlGallery.st:1588): padding: '8,0';
+        // ST (ControlGallery.st:1589): spacing: 6;
+        // ST (ControlGallery.st:1590): rowWeight: 0;
+        // ST (ControlGallery.st:1591): add: (Label new
+        // ST (ControlGallery.st:1592): text: 'PAGES';
+        // ST (ControlGallery.st:1593): margin: '0,4';
+        // ST (ControlGallery.st:1594): fontSize: 12;
+        // ST (ControlGallery.st:1595): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:1596): characterSpacing: 1.2;
+        // ST (ControlGallery.st:1597): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (ControlGallery.st:1598): yourself);
+        // ST (ControlGallery.st:1599): add: (Label new
+        // ST (ControlGallery.st:1600): text: 'FlyoutPage';
+        // ST (ControlGallery.st:1601): margin: '0,4';
+        // ST (ControlGallery.st:1602): fontSize: 28;
+        // ST (ControlGallery.st:1603): fontFamily: 'InterBold';
+        // ST (ControlGallery.st:1604): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:1605): yourself);
+        // ST (ControlGallery.st:1606): add: (Label new
+        // ST (ControlGallery.st:1607): text: 'Pick a color to show it in the detail page.';
+        // ST (ControlGallery.st:1608): margin: '0,4';
+        // ST (ControlGallery.st:1609): fontSize: 13;
+        // ST (ControlGallery.st:1610): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:1611): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:1612): yourself);
+        // ST (ControlGallery.st:1613): yourself);
+        // ST (ControlGallery.st:1614): add: (ScrollView new
+        // ST (ControlGallery.st:1615): rowWeight: 1;
+        // ST (ControlGallery.st:1616): add: (VerticalStack new
+        // ST (ControlGallery.st:1617): spacing: 0;
+        // ST (ControlGallery.st:1618): add: (self itemRows: (model at: #items) dispatch: dispatch);
+        // ST (ControlGallery.st:1619): yourself);
+        // ST (ControlGallery.st:1620): yourself);
+        // ST (ControlGallery.st:1621): yourself);
+        // ST (ControlGallery.st:1622): detail: (VerticalStack new
+        // ST (ControlGallery.st:1623): spacing: 0;
+        // ST (ControlGallery.st:1624): backgroundColor: '#FFFFFF';
+        // ST (ControlGallery.st:1625): add: (VerticalStack new
+        // ST (ControlGallery.st:1626): spacing: 0;
+        // ST (ControlGallery.st:1627): backgroundColor: '#FFFFFF';
+        // ST (ControlGallery.st:1628): add: (Label new text: '{Binding Name}'; fontSize: 17; bold; color: '#1C1C1E'; padding: 12; yourself);
+        // ST (ControlGallery.st:1629): yourself);
+        // ST (ControlGallery.st:1630): add: (ScrollView new
+        // ST (ControlGallery.st:1631): backgroundColor: '#FFFFFF';
+        // ST (ControlGallery.st:1632): add: (VerticalStack new
+        // ST (ControlGallery.st:1633): spacing: 24;
+        // ST (ControlGallery.st:1634): padding: '20,24';
+        // ST (ControlGallery.st:1635): add: (Card new
+        // ST (ControlGallery.st:1636): padding: 16;
+        // ST (ControlGallery.st:1637): margin: 8;
+        // ST (ControlGallery.st:1638): cornerRadius: 32;
+        // ST (ControlGallery.st:1639): width: 160;
+        // ST (ControlGallery.st:1640): height: 160;
+        // ST (ControlGallery.st:1641): alignment: #center;
+        // ST (ControlGallery.st:1642): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (ControlGallery.st:1643): borderThickness: 0;
+        // ST (ControlGallery.st:1644): yourself);
+        // ST (ControlGallery.st:1645): add: (Card new
+        // ST (ControlGallery.st:1646): padding: 20;
+        // ST (ControlGallery.st:1647): margin: 8;
+        // ST (ControlGallery.st:1648): cornerRadius: 24;
+        // ST (ControlGallery.st:1649): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
+        // ST (ControlGallery.st:1650): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (ControlGallery.st:1651): borderThickness: 1;
+        // ST (ControlGallery.st:1652): add: (VerticalStack new
+        // ST (ControlGallery.st:1653): spacing: 8;
+        // ST (ControlGallery.st:1654): add: (DockPanel new
+        // ST (ControlGallery.st:1655): equalChildren: true;
+        // ST (ControlGallery.st:1656): spacing: 16;
+        // ST (ControlGallery.st:1657): add: (VerticalStack new
+        // ST (ControlGallery.st:1658): spacing: 6;
+        // ST (ControlGallery.st:1659): add: (Label new
+        // ST (ControlGallery.st:1660): text: 'RGB';
+        // ST (ControlGallery.st:1661): margin: '0,4';
+        // ST (ControlGallery.st:1662): fontSize: 12;
+        // ST (ControlGallery.st:1663): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:1664): characterSpacing: 1.2;
+        // ST (ControlGallery.st:1665): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (ControlGallery.st:1666): yourself);
+        // ST (ControlGallery.st:1667): add: (Label new
+        // ST (ControlGallery.st:1668): text: ('R = ', (model at: #red) asString);
+        // ST (ControlGallery.st:1669): margin: '0,4';
+        // ST (ControlGallery.st:1670): fontSize: 16;
+        // ST (ControlGallery.st:1671): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:1672): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:1673): yourself);
+        // ST (ControlGallery.st:1674): add: (Label new
+        // ST (ControlGallery.st:1675): text: ('G = ', (model at: #green) asString);
+        // ST (ControlGallery.st:1676): margin: '0,4';
+        // ST (ControlGallery.st:1677): fontSize: 16;
+        // ST (ControlGallery.st:1678): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:1679): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:1680): yourself);
+        // ST (ControlGallery.st:1681): add: (Label new
+        // ST (ControlGallery.st:1682): text: ('B = ', (model at: #blue) asString);
+        // ST (ControlGallery.st:1683): margin: '0,4';
+        // ST (ControlGallery.st:1684): fontSize: 16;
+        // ST (ControlGallery.st:1685): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:1686): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:1687): yourself);
+        // ST (ControlGallery.st:1688): yourself);
+        // ST (ControlGallery.st:1689): add: (VerticalStack new
+        // ST (ControlGallery.st:1690): spacing: 6;
+        // ST (ControlGallery.st:1691): add: (Label new
+        // ST (ControlGallery.st:1692): text: 'HSL';
+        // ST (ControlGallery.st:1693): margin: '0,4';
+        // ST (ControlGallery.st:1694): fontSize: 12;
+        // ST (ControlGallery.st:1695): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:1696): characterSpacing: 1.2;
+        // ST (ControlGallery.st:1697): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (ControlGallery.st:1698): yourself);
+        // ST (ControlGallery.st:1699): add: (Label new
+        // ST (ControlGallery.st:1700): text: ('Hue = ', (model at: #hue) asString);
+        // ST (ControlGallery.st:1701): margin: '0,4';
+        // ST (ControlGallery.st:1702): fontSize: 16;
+        // ST (ControlGallery.st:1703): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:1704): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:1705): yourself);
+        // ST (ControlGallery.st:1706): add: (Label new
+        // ST (ControlGallery.st:1707): text: ('Saturation = ', (model at: #saturation) asString);
+        // ST (ControlGallery.st:1708): margin: '0,4';
+        // ST (ControlGallery.st:1709): fontSize: 16;
+        // ST (ControlGallery.st:1710): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:1711): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:1712): yourself);
+        // ST (ControlGallery.st:1713): add: (Label new
+        // ST (ControlGallery.st:1714): text: ('Luminosity = ', (model at: #luminosity) asString);
+        // ST (ControlGallery.st:1715): margin: '0,4';
+        // ST (ControlGallery.st:1716): fontSize: 16;
+        // ST (ControlGallery.st:1717): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:1718): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:1719): yourself);
+        // ST (ControlGallery.st:1720): yourself);
+        // ST (ControlGallery.st:1721): yourself);
+        // ST (ControlGallery.st:1722): yourself);
+        // ST (ControlGallery.st:1723): yourself);
+        // ST (ControlGallery.st:1724): add: (Button new
+        // ST (ControlGallery.st:1725): text: 'Choose a color';
+        // ST (ControlGallery.st:1726): padding: '20,12';
+        // ST (ControlGallery.st:1727): cornerRadius: 14;
+        // ST (ControlGallery.st:1728): backgroundColor: '{AppThemeBinding Light=#ECE7FF, Dark=#2D2363}';
+        // ST (ControlGallery.st:1729): fontSize: 16;
+        // ST (ControlGallery.st:1730): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:1731): foregroundColor: '{AppThemeBinding Light=#2A1077, Dark=#E5DEFF}';
+        // ST (ControlGallery.st:1732): alignment: #stretch;
+        // ST (ControlGallery.st:1733): minimumWidth: 48;
+        // ST (ControlGallery.st:1734): onTap: [ dispatch value: #showFlyoutClicked ];
+        // ST (ControlGallery.st:1735): yourself);
+        // ST (ControlGallery.st:1736): yourself);
+        // ST (ControlGallery.st:1737): yourself);
+        // ST (ControlGallery.st:1738): yourself);
+        // ST (ControlGallery.st:1739): yourself
         // Smalltalk: view:dispatch:
         return run { val _r1: Any? = TalkDSLWidget("Flyout"); ssWidgetProp(_r1, "isOpen", ssAt(model, TalkDSLSymbol("isFlyoutOpen"))); ssWidgetProp(_r1, "paneWidth", 280); ssWidgetProp(_r1, "onDismiss", { ssCallBlock(dispatch, TalkDSLSymbol("closeFlyout")) }); ssWidgetSetChild(_r1, 0, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "equalChildren", true); ssWidgetProp(_r2, "spacing", 12); ssWidgetProp(_r2, "padding", "12,16,12,0"); ssWidgetProp(_r2, "backgroundColor", "#FFFFFF"); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r3, "padding", "8,0"); ssWidgetProp(_r3, "spacing", 6); ssWidgetProp(_r3, "rowWeight", 0); ssWidgetAdd(_r3, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", "PAGES"); ssWidgetProp(_r4, "margin", "0,4"); ssWidgetProp(_r4, "fontSize", 12); ssWidgetProp(_r4, "fontFamily", "InterSemiBold"); ssWidgetProp(_r4, "characterSpacing", 1.2); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r4 }); ssWidgetAdd(_r3, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "FlyoutPage"); ssWidgetProp(_r5, "margin", "0,4"); ssWidgetProp(_r5, "fontSize", 28); ssWidgetProp(_r5, "fontFamily", "InterBold"); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r5 }); ssWidgetAdd(_r3, run { val _r6: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r6, "text", "Pick a color to show it in the detail page."); ssWidgetProp(_r6, "margin", "0,4"); ssWidgetProp(_r6, "fontSize", 13); ssWidgetProp(_r6, "fontFamily", "InterRegular"); ssWidgetProp(_r6, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r6 }); _r3 }); ssWidgetAdd(_r2, run { val _r7: Any? = TalkDSLWidget("ScrollView"); ssWidgetProp(_r7, "rowWeight", 1); ssWidgetAdd(_r7, run { val _r8: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r8, "spacing", 0); ssWidgetAdd(_r8, ssSend(this, "itemRowsDispatch", ssAt(model, TalkDSLSymbol("items")), dispatch)); _r8 }); _r7 }); _r2 }); ssWidgetSetChild(_r1, 1, run { val _r9: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r9, "spacing", 0); ssWidgetProp(_r9, "backgroundColor", "#FFFFFF"); ssWidgetAdd(_r9, run { val _r10: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r10, "spacing", 0); ssWidgetProp(_r10, "backgroundColor", "#FFFFFF"); ssWidgetAdd(_r10, run { val _r11: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r11, "text", "{Binding Name}"); ssWidgetProp(_r11, "fontSize", 17); ssWidgetFlag(_r11, "bold"); ssWidgetProp(_r11, "color", "#1C1C1E"); ssWidgetProp(_r11, "padding", 12); _r11 }); _r10 }); ssWidgetAdd(_r9, run { val _r12: Any? = TalkDSLWidget("ScrollView"); ssWidgetProp(_r12, "backgroundColor", "#FFFFFF"); ssWidgetAdd(_r12, run { val _r13: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r13, "spacing", 24); ssWidgetProp(_r13, "padding", "20,24"); ssWidgetAdd(_r13, run { val _r14: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r14, "padding", 16); ssWidgetProp(_r14, "margin", 8); ssWidgetProp(_r14, "cornerRadius", 32); ssWidgetProp(_r14, "width", 160); ssWidgetProp(_r14, "height", 160); ssWidgetProp(_r14, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r14, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r14, "borderThickness", 0); _r14 }); ssWidgetAdd(_r13, run { val _r15: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r15, "padding", 20); ssWidgetProp(_r15, "margin", 8); ssWidgetProp(_r15, "cornerRadius", 24); ssWidgetProp(_r15, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); ssWidgetProp(_r15, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r15, "borderThickness", 1); ssWidgetAdd(_r15, run { val _r16: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r16, "spacing", 8); ssWidgetAdd(_r16, run { val _r17: Any? = TalkDSLWidget("DockPanel"); ssWidgetProp(_r17, "equalChildren", true); ssWidgetProp(_r17, "spacing", 16); ssWidgetAdd(_r17, run { val _r18: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r18, "spacing", 6); ssWidgetAdd(_r18, run { val _r19: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r19, "text", "RGB"); ssWidgetProp(_r19, "margin", "0,4"); ssWidgetProp(_r19, "fontSize", 12); ssWidgetProp(_r19, "fontFamily", "InterSemiBold"); ssWidgetProp(_r19, "characterSpacing", 1.2); ssWidgetProp(_r19, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r19 }); ssWidgetAdd(_r18, run { val _r20: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r20, "text", ssConcat("R = ", ssAsString(ssAt(model, TalkDSLSymbol("red"))))); ssWidgetProp(_r20, "margin", "0,4"); ssWidgetProp(_r20, "fontSize", 16); ssWidgetProp(_r20, "fontFamily", "InterRegular"); ssWidgetProp(_r20, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r20 }); ssWidgetAdd(_r18, run { val _r21: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r21, "text", ssConcat("G = ", ssAsString(ssAt(model, TalkDSLSymbol("green"))))); ssWidgetProp(_r21, "margin", "0,4"); ssWidgetProp(_r21, "fontSize", 16); ssWidgetProp(_r21, "fontFamily", "InterRegular"); ssWidgetProp(_r21, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r21 }); ssWidgetAdd(_r18, run { val _r22: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r22, "text", ssConcat("B = ", ssAsString(ssAt(model, TalkDSLSymbol("blue"))))); ssWidgetProp(_r22, "margin", "0,4"); ssWidgetProp(_r22, "fontSize", 16); ssWidgetProp(_r22, "fontFamily", "InterRegular"); ssWidgetProp(_r22, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r22 }); _r18 }); ssWidgetAdd(_r17, run { val _r23: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r23, "spacing", 6); ssWidgetAdd(_r23, run { val _r24: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r24, "text", "HSL"); ssWidgetProp(_r24, "margin", "0,4"); ssWidgetProp(_r24, "fontSize", 12); ssWidgetProp(_r24, "fontFamily", "InterSemiBold"); ssWidgetProp(_r24, "characterSpacing", 1.2); ssWidgetProp(_r24, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r24 }); ssWidgetAdd(_r23, run { val _r25: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r25, "text", ssConcat("Hue = ", ssAsString(ssAt(model, TalkDSLSymbol("hue"))))); ssWidgetProp(_r25, "margin", "0,4"); ssWidgetProp(_r25, "fontSize", 16); ssWidgetProp(_r25, "fontFamily", "InterRegular"); ssWidgetProp(_r25, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r25 }); ssWidgetAdd(_r23, run { val _r26: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r26, "text", ssConcat("Saturation = ", ssAsString(ssAt(model, TalkDSLSymbol("saturation"))))); ssWidgetProp(_r26, "margin", "0,4"); ssWidgetProp(_r26, "fontSize", 16); ssWidgetProp(_r26, "fontFamily", "InterRegular"); ssWidgetProp(_r26, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r26 }); ssWidgetAdd(_r23, run { val _r27: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r27, "text", ssConcat("Luminosity = ", ssAsString(ssAt(model, TalkDSLSymbol("luminosity"))))); ssWidgetProp(_r27, "margin", "0,4"); ssWidgetProp(_r27, "fontSize", 16); ssWidgetProp(_r27, "fontFamily", "InterRegular"); ssWidgetProp(_r27, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r27 }); _r23 }); _r17 }); _r16 }); _r15 }); ssWidgetAdd(_r13, run { val _r28: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r28, "text", "Choose a color"); ssWidgetProp(_r28, "padding", "20,12"); ssWidgetProp(_r28, "cornerRadius", 14); ssWidgetProp(_r28, "backgroundColor", "{AppThemeBinding Light=#ECE7FF, Dark=#2D2363}"); ssWidgetProp(_r28, "fontSize", 16); ssWidgetProp(_r28, "fontFamily", "InterSemiBold"); ssWidgetProp(_r28, "foregroundColor", "{AppThemeBinding Light=#2A1077, Dark=#E5DEFF}"); ssWidgetProp(_r28, "alignment", TalkDSLSymbol("stretch")); ssWidgetProp(_r28, "minimumWidth", 48); ssWidgetProp(_r28, "onTap", { ssCallBlock(dispatch, TalkDSLSymbol("showFlyoutClicked")) }); _r28 }); _r13 }); _r12 }); _r9 }); _r1 }
     }
 
-    // Source: ControlGallery.st:1647
+    // Source: ControlGallery.st:1743
     open fun itemRowsDispatch(items: Any?, dispatch: Any?): Any? {
-        // ST (ControlGallery.st:1648): ^ items inject: (VerticalStack new spacing: 0; yourself) into: [ :col :item |
-        // ST (ControlGallery.st:1649): col add: (self itemRow: item dispatch: dispatch)
-        // ST (ControlGallery.st:1650): ]
+        // ST (ControlGallery.st:1744): ^ items inject: (VerticalStack new spacing: 0; yourself) into: [ :col :item |
+        // ST (ControlGallery.st:1745): col add: (self itemRow: item dispatch: dispatch)
+        // ST (ControlGallery.st:1746): ]
         // Smalltalk: itemRows:dispatch:
         return ssInject(items, run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "spacing", 0); _r1 }, { col: Any?, item: Any? -> ssWidgetAdd(col, ssSend(this, "itemRowDispatch", item, dispatch)) })
     }
 
-    // Source: ControlGallery.st:1654
+    // Source: ControlGallery.st:1750
     open fun itemRowDispatch(item: Any?, dispatch: Any?): Any? {
-        // ST (ControlGallery.st:1655): ^ VerticalStack new
-        // ST (ControlGallery.st:1656): spacing: 8;
-        // ST (ControlGallery.st:1657): padding: '8,10';
-        // ST (ControlGallery.st:1658): add: (DockPanel new
-        // ST (ControlGallery.st:1659): spacing: 12;
-        // ST (ControlGallery.st:1660): add: (Card new
-        // ST (ControlGallery.st:1661): dock: #left;
-        // ST (ControlGallery.st:1662): cornerRadius: 8;
-        // ST (ControlGallery.st:1663): width: 24;
-        // ST (ControlGallery.st:1664): height: 24;
-        // ST (ControlGallery.st:1665): borderColor: '{AppThemeBinding Light={StaticResource OutlineStrongLight}, Dark={StaticResource OutlineStrongDark}}';
-        // ST (ControlGallery.st:1666): padding: 0;
-        // ST (ControlGallery.st:1667): yourself);
-        // ST (ControlGallery.st:1668): add: (Label new text: (item at: #name) asString; verticalAlignment: #center; color: '#17151F'; yourself);                        yourself);
-        // ST (ControlGallery.st:1669): yourself
+        // ST (ControlGallery.st:1751): ^ VerticalStack new
+        // ST (ControlGallery.st:1752): spacing: 8;
+        // ST (ControlGallery.st:1753): padding: '8,10';
+        // ST (ControlGallery.st:1754): add: (DockPanel new
+        // ST (ControlGallery.st:1755): spacing: 12;
+        // ST (ControlGallery.st:1756): add: (Card new
+        // ST (ControlGallery.st:1757): dock: #left;
+        // ST (ControlGallery.st:1758): cornerRadius: 8;
+        // ST (ControlGallery.st:1759): width: 24;
+        // ST (ControlGallery.st:1760): height: 24;
+        // ST (ControlGallery.st:1761): borderColor: '{AppThemeBinding Light={StaticResource OutlineStrongLight}, Dark={StaticResource OutlineStrongDark}}';
+        // ST (ControlGallery.st:1762): padding: 0;
+        // ST (ControlGallery.st:1763): yourself);
+        // ST (ControlGallery.st:1764): add: (Label new text: (item at: #name) asString; verticalAlignment: #center; color: '#17151F'; yourself);                        yourself);
+        // ST (ControlGallery.st:1765): yourself
         // Smalltalk: itemRow:dispatch:
         return run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "spacing", 8); ssWidgetProp(_r1, "padding", "8,10"); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("DockPanel"); ssWidgetProp(_r2, "spacing", 12); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r3, "dock", TalkDSLSymbol("left")); ssWidgetProp(_r3, "cornerRadius", 8); ssWidgetProp(_r3, "width", 24); ssWidgetProp(_r3, "height", 24); ssWidgetProp(_r3, "borderColor", "{AppThemeBinding Light={StaticResource OutlineStrongLight}, Dark={StaticResource OutlineStrongDark}}"); ssWidgetProp(_r3, "padding", 0); _r3 }); ssWidgetAdd(_r2, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", ssAsString(ssAt(item, TalkDSLSymbol("name")))); ssWidgetProp(_r4, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetProp(_r4, "color", "#17151F"); _r4 }); _r2 }); _r1 }
     }
 }
 
-// Source: ControlGallery.st:1674
+// Source: ControlGallery.st:1770
 open class GraphicsViewDemoPageApp : TalkDSLMVUApp() {
 
-    // Source: ControlGallery.st:1678
+    // Source: ControlGallery.st:1774
     override fun init(): Any? {
-        // ST (ControlGallery.st:1679): ^ #{
-        // ST (ControlGallery.st:1680): #isDarkTheme -> false.
-        // ST (ControlGallery.st:1681): #status -> 'Light theme'
-        // ST (ControlGallery.st:1682): }
+        // ST (ControlGallery.st:1775): ^ #{
+        // ST (ControlGallery.st:1776): #isDarkTheme -> false.
+        // ST (ControlGallery.st:1777): #status -> 'Light theme'
+        // ST (ControlGallery.st:1778): }
         // Smalltalk: init
         return ssDict(listOf(TalkDSLSymbol("isDarkTheme") to false, TalkDSLSymbol("status") to "Light theme"))
     }
 
-    // Source: ControlGallery.st:1686
+    // Source: ControlGallery.st:1782
     override fun updateModel(msg: Any?, model: Any?): Any? {
-        // ST (ControlGallery.st:1687): rawType := msg at: #type.
-        // ST (ControlGallery.st:1688): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
-        // ST (ControlGallery.st:1689): ^ msgType match: #{
-        // ST (ControlGallery.st:1690): #switch_Toggled -> [
-        // ST (ControlGallery.st:1691): | next dark |
-        // ST (ControlGallery.st:1692): dark := (msg at: #value) == true.
-        // ST (ControlGallery.st:1693): next := model at: #isDarkTheme putImmutable: dark.
-        // ST (ControlGallery.st:1694): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
-        // ST (ControlGallery.st:1695): ].
-        // ST (ControlGallery.st:1696): #_ -> [ model ]
-        // ST (ControlGallery.st:1697): }
+        // ST (ControlGallery.st:1783): rawType := msg at: #type.
+        // ST (ControlGallery.st:1784): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
+        // ST (ControlGallery.st:1785): ^ msgType match: #{
+        // ST (ControlGallery.st:1786): #switch_Toggled -> [
+        // ST (ControlGallery.st:1787): | next dark |
+        // ST (ControlGallery.st:1788): dark := (msg at: #value) == true.
+        // ST (ControlGallery.st:1789): next := model at: #isDarkTheme putImmutable: dark.
+        // ST (ControlGallery.st:1790): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
+        // ST (ControlGallery.st:1791): ].
+        // ST (ControlGallery.st:1792): #_ -> [ model ]
+        // ST (ControlGallery.st:1793): }
         // Smalltalk: update:model:
         var rawType: Any? = null
         var msgType: Any? = null
@@ -3368,88 +3529,88 @@ open class GraphicsViewDemoPageApp : TalkDSLMVUApp() {
         return ssMatch(msgType, listOf(TalkDSLSymbol("switch_Toggled") to { var next: Any? = null; var dark: Any? = null; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); ssAtPutImmutable(next, TalkDSLSymbol("status"), (if (ssBool(dark)) ssCallBlock({ "Dark theme" }) else ssCallBlock({ "Light theme" }))) }, TalkDSLSymbol("_") to { model }))
     }
 
-    // Source: ControlGallery.st:1702
+    // Source: ControlGallery.st:1798
     override fun viewDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (ControlGallery.st:1703): ^ VerticalStack new
-        // ST (ControlGallery.st:1704): pageKey: #graphicsViewDemo;
-        // ST (ControlGallery.st:1705): spacing: 16;
-        // ST (ControlGallery.st:1706): padding: '20,8,20,24';
-        // ST (ControlGallery.st:1707): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
-        // ST (ControlGallery.st:1708): add: (VerticalStack new
-        // ST (ControlGallery.st:1709): spacing: 6;
-        // ST (ControlGallery.st:1710): add: (Label new
-        // ST (ControlGallery.st:1711): text: 'SHAPES & GRAPHICS';
-        // ST (ControlGallery.st:1712): margin: '0,4';
-        // ST (ControlGallery.st:1713): fontSize: 12;
-        // ST (ControlGallery.st:1714): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:1715): characterSpacing: 1.2;
-        // ST (ControlGallery.st:1716): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-        // ST (ControlGallery.st:1717): yourself);
-        // ST (ControlGallery.st:1718): add: (Label new
-        // ST (ControlGallery.st:1719): text: 'GraphicsView';
-        // ST (ControlGallery.st:1720): margin: '0,4';
-        // ST (ControlGallery.st:1721): fontSize: 28;
-        // ST (ControlGallery.st:1722): fontFamily: 'InterBold';
-        // ST (ControlGallery.st:1723): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:1724): yourself);
-        // ST (ControlGallery.st:1725): add: (Label new
-        // ST (ControlGallery.st:1726): text: 'Draw 2D graphics on a canvas. This clock is drawn by an IDrawable.';
-        // ST (ControlGallery.st:1727): margin: '0,4';
-        // ST (ControlGallery.st:1728): fontSize: 16;
-        // ST (ControlGallery.st:1729): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:1730): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:1731): yourself);
-        // ST (ControlGallery.st:1732): yourself);
-        // ST (ControlGallery.st:1733): add: (Card new
-        // ST (ControlGallery.st:1734): padding: 20;
-        // ST (ControlGallery.st:1735): margin: 8;
-        // ST (ControlGallery.st:1736): cornerRadius: 24;
-        // ST (ControlGallery.st:1737): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
-        // ST (ControlGallery.st:1738): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-        // ST (ControlGallery.st:1739): borderThickness: 1;
-        // ST (ControlGallery.st:1740): add: (Card new
-        // ST (ControlGallery.st:1741): width: 200; height: 200;
-        // ST (ControlGallery.st:1742): cornerRadius: 100;
-        // ST (ControlGallery.st:1743): padding: 0;
-        // ST (ControlGallery.st:1744): borderThickness: 8;
-        // ST (ControlGallery.st:1745): borderColor: '#512BD4';
-        // ST (ControlGallery.st:1746): backgroundColor: '#ECE7FF';
-        // ST (ControlGallery.st:1747): alignment: #center;
-        // ST (ControlGallery.st:1748): add: (Label new text: '12:00'; fontSize: 28; fontFamily: 'InterBold'; color: '#512BD4'; alignment: #center; verticalAlignment: #center; yourself);
-        // ST (ControlGallery.st:1749): yourself);
-        // ST (ControlGallery.st:1750): yourself);
-        // ST (ControlGallery.st:1751): yourself
+        // ST (ControlGallery.st:1799): ^ VerticalStack new
+        // ST (ControlGallery.st:1800): pageKey: #graphicsViewDemo;
+        // ST (ControlGallery.st:1801): spacing: 16;
+        // ST (ControlGallery.st:1802): padding: '20,8,20,24';
+        // ST (ControlGallery.st:1803): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
+        // ST (ControlGallery.st:1804): add: (VerticalStack new
+        // ST (ControlGallery.st:1805): spacing: 6;
+        // ST (ControlGallery.st:1806): add: (Label new
+        // ST (ControlGallery.st:1807): text: 'SHAPES & GRAPHICS';
+        // ST (ControlGallery.st:1808): margin: '0,4';
+        // ST (ControlGallery.st:1809): fontSize: 12;
+        // ST (ControlGallery.st:1810): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:1811): characterSpacing: 1.2;
+        // ST (ControlGallery.st:1812): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (ControlGallery.st:1813): yourself);
+        // ST (ControlGallery.st:1814): add: (Label new
+        // ST (ControlGallery.st:1815): text: 'GraphicsView';
+        // ST (ControlGallery.st:1816): margin: '0,4';
+        // ST (ControlGallery.st:1817): fontSize: 28;
+        // ST (ControlGallery.st:1818): fontFamily: 'InterBold';
+        // ST (ControlGallery.st:1819): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:1820): yourself);
+        // ST (ControlGallery.st:1821): add: (Label new
+        // ST (ControlGallery.st:1822): text: 'Draw 2D graphics on a canvas. This clock is drawn by an IDrawable.';
+        // ST (ControlGallery.st:1823): margin: '0,4';
+        // ST (ControlGallery.st:1824): fontSize: 16;
+        // ST (ControlGallery.st:1825): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:1826): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:1827): yourself);
+        // ST (ControlGallery.st:1828): yourself);
+        // ST (ControlGallery.st:1829): add: (Card new
+        // ST (ControlGallery.st:1830): padding: 20;
+        // ST (ControlGallery.st:1831): margin: 8;
+        // ST (ControlGallery.st:1832): cornerRadius: 24;
+        // ST (ControlGallery.st:1833): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
+        // ST (ControlGallery.st:1834): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (ControlGallery.st:1835): borderThickness: 1;
+        // ST (ControlGallery.st:1836): add: (Card new
+        // ST (ControlGallery.st:1837): width: 200; height: 200;
+        // ST (ControlGallery.st:1838): cornerRadius: 100;
+        // ST (ControlGallery.st:1839): padding: 0;
+        // ST (ControlGallery.st:1840): borderThickness: 8;
+        // ST (ControlGallery.st:1841): borderColor: '#512BD4';
+        // ST (ControlGallery.st:1842): backgroundColor: '#ECE7FF';
+        // ST (ControlGallery.st:1843): alignment: #center;
+        // ST (ControlGallery.st:1844): add: (Label new text: '12:00'; fontSize: 28; fontFamily: 'InterBold'; color: '#512BD4'; alignment: #center; verticalAlignment: #center; yourself);
+        // ST (ControlGallery.st:1845): yourself);
+        // ST (ControlGallery.st:1846): yourself);
+        // ST (ControlGallery.st:1847): yourself
         // Smalltalk: view:dispatch:
         return run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("graphicsViewDemo")); ssWidgetProp(_r1, "spacing", 16); ssWidgetProp(_r1, "padding", "20,8,20,24"); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 6); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r3, "text", "SHAPES & GRAPHICS"); ssWidgetProp(_r3, "margin", "0,4"); ssWidgetProp(_r3, "fontSize", 12); ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); ssWidgetProp(_r3, "characterSpacing", 1.2); ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r3 }); ssWidgetAdd(_r2, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", "GraphicsView"); ssWidgetProp(_r4, "margin", "0,4"); ssWidgetProp(_r4, "fontSize", 28); ssWidgetProp(_r4, "fontFamily", "InterBold"); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r4 }); ssWidgetAdd(_r2, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "Draw 2D graphics on a canvas. This clock is drawn by an IDrawable."); ssWidgetProp(_r5, "margin", "0,4"); ssWidgetProp(_r5, "fontSize", 16); ssWidgetProp(_r5, "fontFamily", "InterRegular"); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r5 }); _r2 }); ssWidgetAdd(_r1, run { val _r6: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r6, "padding", 20); ssWidgetProp(_r6, "margin", 8); ssWidgetProp(_r6, "cornerRadius", 24); ssWidgetProp(_r6, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); ssWidgetProp(_r6, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r6, "borderThickness", 1); ssWidgetAdd(_r6, run { val _r7: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r7, "width", 200); ssWidgetProp(_r7, "height", 200); ssWidgetProp(_r7, "cornerRadius", 100); ssWidgetProp(_r7, "padding", 0); ssWidgetProp(_r7, "borderThickness", 8); ssWidgetProp(_r7, "borderColor", "#512BD4"); ssWidgetProp(_r7, "backgroundColor", "#ECE7FF"); ssWidgetProp(_r7, "alignment", TalkDSLSymbol("center")); ssWidgetAdd(_r7, run { val _r8: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r8, "text", "12:00"); ssWidgetProp(_r8, "fontSize", 28); ssWidgetProp(_r8, "fontFamily", "InterBold"); ssWidgetProp(_r8, "color", "#512BD4"); ssWidgetProp(_r8, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r8, "verticalAlignment", TalkDSLSymbol("center")); _r8 }); _r7 }); _r6 }); _r1 }
     }
 }
 
-// Source: ControlGallery.st:1756
+// Source: ControlGallery.st:1852
 open class GridDemoPageApp : TalkDSLMVUApp() {
 
-    // Source: ControlGallery.st:1760
+    // Source: ControlGallery.st:1856
     override fun init(): Any? {
-        // ST (ControlGallery.st:1761): ^ #{
-        // ST (ControlGallery.st:1762): #isDarkTheme -> false.
-        // ST (ControlGallery.st:1763): #status -> 'Light theme'
-        // ST (ControlGallery.st:1764): }
+        // ST (ControlGallery.st:1857): ^ #{
+        // ST (ControlGallery.st:1858): #isDarkTheme -> false.
+        // ST (ControlGallery.st:1859): #status -> 'Light theme'
+        // ST (ControlGallery.st:1860): }
         // Smalltalk: init
         return ssDict(listOf(TalkDSLSymbol("isDarkTheme") to false, TalkDSLSymbol("status") to "Light theme"))
     }
 
-    // Source: ControlGallery.st:1768
+    // Source: ControlGallery.st:1864
     override fun updateModel(msg: Any?, model: Any?): Any? {
-        // ST (ControlGallery.st:1769): rawType := msg at: #type.
-        // ST (ControlGallery.st:1770): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
-        // ST (ControlGallery.st:1771): ^ msgType match: #{
-        // ST (ControlGallery.st:1772): #switch_Toggled -> [
-        // ST (ControlGallery.st:1773): | next dark |
-        // ST (ControlGallery.st:1774): dark := (msg at: #value) == true.
-        // ST (ControlGallery.st:1775): next := model at: #isDarkTheme putImmutable: dark.
-        // ST (ControlGallery.st:1776): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
-        // ST (ControlGallery.st:1777): ].
-        // ST (ControlGallery.st:1778): #_ -> [ model ]
-        // ST (ControlGallery.st:1779): }
+        // ST (ControlGallery.st:1865): rawType := msg at: #type.
+        // ST (ControlGallery.st:1866): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
+        // ST (ControlGallery.st:1867): ^ msgType match: #{
+        // ST (ControlGallery.st:1868): #switch_Toggled -> [
+        // ST (ControlGallery.st:1869): | next dark |
+        // ST (ControlGallery.st:1870): dark := (msg at: #value) == true.
+        // ST (ControlGallery.st:1871): next := model at: #isDarkTheme putImmutable: dark.
+        // ST (ControlGallery.st:1872): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
+        // ST (ControlGallery.st:1873): ].
+        // ST (ControlGallery.st:1874): #_ -> [ model ]
+        // ST (ControlGallery.st:1875): }
         // Smalltalk: update:model:
         var rawType: Any? = null
         var msgType: Any? = null
@@ -3458,160 +3619,160 @@ open class GridDemoPageApp : TalkDSLMVUApp() {
         return ssMatch(msgType, listOf(TalkDSLSymbol("switch_Toggled") to { var next: Any? = null; var dark: Any? = null; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); ssAtPutImmutable(next, TalkDSLSymbol("status"), (if (ssBool(dark)) ssCallBlock({ "Dark theme" }) else ssCallBlock({ "Light theme" }))) }, TalkDSLSymbol("_") to { model }))
     }
 
-    // Source: ControlGallery.st:1784
+    // Source: ControlGallery.st:1880
     override fun viewDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (ControlGallery.st:1785): ^ VerticalStack new
-        // ST (ControlGallery.st:1786): pageKey: #gridDemo;
-        // ST (ControlGallery.st:1787): equalChildren: true;
-        // ST (ControlGallery.st:1788): spacing: 16;
-        // ST (ControlGallery.st:1789): padding: '20,8,20,24';
-        // ST (ControlGallery.st:1790): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
-        // ST (ControlGallery.st:1791): add: (VerticalStack new
-        // ST (ControlGallery.st:1792): spacing: 6;
-        // ST (ControlGallery.st:1793): rowWeight: 0;
-        // ST (ControlGallery.st:1794): add: (Label new
-        // ST (ControlGallery.st:1795): text: 'LAYOUTS';
-        // ST (ControlGallery.st:1796): margin: '0,4';
-        // ST (ControlGallery.st:1797): fontSize: 12;
-        // ST (ControlGallery.st:1798): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:1799): characterSpacing: 1.2;
-        // ST (ControlGallery.st:1800): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-        // ST (ControlGallery.st:1801): yourself);
-        // ST (ControlGallery.st:1802): add: (Label new
-        // ST (ControlGallery.st:1803): text: 'Grid';
-        // ST (ControlGallery.st:1804): margin: '0,4';
-        // ST (ControlGallery.st:1805): fontSize: 28;
-        // ST (ControlGallery.st:1806): fontFamily: 'InterBold';
-        // ST (ControlGallery.st:1807): color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
-        // ST (ControlGallery.st:1808): yourself);
-        // ST (ControlGallery.st:1809): add: (Label new
-        // ST (ControlGallery.st:1810): text: 'Arrange children in rows and columns with auto, star, and fixed sizes.';
-        // ST (ControlGallery.st:1811): margin: '0,4';
-        // ST (ControlGallery.st:1812): fontSize: 16;
-        // ST (ControlGallery.st:1813): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:1814): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:1815): yourself);
-        // ST (ControlGallery.st:1816): yourself);
-        // ST (ControlGallery.st:1817): add: (Card new
-        // ST (ControlGallery.st:1818): padding: 12;
-        // ST (ControlGallery.st:1819): cornerRadius: 24;
-        // ST (ControlGallery.st:1820): minHeight: 180;
-        // ST (ControlGallery.st:1821): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
-        // ST (ControlGallery.st:1822): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-        // ST (ControlGallery.st:1823): borderThickness: 1;
-        // ST (ControlGallery.st:1824): rowWeight: 1;
-        // ST (ControlGallery.st:1825): add: (Grid new
-        // ST (ControlGallery.st:1826): columns: 3;
-        // ST (ControlGallery.st:1827): rows: 3;
-        // ST (ControlGallery.st:1828): columnWidths: 'auto,*,100';
-        // ST (ControlGallery.st:1829): rowHeights: 'auto,*,100';
-        // ST (ControlGallery.st:1830): spacing: 8;
-        // ST (ControlGallery.st:1831): add: (Label new
-        // ST (ControlGallery.st:1832): text: 'Autosized cell';
-        // ST (ControlGallery.st:1833): padding: 8;
-        // ST (ControlGallery.st:1834): backgroundColor: '#1D4ED8';
-        // ST (ControlGallery.st:1835): fontSize: 16;
-        // ST (ControlGallery.st:1836): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:1837): color: '#FFFFFF';
-        // ST (ControlGallery.st:1838): row: 0;
-        // ST (ControlGallery.st:1839): column: 0;
-        // ST (ControlGallery.st:1840): yourself);
-        // ST (ControlGallery.st:1841): "MAUI Sky BoxView HeightRequest=0 — keep the star column without painting a strip."
-        // ST (ControlGallery.st:1842): add: (Spacer new
-        // ST (ControlGallery.st:1843): height: 0;
-        // ST (ControlGallery.st:1844): minLength: 0;
-        // ST (ControlGallery.st:1845): row: 0;
-        // ST (ControlGallery.st:1846): column: 1;
-        // ST (ControlGallery.st:1847): yourself);
-        // ST (ControlGallery.st:1848): add: (Card new
-        // ST (ControlGallery.st:1849): backgroundColor: '#7C5CFF';
-        // ST (ControlGallery.st:1850): borderThickness: 0;
-        // ST (ControlGallery.st:1851): padding: 0;
-        // ST (ControlGallery.st:1852): cornerRadius: 0;
-        // ST (ControlGallery.st:1853): row: 1;
-        // ST (ControlGallery.st:1854): column: 0;
-        // ST (ControlGallery.st:1855): yourself);
-        // ST (ControlGallery.st:1856): add: (Label new
-        // ST (ControlGallery.st:1857): text: 'Leftover space';
-        // ST (ControlGallery.st:1858): backgroundColor: '#5B21B6';
-        // ST (ControlGallery.st:1859): alignment: #center;
-        // ST (ControlGallery.st:1860): verticalAlignment: #center;
-        // ST (ControlGallery.st:1861): fontSize: 16;
-        // ST (ControlGallery.st:1862): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:1863): color: '#FFFFFF';
-        // ST (ControlGallery.st:1864): row: 1;
-        // ST (ControlGallery.st:1865): column: 1;
-        // ST (ControlGallery.st:1866): yourself);
-        // ST (ControlGallery.st:1867): add: (Label new
-        // ST (ControlGallery.st:1868): text: 'Span two rows (or more if you want)';
-        // ST (ControlGallery.st:1869): padding: 8;
-        // ST (ControlGallery.st:1870): backgroundColor: '#0F766E';
-        // ST (ControlGallery.st:1871): alignment: #center;
-        // ST (ControlGallery.st:1872): verticalAlignment: #center;
-        // ST (ControlGallery.st:1873): fontSize: 16;
-        // ST (ControlGallery.st:1874): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:1875): color: '#FFFFFF';
-        // ST (ControlGallery.st:1876): row: 0;
-        // ST (ControlGallery.st:1877): column: 2;
-        // ST (ControlGallery.st:1878): rowSpan: 2;
-        // ST (ControlGallery.st:1879): yourself);
-        // ST (ControlGallery.st:1880): add: (Label new
-        // ST (ControlGallery.st:1881): text: 'Span 2 columns';
-        // ST (ControlGallery.st:1882): backgroundColor: '#BE123C';
-        // ST (ControlGallery.st:1883): alignment: #center;
-        // ST (ControlGallery.st:1884): verticalAlignment: #center;
-        // ST (ControlGallery.st:1885): fontSize: 16;
-        // ST (ControlGallery.st:1886): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:1887): color: '#FFFFFF';
-        // ST (ControlGallery.st:1888): row: 2;
-        // ST (ControlGallery.st:1889): column: 0;
-        // ST (ControlGallery.st:1890): columnSpan: 2;
-        // ST (ControlGallery.st:1891): yourself);
-        // ST (ControlGallery.st:1892): add: (Label new
-        // ST (ControlGallery.st:1893): text: 'Fixed 100x100';
-        // ST (ControlGallery.st:1894): backgroundColor: '#BE185D';
-        // ST (ControlGallery.st:1895): alignment: #center;
-        // ST (ControlGallery.st:1896): verticalAlignment: #center;
-        // ST (ControlGallery.st:1897): fontSize: 16;
-        // ST (ControlGallery.st:1898): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:1899): color: '#FFFFFF';
-        // ST (ControlGallery.st:1900): row: 2;
-        // ST (ControlGallery.st:1901): column: 2;
-        // ST (ControlGallery.st:1902): yourself);
-        // ST (ControlGallery.st:1903): yourself);
+        // ST (ControlGallery.st:1881): ^ VerticalStack new
+        // ST (ControlGallery.st:1882): pageKey: #gridDemo;
+        // ST (ControlGallery.st:1883): equalChildren: true;
+        // ST (ControlGallery.st:1884): spacing: 16;
+        // ST (ControlGallery.st:1885): padding: '20,8,20,24';
+        // ST (ControlGallery.st:1886): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
+        // ST (ControlGallery.st:1887): add: (VerticalStack new
+        // ST (ControlGallery.st:1888): spacing: 6;
+        // ST (ControlGallery.st:1889): rowWeight: 0;
+        // ST (ControlGallery.st:1890): add: (Label new
+        // ST (ControlGallery.st:1891): text: 'LAYOUTS';
+        // ST (ControlGallery.st:1892): margin: '0,4';
+        // ST (ControlGallery.st:1893): fontSize: 12;
+        // ST (ControlGallery.st:1894): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:1895): characterSpacing: 1.2;
+        // ST (ControlGallery.st:1896): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (ControlGallery.st:1897): yourself);
+        // ST (ControlGallery.st:1898): add: (Label new
+        // ST (ControlGallery.st:1899): text: 'Grid';
+        // ST (ControlGallery.st:1900): margin: '0,4';
+        // ST (ControlGallery.st:1901): fontSize: 28;
+        // ST (ControlGallery.st:1902): fontFamily: 'InterBold';
+        // ST (ControlGallery.st:1903): color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
         // ST (ControlGallery.st:1904): yourself);
-        // ST (ControlGallery.st:1905): yourself
+        // ST (ControlGallery.st:1905): add: (Label new
+        // ST (ControlGallery.st:1906): text: 'Arrange children in rows and columns with auto, star, and fixed sizes.';
+        // ST (ControlGallery.st:1907): margin: '0,4';
+        // ST (ControlGallery.st:1908): fontSize: 16;
+        // ST (ControlGallery.st:1909): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:1910): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:1911): yourself);
+        // ST (ControlGallery.st:1912): yourself);
+        // ST (ControlGallery.st:1913): add: (Card new
+        // ST (ControlGallery.st:1914): padding: 12;
+        // ST (ControlGallery.st:1915): cornerRadius: 24;
+        // ST (ControlGallery.st:1916): minHeight: 180;
+        // ST (ControlGallery.st:1917): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
+        // ST (ControlGallery.st:1918): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (ControlGallery.st:1919): borderThickness: 1;
+        // ST (ControlGallery.st:1920): rowWeight: 1;
+        // ST (ControlGallery.st:1921): add: (Grid new
+        // ST (ControlGallery.st:1922): columns: 3;
+        // ST (ControlGallery.st:1923): rows: 3;
+        // ST (ControlGallery.st:1924): columnWidths: 'auto,*,100';
+        // ST (ControlGallery.st:1925): rowHeights: 'auto,*,100';
+        // ST (ControlGallery.st:1926): spacing: 8;
+        // ST (ControlGallery.st:1927): add: (Label new
+        // ST (ControlGallery.st:1928): text: 'Autosized cell';
+        // ST (ControlGallery.st:1929): padding: 8;
+        // ST (ControlGallery.st:1930): backgroundColor: '#1D4ED8';
+        // ST (ControlGallery.st:1931): fontSize: 16;
+        // ST (ControlGallery.st:1932): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:1933): color: '#FFFFFF';
+        // ST (ControlGallery.st:1934): row: 0;
+        // ST (ControlGallery.st:1935): column: 0;
+        // ST (ControlGallery.st:1936): yourself);
+        // ST (ControlGallery.st:1937): "MAUI Sky BoxView HeightRequest=0 — keep the star column without painting a strip."
+        // ST (ControlGallery.st:1938): add: (Spacer new
+        // ST (ControlGallery.st:1939): height: 0;
+        // ST (ControlGallery.st:1940): minLength: 0;
+        // ST (ControlGallery.st:1941): row: 0;
+        // ST (ControlGallery.st:1942): column: 1;
+        // ST (ControlGallery.st:1943): yourself);
+        // ST (ControlGallery.st:1944): add: (Card new
+        // ST (ControlGallery.st:1945): backgroundColor: '#7C5CFF';
+        // ST (ControlGallery.st:1946): borderThickness: 0;
+        // ST (ControlGallery.st:1947): padding: 0;
+        // ST (ControlGallery.st:1948): cornerRadius: 0;
+        // ST (ControlGallery.st:1949): row: 1;
+        // ST (ControlGallery.st:1950): column: 0;
+        // ST (ControlGallery.st:1951): yourself);
+        // ST (ControlGallery.st:1952): add: (Label new
+        // ST (ControlGallery.st:1953): text: 'Leftover space';
+        // ST (ControlGallery.st:1954): backgroundColor: '#5B21B6';
+        // ST (ControlGallery.st:1955): alignment: #center;
+        // ST (ControlGallery.st:1956): verticalAlignment: #center;
+        // ST (ControlGallery.st:1957): fontSize: 16;
+        // ST (ControlGallery.st:1958): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:1959): color: '#FFFFFF';
+        // ST (ControlGallery.st:1960): row: 1;
+        // ST (ControlGallery.st:1961): column: 1;
+        // ST (ControlGallery.st:1962): yourself);
+        // ST (ControlGallery.st:1963): add: (Label new
+        // ST (ControlGallery.st:1964): text: 'Span two rows (or more if you want)';
+        // ST (ControlGallery.st:1965): padding: 8;
+        // ST (ControlGallery.st:1966): backgroundColor: '#0F766E';
+        // ST (ControlGallery.st:1967): alignment: #center;
+        // ST (ControlGallery.st:1968): verticalAlignment: #center;
+        // ST (ControlGallery.st:1969): fontSize: 16;
+        // ST (ControlGallery.st:1970): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:1971): color: '#FFFFFF';
+        // ST (ControlGallery.st:1972): row: 0;
+        // ST (ControlGallery.st:1973): column: 2;
+        // ST (ControlGallery.st:1974): rowSpan: 2;
+        // ST (ControlGallery.st:1975): yourself);
+        // ST (ControlGallery.st:1976): add: (Label new
+        // ST (ControlGallery.st:1977): text: 'Span 2 columns';
+        // ST (ControlGallery.st:1978): backgroundColor: '#BE123C';
+        // ST (ControlGallery.st:1979): alignment: #center;
+        // ST (ControlGallery.st:1980): verticalAlignment: #center;
+        // ST (ControlGallery.st:1981): fontSize: 16;
+        // ST (ControlGallery.st:1982): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:1983): color: '#FFFFFF';
+        // ST (ControlGallery.st:1984): row: 2;
+        // ST (ControlGallery.st:1985): column: 0;
+        // ST (ControlGallery.st:1986): columnSpan: 2;
+        // ST (ControlGallery.st:1987): yourself);
+        // ST (ControlGallery.st:1988): add: (Label new
+        // ST (ControlGallery.st:1989): text: 'Fixed 100x100';
+        // ST (ControlGallery.st:1990): backgroundColor: '#BE185D';
+        // ST (ControlGallery.st:1991): alignment: #center;
+        // ST (ControlGallery.st:1992): verticalAlignment: #center;
+        // ST (ControlGallery.st:1993): fontSize: 16;
+        // ST (ControlGallery.st:1994): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:1995): color: '#FFFFFF';
+        // ST (ControlGallery.st:1996): row: 2;
+        // ST (ControlGallery.st:1997): column: 2;
+        // ST (ControlGallery.st:1998): yourself);
+        // ST (ControlGallery.st:1999): yourself);
+        // ST (ControlGallery.st:2000): yourself);
+        // ST (ControlGallery.st:2001): yourself
         // Smalltalk: view:dispatch:
         return run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("gridDemo")); ssWidgetProp(_r1, "equalChildren", true); ssWidgetProp(_r1, "spacing", 16); ssWidgetProp(_r1, "padding", "20,8,20,24"); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 6); ssWidgetProp(_r2, "rowWeight", 0); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r3, "text", "LAYOUTS"); ssWidgetProp(_r3, "margin", "0,4"); ssWidgetProp(_r3, "fontSize", 12); ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); ssWidgetProp(_r3, "characterSpacing", 1.2); ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r3 }); ssWidgetAdd(_r2, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", "Grid"); ssWidgetProp(_r4, "margin", "0,4"); ssWidgetProp(_r4, "fontSize", 28); ssWidgetProp(_r4, "fontFamily", "InterBold"); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r4 }); ssWidgetAdd(_r2, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "Arrange children in rows and columns with auto, star, and fixed sizes."); ssWidgetProp(_r5, "margin", "0,4"); ssWidgetProp(_r5, "fontSize", 16); ssWidgetProp(_r5, "fontFamily", "InterRegular"); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r5 }); _r2 }); ssWidgetAdd(_r1, run { val _r6: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r6, "padding", 12); ssWidgetProp(_r6, "cornerRadius", 24); ssWidgetProp(_r6, "minHeight", 180); ssWidgetProp(_r6, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); ssWidgetProp(_r6, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r6, "borderThickness", 1); ssWidgetProp(_r6, "rowWeight", 1); ssWidgetAdd(_r6, run { val _r7: Any? = TalkDSLWidget("Grid"); ssWidgetProp(_r7, "columns", 3); ssWidgetProp(_r7, "rows", 3); ssWidgetProp(_r7, "columnWidths", "auto,*,100"); ssWidgetProp(_r7, "rowHeights", "auto,*,100"); ssWidgetProp(_r7, "spacing", 8); ssWidgetAdd(_r7, run { val _r8: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r8, "text", "Autosized cell"); ssWidgetProp(_r8, "padding", 8); ssWidgetProp(_r8, "backgroundColor", "#1D4ED8"); ssWidgetProp(_r8, "fontSize", 16); ssWidgetProp(_r8, "fontFamily", "InterRegular"); ssWidgetProp(_r8, "color", "#FFFFFF"); ssWidgetProp(_r8, "row", 0); ssWidgetProp(_r8, "column", 0); _r8 }); ssWidgetAdd(_r7, run { val _r9: Any? = TalkDSLWidget("Spacer"); ssWidgetProp(_r9, "height", 0); ssWidgetProp(_r9, "minLength", 0); ssWidgetProp(_r9, "row", 0); ssWidgetProp(_r9, "column", 1); _r9 }); ssWidgetAdd(_r7, run { val _r10: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r10, "backgroundColor", "#7C5CFF"); ssWidgetProp(_r10, "borderThickness", 0); ssWidgetProp(_r10, "padding", 0); ssWidgetProp(_r10, "cornerRadius", 0); ssWidgetProp(_r10, "row", 1); ssWidgetProp(_r10, "column", 0); _r10 }); ssWidgetAdd(_r7, run { val _r11: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r11, "text", "Leftover space"); ssWidgetProp(_r11, "backgroundColor", "#5B21B6"); ssWidgetProp(_r11, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r11, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetProp(_r11, "fontSize", 16); ssWidgetProp(_r11, "fontFamily", "InterRegular"); ssWidgetProp(_r11, "color", "#FFFFFF"); ssWidgetProp(_r11, "row", 1); ssWidgetProp(_r11, "column", 1); _r11 }); ssWidgetAdd(_r7, run { val _r12: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r12, "text", "Span two rows (or more if you want)"); ssWidgetProp(_r12, "padding", 8); ssWidgetProp(_r12, "backgroundColor", "#0F766E"); ssWidgetProp(_r12, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r12, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetProp(_r12, "fontSize", 16); ssWidgetProp(_r12, "fontFamily", "InterRegular"); ssWidgetProp(_r12, "color", "#FFFFFF"); ssWidgetProp(_r12, "row", 0); ssWidgetProp(_r12, "column", 2); ssWidgetProp(_r12, "rowSpan", 2); _r12 }); ssWidgetAdd(_r7, run { val _r13: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r13, "text", "Span 2 columns"); ssWidgetProp(_r13, "backgroundColor", "#BE123C"); ssWidgetProp(_r13, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r13, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetProp(_r13, "fontSize", 16); ssWidgetProp(_r13, "fontFamily", "InterRegular"); ssWidgetProp(_r13, "color", "#FFFFFF"); ssWidgetProp(_r13, "row", 2); ssWidgetProp(_r13, "column", 0); ssWidgetProp(_r13, "columnSpan", 2); _r13 }); ssWidgetAdd(_r7, run { val _r14: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r14, "text", "Fixed 100x100"); ssWidgetProp(_r14, "backgroundColor", "#BE185D"); ssWidgetProp(_r14, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r14, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetProp(_r14, "fontSize", 16); ssWidgetProp(_r14, "fontFamily", "InterRegular"); ssWidgetProp(_r14, "color", "#FFFFFF"); ssWidgetProp(_r14, "row", 2); ssWidgetProp(_r14, "column", 2); _r14 }); _r7 }); _r6 }); _r1 }
     }
 }
 
-// Source: ControlGallery.st:1910
+// Source: ControlGallery.st:2006
 open class HorizontalStackLayoutDemoPageApp : TalkDSLMVUApp() {
 
-    // Source: ControlGallery.st:1914
+    // Source: ControlGallery.st:2010
     override fun init(): Any? {
-        // ST (ControlGallery.st:1915): ^ #{
-        // ST (ControlGallery.st:1916): #isDarkTheme -> false.
-        // ST (ControlGallery.st:1917): #status -> 'Light theme'
-        // ST (ControlGallery.st:1918): }
+        // ST (ControlGallery.st:2011): ^ #{
+        // ST (ControlGallery.st:2012): #isDarkTheme -> false.
+        // ST (ControlGallery.st:2013): #status -> 'Light theme'
+        // ST (ControlGallery.st:2014): }
         // Smalltalk: init
         return ssDict(listOf(TalkDSLSymbol("isDarkTheme") to false, TalkDSLSymbol("status") to "Light theme"))
     }
 
-    // Source: ControlGallery.st:1922
+    // Source: ControlGallery.st:2018
     override fun updateModel(msg: Any?, model: Any?): Any? {
-        // ST (ControlGallery.st:1923): rawType := msg at: #type.
-        // ST (ControlGallery.st:1924): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
-        // ST (ControlGallery.st:1925): ^ msgType match: #{
-        // ST (ControlGallery.st:1926): #switch_Toggled -> [
-        // ST (ControlGallery.st:1927): | next dark |
-        // ST (ControlGallery.st:1928): dark := (msg at: #value) == true.
-        // ST (ControlGallery.st:1929): next := model at: #isDarkTheme putImmutable: dark.
-        // ST (ControlGallery.st:1930): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
-        // ST (ControlGallery.st:1931): ].
-        // ST (ControlGallery.st:1932): #_ -> [ model ]
-        // ST (ControlGallery.st:1933): }
+        // ST (ControlGallery.st:2019): rawType := msg at: #type.
+        // ST (ControlGallery.st:2020): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
+        // ST (ControlGallery.st:2021): ^ msgType match: #{
+        // ST (ControlGallery.st:2022): #switch_Toggled -> [
+        // ST (ControlGallery.st:2023): | next dark |
+        // ST (ControlGallery.st:2024): dark := (msg at: #value) == true.
+        // ST (ControlGallery.st:2025): next := model at: #isDarkTheme putImmutable: dark.
+        // ST (ControlGallery.st:2026): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
+        // ST (ControlGallery.st:2027): ].
+        // ST (ControlGallery.st:2028): #_ -> [ model ]
+        // ST (ControlGallery.st:2029): }
         // Smalltalk: update:model:
         var rawType: Any? = null
         var msgType: Any? = null
@@ -3620,121 +3781,121 @@ open class HorizontalStackLayoutDemoPageApp : TalkDSLMVUApp() {
         return ssMatch(msgType, listOf(TalkDSLSymbol("switch_Toggled") to { var next: Any? = null; var dark: Any? = null; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); ssAtPutImmutable(next, TalkDSLSymbol("status"), (if (ssBool(dark)) ssCallBlock({ "Dark theme" }) else ssCallBlock({ "Light theme" }))) }, TalkDSLSymbol("_") to { model }))
     }
 
-    // Source: ControlGallery.st:1938
+    // Source: ControlGallery.st:2034
     override fun viewDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (ControlGallery.st:1939): ^ VerticalStack new
-        // ST (ControlGallery.st:1940): pageKey: #horizontalStackLayoutDemo;
-        // ST (ControlGallery.st:1941): spacing: 16;
-        // ST (ControlGallery.st:1942): padding: '20,8,20,24';
-        // ST (ControlGallery.st:1943): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
-        // ST (ControlGallery.st:1944): add: (VerticalStack new
-        // ST (ControlGallery.st:1945): spacing: 6;
-        // ST (ControlGallery.st:1946): add: (Label new
-        // ST (ControlGallery.st:1947): text: 'LAYOUTS';
-        // ST (ControlGallery.st:1948): margin: '0,4';
-        // ST (ControlGallery.st:1949): fontSize: 12;
-        // ST (ControlGallery.st:1950): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:1951): characterSpacing: 1.2;
-        // ST (ControlGallery.st:1952): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-        // ST (ControlGallery.st:1953): yourself);
-        // ST (ControlGallery.st:1954): add: (Label new
-        // ST (ControlGallery.st:1955): text: 'HorizontalStackLayout';
-        // ST (ControlGallery.st:1956): margin: '0,4';
-        // ST (ControlGallery.st:1957): fontSize: 28;
-        // ST (ControlGallery.st:1958): fontFamily: 'InterBold';
-        // ST (ControlGallery.st:1959): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:1960): yourself);
-        // ST (ControlGallery.st:1961): add: (Label new
-        // ST (ControlGallery.st:1962): text: 'Arrange children in a single horizontal row.';
-        // ST (ControlGallery.st:1963): margin: '0,4';
-        // ST (ControlGallery.st:1964): fontSize: 16;
-        // ST (ControlGallery.st:1965): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:1966): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:1967): yourself);
-        // ST (ControlGallery.st:1968): yourself);
-        // ST (ControlGallery.st:1969): add: (Card new
-        // ST (ControlGallery.st:1970): padding: 20;
-        // ST (ControlGallery.st:1971): margin: 8;
-        // ST (ControlGallery.st:1972): cornerRadius: 24;
-        // ST (ControlGallery.st:1973): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
-        // ST (ControlGallery.st:1974): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-        // ST (ControlGallery.st:1975): borderThickness: 1;
-        // ST (ControlGallery.st:1976): add: (HorizontalStack new
-        // ST (ControlGallery.st:1977): spacing: 10;
-        // ST (ControlGallery.st:1978): alignment: #center;
-        // ST (ControlGallery.st:1979): verticalAlignment: #center;
-        // ST (ControlGallery.st:1980): add: (Card new width: 30; height: 30; cornerRadius: 4; padding: 0; borderThickness: 0; backgroundColor: '#F43F5E'; yourself);
-        // ST (ControlGallery.st:1981): add: (Label new
-        // ST (ControlGallery.st:1982): text: 'Red';
-        // ST (ControlGallery.st:1983): margin: '0,4';
-        // ST (ControlGallery.st:1984): verticalAlignment: #center;
-        // ST (ControlGallery.st:1985): fontSize: 20;
-        // ST (ControlGallery.st:1986): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:1987): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:1988): yourself);
-        // ST (ControlGallery.st:1989): add: (Card new width: 30; height: 30; cornerRadius: 4; padding: 0; borderThickness: 0; backgroundColor: '#16A34A'; yourself);
-        // ST (ControlGallery.st:1990): add: (Label new
-        // ST (ControlGallery.st:1991): text: 'Green';
-        // ST (ControlGallery.st:1992): margin: '0,4';
-        // ST (ControlGallery.st:1993): verticalAlignment: #center;
-        // ST (ControlGallery.st:1994): fontSize: 20;
-        // ST (ControlGallery.st:1995): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:1996): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:1997): yourself);
-        // ST (ControlGallery.st:1998): add: (Card new width: 30; height: 30; cornerRadius: 4; padding: 0; borderThickness: 0; backgroundColor: '#3B82F6'; yourself);
-        // ST (ControlGallery.st:1999): add: (Label new
-        // ST (ControlGallery.st:2000): text: 'Blue';
-        // ST (ControlGallery.st:2001): margin: '0,4';
-        // ST (ControlGallery.st:2002): verticalAlignment: #center;
-        // ST (ControlGallery.st:2003): fontSize: 20;
-        // ST (ControlGallery.st:2004): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:2005): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:2006): yourself);
-        // ST (ControlGallery.st:2007): yourself);
-        // ST (ControlGallery.st:2008): yourself);
-        // ST (ControlGallery.st:2009): yourself
+        // ST (ControlGallery.st:2035): ^ VerticalStack new
+        // ST (ControlGallery.st:2036): pageKey: #horizontalStackLayoutDemo;
+        // ST (ControlGallery.st:2037): spacing: 16;
+        // ST (ControlGallery.st:2038): padding: '20,8,20,24';
+        // ST (ControlGallery.st:2039): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
+        // ST (ControlGallery.st:2040): add: (VerticalStack new
+        // ST (ControlGallery.st:2041): spacing: 6;
+        // ST (ControlGallery.st:2042): add: (Label new
+        // ST (ControlGallery.st:2043): text: 'LAYOUTS';
+        // ST (ControlGallery.st:2044): margin: '0,4';
+        // ST (ControlGallery.st:2045): fontSize: 12;
+        // ST (ControlGallery.st:2046): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:2047): characterSpacing: 1.2;
+        // ST (ControlGallery.st:2048): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (ControlGallery.st:2049): yourself);
+        // ST (ControlGallery.st:2050): add: (Label new
+        // ST (ControlGallery.st:2051): text: 'HorizontalStackLayout';
+        // ST (ControlGallery.st:2052): margin: '0,4';
+        // ST (ControlGallery.st:2053): fontSize: 28;
+        // ST (ControlGallery.st:2054): fontFamily: 'InterBold';
+        // ST (ControlGallery.st:2055): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:2056): yourself);
+        // ST (ControlGallery.st:2057): add: (Label new
+        // ST (ControlGallery.st:2058): text: 'Arrange children in a single horizontal row.';
+        // ST (ControlGallery.st:2059): margin: '0,4';
+        // ST (ControlGallery.st:2060): fontSize: 16;
+        // ST (ControlGallery.st:2061): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:2062): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:2063): yourself);
+        // ST (ControlGallery.st:2064): yourself);
+        // ST (ControlGallery.st:2065): add: (Card new
+        // ST (ControlGallery.st:2066): padding: 20;
+        // ST (ControlGallery.st:2067): margin: 8;
+        // ST (ControlGallery.st:2068): cornerRadius: 24;
+        // ST (ControlGallery.st:2069): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
+        // ST (ControlGallery.st:2070): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (ControlGallery.st:2071): borderThickness: 1;
+        // ST (ControlGallery.st:2072): add: (HorizontalStack new
+        // ST (ControlGallery.st:2073): spacing: 10;
+        // ST (ControlGallery.st:2074): alignment: #center;
+        // ST (ControlGallery.st:2075): verticalAlignment: #center;
+        // ST (ControlGallery.st:2076): add: (Card new width: 30; height: 30; cornerRadius: 4; padding: 0; borderThickness: 0; backgroundColor: '#F43F5E'; yourself);
+        // ST (ControlGallery.st:2077): add: (Label new
+        // ST (ControlGallery.st:2078): text: 'Red';
+        // ST (ControlGallery.st:2079): margin: '0,4';
+        // ST (ControlGallery.st:2080): verticalAlignment: #center;
+        // ST (ControlGallery.st:2081): fontSize: 20;
+        // ST (ControlGallery.st:2082): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:2083): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:2084): yourself);
+        // ST (ControlGallery.st:2085): add: (Card new width: 30; height: 30; cornerRadius: 4; padding: 0; borderThickness: 0; backgroundColor: '#16A34A'; yourself);
+        // ST (ControlGallery.st:2086): add: (Label new
+        // ST (ControlGallery.st:2087): text: 'Green';
+        // ST (ControlGallery.st:2088): margin: '0,4';
+        // ST (ControlGallery.st:2089): verticalAlignment: #center;
+        // ST (ControlGallery.st:2090): fontSize: 20;
+        // ST (ControlGallery.st:2091): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:2092): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:2093): yourself);
+        // ST (ControlGallery.st:2094): add: (Card new width: 30; height: 30; cornerRadius: 4; padding: 0; borderThickness: 0; backgroundColor: '#3B82F6'; yourself);
+        // ST (ControlGallery.st:2095): add: (Label new
+        // ST (ControlGallery.st:2096): text: 'Blue';
+        // ST (ControlGallery.st:2097): margin: '0,4';
+        // ST (ControlGallery.st:2098): verticalAlignment: #center;
+        // ST (ControlGallery.st:2099): fontSize: 20;
+        // ST (ControlGallery.st:2100): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:2101): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:2102): yourself);
+        // ST (ControlGallery.st:2103): yourself);
+        // ST (ControlGallery.st:2104): yourself);
+        // ST (ControlGallery.st:2105): yourself
         // Smalltalk: view:dispatch:
         return run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("horizontalStackLayoutDemo")); ssWidgetProp(_r1, "spacing", 16); ssWidgetProp(_r1, "padding", "20,8,20,24"); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 6); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r3, "text", "LAYOUTS"); ssWidgetProp(_r3, "margin", "0,4"); ssWidgetProp(_r3, "fontSize", 12); ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); ssWidgetProp(_r3, "characterSpacing", 1.2); ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r3 }); ssWidgetAdd(_r2, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", "HorizontalStackLayout"); ssWidgetProp(_r4, "margin", "0,4"); ssWidgetProp(_r4, "fontSize", 28); ssWidgetProp(_r4, "fontFamily", "InterBold"); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r4 }); ssWidgetAdd(_r2, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "Arrange children in a single horizontal row."); ssWidgetProp(_r5, "margin", "0,4"); ssWidgetProp(_r5, "fontSize", 16); ssWidgetProp(_r5, "fontFamily", "InterRegular"); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r5 }); _r2 }); ssWidgetAdd(_r1, run { val _r6: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r6, "padding", 20); ssWidgetProp(_r6, "margin", 8); ssWidgetProp(_r6, "cornerRadius", 24); ssWidgetProp(_r6, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); ssWidgetProp(_r6, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r6, "borderThickness", 1); ssWidgetAdd(_r6, run { val _r7: Any? = TalkDSLWidget("HorizontalStack"); ssWidgetProp(_r7, "spacing", 10); ssWidgetProp(_r7, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r7, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetAdd(_r7, run { val _r8: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r8, "width", 30); ssWidgetProp(_r8, "height", 30); ssWidgetProp(_r8, "cornerRadius", 4); ssWidgetProp(_r8, "padding", 0); ssWidgetProp(_r8, "borderThickness", 0); ssWidgetProp(_r8, "backgroundColor", "#F43F5E"); _r8 }); ssWidgetAdd(_r7, run { val _r9: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r9, "text", "Red"); ssWidgetProp(_r9, "margin", "0,4"); ssWidgetProp(_r9, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetProp(_r9, "fontSize", 20); ssWidgetProp(_r9, "fontFamily", "InterRegular"); ssWidgetProp(_r9, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r9 }); ssWidgetAdd(_r7, run { val _r10: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r10, "width", 30); ssWidgetProp(_r10, "height", 30); ssWidgetProp(_r10, "cornerRadius", 4); ssWidgetProp(_r10, "padding", 0); ssWidgetProp(_r10, "borderThickness", 0); ssWidgetProp(_r10, "backgroundColor", "#16A34A"); _r10 }); ssWidgetAdd(_r7, run { val _r11: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r11, "text", "Green"); ssWidgetProp(_r11, "margin", "0,4"); ssWidgetProp(_r11, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetProp(_r11, "fontSize", 20); ssWidgetProp(_r11, "fontFamily", "InterRegular"); ssWidgetProp(_r11, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r11 }); ssWidgetAdd(_r7, run { val _r12: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r12, "width", 30); ssWidgetProp(_r12, "height", 30); ssWidgetProp(_r12, "cornerRadius", 4); ssWidgetProp(_r12, "padding", 0); ssWidgetProp(_r12, "borderThickness", 0); ssWidgetProp(_r12, "backgroundColor", "#3B82F6"); _r12 }); ssWidgetAdd(_r7, run { val _r13: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r13, "text", "Blue"); ssWidgetProp(_r13, "margin", "0,4"); ssWidgetProp(_r13, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetProp(_r13, "fontSize", 20); ssWidgetProp(_r13, "fontFamily", "InterRegular"); ssWidgetProp(_r13, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r13 }); _r7 }); _r6 }); _r1 }
     }
 }
 
-// Source: ControlGallery.st:2014
+// Source: ControlGallery.st:2110
 open class ImageButtonDemoPageApp : TalkDSLMVUApp() {
 
-    // Source: ControlGallery.st:2018
+    // Source: ControlGallery.st:2114
     override fun init(): Any? {
-        // ST (ControlGallery.st:2019): ^ #{
-        // ST (ControlGallery.st:2020): #isDarkTheme -> false.
-        // ST (ControlGallery.st:2021): #status -> 'Light theme'.
-        // ST (ControlGallery.st:2022): #imageButtonClickCount -> 0.
-        // ST (ControlGallery.st:2023): #imageButtonClickStatus -> '0 ImageButton clicks'
-        // ST (ControlGallery.st:2024): }
+        // ST (ControlGallery.st:2115): ^ #{
+        // ST (ControlGallery.st:2116): #isDarkTheme -> false.
+        // ST (ControlGallery.st:2117): #status -> 'Light theme'.
+        // ST (ControlGallery.st:2118): #imageButtonClickCount -> 0.
+        // ST (ControlGallery.st:2119): #imageButtonClickStatus -> '0 ImageButton clicks'
+        // ST (ControlGallery.st:2120): }
         // Smalltalk: init
         return ssDict(listOf(TalkDSLSymbol("isDarkTheme") to false, TalkDSLSymbol("status") to "Light theme", TalkDSLSymbol("imageButtonClickCount") to 0, TalkDSLSymbol("imageButtonClickStatus") to "0 ImageButton clicks"))
     }
 
-    // Source: ControlGallery.st:2028
+    // Source: ControlGallery.st:2124
     override fun updateModel(msg: Any?, model: Any?): Any? {
-        // ST (ControlGallery.st:2029): rawType := msg at: #type.
-        // ST (ControlGallery.st:2030): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
-        // ST (ControlGallery.st:2031): ^ msgType match: #{
-        // ST (ControlGallery.st:2032): #imageButtonClicked -> [
-        // ST (ControlGallery.st:2033): | next count status |
-        // ST (ControlGallery.st:2034): count := model at: #imageButtonClickCount.
-        // ST (ControlGallery.st:2035): (count == nil) ifTrue: [ count := 0 ].
-        // ST (ControlGallery.st:2036): count := (count asInteger) + 1.
-        // ST (ControlGallery.st:2037): status := (count asString) , ' ImageButton click' , (count = 1 ifTrue: [ '' ] ifFalse: [ 's' ]).
-        // ST (ControlGallery.st:2038): next := model at: #imageButtonClickCount putImmutable: count.
-        // ST (ControlGallery.st:2039): next at: #imageButtonClickStatus putImmutable: status
-        // ST (ControlGallery.st:2040): ].
-        // ST (ControlGallery.st:2041): #switch_Toggled -> [
-        // ST (ControlGallery.st:2042): | next dark |
-        // ST (ControlGallery.st:2043): dark := (msg at: #value) == true.
-        // ST (ControlGallery.st:2044): next := model at: #isDarkTheme putImmutable: dark.
-        // ST (ControlGallery.st:2045): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
-        // ST (ControlGallery.st:2046): ].
-        // ST (ControlGallery.st:2047): #_ -> [ model ]
-        // ST (ControlGallery.st:2048): }
+        // ST (ControlGallery.st:2125): rawType := msg at: #type.
+        // ST (ControlGallery.st:2126): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
+        // ST (ControlGallery.st:2127): ^ msgType match: #{
+        // ST (ControlGallery.st:2128): #imageButtonClicked -> [
+        // ST (ControlGallery.st:2129): | next count status |
+        // ST (ControlGallery.st:2130): count := model at: #imageButtonClickCount.
+        // ST (ControlGallery.st:2131): (count == nil) ifTrue: [ count := 0 ].
+        // ST (ControlGallery.st:2132): count := (count asInteger) + 1.
+        // ST (ControlGallery.st:2133): status := (count asString) , ' ImageButton click' , (count = 1 ifTrue: [ '' ] ifFalse: [ 's' ]).
+        // ST (ControlGallery.st:2134): next := model at: #imageButtonClickCount putImmutable: count.
+        // ST (ControlGallery.st:2135): next at: #imageButtonClickStatus putImmutable: status
+        // ST (ControlGallery.st:2136): ].
+        // ST (ControlGallery.st:2137): #switch_Toggled -> [
+        // ST (ControlGallery.st:2138): | next dark |
+        // ST (ControlGallery.st:2139): dark := (msg at: #value) == true.
+        // ST (ControlGallery.st:2140): next := model at: #isDarkTheme putImmutable: dark.
+        // ST (ControlGallery.st:2141): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
+        // ST (ControlGallery.st:2142): ].
+        // ST (ControlGallery.st:2143): #_ -> [ model ]
+        // ST (ControlGallery.st:2144): }
         // Smalltalk: update:model:
         var rawType: Any? = null
         var msgType: Any? = null
@@ -3743,52 +3904,52 @@ open class ImageButtonDemoPageApp : TalkDSLMVUApp() {
         return ssMatch(msgType, listOf(TalkDSLSymbol("imageButtonClicked") to { var next: Any? = null; var count: Any? = null; var status: Any? = null; count = ssAt(model, TalkDSLSymbol("imageButtonClickCount")); if (ssBool(ssEq(count, null))) {;     count = 0; }; count = ssAdd(ssInt(count), 1); status = ssConcat(ssAsString(count), ssConcat(" ImageButton click", (if (ssBool(ssEq(count, 1))) ssCallBlock({ "" }) else ssCallBlock({ "s" })))); next = ssAtPutImmutable(model, TalkDSLSymbol("imageButtonClickCount"), count); ssAtPutImmutable(next, TalkDSLSymbol("imageButtonClickStatus"), status) }, TalkDSLSymbol("switch_Toggled") to { var next: Any? = null; var dark: Any? = null; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); ssAtPutImmutable(next, TalkDSLSymbol("status"), (if (ssBool(dark)) ssCallBlock({ "Dark theme" }) else ssCallBlock({ "Light theme" }))) }, TalkDSLSymbol("_") to { model }))
     }
 
-    // Source: ControlGallery.st:2053
+    // Source: ControlGallery.st:2149
     override fun viewDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (ControlGallery.st:2054): clickText := model at: #imageButtonClickStatus.
-        // ST (ControlGallery.st:2055): (clickText == nil) ifTrue: [ clickText := '0 ImageButton clicks' ].
-        // ST (ControlGallery.st:2056): ^ VerticalStack new
-        // ST (ControlGallery.st:2057): pageKey: #imageButtonDemo;
-        // ST (ControlGallery.st:2058): spacing: 16;
-        // ST (ControlGallery.st:2059): padding: '20,8,20,24';
-        // ST (ControlGallery.st:2060): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
-        // ST (ControlGallery.st:2061): add: (VerticalStack new
-        // ST (ControlGallery.st:2062): spacing: 6;
-        // ST (ControlGallery.st:2063): add: (Label new
-        // ST (ControlGallery.st:2064): text: 'INPUT';
-        // ST (ControlGallery.st:2065): fontSize: 12;
-        // ST (ControlGallery.st:2066): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:2067): characterSpacing: 1.2;
-        // ST (ControlGallery.st:2068): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-        // ST (ControlGallery.st:2069): yourself);
-        // ST (ControlGallery.st:2070): add: (Label new text: 'ImageButton'; fontSize: 28; fontFamily: 'InterBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
-        // ST (ControlGallery.st:2071): add: (Label new text: 'Initiate a command by tapping an image.'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
-        // ST (ControlGallery.st:2072): yourself);
-        // ST (ControlGallery.st:2073): add: (Card new
-        // ST (ControlGallery.st:2074): padding: 20;
-        // ST (ControlGallery.st:2075): cornerRadius: 24;
-        // ST (ControlGallery.st:2076): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
-        // ST (ControlGallery.st:2077): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-        // ST (ControlGallery.st:2078): borderThickness: 1;
-        // ST (ControlGallery.st:2079): add: (VerticalStack new
-        // ST (ControlGallery.st:2080): spacing: 20;
-        // ST (ControlGallery.st:2081): verticalAlignment: #center;
-        // ST (ControlGallery.st:2082): add: (ImageButton new
-        // ST (ControlGallery.st:2083): source: 'dotnet_bot.png';
-        // ST (ControlGallery.st:2084): height: 160;
-        // ST (ControlGallery.st:2085): alignment: #center;
-        // ST (ControlGallery.st:2086): onTap: [ dispatch value: #imageButtonClicked ];
-        // ST (ControlGallery.st:2087): yourself);
-        // ST (ControlGallery.st:2088): add: (Label new
-        // ST (ControlGallery.st:2089): text: (clickText asString);
-        // ST (ControlGallery.st:2090): alignment: #center;
-        // ST (ControlGallery.st:2091): fontSize: 18;
-        // ST (ControlGallery.st:2092): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:2093): color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
-        // ST (ControlGallery.st:2094): yourself);
-        // ST (ControlGallery.st:2095): yourself);
-        // ST (ControlGallery.st:2096): yourself);
-        // ST (ControlGallery.st:2097): yourself
+        // ST (ControlGallery.st:2150): clickText := model at: #imageButtonClickStatus.
+        // ST (ControlGallery.st:2151): (clickText == nil) ifTrue: [ clickText := '0 ImageButton clicks' ].
+        // ST (ControlGallery.st:2152): ^ VerticalStack new
+        // ST (ControlGallery.st:2153): pageKey: #imageButtonDemo;
+        // ST (ControlGallery.st:2154): spacing: 16;
+        // ST (ControlGallery.st:2155): padding: '20,8,20,24';
+        // ST (ControlGallery.st:2156): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
+        // ST (ControlGallery.st:2157): add: (VerticalStack new
+        // ST (ControlGallery.st:2158): spacing: 6;
+        // ST (ControlGallery.st:2159): add: (Label new
+        // ST (ControlGallery.st:2160): text: 'INPUT';
+        // ST (ControlGallery.st:2161): fontSize: 12;
+        // ST (ControlGallery.st:2162): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:2163): characterSpacing: 1.2;
+        // ST (ControlGallery.st:2164): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (ControlGallery.st:2165): yourself);
+        // ST (ControlGallery.st:2166): add: (Label new text: 'ImageButton'; fontSize: 28; fontFamily: 'InterBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
+        // ST (ControlGallery.st:2167): add: (Label new text: 'Initiate a command by tapping an image.'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
+        // ST (ControlGallery.st:2168): yourself);
+        // ST (ControlGallery.st:2169): add: (Card new
+        // ST (ControlGallery.st:2170): padding: 20;
+        // ST (ControlGallery.st:2171): cornerRadius: 24;
+        // ST (ControlGallery.st:2172): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
+        // ST (ControlGallery.st:2173): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (ControlGallery.st:2174): borderThickness: 1;
+        // ST (ControlGallery.st:2175): add: (VerticalStack new
+        // ST (ControlGallery.st:2176): spacing: 20;
+        // ST (ControlGallery.st:2177): verticalAlignment: #center;
+        // ST (ControlGallery.st:2178): add: (ImageButton new
+        // ST (ControlGallery.st:2179): source: 'dotnet_bot.png';
+        // ST (ControlGallery.st:2180): height: 160;
+        // ST (ControlGallery.st:2181): alignment: #center;
+        // ST (ControlGallery.st:2182): onTap: [ dispatch value: #imageButtonClicked ];
+        // ST (ControlGallery.st:2183): yourself);
+        // ST (ControlGallery.st:2184): add: (Label new
+        // ST (ControlGallery.st:2185): text: (clickText asString);
+        // ST (ControlGallery.st:2186): alignment: #center;
+        // ST (ControlGallery.st:2187): fontSize: 18;
+        // ST (ControlGallery.st:2188): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:2189): color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
+        // ST (ControlGallery.st:2190): yourself);
+        // ST (ControlGallery.st:2191): yourself);
+        // ST (ControlGallery.st:2192): yourself);
+        // ST (ControlGallery.st:2193): yourself
         // Smalltalk: view:dispatch:
         var clickText: Any? = null
         clickText = ssAt(model, TalkDSLSymbol("imageButtonClickStatus"))
@@ -3799,32 +3960,32 @@ open class ImageButtonDemoPageApp : TalkDSLMVUApp() {
     }
 }
 
-// Source: ControlGallery.st:2103
+// Source: ControlGallery.st:2199
 open class ImageDemoPageApp : TalkDSLMVUApp() {
 
-    // Source: ControlGallery.st:2107
+    // Source: ControlGallery.st:2203
     override fun init(): Any? {
-        // ST (ControlGallery.st:2108): ^ #{
-        // ST (ControlGallery.st:2109): #isDarkTheme -> false.
-        // ST (ControlGallery.st:2110): #status -> 'Light theme'
-        // ST (ControlGallery.st:2111): }
+        // ST (ControlGallery.st:2204): ^ #{
+        // ST (ControlGallery.st:2205): #isDarkTheme -> false.
+        // ST (ControlGallery.st:2206): #status -> 'Light theme'
+        // ST (ControlGallery.st:2207): }
         // Smalltalk: init
         return ssDict(listOf(TalkDSLSymbol("isDarkTheme") to false, TalkDSLSymbol("status") to "Light theme"))
     }
 
-    // Source: ControlGallery.st:2115
+    // Source: ControlGallery.st:2211
     override fun updateModel(msg: Any?, model: Any?): Any? {
-        // ST (ControlGallery.st:2116): rawType := msg at: #type.
-        // ST (ControlGallery.st:2117): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
-        // ST (ControlGallery.st:2118): ^ msgType match: #{
-        // ST (ControlGallery.st:2119): #switch_Toggled -> [
-        // ST (ControlGallery.st:2120): | next dark |
-        // ST (ControlGallery.st:2121): dark := (msg at: #value) == true.
-        // ST (ControlGallery.st:2122): next := model at: #isDarkTheme putImmutable: dark.
-        // ST (ControlGallery.st:2123): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
-        // ST (ControlGallery.st:2124): ].
-        // ST (ControlGallery.st:2125): #_ -> [ model ]
-        // ST (ControlGallery.st:2126): }
+        // ST (ControlGallery.st:2212): rawType := msg at: #type.
+        // ST (ControlGallery.st:2213): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
+        // ST (ControlGallery.st:2214): ^ msgType match: #{
+        // ST (ControlGallery.st:2215): #switch_Toggled -> [
+        // ST (ControlGallery.st:2216): | next dark |
+        // ST (ControlGallery.st:2217): dark := (msg at: #value) == true.
+        // ST (ControlGallery.st:2218): next := model at: #isDarkTheme putImmutable: dark.
+        // ST (ControlGallery.st:2219): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
+        // ST (ControlGallery.st:2220): ].
+        // ST (ControlGallery.st:2221): #_ -> [ model ]
+        // ST (ControlGallery.st:2222): }
         // Smalltalk: update:model:
         var rawType: Any? = null
         var msgType: Any? = null
@@ -3833,175 +3994,344 @@ open class ImageDemoPageApp : TalkDSLMVUApp() {
         return ssMatch(msgType, listOf(TalkDSLSymbol("switch_Toggled") to { var next: Any? = null; var dark: Any? = null; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); ssAtPutImmutable(next, TalkDSLSymbol("status"), (if (ssBool(dark)) ssCallBlock({ "Dark theme" }) else ssCallBlock({ "Light theme" }))) }, TalkDSLSymbol("_") to { model }))
     }
 
-    // Source: ControlGallery.st:2131
+    // Source: ControlGallery.st:2227
     override fun viewDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (ControlGallery.st:2132): ^ VerticalStack new
-        // ST (ControlGallery.st:2133): pageKey: #imageDemo;
-        // ST (ControlGallery.st:2134): spacing: 16;
-        // ST (ControlGallery.st:2135): padding: '20,8,20,24';
-        // ST (ControlGallery.st:2136): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
-        // ST (ControlGallery.st:2137): add: (VerticalStack new
-        // ST (ControlGallery.st:2138): spacing: 6;
-        // ST (ControlGallery.st:2139): add: (Label new
-        // ST (ControlGallery.st:2140): text: 'DISPLAY';
-        // ST (ControlGallery.st:2141): margin: '0,4';
-        // ST (ControlGallery.st:2142): fontSize: 12;
-        // ST (ControlGallery.st:2143): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:2144): characterSpacing: 1.2;
-        // ST (ControlGallery.st:2145): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-        // ST (ControlGallery.st:2146): yourself);
-        // ST (ControlGallery.st:2147): add: (Label new
-        // ST (ControlGallery.st:2148): text: 'Image';
-        // ST (ControlGallery.st:2149): margin: '0,4';
-        // ST (ControlGallery.st:2150): fontSize: 28;
-        // ST (ControlGallery.st:2151): fontFamily: 'InterBold';
-        // ST (ControlGallery.st:2152): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:2153): yourself);
-        // ST (ControlGallery.st:2154): add: (Label new
-        // ST (ControlGallery.st:2155): text: 'Display an image from a file, a URI, a stream, or an embedded resource.';
-        // ST (ControlGallery.st:2156): margin: '0,4';
-        // ST (ControlGallery.st:2157): fontSize: 16;
-        // ST (ControlGallery.st:2158): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:2159): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:2160): yourself);
-        // ST (ControlGallery.st:2161): yourself);
-        // ST (ControlGallery.st:2162): add: (Card new
-        // ST (ControlGallery.st:2163): padding: 0;
-        // ST (ControlGallery.st:2164): margin: 8;
-        // ST (ControlGallery.st:2165): cornerRadius: 24;
-        // ST (ControlGallery.st:2166): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
-        // ST (ControlGallery.st:2167): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-        // ST (ControlGallery.st:2168): borderThickness: 1;
-        // ST (ControlGallery.st:2169): add: (Image new source: 'https://aka.ms/campus.jpg'; height: 260; aspect: #fill; yourself);
-        // ST (ControlGallery.st:2170): yourself);
-        // ST (ControlGallery.st:2171): yourself
+        // ST (ControlGallery.st:2228): ^ VerticalStack new
+        // ST (ControlGallery.st:2229): pageKey: #imageDemo;
+        // ST (ControlGallery.st:2230): spacing: 16;
+        // ST (ControlGallery.st:2231): padding: '20,8,20,24';
+        // ST (ControlGallery.st:2232): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
+        // ST (ControlGallery.st:2233): add: (VerticalStack new
+        // ST (ControlGallery.st:2234): spacing: 6;
+        // ST (ControlGallery.st:2235): add: (Label new
+        // ST (ControlGallery.st:2236): text: 'DISPLAY';
+        // ST (ControlGallery.st:2237): margin: '0,4';
+        // ST (ControlGallery.st:2238): fontSize: 12;
+        // ST (ControlGallery.st:2239): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:2240): characterSpacing: 1.2;
+        // ST (ControlGallery.st:2241): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (ControlGallery.st:2242): yourself);
+        // ST (ControlGallery.st:2243): add: (Label new
+        // ST (ControlGallery.st:2244): text: 'Image';
+        // ST (ControlGallery.st:2245): margin: '0,4';
+        // ST (ControlGallery.st:2246): fontSize: 28;
+        // ST (ControlGallery.st:2247): fontFamily: 'InterBold';
+        // ST (ControlGallery.st:2248): color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
+        // ST (ControlGallery.st:2249): yourself);
+        // ST (ControlGallery.st:2250): add: (Label new
+        // ST (ControlGallery.st:2251): text: 'Display an image from a file, a URI, a stream, or an embedded resource.';
+        // ST (ControlGallery.st:2252): margin: '0,4';
+        // ST (ControlGallery.st:2253): fontSize: 16;
+        // ST (ControlGallery.st:2254): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:2255): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:2256): yourself);
+        // ST (ControlGallery.st:2257): yourself);
+        // ST (ControlGallery.st:2258): add: (Card new
+        // ST (ControlGallery.st:2259): padding: 0;
+        // ST (ControlGallery.st:2260): margin: 8;
+        // ST (ControlGallery.st:2261): cornerRadius: 24;
+        // ST (ControlGallery.st:2262): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
+        // ST (ControlGallery.st:2263): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (ControlGallery.st:2264): borderThickness: 1;
+        // ST (ControlGallery.st:2265): add: (Image new
+        // ST (ControlGallery.st:2266): source: 'https://aka.ms/campus.jpg';
+        // ST (ControlGallery.st:2267): height: 260;
+        // ST (ControlGallery.st:2268): aspect: #fill;
+        // ST (ControlGallery.st:2269): yourself);
+        // ST (ControlGallery.st:2270): yourself);
+        // ST (ControlGallery.st:2271): yourself
         // Smalltalk: view:dispatch:
-        return run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("imageDemo")); ssWidgetProp(_r1, "spacing", 16); ssWidgetProp(_r1, "padding", "20,8,20,24"); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 6); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r3, "text", "DISPLAY"); ssWidgetProp(_r3, "margin", "0,4"); ssWidgetProp(_r3, "fontSize", 12); ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); ssWidgetProp(_r3, "characterSpacing", 1.2); ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r3 }); ssWidgetAdd(_r2, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", "Image"); ssWidgetProp(_r4, "margin", "0,4"); ssWidgetProp(_r4, "fontSize", 28); ssWidgetProp(_r4, "fontFamily", "InterBold"); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r4 }); ssWidgetAdd(_r2, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "Display an image from a file, a URI, a stream, or an embedded resource."); ssWidgetProp(_r5, "margin", "0,4"); ssWidgetProp(_r5, "fontSize", 16); ssWidgetProp(_r5, "fontFamily", "InterRegular"); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r5 }); _r2 }); ssWidgetAdd(_r1, run { val _r6: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r6, "padding", 0); ssWidgetProp(_r6, "margin", 8); ssWidgetProp(_r6, "cornerRadius", 24); ssWidgetProp(_r6, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); ssWidgetProp(_r6, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r6, "borderThickness", 1); ssWidgetAdd(_r6, run { val _r7: Any? = TalkDSLWidget("Image"); ssWidgetProp(_r7, "source", "https://aka.ms/campus.jpg"); ssWidgetProp(_r7, "height", 260); ssWidgetProp(_r7, "aspect", TalkDSLSymbol("fill")); _r7 }); _r6 }); _r1 }
+        return run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("imageDemo")); ssWidgetProp(_r1, "spacing", 16); ssWidgetProp(_r1, "padding", "20,8,20,24"); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 6); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r3, "text", "DISPLAY"); ssWidgetProp(_r3, "margin", "0,4"); ssWidgetProp(_r3, "fontSize", 12); ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); ssWidgetProp(_r3, "characterSpacing", 1.2); ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r3 }); ssWidgetAdd(_r2, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", "Image"); ssWidgetProp(_r4, "margin", "0,4"); ssWidgetProp(_r4, "fontSize", 28); ssWidgetProp(_r4, "fontFamily", "InterBold"); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r4 }); ssWidgetAdd(_r2, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "Display an image from a file, a URI, a stream, or an embedded resource."); ssWidgetProp(_r5, "margin", "0,4"); ssWidgetProp(_r5, "fontSize", 16); ssWidgetProp(_r5, "fontFamily", "InterRegular"); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r5 }); _r2 }); ssWidgetAdd(_r1, run { val _r6: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r6, "padding", 0); ssWidgetProp(_r6, "margin", 8); ssWidgetProp(_r6, "cornerRadius", 24); ssWidgetProp(_r6, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); ssWidgetProp(_r6, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r6, "borderThickness", 1); ssWidgetAdd(_r6, run { val _r7: Any? = TalkDSLWidget("Image"); ssWidgetProp(_r7, "source", "https://aka.ms/campus.jpg"); ssWidgetProp(_r7, "height", 260); ssWidgetProp(_r7, "aspect", TalkDSLSymbol("fill")); _r7 }); _r6 }); _r1 }
     }
 }
 
-// Source: ControlGallery.st:2176
+// Source: ControlGallery.st:2276
 open class IndicatorViewDemoPageApp : TalkDSLMVUApp() {
 
-    // Source: ControlGallery.st:2180
+    // Source: ControlGallery.st:2280
     override fun init(): Any? {
-        // ST (ControlGallery.st:2181): ^ #{
-        // ST (ControlGallery.st:2182): #animals -> #( ).
-        // ST (ControlGallery.st:2183): #selectedItem -> ''.
-        // ST (ControlGallery.st:2184): #status -> 'Light theme'.
-        // ST (ControlGallery.st:2185): #isDarkTheme -> false
-        // ST (ControlGallery.st:2186): }
+        // ST (ControlGallery.st:2281): ^ #{
+        // ST (ControlGallery.st:2282): #animals -> ('' mauiAnimals).
+        // ST (ControlGallery.st:2283): #selectedItem -> ''.
+        // ST (ControlGallery.st:2284): #indicatorIndex -> 0.
+        // ST (ControlGallery.st:2285): #status -> 'Light theme'.
+        // ST (ControlGallery.st:2286): #isDarkTheme -> false
+        // ST (ControlGallery.st:2287): }
         // Smalltalk: init
-        return ssDict(listOf(TalkDSLSymbol("animals") to emptyList<Any?>(), TalkDSLSymbol("selectedItem") to "", TalkDSLSymbol("status") to "Light theme", TalkDSLSymbol("isDarkTheme") to false))
+        return ssDict(listOf(TalkDSLSymbol("animals") to ssMauiAnimals(), TalkDSLSymbol("selectedItem") to "", TalkDSLSymbol("indicatorIndex") to 0, TalkDSLSymbol("status") to "Light theme", TalkDSLSymbol("isDarkTheme") to false))
     }
 
-    // Source: ControlGallery.st:2190
+    // Source: ControlGallery.st:2291
     override fun updateModel(msg: Any?, model: Any?): Any? {
-        // ST (ControlGallery.st:2191): rawType := msg at: #type.
-        // ST (ControlGallery.st:2192): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
-        // ST (ControlGallery.st:2193): ^ msgType match: #{
-        // ST (ControlGallery.st:2194): #selectCarouselItem -> [
-        // ST (ControlGallery.st:2195): | next |
-        // ST (ControlGallery.st:2196): next := model.
-        // ST (ControlGallery.st:2197): next := next at: #selectedItem putImmutable: (msg at: #value) asString.
-        // ST (ControlGallery.st:2198): next := next at: #status putImmutable: ('Selected ' , (msg at: #value) asString).
-        // ST (ControlGallery.st:2199): next
-        // ST (ControlGallery.st:2200): ].
-        // ST (ControlGallery.st:2201): #switch_Toggled -> [
-        // ST (ControlGallery.st:2202): | next dark |
-        // ST (ControlGallery.st:2203): dark := (msg at: #value) == true.
-        // ST (ControlGallery.st:2204): next := model at: #isDarkTheme putImmutable: dark.
-        // ST (ControlGallery.st:2205): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
-        // ST (ControlGallery.st:2206): ].
-        // ST (ControlGallery.st:2207): #_ -> [ model ]
-        // ST (ControlGallery.st:2208): }
+        // ST (ControlGallery.st:2292): rawType := msg at: #type.
+        // ST (ControlGallery.st:2293): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
+        // ST (ControlGallery.st:2294): ^ msgType match: #{
+        // ST (ControlGallery.st:2295): #selectCarouselItem -> [
+        // ST (ControlGallery.st:2296): | name animals names page next dot |
+        // ST (ControlGallery.st:2297): "Card tap → page, then proportional IndicatorView dot."
+        // ST (ControlGallery.st:2298): name := (msg at: #value) asString.
+        // ST (ControlGallery.st:2299): animals := (model at: #animals) ifNil: [ #( ) ].
+        // ST (ControlGallery.st:2300): names := animals collect: [ :a | (a at: #name) asString ].
+        // ST (ControlGallery.st:2301): page := names indexOf: name.
+        // ST (ControlGallery.st:2302): (page < 1) ifTrue: [ page := 1 ].
+        // ST (ControlGallery.st:2303): page := page - 1.
+        // ST (ControlGallery.st:2304): dot := self dotForPage: page animals: animals.
+        // ST (ControlGallery.st:2305): next := model at: #selectedItem putImmutable: name.
+        // ST (ControlGallery.st:2306): next := next at: #indicatorIndex putImmutable: dot.
+        // ST (ControlGallery.st:2307): next at: #status putImmutable: ('Selected ' , name)
+        // ST (ControlGallery.st:2308): ].
+        // ST (ControlGallery.st:2309): #selectIndicator -> [
+        // ST (ControlGallery.st:2310): | idx animals page animal next |
+        // ST (ControlGallery.st:2311): "From carousel scroll (onCarouselPosition) — highlight tracks Offset like a swipe."
+        // ST (ControlGallery.st:2312): idx := (msg at: #value) asInteger.
+        // ST (ControlGallery.st:2313): animals := (model at: #animals) ifNil: [ #( ) ].
+        // ST (ControlGallery.st:2314): (idx < 0) ifTrue: [ idx := 0 ].
+        // ST (ControlGallery.st:2315): (((model at: #indicatorIndex) ifNil: [ -1 ]) = idx) ifTrue: [ ^ model ].
+        // ST (ControlGallery.st:2316): page := self pageForDot: idx animals: animals.
+        // ST (ControlGallery.st:2317): (page < 0) ifTrue: [ ^ model ].
+        // ST (ControlGallery.st:2318): (page >= (animals size)) ifTrue: [ ^ model ].
+        // ST (ControlGallery.st:2319): animal := animals at: (page + 1).
+        // ST (ControlGallery.st:2320): next := model at: #indicatorIndex putImmutable: idx.
+        // ST (ControlGallery.st:2321): next := next at: #selectedItem putImmutable: ((animal at: #name) asString).
+        // ST (ControlGallery.st:2322): next at: #status putImmutable: ('Selected ' , ((animal at: #name) asString))
+        // ST (ControlGallery.st:2323): ].
+        // ST (ControlGallery.st:2324): #swipeToIndicator -> [
+        // ST (ControlGallery.st:2325): | idx |
+        // ST (ControlGallery.st:2326): "Dot tap → Cmd swipe:to: (host scrubs Offset like a finger swipe; scroll reports #selectIndicator)."
+        // ST (ControlGallery.st:2327): idx := (msg at: #value) asInteger.
+        // ST (ControlGallery.st:2328): (idx < 0) ifTrue: [ idx := 0 ].
+        // ST (ControlGallery.st:2329): (((model at: #indicatorIndex) ifNil: [ -1 ]) = idx) ifTrue: [ ^ model ].
+        // ST (ControlGallery.st:2330): ^ model withCmd: (Cmd swipe: #indicatorCarousel to: idx)
+        // ST (ControlGallery.st:2331): ].
+        // ST (ControlGallery.st:2332): #switch_Toggled -> [
+        // ST (ControlGallery.st:2333): | next dark |
+        // ST (ControlGallery.st:2334): dark := (msg at: #value) == true.
+        // ST (ControlGallery.st:2335): next := model at: #isDarkTheme putImmutable: dark.
+        // ST (ControlGallery.st:2336): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
+        // ST (ControlGallery.st:2337): ].
+        // ST (ControlGallery.st:2338): #_ -> [ model ]
+        // ST (ControlGallery.st:2339): }
         // Smalltalk: update:model:
         var rawType: Any? = null
         var msgType: Any? = null
         rawType = ssAt(msg, TalkDSLSymbol("type"))
         msgType = (if (ssBool(ssEq(rawType, null))) ssCallBlock({ msg }) else ssCallBlock({ rawType }))
-        return ssMatch(msgType, listOf(TalkDSLSymbol("selectCarouselItem") to { var next: Any? = null; next = model; next = ssAtPutImmutable(next, TalkDSLSymbol("selectedItem"), ssAsString(ssAt(msg, TalkDSLSymbol("value")))); next = ssAtPutImmutable(next, TalkDSLSymbol("status"), ssConcat("Selected ", ssAsString(ssAt(msg, TalkDSLSymbol("value"))))); next }, TalkDSLSymbol("switch_Toggled") to { var next: Any? = null; var dark: Any? = null; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); ssAtPutImmutable(next, TalkDSLSymbol("status"), (if (ssBool(dark)) ssCallBlock({ "Dark theme" }) else ssCallBlock({ "Light theme" }))) }, TalkDSLSymbol("_") to { model }))
+        return ssMatch(msgType, listOf(TalkDSLSymbol("selectCarouselItem") to { var name: Any? = null; var animals: Any? = null; var names: Any? = null; var page: Any? = null; var next: Any? = null; var dot: Any? = null; name = ssAsString(ssAt(msg, TalkDSLSymbol("value"))); animals = ssSend(ssAt(model, TalkDSLSymbol("animals")), "ifNil", { emptyList<Any?>() }); names = ssCollect(animals, { a: Any? -> ssAsString(ssAt(a, TalkDSLSymbol("name"))) }); page = ssIndexOf(names, name); if (ssBool(ssLt(page, 1))) {;     page = 1; }; page = ssSub(page, 1); dot = ssSend(this, "dotForPageAnimals", page, animals); next = ssAtPutImmutable(model, TalkDSLSymbol("selectedItem"), name); next = ssAtPutImmutable(next, TalkDSLSymbol("indicatorIndex"), dot); ssAtPutImmutable(next, TalkDSLSymbol("status"), ssConcat("Selected ", name)) }, TalkDSLSymbol("selectIndicator") to fun(): Any? { var idx: Any? = null; var animals: Any? = null; var page: Any? = null; var animal: Any? = null; var next: Any? = null; idx = ssInt(ssAt(msg, TalkDSLSymbol("value"))); animals = ssSend(ssAt(model, TalkDSLSymbol("animals")), "ifNil", { emptyList<Any?>() }); if (ssBool(ssLt(idx, 0))) {;     idx = 0; }; if (ssBool(ssEq(ssSend(ssAt(model, TalkDSLSymbol("indicatorIndex")), "ifNil", { -1 }), idx))) {;     return model; }; page = ssSend(this, "pageForDotAnimals", idx, animals); if (ssBool(ssLt(page, 0))) {;     return model; }; if (ssBool(ssGe(page, ssSize(animals)))) {;     return model; }; animal = ssAt(animals, ssAdd(page, 1)); next = ssAtPutImmutable(model, TalkDSLSymbol("indicatorIndex"), idx); next = ssAtPutImmutable(next, TalkDSLSymbol("selectedItem"), ssAsString(ssAt(animal, TalkDSLSymbol("name")))); return ssAtPutImmutable(next, TalkDSLSymbol("status"), ssConcat("Selected ", ssAsString(ssAt(animal, TalkDSLSymbol("name"))))) }, TalkDSLSymbol("swipeToIndicator") to fun(): Any? { var idx: Any? = null; idx = ssInt(ssAt(msg, TalkDSLSymbol("value"))); if (ssBool(ssLt(idx, 0))) {;     idx = 0; }; if (ssBool(ssEq(ssSend(ssAt(model, TalkDSLSymbol("indicatorIndex")), "ifNil", { -1 }), idx))) {;     return model; }; return ssWithCmd(model, TalkDSLCmd.swipe(TalkDSLSymbol("indicatorCarousel"), idx)) }, TalkDSLSymbol("switch_Toggled") to { var next: Any? = null; var dark: Any? = null; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); ssAtPutImmutable(next, TalkDSLSymbol("status"), (if (ssBool(dark)) ssCallBlock({ "Dark theme" }) else ssCallBlock({ "Light theme" }))) }, TalkDSLSymbol("_") to { model }))
     }
 
-    // Source: ControlGallery.st:2213
+    // Source: ControlGallery.st:2344
     override fun viewDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (ControlGallery.st:2214): ^ VerticalStack new
-        // ST (ControlGallery.st:2215): pageKey: #indicatorViewDemo;
-        // ST (ControlGallery.st:2216): spacing: 16;
-        // ST (ControlGallery.st:2217): padding: '20,8,20,24';
-        // ST (ControlGallery.st:2218): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
-        // ST (ControlGallery.st:2219): add: (VerticalStack new
-        // ST (ControlGallery.st:2220): spacing: 6;
-        // ST (ControlGallery.st:2221): add: (Label new
-        // ST (ControlGallery.st:2222): text: 'COLLECTIONS';
-        // ST (ControlGallery.st:2223): margin: '0,4';
-        // ST (ControlGallery.st:2224): fontSize: 12;
-        // ST (ControlGallery.st:2225): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:2226): characterSpacing: 1.2;
-        // ST (ControlGallery.st:2227): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-        // ST (ControlGallery.st:2228): yourself);
-        // ST (ControlGallery.st:2229): add: (Label new
-        // ST (ControlGallery.st:2230): text: 'IndicatorView';
-        // ST (ControlGallery.st:2231): margin: '0,4';
-        // ST (ControlGallery.st:2232): fontSize: 28;
-        // ST (ControlGallery.st:2233): fontFamily: 'InterBold';
-        // ST (ControlGallery.st:2234): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:2235): yourself);
-        // ST (ControlGallery.st:2236): add: (Label new
-        // ST (ControlGallery.st:2237): text: 'Show the number of items in a CarouselView, and the current position.';
-        // ST (ControlGallery.st:2238): margin: '0,4';
-        // ST (ControlGallery.st:2239): fontSize: 16;
-        // ST (ControlGallery.st:2240): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:2241): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:2242): yourself);
-        // ST (ControlGallery.st:2243): yourself);
-        // ST (ControlGallery.st:2244): add: (ListView new
-        // ST (ControlGallery.st:2245): items: (model at: #animals);
-        // ST (ControlGallery.st:2246): margin: '-20,0';
-        // ST (ControlGallery.st:2247): height: 440;
-        // ST (ControlGallery.st:2248): spacing: 8;
-        // ST (ControlGallery.st:2249): selectedItem: (model at: #selectedItem);
-        // ST (ControlGallery.st:2250): onSelect: [ :item | dispatch value: #{ #type -> #selectCarouselItem. #value -> item asString } ];
-        // ST (ControlGallery.st:2251): yourself);
-        // ST (ControlGallery.st:2252): add: (HorizontalStack new
-        // ST (ControlGallery.st:2253): spacing: 8;
-        // ST (ControlGallery.st:2254): alignment: #center;
-        // ST (ControlGallery.st:2255): add: (Card new width: 10; height: 10; cornerRadius: 5; padding: 0; borderThickness: 0; backgroundColor: '#512BD4'; yourself);
-        // ST (ControlGallery.st:2256): add: (Card new width: 10; height: 10; cornerRadius: 5; padding: 0; borderThickness: 0; backgroundColor: '#C4B5FD'; yourself);
-        // ST (ControlGallery.st:2257): add: (Card new width: 10; height: 10; cornerRadius: 5; padding: 0; borderThickness: 0; backgroundColor: '#C4B5FD'; yourself);
-        // ST (ControlGallery.st:2258): yourself);
-        // ST (ControlGallery.st:2259): yourself
+        // ST (ControlGallery.st:2345): ^ VerticalStack new
+        // ST (ControlGallery.st:2346): pageKey: #indicatorViewDemo;
+        // ST (ControlGallery.st:2347): spacing: 16;
+        // ST (ControlGallery.st:2348): padding: '20,8,20,24';
+        // ST (ControlGallery.st:2349): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
+        // ST (ControlGallery.st:2350): add: (VerticalStack new
+        // ST (ControlGallery.st:2351): spacing: 6;
+        // ST (ControlGallery.st:2352): add: (Label new
+        // ST (ControlGallery.st:2353): text: 'COLLECTIONS';
+        // ST (ControlGallery.st:2354): margin: '0,4';
+        // ST (ControlGallery.st:2355): fontSize: 12;
+        // ST (ControlGallery.st:2356): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:2357): characterSpacing: 1.2;
+        // ST (ControlGallery.st:2358): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (ControlGallery.st:2359): yourself);
+        // ST (ControlGallery.st:2360): add: (Label new
+        // ST (ControlGallery.st:2361): text: 'IndicatorView';
+        // ST (ControlGallery.st:2362): margin: '0,4';
+        // ST (ControlGallery.st:2363): fontSize: 28;
+        // ST (ControlGallery.st:2364): fontFamily: 'InterBold';
+        // ST (ControlGallery.st:2365): color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
+        // ST (ControlGallery.st:2366): yourself);
+        // ST (ControlGallery.st:2367): add: (Label new
+        // ST (ControlGallery.st:2368): text: 'Show the number of items in a CarouselView, and the current position.';
+        // ST (ControlGallery.st:2369): margin: '0,4';
+        // ST (ControlGallery.st:2370): fontSize: 16;
+        // ST (ControlGallery.st:2371): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:2372): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:2373): yourself);
+        // ST (ControlGallery.st:2374): yourself);
+        // ST (ControlGallery.st:2375): add: (self indicatorCarousel: model dispatch: dispatch);
+        // ST (ControlGallery.st:2376): add: (self indicatorDots: model dispatch: dispatch);
+        // ST (ControlGallery.st:2377): yourself
         // Smalltalk: view:dispatch:
-        return run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("indicatorViewDemo")); ssWidgetProp(_r1, "spacing", 16); ssWidgetProp(_r1, "padding", "20,8,20,24"); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 6); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r3, "text", "COLLECTIONS"); ssWidgetProp(_r3, "margin", "0,4"); ssWidgetProp(_r3, "fontSize", 12); ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); ssWidgetProp(_r3, "characterSpacing", 1.2); ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r3 }); ssWidgetAdd(_r2, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", "IndicatorView"); ssWidgetProp(_r4, "margin", "0,4"); ssWidgetProp(_r4, "fontSize", 28); ssWidgetProp(_r4, "fontFamily", "InterBold"); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r4 }); ssWidgetAdd(_r2, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "Show the number of items in a CarouselView, and the current position."); ssWidgetProp(_r5, "margin", "0,4"); ssWidgetProp(_r5, "fontSize", 16); ssWidgetProp(_r5, "fontFamily", "InterRegular"); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r5 }); _r2 }); ssWidgetAdd(_r1, run { val _r6: Any? = TalkDSLWidget("ListView"); ssWidgetProp(_r6, "items", ssAt(model, TalkDSLSymbol("animals"))); ssWidgetProp(_r6, "margin", "-20,0"); ssWidgetProp(_r6, "height", 440); ssWidgetProp(_r6, "spacing", 8); ssWidgetProp(_r6, "selectedItem", ssAt(model, TalkDSLSymbol("selectedItem"))); ssWidgetProp(_r6, "onSelect", { item: Any? -> ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("selectCarouselItem"), TalkDSLSymbol("value") to ssAsString(item)))) }); _r6 }); ssWidgetAdd(_r1, run { val _r7: Any? = TalkDSLWidget("HorizontalStack"); ssWidgetProp(_r7, "spacing", 8); ssWidgetProp(_r7, "alignment", TalkDSLSymbol("center")); ssWidgetAdd(_r7, run { val _r8: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r8, "width", 10); ssWidgetProp(_r8, "height", 10); ssWidgetProp(_r8, "cornerRadius", 5); ssWidgetProp(_r8, "padding", 0); ssWidgetProp(_r8, "borderThickness", 0); ssWidgetProp(_r8, "backgroundColor", "#512BD4"); _r8 }); ssWidgetAdd(_r7, run { val _r9: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r9, "width", 10); ssWidgetProp(_r9, "height", 10); ssWidgetProp(_r9, "cornerRadius", 5); ssWidgetProp(_r9, "padding", 0); ssWidgetProp(_r9, "borderThickness", 0); ssWidgetProp(_r9, "backgroundColor", "#C4B5FD"); _r9 }); ssWidgetAdd(_r7, run { val _r10: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r10, "width", 10); ssWidgetProp(_r10, "height", 10); ssWidgetProp(_r10, "cornerRadius", 5); ssWidgetProp(_r10, "padding", 0); ssWidgetProp(_r10, "borderThickness", 0); ssWidgetProp(_r10, "backgroundColor", "#C4B5FD"); _r10 }); _r7 }); _r1 }
+        return run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("indicatorViewDemo")); ssWidgetProp(_r1, "spacing", 16); ssWidgetProp(_r1, "padding", "20,8,20,24"); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 6); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r3, "text", "COLLECTIONS"); ssWidgetProp(_r3, "margin", "0,4"); ssWidgetProp(_r3, "fontSize", 12); ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); ssWidgetProp(_r3, "characterSpacing", 1.2); ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r3 }); ssWidgetAdd(_r2, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", "IndicatorView"); ssWidgetProp(_r4, "margin", "0,4"); ssWidgetProp(_r4, "fontSize", 28); ssWidgetProp(_r4, "fontFamily", "InterBold"); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r4 }); ssWidgetAdd(_r2, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "Show the number of items in a CarouselView, and the current position."); ssWidgetProp(_r5, "margin", "0,4"); ssWidgetProp(_r5, "fontSize", 16); ssWidgetProp(_r5, "fontFamily", "InterRegular"); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r5 }); _r2 }); ssWidgetAdd(_r1, ssSend(this, "indicatorCarouselDispatch", model, dispatch)); ssWidgetAdd(_r1, ssSend(this, "indicatorDotsDispatch", model, dispatch)); _r1 }
+    }
+
+    // Source: ControlGallery.st:2382
+    open fun visibleDotCount(animals: Any?): Any? {
+        // ST (ControlGallery.st:2383): count := animals size.
+        // ST (ControlGallery.st:2384): max := 12.
+        // ST (ControlGallery.st:2385): (count < 1) ifTrue: [ ^ 0 ].
+        // ST (ControlGallery.st:2386): ^ (count > max) ifTrue: [ max ] ifFalse: [ count ]
+        // Smalltalk: visibleDotCount:
+        var count: Any? = null
+        var max: Any? = null
+        count = ssSize(animals)
+        max = 12
+        if (ssBool(ssLt(count, 1))) {
+            return 0
+        }
+        return (if (ssBool(ssGt(count, max))) ssCallBlock({ max }) else ssCallBlock({ count }))
+    }
+
+    // Source: ControlGallery.st:2392
+    open fun dotForPageAnimals(page: Any?, animals: Any?): Any? {
+        // ST (ControlGallery.st:2393): pages := animals size.
+        // ST (ControlGallery.st:2394): dots := self visibleDotCount: animals.
+        // ST (ControlGallery.st:2395): (pages <= 1) ifTrue: [ ^ 0 ].
+        // ST (ControlGallery.st:2396): (dots <= 1) ifTrue: [ ^ 0 ].
+        // ST (ControlGallery.st:2397): (page <= 0) ifTrue: [ ^ 0 ].
+        // ST (ControlGallery.st:2398): (page >= (pages - 1)) ifTrue: [ ^ dots - 1 ].
+        // ST (ControlGallery.st:2399): ^ (((page asNumber) * (dots - 1) / (pages - 1)) + 0.5) asInteger
+        // Smalltalk: dotForPage:animals:
+        var pages: Any? = null
+        var dots: Any? = null
+        pages = ssSize(animals)
+        dots = ssSend(this, "visibleDotCount", animals)
+        if (ssBool(ssLe(pages, 1))) {
+            return 0
+        }
+        if (ssBool(ssLe(dots, 1))) {
+            return 0
+        }
+        if (ssBool(ssLe(page, 0))) {
+            return 0
+        }
+        if (ssBool(ssGe(page, ssSub(pages, 1)))) {
+            return ssSub(dots, 1)
+        }
+        return ssInt(ssAdd(ssMul(ssDouble(page), ssDiv(ssSub(dots, 1), ssSub(pages, 1))), 0.5))
+    }
+
+    // Source: ControlGallery.st:2405
+    open fun pageForDotAnimals(dot: Any?, animals: Any?): Any? {
+        // ST (ControlGallery.st:2406): pages := animals size.
+        // ST (ControlGallery.st:2407): dots := self visibleDotCount: animals.
+        // ST (ControlGallery.st:2408): (pages <= 1) ifTrue: [ ^ 0 ].
+        // ST (ControlGallery.st:2409): (dots <= 1) ifTrue: [ ^ 0 ].
+        // ST (ControlGallery.st:2410): (dot <= 0) ifTrue: [ ^ 0 ].
+        // ST (ControlGallery.st:2411): (dot >= (dots - 1)) ifTrue: [ ^ pages - 1 ].
+        // ST (ControlGallery.st:2412): ^ (((dot asNumber) * (pages - 1) / (dots - 1)) + 0.5) asInteger
+        // Smalltalk: pageForDot:animals:
+        var pages: Any? = null
+        var dots: Any? = null
+        pages = ssSize(animals)
+        dots = ssSend(this, "visibleDotCount", animals)
+        if (ssBool(ssLe(pages, 1))) {
+            return 0
+        }
+        if (ssBool(ssLe(dots, 1))) {
+            return 0
+        }
+        if (ssBool(ssLe(dot, 0))) {
+            return 0
+        }
+        if (ssBool(ssGe(dot, ssSub(dots, 1)))) {
+            return ssSub(pages, 1)
+        }
+        return ssInt(ssAdd(ssMul(ssDouble(dot), ssDiv(ssSub(pages, 1), ssSub(dots, 1))), 0.5))
+    }
+
+    // Source: ControlGallery.st:2418
+    open fun indicatorCarouselDispatch(model: Any?, dispatch: Any?): Any? {
+        // ST (ControlGallery.st:2419): animals := (model at: #animals) ifNil: [ #( ) ].
+        // ST (ControlGallery.st:2420): dots := self visibleDotCount: animals.
+        // ST (ControlGallery.st:2421): scroll := ScrollView new
+        // ST (ControlGallery.st:2422): orientation: #horizontal;
+        // ST (ControlGallery.st:2423): margin: '-20,0';
+        // ST (ControlGallery.st:2424): height: 440;
+        // ST (ControlGallery.st:2425): spacing: 12;
+        // ST (ControlGallery.st:2426): padding: '20,0';
+        // ST (ControlGallery.st:2427): animationKey: #indicatorCarousel;
+        // ST (ControlGallery.st:2428): carouselDotCount: dots;
+        // ST (ControlGallery.st:2429): carouselPosition: (model at: #indicatorIndex);
+        // ST (ControlGallery.st:2430): onCarouselPosition: [ :idx | dispatch value: #{ #type -> #selectIndicator. #value -> idx } ];
+        // ST (ControlGallery.st:2431): yourself.
+        // ST (ControlGallery.st:2432): ^ animals inject: scroll into: [ :sv :item |
+        // ST (ControlGallery.st:2433): sv add: (CarouselViewDemoPageApp new animalCard: item dispatch: dispatch)
+        // ST (ControlGallery.st:2434): ]
+        // Smalltalk: indicatorCarousel:dispatch:
+        var scroll: Any? = null
+        var animals: Any? = null
+        var dots: Any? = null
+        animals = ssSend(ssAt(model, TalkDSLSymbol("animals")), "ifNil", { emptyList<Any?>() })
+        dots = ssSend(this, "visibleDotCount", animals)
+        scroll = run { val _r1: Any? = TalkDSLWidget("ScrollView"); ssWidgetProp(_r1, "orientation", TalkDSLSymbol("horizontal")); ssWidgetProp(_r1, "margin", "-20,0"); ssWidgetProp(_r1, "height", 440); ssWidgetProp(_r1, "spacing", 12); ssWidgetProp(_r1, "padding", "20,0"); ssWidgetProp(_r1, "animationKey", TalkDSLSymbol("indicatorCarousel")); ssWidgetProp(_r1, "carouselDotCount", dots); ssWidgetProp(_r1, "carouselPosition", ssAt(model, TalkDSLSymbol("indicatorIndex"))); ssWidgetProp(_r1, "onCarouselPosition", { idx: Any? -> ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("selectIndicator"), TalkDSLSymbol("value") to idx))) }); _r1 }
+        return ssInject(animals, scroll, { sv: Any?, item: Any? -> ssWidgetAdd(sv, ssSend(CarouselViewDemoPageApp(), "animalCardDispatch", item, dispatch)) })
+    }
+
+    // Source: ControlGallery.st:2440
+    open fun indicatorDotsDispatch(model: Any?, dispatch: Any?): Any? {
+        // ST (ControlGallery.st:2441): animals := (model at: #animals) ifNil: [ #( ) ].
+        // ST (ControlGallery.st:2442): visible := self visibleDotCount: animals.
+        // ST (ControlGallery.st:2443): (visible < 1) ifTrue: [ ^ HorizontalStack new yourself ].
+        // ST (ControlGallery.st:2444): highlight := (model at: #indicatorIndex) ifNil: [ 0 ].
+        // ST (ControlGallery.st:2445): (highlight >= visible) ifTrue: [ highlight := visible - 1 ].
+        // ST (ControlGallery.st:2446): (highlight < 0) ifTrue: [ highlight := 0 ].
+        // ST (ControlGallery.st:2447): ^ (1 to: visible) inject: (HorizontalStack new
+        // ST (ControlGallery.st:2448): spacing: 8;
+        // ST (ControlGallery.st:2449): alignment: #center;
+        // ST (ControlGallery.st:2450): pageKey: (#indicatorDots , (highlight asString));
+        // ST (ControlGallery.st:2451): yourself) into: [ :row :i |
+        // ST (ControlGallery.st:2452): | on |
+        // ST (ControlGallery.st:2453): on := ((highlight + 1) = i).
+        // ST (ControlGallery.st:2454): row add: (Card new
+        // ST (ControlGallery.st:2455): width: 12;
+        // ST (ControlGallery.st:2456): height: 12;
+        // ST (ControlGallery.st:2457): cornerRadius: 6;
+        // ST (ControlGallery.st:2458): padding: 0;
+        // ST (ControlGallery.st:2459): borderThickness: 0;
+        // ST (ControlGallery.st:2460): backgroundColor: (on ifTrue: [ '#512BD4' ] ifFalse: [ '#C4B5FD' ]);
+        // ST (ControlGallery.st:2461): onTap: [ dispatch value: #{ #type -> #swipeToIndicator. #value -> (i - 1) } ];
+        // ST (ControlGallery.st:2462): yourself)
+        // ST (ControlGallery.st:2463): ]
+        // Smalltalk: indicatorDots:dispatch:
+        var animals: Any? = null
+        var visible: Any? = null
+        var highlight: Any? = null
+        animals = ssSend(ssAt(model, TalkDSLSymbol("animals")), "ifNil", { emptyList<Any?>() })
+        visible = ssSend(this, "visibleDotCount", animals)
+        if (ssBool(ssLt(visible, 1))) {
+            return TalkDSLWidget("HorizontalStack")
+        }
+        highlight = ssSend(ssAt(model, TalkDSLSymbol("indicatorIndex")), "ifNil", { 0 })
+        if (ssBool(ssGe(highlight, visible))) {
+            highlight = ssSub(visible, 1)
+        }
+        if (ssBool(ssLt(highlight, 0))) {
+            highlight = 0
+        }
+        return ssInject(ssSend(1, "to", visible), run { val _r1: Any? = TalkDSLWidget("HorizontalStack"); ssWidgetProp(_r1, "spacing", 8); ssWidgetProp(_r1, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r1, "pageKey", ssConcat(TalkDSLSymbol("indicatorDots"), ssAsString(highlight))); _r1 }, { row: Any?, i: Any? -> var on: Any? = null; on = ssEq(ssAdd(highlight, 1), i); ssWidgetAdd(row, run { val _r2: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r2, "width", 12); ssWidgetProp(_r2, "height", 12); ssWidgetProp(_r2, "cornerRadius", 6); ssWidgetProp(_r2, "padding", 0); ssWidgetProp(_r2, "borderThickness", 0); ssWidgetProp(_r2, "backgroundColor", (if (ssBool(on)) ssCallBlock({ "#512BD4" }) else ssCallBlock({ "#C4B5FD" }))); ssWidgetProp(_r2, "onTap", { ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("swipeToIndicator"), TalkDSLSymbol("value") to ssSub(i, 1)))) }); _r2 }) })
     }
 }
 
-// Source: ControlGallery.st:2264
+// Source: ControlGallery.st:2469
 open class LabelDemoPageApp : TalkDSLMVUApp() {
 
-    // Source: ControlGallery.st:2268
+    // Source: ControlGallery.st:2473
     override fun init(): Any? {
-        // ST (ControlGallery.st:2269): ^ #{
-        // ST (ControlGallery.st:2270): #isDarkTheme -> false.
-        // ST (ControlGallery.st:2271): #status -> 'Light theme'
-        // ST (ControlGallery.st:2272): }
+        // ST (ControlGallery.st:2474): ^ #{
+        // ST (ControlGallery.st:2475): #isDarkTheme -> false.
+        // ST (ControlGallery.st:2476): #status -> 'Light theme'
+        // ST (ControlGallery.st:2477): }
         // Smalltalk: init
         return ssDict(listOf(TalkDSLSymbol("isDarkTheme") to false, TalkDSLSymbol("status") to "Light theme"))
     }
 
-    // Source: ControlGallery.st:2276
+    // Source: ControlGallery.st:2481
     override fun updateModel(msg: Any?, model: Any?): Any? {
-        // ST (ControlGallery.st:2277): rawType := msg at: #type.
-        // ST (ControlGallery.st:2278): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
-        // ST (ControlGallery.st:2279): ^ msgType match: #{
-        // ST (ControlGallery.st:2280): #switch_Toggled -> [
-        // ST (ControlGallery.st:2281): | next dark |
-        // ST (ControlGallery.st:2282): dark := (msg at: #value) == true.
-        // ST (ControlGallery.st:2283): next := model at: #isDarkTheme putImmutable: dark.
-        // ST (ControlGallery.st:2284): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
-        // ST (ControlGallery.st:2285): ].
-        // ST (ControlGallery.st:2286): #_ -> [ model ]
-        // ST (ControlGallery.st:2287): }
+        // ST (ControlGallery.st:2482): rawType := msg at: #type.
+        // ST (ControlGallery.st:2483): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
+        // ST (ControlGallery.st:2484): ^ msgType match: #{
+        // ST (ControlGallery.st:2485): #switch_Toggled -> [
+        // ST (ControlGallery.st:2486): | next dark |
+        // ST (ControlGallery.st:2487): dark := (msg at: #value) == true.
+        // ST (ControlGallery.st:2488): next := model at: #isDarkTheme putImmutable: dark.
+        // ST (ControlGallery.st:2489): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
+        // ST (ControlGallery.st:2490): ].
+        // ST (ControlGallery.st:2491): #_ -> [ model ]
+        // ST (ControlGallery.st:2492): }
         // Smalltalk: update:model:
         var rawType: Any? = null
         var msgType: Any? = null
@@ -4010,85 +4340,85 @@ open class LabelDemoPageApp : TalkDSLMVUApp() {
         return ssMatch(msgType, listOf(TalkDSLSymbol("switch_Toggled") to { var next: Any? = null; var dark: Any? = null; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); ssAtPutImmutable(next, TalkDSLSymbol("status"), (if (ssBool(dark)) ssCallBlock({ "Dark theme" }) else ssCallBlock({ "Light theme" }))) }, TalkDSLSymbol("_") to { model }))
     }
 
-    // Source: ControlGallery.st:2292
+    // Source: ControlGallery.st:2497
     override fun viewDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (ControlGallery.st:2293): ^ VerticalStack new
-        // ST (ControlGallery.st:2294): pageKey: #labelDemo;
-        // ST (ControlGallery.st:2295): spacing: 16;
-        // ST (ControlGallery.st:2296): padding: '20,8,20,24';
-        // ST (ControlGallery.st:2297): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
-        // ST (ControlGallery.st:2298): add: (VerticalStack new
-        // ST (ControlGallery.st:2299): spacing: 6;
-        // ST (ControlGallery.st:2300): add: (Label new
-        // ST (ControlGallery.st:2301): text: 'DISPLAY';
-        // ST (ControlGallery.st:2302): margin: '0,4';
-        // ST (ControlGallery.st:2303): fontSize: 12;
-        // ST (ControlGallery.st:2304): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:2305): characterSpacing: 1.2;
-        // ST (ControlGallery.st:2306): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-        // ST (ControlGallery.st:2307): yourself);
-        // ST (ControlGallery.st:2308): add: (Label new
-        // ST (ControlGallery.st:2309): text: 'Label';
-        // ST (ControlGallery.st:2310): margin: '0,4';
-        // ST (ControlGallery.st:2311): fontSize: 28;
-        // ST (ControlGallery.st:2312): fontFamily: 'InterBold';
-        // ST (ControlGallery.st:2313): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:2314): yourself);
-        // ST (ControlGallery.st:2315): add: (Label new
-        // ST (ControlGallery.st:2316): text: 'Display single or multi-line text.';
-        // ST (ControlGallery.st:2317): margin: '0,4';
-        // ST (ControlGallery.st:2318): fontSize: 16;
-        // ST (ControlGallery.st:2319): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:2320): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:2321): yourself);
-        // ST (ControlGallery.st:2322): yourself);
-        // ST (ControlGallery.st:2323): add: (Card new
-        // ST (ControlGallery.st:2324): padding: 20;
-        // ST (ControlGallery.st:2325): margin: 8;
-        // ST (ControlGallery.st:2326): cornerRadius: 24;
-        // ST (ControlGallery.st:2327): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
-        // ST (ControlGallery.st:2328): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-        // ST (ControlGallery.st:2329): borderThickness: 1;
-        // ST (ControlGallery.st:2330): add: (Label new
-        // ST (ControlGallery.st:2331): text: '.NET Multi-platform App UI (.NET MAUI) is a cross-platform, natively backed UI toolkit that allows developers to easily create user interfaces that can be shared across Android, iOS, macOS, and Windows.';
-        // ST (ControlGallery.st:2332): margin: '0,4';
-        // ST (ControlGallery.st:2333): fontSize: 20;
-        // ST (ControlGallery.st:2334): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:2335): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:2336): yourself);
-        // ST (ControlGallery.st:2337): yourself);
-        // ST (ControlGallery.st:2338): yourself
+        // ST (ControlGallery.st:2498): ^ VerticalStack new
+        // ST (ControlGallery.st:2499): pageKey: #labelDemo;
+        // ST (ControlGallery.st:2500): spacing: 16;
+        // ST (ControlGallery.st:2501): padding: '20,8,20,24';
+        // ST (ControlGallery.st:2502): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
+        // ST (ControlGallery.st:2503): add: (VerticalStack new
+        // ST (ControlGallery.st:2504): spacing: 6;
+        // ST (ControlGallery.st:2505): add: (Label new
+        // ST (ControlGallery.st:2506): text: 'DISPLAY';
+        // ST (ControlGallery.st:2507): margin: '0,4';
+        // ST (ControlGallery.st:2508): fontSize: 12;
+        // ST (ControlGallery.st:2509): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:2510): characterSpacing: 1.2;
+        // ST (ControlGallery.st:2511): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (ControlGallery.st:2512): yourself);
+        // ST (ControlGallery.st:2513): add: (Label new
+        // ST (ControlGallery.st:2514): text: 'Label';
+        // ST (ControlGallery.st:2515): margin: '0,4';
+        // ST (ControlGallery.st:2516): fontSize: 28;
+        // ST (ControlGallery.st:2517): fontFamily: 'InterBold';
+        // ST (ControlGallery.st:2518): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:2519): yourself);
+        // ST (ControlGallery.st:2520): add: (Label new
+        // ST (ControlGallery.st:2521): text: 'Display single or multi-line text.';
+        // ST (ControlGallery.st:2522): margin: '0,4';
+        // ST (ControlGallery.st:2523): fontSize: 16;
+        // ST (ControlGallery.st:2524): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:2525): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:2526): yourself);
+        // ST (ControlGallery.st:2527): yourself);
+        // ST (ControlGallery.st:2528): add: (Card new
+        // ST (ControlGallery.st:2529): padding: 20;
+        // ST (ControlGallery.st:2530): margin: 8;
+        // ST (ControlGallery.st:2531): cornerRadius: 24;
+        // ST (ControlGallery.st:2532): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
+        // ST (ControlGallery.st:2533): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (ControlGallery.st:2534): borderThickness: 1;
+        // ST (ControlGallery.st:2535): add: (Label new
+        // ST (ControlGallery.st:2536): text: '.NET Multi-platform App UI (.NET MAUI) is a cross-platform, natively backed UI toolkit that allows developers to easily create user interfaces that can be shared across Android, iOS, macOS, and Windows.';
+        // ST (ControlGallery.st:2537): margin: '0,4';
+        // ST (ControlGallery.st:2538): fontSize: 20;
+        // ST (ControlGallery.st:2539): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:2540): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:2541): yourself);
+        // ST (ControlGallery.st:2542): yourself);
+        // ST (ControlGallery.st:2543): yourself
         // Smalltalk: view:dispatch:
         return run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("labelDemo")); ssWidgetProp(_r1, "spacing", 16); ssWidgetProp(_r1, "padding", "20,8,20,24"); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 6); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r3, "text", "DISPLAY"); ssWidgetProp(_r3, "margin", "0,4"); ssWidgetProp(_r3, "fontSize", 12); ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); ssWidgetProp(_r3, "characterSpacing", 1.2); ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r3 }); ssWidgetAdd(_r2, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", "Label"); ssWidgetProp(_r4, "margin", "0,4"); ssWidgetProp(_r4, "fontSize", 28); ssWidgetProp(_r4, "fontFamily", "InterBold"); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r4 }); ssWidgetAdd(_r2, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "Display single or multi-line text."); ssWidgetProp(_r5, "margin", "0,4"); ssWidgetProp(_r5, "fontSize", 16); ssWidgetProp(_r5, "fontFamily", "InterRegular"); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r5 }); _r2 }); ssWidgetAdd(_r1, run { val _r6: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r6, "padding", 20); ssWidgetProp(_r6, "margin", 8); ssWidgetProp(_r6, "cornerRadius", 24); ssWidgetProp(_r6, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); ssWidgetProp(_r6, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r6, "borderThickness", 1); ssWidgetAdd(_r6, run { val _r7: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r7, "text", ".NET Multi-platform App UI (.NET MAUI) is a cross-platform, natively backed UI toolkit that allows developers to easily create user interfaces that can be shared across Android, iOS, macOS, and Windows."); ssWidgetProp(_r7, "margin", "0,4"); ssWidgetProp(_r7, "fontSize", 20); ssWidgetProp(_r7, "fontFamily", "InterRegular"); ssWidgetProp(_r7, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r7 }); _r6 }); _r1 }
     }
 }
 
-// Source: ControlGallery.st:2343
+// Source: ControlGallery.st:2548
 open class LineDemoPageApp : TalkDSLMVUApp() {
 
-    // Source: ControlGallery.st:2347
+    // Source: ControlGallery.st:2552
     override fun init(): Any? {
-        // ST (ControlGallery.st:2348): ^ #{
-        // ST (ControlGallery.st:2349): #isDarkTheme -> false.
-        // ST (ControlGallery.st:2350): #status -> 'Light theme'
-        // ST (ControlGallery.st:2351): }
+        // ST (ControlGallery.st:2553): ^ #{
+        // ST (ControlGallery.st:2554): #isDarkTheme -> false.
+        // ST (ControlGallery.st:2555): #status -> 'Light theme'
+        // ST (ControlGallery.st:2556): }
         // Smalltalk: init
         return ssDict(listOf(TalkDSLSymbol("isDarkTheme") to false, TalkDSLSymbol("status") to "Light theme"))
     }
 
-    // Source: ControlGallery.st:2355
+    // Source: ControlGallery.st:2560
     override fun updateModel(msg: Any?, model: Any?): Any? {
-        // ST (ControlGallery.st:2356): rawType := msg at: #type.
-        // ST (ControlGallery.st:2357): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
-        // ST (ControlGallery.st:2358): ^ msgType match: #{
-        // ST (ControlGallery.st:2359): #switch_Toggled -> [
-        // ST (ControlGallery.st:2360): | next dark |
-        // ST (ControlGallery.st:2361): dark := (msg at: #value) == true.
-        // ST (ControlGallery.st:2362): next := model at: #isDarkTheme putImmutable: dark.
-        // ST (ControlGallery.st:2363): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
-        // ST (ControlGallery.st:2364): ].
-        // ST (ControlGallery.st:2365): #_ -> [ model ]
-        // ST (ControlGallery.st:2366): }
+        // ST (ControlGallery.st:2561): rawType := msg at: #type.
+        // ST (ControlGallery.st:2562): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
+        // ST (ControlGallery.st:2563): ^ msgType match: #{
+        // ST (ControlGallery.st:2564): #switch_Toggled -> [
+        // ST (ControlGallery.st:2565): | next dark |
+        // ST (ControlGallery.st:2566): dark := (msg at: #value) == true.
+        // ST (ControlGallery.st:2567): next := model at: #isDarkTheme putImmutable: dark.
+        // ST (ControlGallery.st:2568): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
+        // ST (ControlGallery.st:2569): ].
+        // ST (ControlGallery.st:2570): #_ -> [ model ]
+        // ST (ControlGallery.st:2571): }
         // Smalltalk: update:model:
         var rawType: Any? = null
         var msgType: Any? = null
@@ -4097,81 +4427,81 @@ open class LineDemoPageApp : TalkDSLMVUApp() {
         return ssMatch(msgType, listOf(TalkDSLSymbol("switch_Toggled") to { var next: Any? = null; var dark: Any? = null; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); ssAtPutImmutable(next, TalkDSLSymbol("status"), (if (ssBool(dark)) ssCallBlock({ "Dark theme" }) else ssCallBlock({ "Light theme" }))) }, TalkDSLSymbol("_") to { model }))
     }
 
-    // Source: ControlGallery.st:2371
+    // Source: ControlGallery.st:2576
     override fun viewDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (ControlGallery.st:2372): ^ VerticalStack new
-        // ST (ControlGallery.st:2373): pageKey: #lineDemo;
-        // ST (ControlGallery.st:2374): spacing: 16;
-        // ST (ControlGallery.st:2375): padding: '20,8,20,24';
-        // ST (ControlGallery.st:2376): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
-        // ST (ControlGallery.st:2377): add: (VerticalStack new
-        // ST (ControlGallery.st:2378): spacing: 6;
-        // ST (ControlGallery.st:2379): add: (Label new
-        // ST (ControlGallery.st:2380): text: 'SHAPES & GRAPHICS';
-        // ST (ControlGallery.st:2381): margin: '0,4';
-        // ST (ControlGallery.st:2382): fontSize: 12;
-        // ST (ControlGallery.st:2383): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:2384): characterSpacing: 1.2;
-        // ST (ControlGallery.st:2385): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-        // ST (ControlGallery.st:2386): yourself);
-        // ST (ControlGallery.st:2387): add: (Label new
-        // ST (ControlGallery.st:2388): text: 'Line';
-        // ST (ControlGallery.st:2389): margin: '0,4';
-        // ST (ControlGallery.st:2390): fontSize: 28;
-        // ST (ControlGallery.st:2391): fontFamily: 'InterBold';
-        // ST (ControlGallery.st:2392): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:2393): yourself);
-        // ST (ControlGallery.st:2394): add: (Label new
-        // ST (ControlGallery.st:2395): text: 'Draw a line between two points.';
-        // ST (ControlGallery.st:2396): margin: '0,4';
-        // ST (ControlGallery.st:2397): fontSize: 16;
-        // ST (ControlGallery.st:2398): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:2399): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:2400): yourself);
-        // ST (ControlGallery.st:2401): yourself);
-        // ST (ControlGallery.st:2402): add: (Card new
-        // ST (ControlGallery.st:2403): padding: 20;
-        // ST (ControlGallery.st:2404): margin: 8;
-        // ST (ControlGallery.st:2405): cornerRadius: 24;
-        // ST (ControlGallery.st:2406): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
-        // ST (ControlGallery.st:2407): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-        // ST (ControlGallery.st:2408): borderThickness: 1;
-        // ST (ControlGallery.st:2409): add: (Spacer new alignment: #center; verticalAlignment: #center; minLength: 12; yourself);
-        // ST (ControlGallery.st:2410): yourself);
-        // ST (ControlGallery.st:2411): yourself
+        // ST (ControlGallery.st:2577): ^ VerticalStack new
+        // ST (ControlGallery.st:2578): pageKey: #lineDemo;
+        // ST (ControlGallery.st:2579): spacing: 16;
+        // ST (ControlGallery.st:2580): padding: '20,8,20,24';
+        // ST (ControlGallery.st:2581): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
+        // ST (ControlGallery.st:2582): add: (VerticalStack new
+        // ST (ControlGallery.st:2583): spacing: 6;
+        // ST (ControlGallery.st:2584): add: (Label new
+        // ST (ControlGallery.st:2585): text: 'SHAPES & GRAPHICS';
+        // ST (ControlGallery.st:2586): margin: '0,4';
+        // ST (ControlGallery.st:2587): fontSize: 12;
+        // ST (ControlGallery.st:2588): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:2589): characterSpacing: 1.2;
+        // ST (ControlGallery.st:2590): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (ControlGallery.st:2591): yourself);
+        // ST (ControlGallery.st:2592): add: (Label new
+        // ST (ControlGallery.st:2593): text: 'Line';
+        // ST (ControlGallery.st:2594): margin: '0,4';
+        // ST (ControlGallery.st:2595): fontSize: 28;
+        // ST (ControlGallery.st:2596): fontFamily: 'InterBold';
+        // ST (ControlGallery.st:2597): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:2598): yourself);
+        // ST (ControlGallery.st:2599): add: (Label new
+        // ST (ControlGallery.st:2600): text: 'Draw a line between two points.';
+        // ST (ControlGallery.st:2601): margin: '0,4';
+        // ST (ControlGallery.st:2602): fontSize: 16;
+        // ST (ControlGallery.st:2603): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:2604): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:2605): yourself);
+        // ST (ControlGallery.st:2606): yourself);
+        // ST (ControlGallery.st:2607): add: (Card new
+        // ST (ControlGallery.st:2608): padding: 20;
+        // ST (ControlGallery.st:2609): margin: 8;
+        // ST (ControlGallery.st:2610): cornerRadius: 24;
+        // ST (ControlGallery.st:2611): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
+        // ST (ControlGallery.st:2612): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (ControlGallery.st:2613): borderThickness: 1;
+        // ST (ControlGallery.st:2614): add: (Spacer new alignment: #center; verticalAlignment: #center; minLength: 12; yourself);
+        // ST (ControlGallery.st:2615): yourself);
+        // ST (ControlGallery.st:2616): yourself
         // Smalltalk: view:dispatch:
         return run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("lineDemo")); ssWidgetProp(_r1, "spacing", 16); ssWidgetProp(_r1, "padding", "20,8,20,24"); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 6); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r3, "text", "SHAPES & GRAPHICS"); ssWidgetProp(_r3, "margin", "0,4"); ssWidgetProp(_r3, "fontSize", 12); ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); ssWidgetProp(_r3, "characterSpacing", 1.2); ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r3 }); ssWidgetAdd(_r2, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", "Line"); ssWidgetProp(_r4, "margin", "0,4"); ssWidgetProp(_r4, "fontSize", 28); ssWidgetProp(_r4, "fontFamily", "InterBold"); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r4 }); ssWidgetAdd(_r2, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "Draw a line between two points."); ssWidgetProp(_r5, "margin", "0,4"); ssWidgetProp(_r5, "fontSize", 16); ssWidgetProp(_r5, "fontFamily", "InterRegular"); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r5 }); _r2 }); ssWidgetAdd(_r1, run { val _r6: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r6, "padding", 20); ssWidgetProp(_r6, "margin", 8); ssWidgetProp(_r6, "cornerRadius", 24); ssWidgetProp(_r6, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); ssWidgetProp(_r6, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r6, "borderThickness", 1); ssWidgetAdd(_r6, run { val _r7: Any? = TalkDSLWidget("Spacer"); ssWidgetProp(_r7, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r7, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetProp(_r7, "minLength", 12); _r7 }); _r6 }); _r1 }
     }
 }
 
-// Source: ControlGallery.st:2416
+// Source: ControlGallery.st:2621
 open class MainPageApp : TalkDSLMVUApp() {
 
-    // Source: ControlGallery.st:2420
+    // Source: ControlGallery.st:2625
     override fun init(): Any? {
-        // ST (ControlGallery.st:2421): ^ #{
-        // ST (ControlGallery.st:2422): #searchText -> ''.
-        // ST (ControlGallery.st:2423): #selectedFilter -> 'All'.
-        // ST (ControlGallery.st:2424): #isDarkTheme -> false.
-        // ST (ControlGallery.st:2425): #status -> 'Light theme'
-        // ST (ControlGallery.st:2426): }
+        // ST (ControlGallery.st:2626): ^ #{
+        // ST (ControlGallery.st:2627): #searchText -> ''.
+        // ST (ControlGallery.st:2628): #selectedFilter -> 'All'.
+        // ST (ControlGallery.st:2629): #isDarkTheme -> false.
+        // ST (ControlGallery.st:2630): #status -> 'Light theme'
+        // ST (ControlGallery.st:2631): }
         // Smalltalk: init
         return ssDict(listOf(TalkDSLSymbol("searchText") to "", TalkDSLSymbol("selectedFilter") to "All", TalkDSLSymbol("isDarkTheme") to false, TalkDSLSymbol("status") to "Light theme"))
     }
 
-    // Source: ControlGallery.st:2430
+    // Source: ControlGallery.st:2635
     override fun updateModel(msg: Any?, model: Any?): Any? {
-        // ST (ControlGallery.st:2431): rawType := msg at: #type.
-        // ST (ControlGallery.st:2432): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
-        // ST (ControlGallery.st:2433): ^ msgType match: #{
-        // ST (ControlGallery.st:2434): #setSearch -> [
-        // ST (ControlGallery.st:2435): model at: #searchText putImmutable: ((msg at: #value) asString)
-        // ST (ControlGallery.st:2436): ].
-        // ST (ControlGallery.st:2437): #selectFilter -> [
-        // ST (ControlGallery.st:2438): model at: #selectedFilter putImmutable: ((msg at: #value) asString)
-        // ST (ControlGallery.st:2439): ].
-        // ST (ControlGallery.st:2440): #_ -> [ model ]
-        // ST (ControlGallery.st:2441): }
+        // ST (ControlGallery.st:2636): rawType := msg at: #type.
+        // ST (ControlGallery.st:2637): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
+        // ST (ControlGallery.st:2638): ^ msgType match: #{
+        // ST (ControlGallery.st:2639): #setSearch -> [
+        // ST (ControlGallery.st:2640): model at: #searchText putImmutable: ((msg at: #value) asString)
+        // ST (ControlGallery.st:2641): ].
+        // ST (ControlGallery.st:2642): #selectFilter -> [
+        // ST (ControlGallery.st:2643): model at: #selectedFilter putImmutable: ((msg at: #value) asString)
+        // ST (ControlGallery.st:2644): ].
+        // ST (ControlGallery.st:2645): #_ -> [ model ]
+        // ST (ControlGallery.st:2646): }
         // Smalltalk: update:model:
         var rawType: Any? = null
         var msgType: Any? = null
@@ -4180,76 +4510,76 @@ open class MainPageApp : TalkDSLMVUApp() {
         return ssMatch(msgType, listOf(TalkDSLSymbol("setSearch") to { ssAtPutImmutable(model, TalkDSLSymbol("searchText"), ssAsString(ssAt(msg, TalkDSLSymbol("value")))) }, TalkDSLSymbol("selectFilter") to { ssAtPutImmutable(model, TalkDSLSymbol("selectedFilter"), ssAsString(ssAt(msg, TalkDSLSymbol("value")))) }, TalkDSLSymbol("_") to { model }))
     }
 
-    // Source: ControlGallery.st:2446
+    // Source: ControlGallery.st:2651
     open fun catalog(): Any? {
-        // ST (ControlGallery.st:2447): ^ #(
-        // ST (ControlGallery.st:2448): #{ #name -> 'AbsoluteLayout'. #desc -> 'Arrange children by coordinate positions'. #glyph -> ''. #route -> #absoluteLayoutDemo. #category -> 'Layouts'. #accent -> '#3B82F6' }
-        // ST (ControlGallery.st:2449): #{ #name -> 'Border'. #desc -> 'Draw a border or background around a control'. #glyph -> ''. #route -> #borderDemo. #category -> 'Layouts'. #accent -> '#3B82F6' }
-        // ST (ControlGallery.st:2450): #{ #name -> 'ContentView'. #desc -> 'Host a single child'. #glyph -> ''. #route -> #contentViewDemo. #category -> 'Layouts'. #accent -> '#3B82F6' }
-        // ST (ControlGallery.st:2451): #{ #name -> 'FlexLayout'. #desc -> 'Arrange children in a stack or a wrapped stack'. #glyph -> ''. #route -> #flexLayoutDemo. #category -> 'Layouts'. #accent -> '#3B82F6' }
-        // ST (ControlGallery.st:2452): #{ #name -> 'Grid'. #desc -> 'Arrange children in rows and columns'. #glyph -> ''. #route -> #gridDemo. #category -> 'Layouts'. #accent -> '#3B82F6' }
-        // ST (ControlGallery.st:2453): #{ #name -> 'HorizontalStackLayout'. #desc -> 'Arrange children in a horizontal stack'. #glyph -> ''. #route -> #horizontalStackLayoutDemo. #category -> 'Layouts'. #accent -> '#3B82F6' }
-        // ST (ControlGallery.st:2454): #{ #name -> 'RelativeLayout'. #desc -> 'Arrange children relative to each other'. #glyph -> ''. #route -> #relativeLayoutDemo. #category -> 'Layouts'. #accent -> '#3B82F6' }
-        // ST (ControlGallery.st:2455): #{ #name -> 'ScrollView'. #desc -> 'Scroll content that is too large for the page'. #glyph -> ''. #route -> #scrollViewDemo. #category -> 'Layouts'. #accent -> '#3B82F6' }
-        // ST (ControlGallery.st:2456): #{ #name -> 'StackLayout'. #desc -> 'Arrange children in a stack'. #glyph -> ''. #route -> #stackLayoutDemo. #category -> 'Layouts'. #accent -> '#3B82F6' }
-        // ST (ControlGallery.st:2457): #{ #name -> 'VerticalStackLayout'. #desc -> 'Arrange children in a vertical stack'. #glyph -> ''. #route -> #verticalStackLayoutDemo. #category -> 'Layouts'. #accent -> '#3B82F6' }
-        // ST (ControlGallery.st:2458): #{ #name -> 'Button'. #desc -> 'Initiate a command'. #glyph -> ''. #route -> #buttonDemo. #category -> 'Input'. #accent -> '#7C5CFF' }
-        // ST (ControlGallery.st:2459): #{ #name -> 'CheckBox'. #desc -> 'Select a Boolean value'. #glyph -> ''. #route -> #checkBox. #category -> 'Input'. #accent -> '#7C5CFF' }
-        // ST (ControlGallery.st:2460): #{ #name -> 'DatePicker'. #desc -> 'Select a date'. #glyph -> ''. #route -> #datePickerDemo. #category -> 'Input'. #accent -> '#7C5CFF' }
-        // ST (ControlGallery.st:2461): #{ #name -> 'Editor'. #desc -> 'Edit multiple lines of text'. #glyph -> ''. #route -> #editorDemo. #category -> 'Input'. #accent -> '#7C5CFF' }
-        // ST (ControlGallery.st:2462): #{ #name -> 'Entry'. #desc -> 'Edit a single line of text'. #glyph -> ''. #route -> #entryDemo. #category -> 'Input'. #accent -> '#7C5CFF' }
-        // ST (ControlGallery.st:2463): #{ #name -> 'ImageButton'. #desc -> 'Initiate a command with an image'. #glyph -> ''. #route -> #imageButtonDemo. #category -> 'Input'. #accent -> '#7C5CFF' }
-        // ST (ControlGallery.st:2464): #{ #name -> 'Picker'. #desc -> 'Select an item from a list'. #glyph -> ''. #route -> #pickerDemo. #category -> 'Input'. #accent -> '#7C5CFF' }
-        // ST (ControlGallery.st:2465): #{ #name -> 'RadioButton'. #desc -> 'Select one option from a set'. #glyph -> ''. #route -> #radioButtonDemo. #category -> 'Input'. #accent -> '#7C5CFF' }
-        // ST (ControlGallery.st:2466): #{ #name -> 'SearchBar'. #desc -> 'Initiate a search'. #glyph -> ''. #route -> #searchBarDemo. #category -> 'Input'. #accent -> '#7C5CFF' }
-        // ST (ControlGallery.st:2467): #{ #name -> 'Slider'. #desc -> 'Select a number from a continuous range'. #glyph -> ''. #route -> #sliderDemo. #category -> 'Input'. #accent -> '#7C5CFF' }
-        // ST (ControlGallery.st:2468): #{ #name -> 'Stepper'. #desc -> 'Select a number from discrete increments'. #glyph -> ''. #route -> #stepperDemo. #category -> 'Input'. #accent -> '#7C5CFF' }
-        // ST (ControlGallery.st:2469): #{ #name -> 'Switch'. #desc -> 'Toggle a Boolean value'. #glyph -> ''. #route -> #switchDemo. #category -> 'Input'. #accent -> '#7C5CFF' }
-        // ST (ControlGallery.st:2470): #{ #name -> 'TimePicker'. #desc -> 'Select a time'. #glyph -> ''. #route -> #timePickerDemo. #category -> 'Input'. #accent -> '#7C5CFF' }
-        // ST (ControlGallery.st:2471): #{ #name -> 'ActivityIndicator'. #desc -> 'Show that the app is busy'. #glyph -> ''. #route -> #activityIndicatorDemo. #category -> 'Display'. #accent -> '#0D9488' }
-        // ST (ControlGallery.st:2472): #{ #name -> 'BoxView'. #desc -> 'Display a colored rectangle'. #glyph -> ''. #route -> #boxViewDemo. #category -> 'Display'. #accent -> '#0D9488' }
-        // ST (ControlGallery.st:2473): #{ #name -> 'Image'. #desc -> 'Display a bitmap'. #glyph -> ''. #route -> #imageDemo. #category -> 'Display'. #accent -> '#0D9488' }
-        // ST (ControlGallery.st:2474): #{ #name -> 'Label'. #desc -> 'Display a text string'. #glyph -> ''. #route -> #labelDemo. #category -> 'Display'. #accent -> '#0D9488' }
-        // ST (ControlGallery.st:2475): #{ #name -> 'ProgressBar'. #desc -> 'Show the progress of a task'. #glyph -> ''. #route -> #progressBarDemo. #category -> 'Display'. #accent -> '#0D9488' }
-        // ST (ControlGallery.st:2476): #{ #name -> 'CarouselView'. #desc -> 'Present data in a scrollable carousel'. #glyph -> ''. #route -> #carouselViewDemo. #category -> 'Collections'. #accent -> '#EA580C' }
-        // ST (ControlGallery.st:2477): #{ #name -> 'CollectionView'. #desc -> 'Present a list or grid of data items'. #glyph -> ''. #route -> #collectionViewDemo. #category -> 'Collections'. #accent -> '#EA580C' }
-        // ST (ControlGallery.st:2478): #{ #name -> 'IndicatorView'. #desc -> 'Show the position in a CarouselView'. #glyph -> ''. #route -> #indicatorViewDemo. #category -> 'Collections'. #accent -> '#EA580C' }
-        // ST (ControlGallery.st:2479): #{ #name -> 'RefreshView'. #desc -> 'Add pull-to-refresh to scrollable content'. #glyph -> ''. #route -> #refreshViewDemo. #category -> 'Collections'. #accent -> '#EA580C' }
-        // ST (ControlGallery.st:2480): #{ #name -> 'SwipeView'. #desc -> 'Reveal actions by swiping an item'. #glyph -> ''. #route -> #swipeViewDemo. #category -> 'Collections'. #accent -> '#EA580C' }
-        // ST (ControlGallery.st:2481): #{ #name -> 'Ellipse'. #desc -> 'Display an ellipse or circle'. #glyph -> ''. #route -> #ellipseDemo. #category -> 'Shapes & graphics'. #accent -> '#EC4899' }
-        // ST (ControlGallery.st:2482): #{ #name -> 'GraphicsView'. #desc -> 'Draw 2D graphics on a canvas'. #glyph -> ''. #route -> #graphicsViewDemo. #category -> 'Shapes & graphics'. #accent -> '#EC4899' }
-        // ST (ControlGallery.st:2483): #{ #name -> 'Line'. #desc -> 'Display a line'. #glyph -> ''. #route -> #lineDemo. #category -> 'Shapes & graphics'. #accent -> '#EC4899' }
-        // ST (ControlGallery.st:2484): #{ #name -> 'Path'. #desc -> 'Display curves and complex shapes'. #glyph -> ''. #route -> #pathDemo. #category -> 'Shapes & graphics'. #accent -> '#EC4899' }
-        // ST (ControlGallery.st:2485): #{ #name -> 'Polygon'. #desc -> 'Display a polygon'. #glyph -> ''. #route -> #polygonDemo. #category -> 'Shapes & graphics'. #accent -> '#EC4899' }
-        // ST (ControlGallery.st:2486): #{ #name -> 'Polyline'. #desc -> 'Display a series of connected lines'. #glyph -> ''. #route -> #polylineDemo. #category -> 'Shapes & graphics'. #accent -> '#EC4899' }
-        // ST (ControlGallery.st:2487): #{ #name -> 'Rectangle'. #desc -> 'Display a rectangle or square'. #glyph -> ''. #route -> #rectangleDemo. #category -> 'Shapes & graphics'. #accent -> '#EC4899' }
-        // ST (ControlGallery.st:2488): #{ #name -> 'ContentPage'. #desc -> 'Present a single view'. #glyph -> ''. #route -> #contentPageDemo. #category -> 'Pages'. #accent -> '#0284C7' }
-        // ST (ControlGallery.st:2489): #{ #name -> 'FlyoutPage'. #desc -> 'Present a list and a detail page'. #glyph -> ''. #route -> #flyoutPageDemo. #category -> 'Pages'. #accent -> '#0284C7' }
-        // ST (ControlGallery.st:2490): #{ #name -> 'NavigationPage'. #desc -> 'Navigate through a stack of pages'. #glyph -> ''. #route -> #navigationPageDemo. #category -> 'Pages'. #accent -> '#0284C7' }
-        // ST (ControlGallery.st:2491): #{ #name -> 'TabbedPage'. #desc -> 'Present pages with tabs'. #glyph -> ''. #route -> #tabbedPageDemo. #category -> 'Pages'. #accent -> '#0284C7' }
-        // ST (ControlGallery.st:2492): #{ #name -> 'BlazorWebView'. #desc -> 'Host a Blazor web app in your app'. #glyph -> ''. #route -> #blazorWebViewDemo. #category -> 'Web'. #accent -> '#16A34A' }
-        // ST (ControlGallery.st:2493): #{ #name -> 'WebView'. #desc -> 'Display a web page'. #glyph -> ''. #route -> #webViewDemo. #category -> 'Web'. #accent -> '#16A34A' }
-        // ST (ControlGallery.st:2494): )
+        // ST (ControlGallery.st:2652): ^ #(
+        // ST (ControlGallery.st:2653): #{ #name -> 'AbsoluteLayout'. #desc -> 'Arrange children by coordinate positions'. #glyph -> ''. #route -> #absoluteLayoutDemo. #category -> 'Layouts'. #accent -> '#3B82F6' }
+        // ST (ControlGallery.st:2654): #{ #name -> 'Border'. #desc -> 'Draw a border or background around a control'. #glyph -> ''. #route -> #borderDemo. #category -> 'Layouts'. #accent -> '#3B82F6' }
+        // ST (ControlGallery.st:2655): #{ #name -> 'ContentView'. #desc -> 'Host a single child'. #glyph -> ''. #route -> #contentViewDemo. #category -> 'Layouts'. #accent -> '#3B82F6' }
+        // ST (ControlGallery.st:2656): #{ #name -> 'FlexLayout'. #desc -> 'Arrange children in a stack or a wrapped stack'. #glyph -> ''. #route -> #flexLayoutDemo. #category -> 'Layouts'. #accent -> '#3B82F6' }
+        // ST (ControlGallery.st:2657): #{ #name -> 'Grid'. #desc -> 'Arrange children in rows and columns'. #glyph -> ''. #route -> #gridDemo. #category -> 'Layouts'. #accent -> '#3B82F6' }
+        // ST (ControlGallery.st:2658): #{ #name -> 'HorizontalStackLayout'. #desc -> 'Arrange children in a horizontal stack'. #glyph -> ''. #route -> #horizontalStackLayoutDemo. #category -> 'Layouts'. #accent -> '#3B82F6' }
+        // ST (ControlGallery.st:2659): #{ #name -> 'RelativeLayout'. #desc -> 'Arrange children relative to each other'. #glyph -> ''. #route -> #relativeLayoutDemo. #category -> 'Layouts'. #accent -> '#3B82F6' }
+        // ST (ControlGallery.st:2660): #{ #name -> 'ScrollView'. #desc -> 'Scroll content that is too large for the page'. #glyph -> ''. #route -> #scrollViewDemo. #category -> 'Layouts'. #accent -> '#3B82F6' }
+        // ST (ControlGallery.st:2661): #{ #name -> 'StackLayout'. #desc -> 'Arrange children in a stack'. #glyph -> ''. #route -> #stackLayoutDemo. #category -> 'Layouts'. #accent -> '#3B82F6' }
+        // ST (ControlGallery.st:2662): #{ #name -> 'VerticalStackLayout'. #desc -> 'Arrange children in a vertical stack'. #glyph -> ''. #route -> #verticalStackLayoutDemo. #category -> 'Layouts'. #accent -> '#3B82F6' }
+        // ST (ControlGallery.st:2663): #{ #name -> 'Button'. #desc -> 'Initiate a command'. #glyph -> ''. #route -> #buttonDemo. #category -> 'Input'. #accent -> '#7C5CFF' }
+        // ST (ControlGallery.st:2664): #{ #name -> 'CheckBox'. #desc -> 'Select a Boolean value'. #glyph -> ''. #route -> #checkBox. #category -> 'Input'. #accent -> '#7C5CFF' }
+        // ST (ControlGallery.st:2665): #{ #name -> 'DatePicker'. #desc -> 'Select a date'. #glyph -> ''. #route -> #datePickerDemo. #category -> 'Input'. #accent -> '#7C5CFF' }
+        // ST (ControlGallery.st:2666): #{ #name -> 'Editor'. #desc -> 'Edit multiple lines of text'. #glyph -> ''. #route -> #editorDemo. #category -> 'Input'. #accent -> '#7C5CFF' }
+        // ST (ControlGallery.st:2667): #{ #name -> 'Entry'. #desc -> 'Edit a single line of text'. #glyph -> ''. #route -> #entryDemo. #category -> 'Input'. #accent -> '#7C5CFF' }
+        // ST (ControlGallery.st:2668): #{ #name -> 'ImageButton'. #desc -> 'Initiate a command with an image'. #glyph -> ''. #route -> #imageButtonDemo. #category -> 'Input'. #accent -> '#7C5CFF' }
+        // ST (ControlGallery.st:2669): #{ #name -> 'Picker'. #desc -> 'Select an item from a list'. #glyph -> ''. #route -> #pickerDemo. #category -> 'Input'. #accent -> '#7C5CFF' }
+        // ST (ControlGallery.st:2670): #{ #name -> 'RadioButton'. #desc -> 'Select one option from a set'. #glyph -> ''. #route -> #radioButtonDemo. #category -> 'Input'. #accent -> '#7C5CFF' }
+        // ST (ControlGallery.st:2671): #{ #name -> 'SearchBar'. #desc -> 'Initiate a search'. #glyph -> ''. #route -> #searchBarDemo. #category -> 'Input'. #accent -> '#7C5CFF' }
+        // ST (ControlGallery.st:2672): #{ #name -> 'Slider'. #desc -> 'Select a number from a continuous range'. #glyph -> ''. #route -> #sliderDemo. #category -> 'Input'. #accent -> '#7C5CFF' }
+        // ST (ControlGallery.st:2673): #{ #name -> 'Stepper'. #desc -> 'Select a number from discrete increments'. #glyph -> ''. #route -> #stepperDemo. #category -> 'Input'. #accent -> '#7C5CFF' }
+        // ST (ControlGallery.st:2674): #{ #name -> 'Switch'. #desc -> 'Toggle a Boolean value'. #glyph -> ''. #route -> #switchDemo. #category -> 'Input'. #accent -> '#7C5CFF' }
+        // ST (ControlGallery.st:2675): #{ #name -> 'TimePicker'. #desc -> 'Select a time'. #glyph -> ''. #route -> #timePickerDemo. #category -> 'Input'. #accent -> '#7C5CFF' }
+        // ST (ControlGallery.st:2676): #{ #name -> 'ActivityIndicator'. #desc -> 'Show that the app is busy'. #glyph -> ''. #route -> #activityIndicatorDemo. #category -> 'Display'. #accent -> '#0D9488' }
+        // ST (ControlGallery.st:2677): #{ #name -> 'BoxView'. #desc -> 'Display a colored rectangle'. #glyph -> ''. #route -> #boxViewDemo. #category -> 'Display'. #accent -> '#0D9488' }
+        // ST (ControlGallery.st:2678): #{ #name -> 'Image'. #desc -> 'Display a bitmap'. #glyph -> ''. #route -> #imageDemo. #category -> 'Display'. #accent -> '#0D9488' }
+        // ST (ControlGallery.st:2679): #{ #name -> 'Label'. #desc -> 'Display a text string'. #glyph -> ''. #route -> #labelDemo. #category -> 'Display'. #accent -> '#0D9488' }
+        // ST (ControlGallery.st:2680): #{ #name -> 'ProgressBar'. #desc -> 'Show the progress of a task'. #glyph -> ''. #route -> #progressBarDemo. #category -> 'Display'. #accent -> '#0D9488' }
+        // ST (ControlGallery.st:2681): #{ #name -> 'CarouselView'. #desc -> 'Present data in a scrollable carousel'. #glyph -> ''. #route -> #carouselViewDemo. #category -> 'Collections'. #accent -> '#EA580C' }
+        // ST (ControlGallery.st:2682): #{ #name -> 'CollectionView'. #desc -> 'Present a list or grid of data items'. #glyph -> ''. #route -> #collectionViewDemo. #category -> 'Collections'. #accent -> '#EA580C' }
+        // ST (ControlGallery.st:2683): #{ #name -> 'IndicatorView'. #desc -> 'Show the position in a CarouselView'. #glyph -> ''. #route -> #indicatorViewDemo. #category -> 'Collections'. #accent -> '#EA580C' }
+        // ST (ControlGallery.st:2684): #{ #name -> 'RefreshView'. #desc -> 'Add pull-to-refresh to scrollable content'. #glyph -> ''. #route -> #refreshViewDemo. #category -> 'Collections'. #accent -> '#EA580C' }
+        // ST (ControlGallery.st:2685): #{ #name -> 'SwipeView'. #desc -> 'Reveal actions by swiping an item'. #glyph -> ''. #route -> #swipeViewDemo. #category -> 'Collections'. #accent -> '#EA580C' }
+        // ST (ControlGallery.st:2686): #{ #name -> 'Ellipse'. #desc -> 'Display an ellipse or circle'. #glyph -> ''. #route -> #ellipseDemo. #category -> 'Shapes & graphics'. #accent -> '#EC4899' }
+        // ST (ControlGallery.st:2687): #{ #name -> 'GraphicsView'. #desc -> 'Draw 2D graphics on a canvas'. #glyph -> ''. #route -> #graphicsViewDemo. #category -> 'Shapes & graphics'. #accent -> '#EC4899' }
+        // ST (ControlGallery.st:2688): #{ #name -> 'Line'. #desc -> 'Display a line'. #glyph -> ''. #route -> #lineDemo. #category -> 'Shapes & graphics'. #accent -> '#EC4899' }
+        // ST (ControlGallery.st:2689): #{ #name -> 'Path'. #desc -> 'Display curves and complex shapes'. #glyph -> ''. #route -> #pathDemo. #category -> 'Shapes & graphics'. #accent -> '#EC4899' }
+        // ST (ControlGallery.st:2690): #{ #name -> 'Polygon'. #desc -> 'Display a polygon'. #glyph -> ''. #route -> #polygonDemo. #category -> 'Shapes & graphics'. #accent -> '#EC4899' }
+        // ST (ControlGallery.st:2691): #{ #name -> 'Polyline'. #desc -> 'Display a series of connected lines'. #glyph -> ''. #route -> #polylineDemo. #category -> 'Shapes & graphics'. #accent -> '#EC4899' }
+        // ST (ControlGallery.st:2692): #{ #name -> 'Rectangle'. #desc -> 'Display a rectangle or square'. #glyph -> ''. #route -> #rectangleDemo. #category -> 'Shapes & graphics'. #accent -> '#EC4899' }
+        // ST (ControlGallery.st:2693): #{ #name -> 'ContentPage'. #desc -> 'Present a single view'. #glyph -> ''. #route -> #contentPageDemo. #category -> 'Pages'. #accent -> '#0284C7' }
+        // ST (ControlGallery.st:2694): #{ #name -> 'FlyoutPage'. #desc -> 'Present a list and a detail page'. #glyph -> ''. #route -> #flyoutPageDemo. #category -> 'Pages'. #accent -> '#0284C7' }
+        // ST (ControlGallery.st:2695): #{ #name -> 'NavigationPage'. #desc -> 'Navigate through a stack of pages'. #glyph -> ''. #route -> #navigationPageDemo. #category -> 'Pages'. #accent -> '#0284C7' }
+        // ST (ControlGallery.st:2696): #{ #name -> 'TabbedPage'. #desc -> 'Present pages with tabs'. #glyph -> ''. #route -> #tabbedPageDemo. #category -> 'Pages'. #accent -> '#0284C7' }
+        // ST (ControlGallery.st:2697): #{ #name -> 'BlazorWebView'. #desc -> 'Host a Blazor web app in your app'. #glyph -> ''. #route -> #blazorWebViewDemo. #category -> 'Web'. #accent -> '#16A34A' }
+        // ST (ControlGallery.st:2698): #{ #name -> 'WebView'. #desc -> 'Display a web page'. #glyph -> ''. #route -> #webViewDemo. #category -> 'Web'. #accent -> '#16A34A' }
+        // ST (ControlGallery.st:2699): )
         // Smalltalk: catalog
         return listOf<Any?>(ssDict(listOf(TalkDSLSymbol("name") to "AbsoluteLayout", TalkDSLSymbol("desc") to "Arrange children by coordinate positions", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("route") to TalkDSLSymbol("absoluteLayoutDemo"), TalkDSLSymbol("category") to "Layouts", TalkDSLSymbol("accent") to "#3B82F6")), ssDict(listOf(TalkDSLSymbol("name") to "Border", TalkDSLSymbol("desc") to "Draw a border or background around a control", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("route") to TalkDSLSymbol("borderDemo"), TalkDSLSymbol("category") to "Layouts", TalkDSLSymbol("accent") to "#3B82F6")), ssDict(listOf(TalkDSLSymbol("name") to "ContentView", TalkDSLSymbol("desc") to "Host a single child", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("route") to TalkDSLSymbol("contentViewDemo"), TalkDSLSymbol("category") to "Layouts", TalkDSLSymbol("accent") to "#3B82F6")), ssDict(listOf(TalkDSLSymbol("name") to "FlexLayout", TalkDSLSymbol("desc") to "Arrange children in a stack or a wrapped stack", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("route") to TalkDSLSymbol("flexLayoutDemo"), TalkDSLSymbol("category") to "Layouts", TalkDSLSymbol("accent") to "#3B82F6")), ssDict(listOf(TalkDSLSymbol("name") to "Grid", TalkDSLSymbol("desc") to "Arrange children in rows and columns", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("route") to TalkDSLSymbol("gridDemo"), TalkDSLSymbol("category") to "Layouts", TalkDSLSymbol("accent") to "#3B82F6")), ssDict(listOf(TalkDSLSymbol("name") to "HorizontalStackLayout", TalkDSLSymbol("desc") to "Arrange children in a horizontal stack", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("route") to TalkDSLSymbol("horizontalStackLayoutDemo"), TalkDSLSymbol("category") to "Layouts", TalkDSLSymbol("accent") to "#3B82F6")), ssDict(listOf(TalkDSLSymbol("name") to "RelativeLayout", TalkDSLSymbol("desc") to "Arrange children relative to each other", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("route") to TalkDSLSymbol("relativeLayoutDemo"), TalkDSLSymbol("category") to "Layouts", TalkDSLSymbol("accent") to "#3B82F6")), ssDict(listOf(TalkDSLSymbol("name") to "ScrollView", TalkDSLSymbol("desc") to "Scroll content that is too large for the page", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("route") to TalkDSLSymbol("scrollViewDemo"), TalkDSLSymbol("category") to "Layouts", TalkDSLSymbol("accent") to "#3B82F6")), ssDict(listOf(TalkDSLSymbol("name") to "StackLayout", TalkDSLSymbol("desc") to "Arrange children in a stack", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("route") to TalkDSLSymbol("stackLayoutDemo"), TalkDSLSymbol("category") to "Layouts", TalkDSLSymbol("accent") to "#3B82F6")), ssDict(listOf(TalkDSLSymbol("name") to "VerticalStackLayout", TalkDSLSymbol("desc") to "Arrange children in a vertical stack", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("route") to TalkDSLSymbol("verticalStackLayoutDemo"), TalkDSLSymbol("category") to "Layouts", TalkDSLSymbol("accent") to "#3B82F6")), ssDict(listOf(TalkDSLSymbol("name") to "Button", TalkDSLSymbol("desc") to "Initiate a command", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("route") to TalkDSLSymbol("buttonDemo"), TalkDSLSymbol("category") to "Input", TalkDSLSymbol("accent") to "#7C5CFF")), ssDict(listOf(TalkDSLSymbol("name") to "CheckBox", TalkDSLSymbol("desc") to "Select a Boolean value", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("route") to TalkDSLSymbol("checkBox"), TalkDSLSymbol("category") to "Input", TalkDSLSymbol("accent") to "#7C5CFF")), ssDict(listOf(TalkDSLSymbol("name") to "DatePicker", TalkDSLSymbol("desc") to "Select a date", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("route") to TalkDSLSymbol("datePickerDemo"), TalkDSLSymbol("category") to "Input", TalkDSLSymbol("accent") to "#7C5CFF")), ssDict(listOf(TalkDSLSymbol("name") to "Editor", TalkDSLSymbol("desc") to "Edit multiple lines of text", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("route") to TalkDSLSymbol("editorDemo"), TalkDSLSymbol("category") to "Input", TalkDSLSymbol("accent") to "#7C5CFF")), ssDict(listOf(TalkDSLSymbol("name") to "Entry", TalkDSLSymbol("desc") to "Edit a single line of text", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("route") to TalkDSLSymbol("entryDemo"), TalkDSLSymbol("category") to "Input", TalkDSLSymbol("accent") to "#7C5CFF")), ssDict(listOf(TalkDSLSymbol("name") to "ImageButton", TalkDSLSymbol("desc") to "Initiate a command with an image", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("route") to TalkDSLSymbol("imageButtonDemo"), TalkDSLSymbol("category") to "Input", TalkDSLSymbol("accent") to "#7C5CFF")), ssDict(listOf(TalkDSLSymbol("name") to "Picker", TalkDSLSymbol("desc") to "Select an item from a list", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("route") to TalkDSLSymbol("pickerDemo"), TalkDSLSymbol("category") to "Input", TalkDSLSymbol("accent") to "#7C5CFF")), ssDict(listOf(TalkDSLSymbol("name") to "RadioButton", TalkDSLSymbol("desc") to "Select one option from a set", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("route") to TalkDSLSymbol("radioButtonDemo"), TalkDSLSymbol("category") to "Input", TalkDSLSymbol("accent") to "#7C5CFF")), ssDict(listOf(TalkDSLSymbol("name") to "SearchBar", TalkDSLSymbol("desc") to "Initiate a search", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("route") to TalkDSLSymbol("searchBarDemo"), TalkDSLSymbol("category") to "Input", TalkDSLSymbol("accent") to "#7C5CFF")), ssDict(listOf(TalkDSLSymbol("name") to "Slider", TalkDSLSymbol("desc") to "Select a number from a continuous range", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("route") to TalkDSLSymbol("sliderDemo"), TalkDSLSymbol("category") to "Input", TalkDSLSymbol("accent") to "#7C5CFF")), ssDict(listOf(TalkDSLSymbol("name") to "Stepper", TalkDSLSymbol("desc") to "Select a number from discrete increments", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("route") to TalkDSLSymbol("stepperDemo"), TalkDSLSymbol("category") to "Input", TalkDSLSymbol("accent") to "#7C5CFF")), ssDict(listOf(TalkDSLSymbol("name") to "Switch", TalkDSLSymbol("desc") to "Toggle a Boolean value", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("route") to TalkDSLSymbol("switchDemo"), TalkDSLSymbol("category") to "Input", TalkDSLSymbol("accent") to "#7C5CFF")), ssDict(listOf(TalkDSLSymbol("name") to "TimePicker", TalkDSLSymbol("desc") to "Select a time", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("route") to TalkDSLSymbol("timePickerDemo"), TalkDSLSymbol("category") to "Input", TalkDSLSymbol("accent") to "#7C5CFF")), ssDict(listOf(TalkDSLSymbol("name") to "ActivityIndicator", TalkDSLSymbol("desc") to "Show that the app is busy", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("route") to TalkDSLSymbol("activityIndicatorDemo"), TalkDSLSymbol("category") to "Display", TalkDSLSymbol("accent") to "#0D9488")), ssDict(listOf(TalkDSLSymbol("name") to "BoxView", TalkDSLSymbol("desc") to "Display a colored rectangle", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("route") to TalkDSLSymbol("boxViewDemo"), TalkDSLSymbol("category") to "Display", TalkDSLSymbol("accent") to "#0D9488")), ssDict(listOf(TalkDSLSymbol("name") to "Image", TalkDSLSymbol("desc") to "Display a bitmap", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("route") to TalkDSLSymbol("imageDemo"), TalkDSLSymbol("category") to "Display", TalkDSLSymbol("accent") to "#0D9488")), ssDict(listOf(TalkDSLSymbol("name") to "Label", TalkDSLSymbol("desc") to "Display a text string", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("route") to TalkDSLSymbol("labelDemo"), TalkDSLSymbol("category") to "Display", TalkDSLSymbol("accent") to "#0D9488")), ssDict(listOf(TalkDSLSymbol("name") to "ProgressBar", TalkDSLSymbol("desc") to "Show the progress of a task", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("route") to TalkDSLSymbol("progressBarDemo"), TalkDSLSymbol("category") to "Display", TalkDSLSymbol("accent") to "#0D9488")), ssDict(listOf(TalkDSLSymbol("name") to "CarouselView", TalkDSLSymbol("desc") to "Present data in a scrollable carousel", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("route") to TalkDSLSymbol("carouselViewDemo"), TalkDSLSymbol("category") to "Collections", TalkDSLSymbol("accent") to "#EA580C")), ssDict(listOf(TalkDSLSymbol("name") to "CollectionView", TalkDSLSymbol("desc") to "Present a list or grid of data items", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("route") to TalkDSLSymbol("collectionViewDemo"), TalkDSLSymbol("category") to "Collections", TalkDSLSymbol("accent") to "#EA580C")), ssDict(listOf(TalkDSLSymbol("name") to "IndicatorView", TalkDSLSymbol("desc") to "Show the position in a CarouselView", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("route") to TalkDSLSymbol("indicatorViewDemo"), TalkDSLSymbol("category") to "Collections", TalkDSLSymbol("accent") to "#EA580C")), ssDict(listOf(TalkDSLSymbol("name") to "RefreshView", TalkDSLSymbol("desc") to "Add pull-to-refresh to scrollable content", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("route") to TalkDSLSymbol("refreshViewDemo"), TalkDSLSymbol("category") to "Collections", TalkDSLSymbol("accent") to "#EA580C")), ssDict(listOf(TalkDSLSymbol("name") to "SwipeView", TalkDSLSymbol("desc") to "Reveal actions by swiping an item", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("route") to TalkDSLSymbol("swipeViewDemo"), TalkDSLSymbol("category") to "Collections", TalkDSLSymbol("accent") to "#EA580C")), ssDict(listOf(TalkDSLSymbol("name") to "Ellipse", TalkDSLSymbol("desc") to "Display an ellipse or circle", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("route") to TalkDSLSymbol("ellipseDemo"), TalkDSLSymbol("category") to "Shapes & graphics", TalkDSLSymbol("accent") to "#EC4899")), ssDict(listOf(TalkDSLSymbol("name") to "GraphicsView", TalkDSLSymbol("desc") to "Draw 2D graphics on a canvas", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("route") to TalkDSLSymbol("graphicsViewDemo"), TalkDSLSymbol("category") to "Shapes & graphics", TalkDSLSymbol("accent") to "#EC4899")), ssDict(listOf(TalkDSLSymbol("name") to "Line", TalkDSLSymbol("desc") to "Display a line", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("route") to TalkDSLSymbol("lineDemo"), TalkDSLSymbol("category") to "Shapes & graphics", TalkDSLSymbol("accent") to "#EC4899")), ssDict(listOf(TalkDSLSymbol("name") to "Path", TalkDSLSymbol("desc") to "Display curves and complex shapes", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("route") to TalkDSLSymbol("pathDemo"), TalkDSLSymbol("category") to "Shapes & graphics", TalkDSLSymbol("accent") to "#EC4899")), ssDict(listOf(TalkDSLSymbol("name") to "Polygon", TalkDSLSymbol("desc") to "Display a polygon", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("route") to TalkDSLSymbol("polygonDemo"), TalkDSLSymbol("category") to "Shapes & graphics", TalkDSLSymbol("accent") to "#EC4899")), ssDict(listOf(TalkDSLSymbol("name") to "Polyline", TalkDSLSymbol("desc") to "Display a series of connected lines", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("route") to TalkDSLSymbol("polylineDemo"), TalkDSLSymbol("category") to "Shapes & graphics", TalkDSLSymbol("accent") to "#EC4899")), ssDict(listOf(TalkDSLSymbol("name") to "Rectangle", TalkDSLSymbol("desc") to "Display a rectangle or square", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("route") to TalkDSLSymbol("rectangleDemo"), TalkDSLSymbol("category") to "Shapes & graphics", TalkDSLSymbol("accent") to "#EC4899")), ssDict(listOf(TalkDSLSymbol("name") to "ContentPage", TalkDSLSymbol("desc") to "Present a single view", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("route") to TalkDSLSymbol("contentPageDemo"), TalkDSLSymbol("category") to "Pages", TalkDSLSymbol("accent") to "#0284C7")), ssDict(listOf(TalkDSLSymbol("name") to "FlyoutPage", TalkDSLSymbol("desc") to "Present a list and a detail page", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("route") to TalkDSLSymbol("flyoutPageDemo"), TalkDSLSymbol("category") to "Pages", TalkDSLSymbol("accent") to "#0284C7")), ssDict(listOf(TalkDSLSymbol("name") to "NavigationPage", TalkDSLSymbol("desc") to "Navigate through a stack of pages", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("route") to TalkDSLSymbol("navigationPageDemo"), TalkDSLSymbol("category") to "Pages", TalkDSLSymbol("accent") to "#0284C7")), ssDict(listOf(TalkDSLSymbol("name") to "TabbedPage", TalkDSLSymbol("desc") to "Present pages with tabs", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("route") to TalkDSLSymbol("tabbedPageDemo"), TalkDSLSymbol("category") to "Pages", TalkDSLSymbol("accent") to "#0284C7")), ssDict(listOf(TalkDSLSymbol("name") to "BlazorWebView", TalkDSLSymbol("desc") to "Host a Blazor web app in your app", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("route") to TalkDSLSymbol("blazorWebViewDemo"), TalkDSLSymbol("category") to "Web", TalkDSLSymbol("accent") to "#16A34A")), ssDict(listOf(TalkDSLSymbol("name") to "WebView", TalkDSLSymbol("desc") to "Display a web page", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("route") to TalkDSLSymbol("webViewDemo"), TalkDSLSymbol("category") to "Web", TalkDSLSymbol("accent") to "#16A34A")))
     }
 
-    // Source: ControlGallery.st:2498
+    // Source: ControlGallery.st:2703
     open fun filterNames(): Any? {
-        // ST (ControlGallery.st:2499): ^ #('All' 'Layouts' 'Input' 'Display' 'Collections' 'Shapes & graphics' 'Pages' 'Web')
+        // ST (ControlGallery.st:2704): ^ #('All' 'Layouts' 'Input' 'Display' 'Collections' 'Shapes & graphics' 'Pages' 'Web')
         // Smalltalk: filterNames
         return listOf<Any?>("All", "Layouts", "Input", "Display", "Collections", "Shapes & graphics", "Pages", "Web")
     }
 
-    // Source: ControlGallery.st:2503
+    // Source: ControlGallery.st:2708
     open fun matchesSearchFilter(item: Any?, search: Any?, filter: Any?): Any? {
-        // ST (ControlGallery.st:2504): name := (item at: #name) asString.
-        // ST (ControlGallery.st:2505): desc := (item at: #desc) asString.
-        // ST (ControlGallery.st:2506): cat := (item at: #category) asString.
-        // ST (ControlGallery.st:2507): ((filter = 'All') or: [ cat = filter ]) ifFalse: [ ^ false ].
-        // ST (ControlGallery.st:2508): q := search asString asLowercase.
-        // ST (ControlGallery.st:2509): (q size = 0) ifTrue: [ ^ true ].
-        // ST (ControlGallery.st:2510): ^ ((name asLowercase includesSubstring: q) or: [ desc asLowercase includesSubstring: q ])
+        // ST (ControlGallery.st:2709): name := (item at: #name) asString.
+        // ST (ControlGallery.st:2710): desc := (item at: #desc) asString.
+        // ST (ControlGallery.st:2711): cat := (item at: #category) asString.
+        // ST (ControlGallery.st:2712): ((filter = 'All') or: [ cat = filter ]) ifFalse: [ ^ false ].
+        // ST (ControlGallery.st:2713): q := search asString asLowercase.
+        // ST (ControlGallery.st:2714): (q size = 0) ifTrue: [ ^ true ].
+        // ST (ControlGallery.st:2715): ^ ((name asLowercase includesSubstring: q) or: [ desc asLowercase includesSubstring: q ])
         // Smalltalk: matches:search:filter:
         var name: Any? = null
         var desc: Any? = null
@@ -4268,15 +4598,15 @@ open class MainPageApp : TalkDSLMVUApp() {
         return ssOr(ssIncludesSubstring(ssAsLowercase(name), q), { ssIncludesSubstring(ssAsLowercase(desc), q) })
     }
 
-    // Source: ControlGallery.st:2515
+    // Source: ControlGallery.st:2720
     open fun filteredControls(model: Any?): Any? {
-        // ST (ControlGallery.st:2516): search := model at: #searchText.
-        // ST (ControlGallery.st:2517): (search == nil) ifTrue: [ search := '' ].
-        // ST (ControlGallery.st:2518): search := search asString.
-        // ST (ControlGallery.st:2519): filter := model at: #selectedFilter.
-        // ST (ControlGallery.st:2520): (filter == nil) ifTrue: [ filter := 'All' ].
-        // ST (ControlGallery.st:2521): filter := filter asString.
-        // ST (ControlGallery.st:2522): ^ self catalog select: [ :item | self matches: item search: search filter: filter ]
+        // ST (ControlGallery.st:2721): search := model at: #searchText.
+        // ST (ControlGallery.st:2722): (search == nil) ifTrue: [ search := '' ].
+        // ST (ControlGallery.st:2723): search := search asString.
+        // ST (ControlGallery.st:2724): filter := model at: #selectedFilter.
+        // ST (ControlGallery.st:2725): (filter == nil) ifTrue: [ filter := 'All' ].
+        // ST (ControlGallery.st:2726): filter := filter asString.
+        // ST (ControlGallery.st:2727): ^ self catalog select: [ :item | self matches: item search: search filter: filter ]
         // Smalltalk: filteredControls:
         var search: Any? = null
         var filter: Any? = null
@@ -4293,140 +4623,140 @@ open class MainPageApp : TalkDSLMVUApp() {
         return ssSelect(this.catalog(), { item: Any? -> ssSend(this, "matchesSearchFilter", item, search, filter) })
     }
 
-    // Source: ControlGallery.st:2527
+    // Source: ControlGallery.st:2732
     override fun viewDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (ControlGallery.st:2528): items := self filteredControls: model.
-        // ST (ControlGallery.st:2529): "fillHeight so the list ScrollView gets a finite viewport (otherwise it grows with
-        // ST (ControlGallery.st:2530): content and never scrolls — Layouts / long filter lists)."
-        // ST (ControlGallery.st:2531): ^ DockPanel new
-        // ST (ControlGallery.st:2532): pageKey: #main;
-        // ST (ControlGallery.st:2533): fillHeight: true;
-        // ST (ControlGallery.st:2534): horizontalSpacing: 0;
-        // ST (ControlGallery.st:2535): verticalSpacing: 0;
-        // ST (ControlGallery.st:2536): backgroundColor: '#F6F5FA';
-        // ST (ControlGallery.st:2537): userAppTheme: #light;
-        // ST (ControlGallery.st:2538): add: (self hero: model dock: #top);
-        // ST (ControlGallery.st:2539): add: (self searchChrome: model dispatch: dispatch dock: #top);
-        // ST (ControlGallery.st:2540): add: (ScrollView new
-        // ST (ControlGallery.st:2541): add: (VerticalStack new
-        // ST (ControlGallery.st:2542): spacing: 0;
-        // ST (ControlGallery.st:2543): add: (self groupRows: items dispatch: dispatch);
-        // ST (ControlGallery.st:2544): add: (Spacer new height: 24; minLength: 24; yourself);
-        // ST (ControlGallery.st:2545): yourself);
-        // ST (ControlGallery.st:2546): yourself);
-        // ST (ControlGallery.st:2547): yourself
+        // ST (ControlGallery.st:2733): items := self filteredControls: model.
+        // ST (ControlGallery.st:2734): "fillHeight so the list ScrollView gets a finite viewport (otherwise it grows with
+        // ST (ControlGallery.st:2735): content and never scrolls — Layouts / long filter lists)."
+        // ST (ControlGallery.st:2736): ^ DockPanel new
+        // ST (ControlGallery.st:2737): pageKey: #main;
+        // ST (ControlGallery.st:2738): fillHeight: true;
+        // ST (ControlGallery.st:2739): horizontalSpacing: 0;
+        // ST (ControlGallery.st:2740): verticalSpacing: 0;
+        // ST (ControlGallery.st:2741): backgroundColor: '#F6F5FA';
+        // ST (ControlGallery.st:2742): userAppTheme: #light;
+        // ST (ControlGallery.st:2743): add: (self hero: model dock: #top);
+        // ST (ControlGallery.st:2744): add: (self searchChrome: model dispatch: dispatch dock: #top);
+        // ST (ControlGallery.st:2745): add: (ScrollView new
+        // ST (ControlGallery.st:2746): add: (VerticalStack new
+        // ST (ControlGallery.st:2747): spacing: 0;
+        // ST (ControlGallery.st:2748): add: (self groupRows: items dispatch: dispatch);
+        // ST (ControlGallery.st:2749): add: (Spacer new height: 24; minLength: 24; yourself);
+        // ST (ControlGallery.st:2750): yourself);
+        // ST (ControlGallery.st:2751): yourself);
+        // ST (ControlGallery.st:2752): yourself
         // Smalltalk: view:dispatch:
         var items: Any? = null
         items = ssSend(this, "filteredControls", model)
         return run { val _r1: Any? = TalkDSLWidget("DockPanel"); ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("main")); ssSend(_r1, "fillHeight", true); ssWidgetProp(_r1, "horizontalSpacing", 0); ssWidgetProp(_r1, "verticalSpacing", 0); ssWidgetProp(_r1, "backgroundColor", "#F6F5FA"); ssWidgetProp(_r1, "userAppTheme", TalkDSLSymbol("light")); ssWidgetAdd(_r1, ssSend(this, "heroDock", model, TalkDSLSymbol("top"))); ssWidgetAdd(_r1, ssSend(this, "searchChromeDispatchDock", model, dispatch, TalkDSLSymbol("top"))); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("ScrollView"); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r3, "spacing", 0); ssWidgetAdd(_r3, ssSend(this, "groupRowsDispatch", items, dispatch)); ssWidgetAdd(_r3, run { val _r4: Any? = TalkDSLWidget("Spacer"); ssWidgetProp(_r4, "height", 24); ssWidgetProp(_r4, "minLength", 24); _r4 }); _r3 }); _r2 }); _r1 }
     }
 
-    // Source: ControlGallery.st:2552
+    // Source: ControlGallery.st:2757
     open fun heroDock(model: Any?, side: Any?): Any? {
-        // ST (ControlGallery.st:2553): ^ VerticalStack new
-        // ST (ControlGallery.st:2554): dock: side;
-        // ST (ControlGallery.st:2555): padding: '20,12,20,0';
-        // ST (ControlGallery.st:2556): add: (Card new
-        // ST (ControlGallery.st:2557): padding: 0;
-        // ST (ControlGallery.st:2558): cornerRadius: 28;
-        // ST (ControlGallery.st:2559): backgroundBrushStart: '#4521C2';
-        // ST (ControlGallery.st:2560): backgroundBrushEnd: '#2563EB';
-        // ST (ControlGallery.st:2561): borderThickness: 0;
-        // ST (ControlGallery.st:2562): add: (VerticalStack new
-        // ST (ControlGallery.st:2563): spacing: 4;
-        // ST (ControlGallery.st:2564): padding: '22,16,18,18';
-        // ST (ControlGallery.st:2565): add: (DockPanel new
-        // ST (ControlGallery.st:2566): spacing: 14;
-        // ST (ControlGallery.st:2567): add: (Image new source: 'dotnet_bot.png'; height: 64; aspectFit; dock: #right; yourself);
-        // ST (ControlGallery.st:2568): add: (Card new
-        // ST (ControlGallery.st:2569): padding: '10,4';
-        // ST (ControlGallery.st:2570): cornerRadius: 10;
-        // ST (ControlGallery.st:2571): backgroundColor: '#26FFFFFF';
-        // ST (ControlGallery.st:2572): borderThickness: 0;
-        // ST (ControlGallery.st:2573): alignment: #start;
-        // ST (ControlGallery.st:2574): add: (Label new
-        // ST (ControlGallery.st:2575): text: '.NET MAUI';
-        // ST (ControlGallery.st:2576): fontSize: 12;
-        // ST (ControlGallery.st:2577): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:2578): characterSpacing: 0.6;
-        // ST (ControlGallery.st:2579): color: '#FFFFFF';
-        // ST (ControlGallery.st:2580): yourself);
-        // ST (ControlGallery.st:2581): yourself);
-        // ST (ControlGallery.st:2582): yourself);
-        // ST (ControlGallery.st:2583): add: (Label new
-        // ST (ControlGallery.st:2584): text: 'Control Gallery';
-        // ST (ControlGallery.st:2585): fontSize: 28;
-        // ST (ControlGallery.st:2586): fontFamily: 'InterBold';
-        // ST (ControlGallery.st:2587): color: '#FFFFFF';
-        // ST (ControlGallery.st:2588): yourself);
-        // ST (ControlGallery.st:2589): add: (Label new
-        // ST (ControlGallery.st:2590): text: ((self catalog size) asString, ' controls, one focused demo each.');
-        // ST (ControlGallery.st:2591): fontSize: 16;
-        // ST (ControlGallery.st:2592): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:2593): color: '#E6FFFFFF';
-        // ST (ControlGallery.st:2594): yourself);
-        // ST (ControlGallery.st:2595): yourself);
-        // ST (ControlGallery.st:2596): yourself);
-        // ST (ControlGallery.st:2597): yourself
+        // ST (ControlGallery.st:2758): ^ VerticalStack new
+        // ST (ControlGallery.st:2759): dock: side;
+        // ST (ControlGallery.st:2760): padding: '20,12,20,0';
+        // ST (ControlGallery.st:2761): add: (Card new
+        // ST (ControlGallery.st:2762): padding: 0;
+        // ST (ControlGallery.st:2763): cornerRadius: 28;
+        // ST (ControlGallery.st:2764): backgroundBrushStart: '#4521C2';
+        // ST (ControlGallery.st:2765): backgroundBrushEnd: '#2563EB';
+        // ST (ControlGallery.st:2766): borderThickness: 0;
+        // ST (ControlGallery.st:2767): add: (VerticalStack new
+        // ST (ControlGallery.st:2768): spacing: 4;
+        // ST (ControlGallery.st:2769): padding: '22,16,18,18';
+        // ST (ControlGallery.st:2770): add: (DockPanel new
+        // ST (ControlGallery.st:2771): spacing: 14;
+        // ST (ControlGallery.st:2772): add: (Image new source: 'dotnet_bot.png'; height: 64; aspectFit; dock: #right; yourself);
+        // ST (ControlGallery.st:2773): add: (Card new
+        // ST (ControlGallery.st:2774): padding: '10,4';
+        // ST (ControlGallery.st:2775): cornerRadius: 10;
+        // ST (ControlGallery.st:2776): backgroundColor: '#26FFFFFF';
+        // ST (ControlGallery.st:2777): borderThickness: 0;
+        // ST (ControlGallery.st:2778): alignment: #start;
+        // ST (ControlGallery.st:2779): add: (Label new
+        // ST (ControlGallery.st:2780): text: '.NET MAUI';
+        // ST (ControlGallery.st:2781): fontSize: 12;
+        // ST (ControlGallery.st:2782): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:2783): characterSpacing: 0.6;
+        // ST (ControlGallery.st:2784): color: '#FFFFFF';
+        // ST (ControlGallery.st:2785): yourself);
+        // ST (ControlGallery.st:2786): yourself);
+        // ST (ControlGallery.st:2787): yourself);
+        // ST (ControlGallery.st:2788): add: (Label new
+        // ST (ControlGallery.st:2789): text: 'Control Gallery';
+        // ST (ControlGallery.st:2790): fontSize: 28;
+        // ST (ControlGallery.st:2791): fontFamily: 'InterBold';
+        // ST (ControlGallery.st:2792): color: '#FFFFFF';
+        // ST (ControlGallery.st:2793): yourself);
+        // ST (ControlGallery.st:2794): add: (Label new
+        // ST (ControlGallery.st:2795): text: ((self catalog size) asString, ' controls, one focused demo each.');
+        // ST (ControlGallery.st:2796): fontSize: 16;
+        // ST (ControlGallery.st:2797): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:2798): color: '#E6FFFFFF';
+        // ST (ControlGallery.st:2799): yourself);
+        // ST (ControlGallery.st:2800): yourself);
+        // ST (ControlGallery.st:2801): yourself);
+        // ST (ControlGallery.st:2802): yourself
         // Smalltalk: hero:dock:
         return run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "dock", side); ssWidgetProp(_r1, "padding", "20,12,20,0"); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r2, "padding", 0); ssWidgetProp(_r2, "cornerRadius", 28); ssWidgetProp(_r2, "backgroundBrushStart", "#4521C2"); ssWidgetProp(_r2, "backgroundBrushEnd", "#2563EB"); ssWidgetProp(_r2, "borderThickness", 0); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r3, "spacing", 4); ssWidgetProp(_r3, "padding", "22,16,18,18"); ssWidgetAdd(_r3, run { val _r4: Any? = TalkDSLWidget("DockPanel"); ssWidgetProp(_r4, "spacing", 14); ssWidgetAdd(_r4, run { val _r5: Any? = TalkDSLWidget("Image"); ssWidgetProp(_r5, "source", "dotnet_bot.png"); ssWidgetProp(_r5, "height", 64); ssWidgetFlag(_r5, "aspectFit"); ssWidgetProp(_r5, "dock", TalkDSLSymbol("right")); _r5 }); ssWidgetAdd(_r4, run { val _r6: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r6, "padding", "10,4"); ssWidgetProp(_r6, "cornerRadius", 10); ssWidgetProp(_r6, "backgroundColor", "#26FFFFFF"); ssWidgetProp(_r6, "borderThickness", 0); ssWidgetProp(_r6, "alignment", TalkDSLSymbol("start")); ssWidgetAdd(_r6, run { val _r7: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r7, "text", ".NET MAUI"); ssWidgetProp(_r7, "fontSize", 12); ssWidgetProp(_r7, "fontFamily", "InterSemiBold"); ssWidgetProp(_r7, "characterSpacing", 0.6); ssWidgetProp(_r7, "color", "#FFFFFF"); _r7 }); _r6 }); _r4 }); ssWidgetAdd(_r3, run { val _r8: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r8, "text", "Control Gallery"); ssWidgetProp(_r8, "fontSize", 28); ssWidgetProp(_r8, "fontFamily", "InterBold"); ssWidgetProp(_r8, "color", "#FFFFFF"); _r8 }); ssWidgetAdd(_r3, run { val _r9: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r9, "text", ssConcat(ssAsString(ssSize(this.catalog())), " controls, one focused demo each.")); ssWidgetProp(_r9, "fontSize", 16); ssWidgetProp(_r9, "fontFamily", "InterRegular"); ssWidgetProp(_r9, "color", "#E6FFFFFF"); _r9 }); _r3 }); _r2 }); _r1 }
     }
 
-    // Source: ControlGallery.st:2601
+    // Source: ControlGallery.st:2806
     open fun searchChromeDispatchDock(model: Any?, dispatch: Any?, side: Any?): Any? {
-        // ST (ControlGallery.st:2602): ^ VerticalStack new
-        // ST (ControlGallery.st:2603): dock: side;
-        // ST (ControlGallery.st:2604): padding: '20,14,20,0';
-        // ST (ControlGallery.st:2605): spacing: 10;
-        // ST (ControlGallery.st:2606): add: (TextField new
-        // ST (ControlGallery.st:2607): searchBar;
-        // ST (ControlGallery.st:2608): text: (((model at: #searchText) == nil) ifTrue: [ '' ] ifFalse: [ (model at: #searchText) asString ]);
-        // ST (ControlGallery.st:2609): placeholder: 'Search controls';
-        // ST (ControlGallery.st:2610): fontSize: 16;
-        // ST (ControlGallery.st:2611): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:2612): foregroundColor: '#17151F';
-        // ST (ControlGallery.st:2613): placeholderColor: '#6B6682';
-        // ST (ControlGallery.st:2614): onChange: [ :val | dispatch value: #{ #type -> #setSearch. #value -> val } ];
-        // ST (ControlGallery.st:2615): yourself);
-        // ST (ControlGallery.st:2616): add: (ScrollView new
-        // ST (ControlGallery.st:2617): orientation: #horizontal;
-        // ST (ControlGallery.st:2618): height: 40;
-        // ST (ControlGallery.st:2619): add: (HorizontalStack new
-        // ST (ControlGallery.st:2620): spacing: 8;
-        // ST (ControlGallery.st:2621): padding: '0,0,20,0';
-        // ST (ControlGallery.st:2622): add: (self filterChips: model dispatch: dispatch);
-        // ST (ControlGallery.st:2623): yourself);
-        // ST (ControlGallery.st:2624): yourself);
-        // ST (ControlGallery.st:2625): yourself
+        // ST (ControlGallery.st:2807): ^ VerticalStack new
+        // ST (ControlGallery.st:2808): dock: side;
+        // ST (ControlGallery.st:2809): padding: '20,14,20,0';
+        // ST (ControlGallery.st:2810): spacing: 10;
+        // ST (ControlGallery.st:2811): add: (TextField new
+        // ST (ControlGallery.st:2812): searchBar;
+        // ST (ControlGallery.st:2813): text: (((model at: #searchText) == nil) ifTrue: [ '' ] ifFalse: [ (model at: #searchText) asString ]);
+        // ST (ControlGallery.st:2814): placeholder: 'Search controls';
+        // ST (ControlGallery.st:2815): fontSize: 16;
+        // ST (ControlGallery.st:2816): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:2817): foregroundColor: '#17151F';
+        // ST (ControlGallery.st:2818): placeholderColor: '#6B6682';
+        // ST (ControlGallery.st:2819): onChange: [ :val | dispatch value: #{ #type -> #setSearch. #value -> val } ];
+        // ST (ControlGallery.st:2820): yourself);
+        // ST (ControlGallery.st:2821): add: (ScrollView new
+        // ST (ControlGallery.st:2822): orientation: #horizontal;
+        // ST (ControlGallery.st:2823): height: 40;
+        // ST (ControlGallery.st:2824): add: (HorizontalStack new
+        // ST (ControlGallery.st:2825): spacing: 8;
+        // ST (ControlGallery.st:2826): padding: '0,0,20,0';
+        // ST (ControlGallery.st:2827): add: (self filterChips: model dispatch: dispatch);
+        // ST (ControlGallery.st:2828): yourself);
+        // ST (ControlGallery.st:2829): yourself);
+        // ST (ControlGallery.st:2830): yourself
         // Smalltalk: searchChrome:dispatch:dock:
         return run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "dock", side); ssWidgetProp(_r1, "padding", "20,14,20,0"); ssWidgetProp(_r1, "spacing", 10); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("TextField"); ssWidgetFlag(_r2, "searchBar"); ssWidgetProp(_r2, "text", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("searchText")), null))) ssCallBlock({ "" }) else ssCallBlock({ ssAsString(ssAt(model, TalkDSLSymbol("searchText"))) }))); ssWidgetProp(_r2, "placeholder", "Search controls"); ssWidgetProp(_r2, "fontSize", 16); ssWidgetProp(_r2, "fontFamily", "InterRegular"); ssWidgetProp(_r2, "foregroundColor", "#17151F"); ssWidgetProp(_r2, "placeholderColor", "#6B6682"); ssWidgetProp(_r2, "onChange", { `val`: Any? -> ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("setSearch"), TalkDSLSymbol("value") to `val`))) }); _r2 }); ssWidgetAdd(_r1, run { val _r3: Any? = TalkDSLWidget("ScrollView"); ssWidgetProp(_r3, "orientation", TalkDSLSymbol("horizontal")); ssWidgetProp(_r3, "height", 40); ssWidgetAdd(_r3, run { val _r4: Any? = TalkDSLWidget("HorizontalStack"); ssWidgetProp(_r4, "spacing", 8); ssWidgetProp(_r4, "padding", "0,0,20,0"); ssWidgetAdd(_r4, ssSend(this, "filterChipsDispatch", model, dispatch)); _r4 }); _r3 }); _r1 }
     }
 
-    // Source: ControlGallery.st:2629
+    // Source: ControlGallery.st:2834
     open fun filterChipsDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (ControlGallery.st:2630): selected := model at: #selectedFilter.
-        // ST (ControlGallery.st:2631): (selected == nil) ifTrue: [ selected := 'All' ].
-        // ST (ControlGallery.st:2632): selected := selected asString.
-        // ST (ControlGallery.st:2633): ^ self filterNames inject: (HorizontalStack new spacing: 8; yourself) into: [ :row :name |
-        // ST (ControlGallery.st:2634): | on |
-        // ST (ControlGallery.st:2635): on := selected = name.
-        // ST (ControlGallery.st:2636): row add: (Card new
-        // ST (ControlGallery.st:2637): padding: '16,0';
-        // ST (ControlGallery.st:2638): height: 36;
-        // ST (ControlGallery.st:2639): cornerRadius: 18;
-        // ST (ControlGallery.st:2640): backgroundColor: (on ifTrue: [ '#512BD4' ] ifFalse: [ '#FFFFFF' ]);
-        // ST (ControlGallery.st:2641): borderColor: (on ifTrue: [ '#512BD4' ] ifFalse: [ '#E3E0EC' ]);
-        // ST (ControlGallery.st:2642): borderThickness: 1;
-        // ST (ControlGallery.st:2643): onTap: [ dispatch value: #{ #type -> #selectFilter. #value -> name } ];
-        // ST (ControlGallery.st:2644): add: (Label new
-        // ST (ControlGallery.st:2645): text: name;
-        // ST (ControlGallery.st:2646): fontSize: 14;
-        // ST (ControlGallery.st:2647): fontFamily: 'InterMedium';
-        // ST (ControlGallery.st:2648): color: (on ifTrue: [ '#FFFFFF' ] ifFalse: [ '#17151F' ]);
-        // ST (ControlGallery.st:2649): verticalAlignment: #center;
-        // ST (ControlGallery.st:2650): yourself);
-        // ST (ControlGallery.st:2651): yourself)
-        // ST (ControlGallery.st:2652): ]
+        // ST (ControlGallery.st:2835): selected := model at: #selectedFilter.
+        // ST (ControlGallery.st:2836): (selected == nil) ifTrue: [ selected := 'All' ].
+        // ST (ControlGallery.st:2837): selected := selected asString.
+        // ST (ControlGallery.st:2838): ^ self filterNames inject: (HorizontalStack new spacing: 8; yourself) into: [ :row :name |
+        // ST (ControlGallery.st:2839): | on |
+        // ST (ControlGallery.st:2840): on := selected = name.
+        // ST (ControlGallery.st:2841): row add: (Card new
+        // ST (ControlGallery.st:2842): padding: '16,0';
+        // ST (ControlGallery.st:2843): height: 36;
+        // ST (ControlGallery.st:2844): cornerRadius: 18;
+        // ST (ControlGallery.st:2845): backgroundColor: (on ifTrue: [ '#512BD4' ] ifFalse: [ '#FFFFFF' ]);
+        // ST (ControlGallery.st:2846): borderColor: (on ifTrue: [ '#512BD4' ] ifFalse: [ '#E3E0EC' ]);
+        // ST (ControlGallery.st:2847): borderThickness: 1;
+        // ST (ControlGallery.st:2848): onTap: [ dispatch value: #{ #type -> #selectFilter. #value -> name } ];
+        // ST (ControlGallery.st:2849): add: (Label new
+        // ST (ControlGallery.st:2850): text: name;
+        // ST (ControlGallery.st:2851): fontSize: 14;
+        // ST (ControlGallery.st:2852): fontFamily: 'InterMedium';
+        // ST (ControlGallery.st:2853): color: (on ifTrue: [ '#FFFFFF' ] ifFalse: [ '#17151F' ]);
+        // ST (ControlGallery.st:2854): verticalAlignment: #center;
+        // ST (ControlGallery.st:2855): yourself);
+        // ST (ControlGallery.st:2856): yourself)
+        // ST (ControlGallery.st:2857): ]
         // Smalltalk: filterChips:dispatch:
         var selected: Any? = null
         selected = ssAt(model, TalkDSLSymbol("selectedFilter"))
@@ -4437,19 +4767,19 @@ open class MainPageApp : TalkDSLMVUApp() {
         return ssInject(this.filterNames(), run { val _r1: Any? = TalkDSLWidget("HorizontalStack"); ssWidgetProp(_r1, "spacing", 8); _r1 }, { row: Any?, name: Any? -> var on: Any? = null; on = ssEq(selected, name); ssWidgetAdd(row, run { val _r2: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r2, "padding", "16,0"); ssWidgetProp(_r2, "height", 36); ssWidgetProp(_r2, "cornerRadius", 18); ssWidgetProp(_r2, "backgroundColor", (if (ssBool(on)) ssCallBlock({ "#512BD4" }) else ssCallBlock({ "#FFFFFF" }))); ssWidgetProp(_r2, "borderColor", (if (ssBool(on)) ssCallBlock({ "#512BD4" }) else ssCallBlock({ "#E3E0EC" }))); ssWidgetProp(_r2, "borderThickness", 1); ssWidgetProp(_r2, "onTap", { ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("selectFilter"), TalkDSLSymbol("value") to name))) }); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r3, "text", name); ssWidgetProp(_r3, "fontSize", 14); ssWidgetProp(_r3, "fontFamily", "InterMedium"); ssWidgetProp(_r3, "color", (if (ssBool(on)) ssCallBlock({ "#FFFFFF" }) else ssCallBlock({ "#17151F" }))); ssWidgetProp(_r3, "verticalAlignment", TalkDSLSymbol("center")); _r3 }); _r2 }) })
     }
 
-    // Source: ControlGallery.st:2657
+    // Source: ControlGallery.st:2862
     open fun groupRowsDispatch(items: Any?, dispatch: Any?): Any? {
-        // ST (ControlGallery.st:2658): (items size = 0) ifTrue: [ ^ self emptyState ].
-        // ST (ControlGallery.st:2659): cats := #('Layouts' 'Input' 'Display' 'Collections' 'Shapes & graphics' 'Pages' 'Web').
-        // ST (ControlGallery.st:2660): ^ cats inject: (VerticalStack new spacing: 0; yourself) into: [ :col :cat |
-        // ST (ControlGallery.st:2661): | group |
-        // ST (ControlGallery.st:2662): group := items select: [ :item | ((item at: #category) asString) = cat ].
-        // ST (ControlGallery.st:2663): (group size > 0) ifTrue: [
-        // ST (ControlGallery.st:2664): col add: (self groupHeader: cat count: (group size)).
-        // ST (ControlGallery.st:2665): group inject: col into: [ :c :item | c add: (self controlRow: item dispatch: dispatch) ]
-        // ST (ControlGallery.st:2666): ].
-        // ST (ControlGallery.st:2667): col
-        // ST (ControlGallery.st:2668): ]
+        // ST (ControlGallery.st:2863): (items size = 0) ifTrue: [ ^ self emptyState ].
+        // ST (ControlGallery.st:2864): cats := #('Layouts' 'Input' 'Display' 'Collections' 'Shapes & graphics' 'Pages' 'Web').
+        // ST (ControlGallery.st:2865): ^ cats inject: (VerticalStack new spacing: 0; yourself) into: [ :col :cat |
+        // ST (ControlGallery.st:2866): | group |
+        // ST (ControlGallery.st:2867): group := items select: [ :item | ((item at: #category) asString) = cat ].
+        // ST (ControlGallery.st:2868): (group size > 0) ifTrue: [
+        // ST (ControlGallery.st:2869): col add: (self groupHeader: cat count: (group size)).
+        // ST (ControlGallery.st:2870): group inject: col into: [ :c :item | c add: (self controlRow: item dispatch: dispatch) ]
+        // ST (ControlGallery.st:2871): ].
+        // ST (ControlGallery.st:2872): col
+        // ST (ControlGallery.st:2873): ]
         // Smalltalk: groupRows:dispatch:
         var cats: Any? = null
         if (ssBool(ssEq(ssSize(items), 0))) {
@@ -4459,130 +4789,130 @@ open class MainPageApp : TalkDSLMVUApp() {
         return ssInject(cats, run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "spacing", 0); _r1 }, { col: Any?, cat: Any? -> var group: Any? = null; group = ssSelect(items, { item: Any? -> ssEq(ssAsString(ssAt(item, TalkDSLSymbol("category"))), cat) }); if (ssBool(ssGt(ssSize(group), 0))) {;     ssWidgetAdd(col, ssSend(this, "groupHeaderCount", cat, ssSize(group)));     ssInject(group, col, { c: Any?, item: Any? -> ssWidgetAdd(c, ssSend(this, "controlRowDispatch", item, dispatch)) }); }; col })
     }
 
-    // Source: ControlGallery.st:2673
+    // Source: ControlGallery.st:2878
     open fun emptyState(): Any? {
-        // ST (ControlGallery.st:2674): ^ VerticalStack new
-        // ST (ControlGallery.st:2675): padding: '24,48';
-        // ST (ControlGallery.st:2676): spacing: 8;
-        // ST (ControlGallery.st:2677): add: (Label new
-        // ST (ControlGallery.st:2678): text: '';
-        // ST (ControlGallery.st:2679): fontSize: 40;
-        // ST (ControlGallery.st:2680): fontFamily: 'MaterialIcons';
-        // ST (ControlGallery.st:2681): color: '#6B6682';
-        // ST (ControlGallery.st:2682): alignment: #center;
-        // ST (ControlGallery.st:2683): yourself);
-        // ST (ControlGallery.st:2684): add: (Label new
-        // ST (ControlGallery.st:2685): text: 'No controls found';
-        // ST (ControlGallery.st:2686): fontSize: 17;
-        // ST (ControlGallery.st:2687): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:2688): color: '#17151F';
-        // ST (ControlGallery.st:2689): alignment: #center;
-        // ST (ControlGallery.st:2690): yourself);
-        // ST (ControlGallery.st:2691): add: (Label new
-        // ST (ControlGallery.st:2692): text: 'Try a different name or category.';
-        // ST (ControlGallery.st:2693): fontSize: 13;
-        // ST (ControlGallery.st:2694): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:2695): color: '#5B5670';
-        // ST (ControlGallery.st:2696): alignment: #center;
-        // ST (ControlGallery.st:2697): yourself);
-        // ST (ControlGallery.st:2698): yourself
+        // ST (ControlGallery.st:2879): ^ VerticalStack new
+        // ST (ControlGallery.st:2880): padding: '24,48';
+        // ST (ControlGallery.st:2881): spacing: 8;
+        // ST (ControlGallery.st:2882): add: (Label new
+        // ST (ControlGallery.st:2883): text: '';
+        // ST (ControlGallery.st:2884): fontSize: 40;
+        // ST (ControlGallery.st:2885): fontFamily: 'MaterialIcons';
+        // ST (ControlGallery.st:2886): color: '#6B6682';
+        // ST (ControlGallery.st:2887): alignment: #center;
+        // ST (ControlGallery.st:2888): yourself);
+        // ST (ControlGallery.st:2889): add: (Label new
+        // ST (ControlGallery.st:2890): text: 'No controls found';
+        // ST (ControlGallery.st:2891): fontSize: 17;
+        // ST (ControlGallery.st:2892): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:2893): color: '#17151F';
+        // ST (ControlGallery.st:2894): alignment: #center;
+        // ST (ControlGallery.st:2895): yourself);
+        // ST (ControlGallery.st:2896): add: (Label new
+        // ST (ControlGallery.st:2897): text: 'Try a different name or category.';
+        // ST (ControlGallery.st:2898): fontSize: 13;
+        // ST (ControlGallery.st:2899): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:2900): color: '#5B5670';
+        // ST (ControlGallery.st:2901): alignment: #center;
+        // ST (ControlGallery.st:2902): yourself);
+        // ST (ControlGallery.st:2903): yourself
         // Smalltalk: emptyState
         return run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "padding", "24,48"); ssWidgetProp(_r1, "spacing", 8); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r2, "text", ""); ssWidgetProp(_r2, "fontSize", 40); ssWidgetProp(_r2, "fontFamily", "MaterialIcons"); ssWidgetProp(_r2, "color", "#6B6682"); ssWidgetProp(_r2, "alignment", TalkDSLSymbol("center")); _r2 }); ssWidgetAdd(_r1, run { val _r3: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r3, "text", "No controls found"); ssWidgetProp(_r3, "fontSize", 17); ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); ssWidgetProp(_r3, "color", "#17151F"); ssWidgetProp(_r3, "alignment", TalkDSLSymbol("center")); _r3 }); ssWidgetAdd(_r1, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", "Try a different name or category."); ssWidgetProp(_r4, "fontSize", 13); ssWidgetProp(_r4, "fontFamily", "InterRegular"); ssWidgetProp(_r4, "color", "#5B5670"); ssWidgetProp(_r4, "alignment", TalkDSLSymbol("center")); _r4 }); _r1 }
     }
 
-    // Source: ControlGallery.st:2702
+    // Source: ControlGallery.st:2907
     open fun groupHeaderCount(name: Any?, count: Any?): Any? {
-        // ST (ControlGallery.st:2703): accent := (name = 'Layouts') ifTrue: [ '#3B82F6' ] ifFalse: [
-        // ST (ControlGallery.st:2704): (name = 'Input') ifTrue: [ '#7C5CFF' ] ifFalse: [
-        // ST (ControlGallery.st:2705): (name = 'Display') ifTrue: [ '#0D9488' ] ifFalse: [
-        // ST (ControlGallery.st:2706): (name = 'Collections') ifTrue: [ '#EA580C' ] ifFalse: [
-        // ST (ControlGallery.st:2707): (name = 'Shapes & graphics') ifTrue: [ '#EC4899' ] ifFalse: [
-        // ST (ControlGallery.st:2708): (name = 'Pages') ifTrue: [ '#0284C7' ] ifFalse: [ '#16A34A' ] ] ] ] ] ].
-        // ST (ControlGallery.st:2709): ^ DockPanel new
-        // ST (ControlGallery.st:2710): padding: '24,20,24,8';
-        // ST (ControlGallery.st:2711): spacing: 10;
-        // ST (ControlGallery.st:2712): add: (Card new
-        // ST (ControlGallery.st:2713): width: 8; height: 8; cornerRadius: 4; padding: 0; borderThickness: 0;
-        // ST (ControlGallery.st:2714): backgroundColor: accent; dock: #left; verticalAlignment: #center; yourself);
-        // ST (ControlGallery.st:2715): add: (Label new
-        // ST (ControlGallery.st:2716): text: (count asString);
-        // ST (ControlGallery.st:2717): fontSize: 12;
-        // ST (ControlGallery.st:2718): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:2719): color: '#6B6682';
-        // ST (ControlGallery.st:2720): dock: #right;
-        // ST (ControlGallery.st:2721): verticalAlignment: #center;
-        // ST (ControlGallery.st:2722): yourself);
-        // ST (ControlGallery.st:2723): add: (Label new
-        // ST (ControlGallery.st:2724): text: name;
-        // ST (ControlGallery.st:2725): fontSize: 13;
-        // ST (ControlGallery.st:2726): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:2727): color: '#5B5670';
-        // ST (ControlGallery.st:2728): verticalAlignment: #center;
-        // ST (ControlGallery.st:2729): yourself);
-        // ST (ControlGallery.st:2730): yourself
+        // ST (ControlGallery.st:2908): accent := (name = 'Layouts') ifTrue: [ '#3B82F6' ] ifFalse: [
+        // ST (ControlGallery.st:2909): (name = 'Input') ifTrue: [ '#7C5CFF' ] ifFalse: [
+        // ST (ControlGallery.st:2910): (name = 'Display') ifTrue: [ '#0D9488' ] ifFalse: [
+        // ST (ControlGallery.st:2911): (name = 'Collections') ifTrue: [ '#EA580C' ] ifFalse: [
+        // ST (ControlGallery.st:2912): (name = 'Shapes & graphics') ifTrue: [ '#EC4899' ] ifFalse: [
+        // ST (ControlGallery.st:2913): (name = 'Pages') ifTrue: [ '#0284C7' ] ifFalse: [ '#16A34A' ] ] ] ] ] ].
+        // ST (ControlGallery.st:2914): ^ DockPanel new
+        // ST (ControlGallery.st:2915): padding: '24,20,24,8';
+        // ST (ControlGallery.st:2916): spacing: 10;
+        // ST (ControlGallery.st:2917): add: (Card new
+        // ST (ControlGallery.st:2918): width: 8; height: 8; cornerRadius: 4; padding: 0; borderThickness: 0;
+        // ST (ControlGallery.st:2919): backgroundColor: accent; dock: #left; verticalAlignment: #center; yourself);
+        // ST (ControlGallery.st:2920): add: (Label new
+        // ST (ControlGallery.st:2921): text: (count asString);
+        // ST (ControlGallery.st:2922): fontSize: 12;
+        // ST (ControlGallery.st:2923): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:2924): color: '#6B6682';
+        // ST (ControlGallery.st:2925): dock: #right;
+        // ST (ControlGallery.st:2926): verticalAlignment: #center;
+        // ST (ControlGallery.st:2927): yourself);
+        // ST (ControlGallery.st:2928): add: (Label new
+        // ST (ControlGallery.st:2929): text: name;
+        // ST (ControlGallery.st:2930): fontSize: 13;
+        // ST (ControlGallery.st:2931): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:2932): color: '#5B5670';
+        // ST (ControlGallery.st:2933): verticalAlignment: #center;
+        // ST (ControlGallery.st:2934): yourself);
+        // ST (ControlGallery.st:2935): yourself
         // Smalltalk: groupHeader:count:
         var accent: Any? = null
         accent = (if (ssBool(ssEq(name, "Layouts"))) ssCallBlock({ "#3B82F6" }) else ssCallBlock({ if (ssBool(ssEq(name, "Input"))) {;     "#7C5CFF"; } else {;     if (ssBool(ssEq(name, "Display"))) {;         "#0D9488";     } else {;         if (ssBool(ssEq(name, "Collections"))) {;             "#EA580C";         } else {;             if (ssBool(ssEq(name, "Shapes & graphics"))) {;                 "#EC4899";             } else {;                 if (ssBool(ssEq(name, "Pages"))) {;                     "#0284C7";                 } else {;                     "#16A34A";                 };             };         };     }; } }))
         return run { val _r1: Any? = TalkDSLWidget("DockPanel"); ssWidgetProp(_r1, "padding", "24,20,24,8"); ssWidgetProp(_r1, "spacing", 10); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r2, "width", 8); ssWidgetProp(_r2, "height", 8); ssWidgetProp(_r2, "cornerRadius", 4); ssWidgetProp(_r2, "padding", 0); ssWidgetProp(_r2, "borderThickness", 0); ssWidgetProp(_r2, "backgroundColor", accent); ssWidgetProp(_r2, "dock", TalkDSLSymbol("left")); ssWidgetProp(_r2, "verticalAlignment", TalkDSLSymbol("center")); _r2 }); ssWidgetAdd(_r1, run { val _r3: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r3, "text", ssAsString(count)); ssWidgetProp(_r3, "fontSize", 12); ssWidgetProp(_r3, "fontFamily", "InterRegular"); ssWidgetProp(_r3, "color", "#6B6682"); ssWidgetProp(_r3, "dock", TalkDSLSymbol("right")); ssWidgetProp(_r3, "verticalAlignment", TalkDSLSymbol("center")); _r3 }); ssWidgetAdd(_r1, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", name); ssWidgetProp(_r4, "fontSize", 13); ssWidgetProp(_r4, "fontFamily", "InterSemiBold"); ssWidgetProp(_r4, "color", "#5B5670"); ssWidgetProp(_r4, "verticalAlignment", TalkDSLSymbol("center")); _r4 }); _r1 }
     }
 
-    // Source: ControlGallery.st:2735
+    // Source: ControlGallery.st:2940
     open fun controlRowDispatch(item: Any?, dispatch: Any?): Any? {
-        // ST (ControlGallery.st:2736): route := item at: #route.
-        // ST (ControlGallery.st:2737): ^ VerticalStack new
-        // ST (ControlGallery.st:2738): padding: '20,5';
-        // ST (ControlGallery.st:2739): add: (Card new
-        // ST (ControlGallery.st:2740): padding: 14;
-        // ST (ControlGallery.st:2741): cornerRadius: 18;
-        // ST (ControlGallery.st:2742): backgroundColor: '#FFFFFF';
-        // ST (ControlGallery.st:2743): borderColor: '#E3E0EC';
-        // ST (ControlGallery.st:2744): borderThickness: 1;
-        // ST (ControlGallery.st:2745): onTap: [ dispatch value: #{ #type -> #openControl. #route -> route } ];
-        // ST (ControlGallery.st:2746): add: (DockPanel new
-        // ST (ControlGallery.st:2747): spacing: 14;
-        // ST (ControlGallery.st:2748): add: (Card new
-        // ST (ControlGallery.st:2749): dock: #left;
-        // ST (ControlGallery.st:2750): width: 44; height: 44;
-        // ST (ControlGallery.st:2751): cornerRadius: 12;
-        // ST (ControlGallery.st:2752): padding: 0;
-        // ST (ControlGallery.st:2753): borderThickness: 0;
-        // ST (ControlGallery.st:2754): backgroundColor: (item at: #accent) asString;
-        // ST (ControlGallery.st:2755): add: (Label new
-        // ST (ControlGallery.st:2756): text: (item at: #glyph) asString;
-        // ST (ControlGallery.st:2757): fontSize: 22;
-        // ST (ControlGallery.st:2758): fontFamily: 'MaterialIcons';
-        // ST (ControlGallery.st:2759): color: '#FFFFFF';
-        // ST (ControlGallery.st:2760): alignment: #center;
-        // ST (ControlGallery.st:2761): verticalAlignment: #center;
-        // ST (ControlGallery.st:2762): yourself);
-        // ST (ControlGallery.st:2763): yourself);
-        // ST (ControlGallery.st:2764): add: (Label new
-        // ST (ControlGallery.st:2765): dock: #right;
-        // ST (ControlGallery.st:2766): text: '';
-        // ST (ControlGallery.st:2767): fontSize: 22;
-        // ST (ControlGallery.st:2768): fontFamily: 'MaterialIcons';
-        // ST (ControlGallery.st:2769): color: '#6B6682';
-        // ST (ControlGallery.st:2770): verticalAlignment: #center;
-        // ST (ControlGallery.st:2771): yourself);
-        // ST (ControlGallery.st:2772): add: (VerticalStack new
-        // ST (ControlGallery.st:2773): spacing: 2;
-        // ST (ControlGallery.st:2774): verticalAlignment: #center;
-        // ST (ControlGallery.st:2775): add: (Label new
-        // ST (ControlGallery.st:2776): text: (item at: #name) asString;
-        // ST (ControlGallery.st:2777): fontSize: 17;
-        // ST (ControlGallery.st:2778): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:2779): color: '#17151F';
-        // ST (ControlGallery.st:2780): yourself);
-        // ST (ControlGallery.st:2781): add: (Label new
-        // ST (ControlGallery.st:2782): text: (item at: #desc) asString;
-        // ST (ControlGallery.st:2783): fontSize: 13;
-        // ST (ControlGallery.st:2784): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:2785): color: '#5B5670';
-        // ST (ControlGallery.st:2786): yourself);
-        // ST (ControlGallery.st:2787): yourself);
-        // ST (ControlGallery.st:2788): yourself);
-        // ST (ControlGallery.st:2789): yourself);
-        // ST (ControlGallery.st:2790): yourself
+        // ST (ControlGallery.st:2941): route := item at: #route.
+        // ST (ControlGallery.st:2942): ^ VerticalStack new
+        // ST (ControlGallery.st:2943): padding: '20,5';
+        // ST (ControlGallery.st:2944): add: (Card new
+        // ST (ControlGallery.st:2945): padding: 14;
+        // ST (ControlGallery.st:2946): cornerRadius: 18;
+        // ST (ControlGallery.st:2947): backgroundColor: '#FFFFFF';
+        // ST (ControlGallery.st:2948): borderColor: '#E3E0EC';
+        // ST (ControlGallery.st:2949): borderThickness: 1;
+        // ST (ControlGallery.st:2950): onTap: [ dispatch value: #{ #type -> #openControl. #route -> route } ];
+        // ST (ControlGallery.st:2951): add: (DockPanel new
+        // ST (ControlGallery.st:2952): spacing: 14;
+        // ST (ControlGallery.st:2953): add: (Card new
+        // ST (ControlGallery.st:2954): dock: #left;
+        // ST (ControlGallery.st:2955): width: 44; height: 44;
+        // ST (ControlGallery.st:2956): cornerRadius: 12;
+        // ST (ControlGallery.st:2957): padding: 0;
+        // ST (ControlGallery.st:2958): borderThickness: 0;
+        // ST (ControlGallery.st:2959): backgroundColor: (item at: #accent) asString;
+        // ST (ControlGallery.st:2960): add: (Label new
+        // ST (ControlGallery.st:2961): text: (item at: #glyph) asString;
+        // ST (ControlGallery.st:2962): fontSize: 22;
+        // ST (ControlGallery.st:2963): fontFamily: 'MaterialIcons';
+        // ST (ControlGallery.st:2964): color: '#FFFFFF';
+        // ST (ControlGallery.st:2965): alignment: #center;
+        // ST (ControlGallery.st:2966): verticalAlignment: #center;
+        // ST (ControlGallery.st:2967): yourself);
+        // ST (ControlGallery.st:2968): yourself);
+        // ST (ControlGallery.st:2969): add: (Label new
+        // ST (ControlGallery.st:2970): dock: #right;
+        // ST (ControlGallery.st:2971): text: '';
+        // ST (ControlGallery.st:2972): fontSize: 22;
+        // ST (ControlGallery.st:2973): fontFamily: 'MaterialIcons';
+        // ST (ControlGallery.st:2974): color: '#6B6682';
+        // ST (ControlGallery.st:2975): verticalAlignment: #center;
+        // ST (ControlGallery.st:2976): yourself);
+        // ST (ControlGallery.st:2977): add: (VerticalStack new
+        // ST (ControlGallery.st:2978): spacing: 2;
+        // ST (ControlGallery.st:2979): verticalAlignment: #center;
+        // ST (ControlGallery.st:2980): add: (Label new
+        // ST (ControlGallery.st:2981): text: (item at: #name) asString;
+        // ST (ControlGallery.st:2982): fontSize: 17;
+        // ST (ControlGallery.st:2983): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:2984): color: '#17151F';
+        // ST (ControlGallery.st:2985): yourself);
+        // ST (ControlGallery.st:2986): add: (Label new
+        // ST (ControlGallery.st:2987): text: (item at: #desc) asString;
+        // ST (ControlGallery.st:2988): fontSize: 13;
+        // ST (ControlGallery.st:2989): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:2990): color: '#5B5670';
+        // ST (ControlGallery.st:2991): yourself);
+        // ST (ControlGallery.st:2992): yourself);
+        // ST (ControlGallery.st:2993): yourself);
+        // ST (ControlGallery.st:2994): yourself);
+        // ST (ControlGallery.st:2995): yourself
         // Smalltalk: controlRow:dispatch:
         var route: Any? = null
         route = ssAt(item, TalkDSLSymbol("route"))
@@ -4590,32 +4920,32 @@ open class MainPageApp : TalkDSLMVUApp() {
     }
 }
 
-// Source: ControlGallery.st:2796
+// Source: ControlGallery.st:3001
 open class NavigationPageDemoPageApp : TalkDSLMVUApp() {
 
-    // Source: ControlGallery.st:2800
+    // Source: ControlGallery.st:3005
     override fun init(): Any? {
-        // ST (ControlGallery.st:2801): ^ #{
-        // ST (ControlGallery.st:2802): #isDarkTheme -> false.
-        // ST (ControlGallery.st:2803): #status -> 'Light theme'
-        // ST (ControlGallery.st:2804): }
+        // ST (ControlGallery.st:3006): ^ #{
+        // ST (ControlGallery.st:3007): #isDarkTheme -> false.
+        // ST (ControlGallery.st:3008): #status -> 'Light theme'
+        // ST (ControlGallery.st:3009): }
         // Smalltalk: init
         return ssDict(listOf(TalkDSLSymbol("isDarkTheme") to false, TalkDSLSymbol("status") to "Light theme"))
     }
 
-    // Source: ControlGallery.st:2808
+    // Source: ControlGallery.st:3013
     override fun updateModel(msg: Any?, model: Any?): Any? {
-        // ST (ControlGallery.st:2809): rawType := msg at: #type.
-        // ST (ControlGallery.st:2810): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
-        // ST (ControlGallery.st:2811): ^ msgType match: #{
-        // ST (ControlGallery.st:2812): #switch_Toggled -> [
-        // ST (ControlGallery.st:2813): | next dark |
-        // ST (ControlGallery.st:2814): dark := (msg at: #value) == true.
-        // ST (ControlGallery.st:2815): next := model at: #isDarkTheme putImmutable: dark.
-        // ST (ControlGallery.st:2816): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
-        // ST (ControlGallery.st:2817): ].
-        // ST (ControlGallery.st:2818): #_ -> [ model ]
-        // ST (ControlGallery.st:2819): }
+        // ST (ControlGallery.st:3014): rawType := msg at: #type.
+        // ST (ControlGallery.st:3015): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
+        // ST (ControlGallery.st:3016): ^ msgType match: #{
+        // ST (ControlGallery.st:3017): #switch_Toggled -> [
+        // ST (ControlGallery.st:3018): | next dark |
+        // ST (ControlGallery.st:3019): dark := (msg at: #value) == true.
+        // ST (ControlGallery.st:3020): next := model at: #isDarkTheme putImmutable: dark.
+        // ST (ControlGallery.st:3021): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
+        // ST (ControlGallery.st:3022): ].
+        // ST (ControlGallery.st:3023): #_ -> [ model ]
+        // ST (ControlGallery.st:3024): }
         // Smalltalk: update:model:
         var rawType: Any? = null
         var msgType: Any? = null
@@ -4624,131 +4954,131 @@ open class NavigationPageDemoPageApp : TalkDSLMVUApp() {
         return ssMatch(msgType, listOf(TalkDSLSymbol("switch_Toggled") to { var next: Any? = null; var dark: Any? = null; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); ssAtPutImmutable(next, TalkDSLSymbol("status"), (if (ssBool(dark)) ssCallBlock({ "Dark theme" }) else ssCallBlock({ "Light theme" }))) }, TalkDSLSymbol("_") to { model }))
     }
 
-    // Source: ControlGallery.st:2824
+    // Source: ControlGallery.st:3029
     override fun viewDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (ControlGallery.st:2825): ^ ScrollView new
-        // ST (ControlGallery.st:2826): pageKey: #navigationPageDemo;
-        // ST (ControlGallery.st:2827): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
-        // ST (ControlGallery.st:2828): add: (VerticalStack new
-        // ST (ControlGallery.st:2829): spacing: 16;
-        // ST (ControlGallery.st:2830): padding: '20,8,20,24';
-        // ST (ControlGallery.st:2831): add: (VerticalStack new
-        // ST (ControlGallery.st:2832): spacing: 6;
-        // ST (ControlGallery.st:2833): add: (Label new
-        // ST (ControlGallery.st:2834): text: 'PAGES';
-        // ST (ControlGallery.st:2835): margin: '0,4';
-        // ST (ControlGallery.st:2836): fontSize: 12;
-        // ST (ControlGallery.st:2837): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:2838): characterSpacing: 1.2;
-        // ST (ControlGallery.st:2839): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-        // ST (ControlGallery.st:2840): yourself);
-        // ST (ControlGallery.st:2841): add: (Label new
-        // ST (ControlGallery.st:2842): text: 'NavigationPage';
-        // ST (ControlGallery.st:2843): margin: '0,4';
-        // ST (ControlGallery.st:2844): fontSize: 28;
-        // ST (ControlGallery.st:2845): fontFamily: 'InterBold';
-        // ST (ControlGallery.st:2846): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:2847): yourself);
-        // ST (ControlGallery.st:2848): add: (Label new
-        // ST (ControlGallery.st:2849): text: 'Navigate through a stack of pages. Push a page, then use the back button to return.';
-        // ST (ControlGallery.st:2850): margin: '0,4';
-        // ST (ControlGallery.st:2851): fontSize: 16;
-        // ST (ControlGallery.st:2852): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:2853): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:2854): yourself);
-        // ST (ControlGallery.st:2855): yourself);
-        // ST (ControlGallery.st:2856): add: (Card new
-        // ST (ControlGallery.st:2857): padding: 20;
-        // ST (ControlGallery.st:2858): margin: 8;
-        // ST (ControlGallery.st:2859): cornerRadius: 24;
-        // ST (ControlGallery.st:2860): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
-        // ST (ControlGallery.st:2861): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-        // ST (ControlGallery.st:2862): borderThickness: 1;
-        // ST (ControlGallery.st:2863): add: (VerticalStack new
-        // ST (ControlGallery.st:2864): spacing: 12;
-        // ST (ControlGallery.st:2865): add: (Button new
-        // ST (ControlGallery.st:2866): text: 'Go to Label demo page';
-        // ST (ControlGallery.st:2867): padding: '20,12';
-        // ST (ControlGallery.st:2868): cornerRadius: 14;
-        // ST (ControlGallery.st:2869): backgroundColor: '{AppThemeBinding Light=#ECE7FF, Dark=#2D2363}';
-        // ST (ControlGallery.st:2870): fontSize: 16;
-        // ST (ControlGallery.st:2871): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:2872): foregroundColor: '{AppThemeBinding Light=#2A1077, Dark=#E5DEFF}';
-        // ST (ControlGallery.st:2873): alignment: #stretch;
-        // ST (ControlGallery.st:2874): minimumWidth: 48;
-        // ST (ControlGallery.st:2875): onTap: [ dispatch value: #buttonClicked ];
-        // ST (ControlGallery.st:2876): yourself);
-        // ST (ControlGallery.st:2877): add: (Button new
-        // ST (ControlGallery.st:2878): text: 'Go to Image demo page';
-        // ST (ControlGallery.st:2879): padding: '20,12';
-        // ST (ControlGallery.st:2880): cornerRadius: 14;
-        // ST (ControlGallery.st:2881): backgroundColor: '{AppThemeBinding Light=#ECE7FF, Dark=#2D2363}';
-        // ST (ControlGallery.st:2882): fontSize: 16;
-        // ST (ControlGallery.st:2883): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:2884): foregroundColor: '{AppThemeBinding Light=#2A1077, Dark=#E5DEFF}';
-        // ST (ControlGallery.st:2885): alignment: #stretch;
-        // ST (ControlGallery.st:2886): minimumWidth: 48;
-        // ST (ControlGallery.st:2887): onTap: [ dispatch value: #buttonClicked ];
-        // ST (ControlGallery.st:2888): yourself);
-        // ST (ControlGallery.st:2889): add: (Button new
-        // ST (ControlGallery.st:2890): text: 'Go to BoxView demo page';
-        // ST (ControlGallery.st:2891): padding: '20,12';
-        // ST (ControlGallery.st:2892): cornerRadius: 14;
-        // ST (ControlGallery.st:2893): backgroundColor: '{AppThemeBinding Light=#ECE7FF, Dark=#2D2363}';
-        // ST (ControlGallery.st:2894): fontSize: 16;
-        // ST (ControlGallery.st:2895): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:2896): foregroundColor: '{AppThemeBinding Light=#2A1077, Dark=#E5DEFF}';
-        // ST (ControlGallery.st:2897): alignment: #stretch;
-        // ST (ControlGallery.st:2898): minimumWidth: 48;
-        // ST (ControlGallery.st:2899): onTap: [ dispatch value: #buttonClicked ];
-        // ST (ControlGallery.st:2900): yourself);
-        // ST (ControlGallery.st:2901): add: (Button new
-        // ST (ControlGallery.st:2902): text: 'Go to WebView demo page';
-        // ST (ControlGallery.st:2903): padding: '20,12';
-        // ST (ControlGallery.st:2904): cornerRadius: 14;
-        // ST (ControlGallery.st:2905): backgroundColor: '{AppThemeBinding Light=#ECE7FF, Dark=#2D2363}';
-        // ST (ControlGallery.st:2906): fontSize: 16;
-        // ST (ControlGallery.st:2907): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:2908): foregroundColor: '{AppThemeBinding Light=#2A1077, Dark=#E5DEFF}';
-        // ST (ControlGallery.st:2909): alignment: #stretch;
-        // ST (ControlGallery.st:2910): minimumWidth: 48;
-        // ST (ControlGallery.st:2911): onTap: [ dispatch value: #buttonClicked ];
-        // ST (ControlGallery.st:2912): yourself);
-        // ST (ControlGallery.st:2913): yourself);
-        // ST (ControlGallery.st:2914): yourself);
-        // ST (ControlGallery.st:2915): yourself);
-        // ST (ControlGallery.st:2916): yourself
+        // ST (ControlGallery.st:3030): ^ ScrollView new
+        // ST (ControlGallery.st:3031): pageKey: #navigationPageDemo;
+        // ST (ControlGallery.st:3032): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
+        // ST (ControlGallery.st:3033): add: (VerticalStack new
+        // ST (ControlGallery.st:3034): spacing: 16;
+        // ST (ControlGallery.st:3035): padding: '20,8,20,24';
+        // ST (ControlGallery.st:3036): add: (VerticalStack new
+        // ST (ControlGallery.st:3037): spacing: 6;
+        // ST (ControlGallery.st:3038): add: (Label new
+        // ST (ControlGallery.st:3039): text: 'PAGES';
+        // ST (ControlGallery.st:3040): margin: '0,4';
+        // ST (ControlGallery.st:3041): fontSize: 12;
+        // ST (ControlGallery.st:3042): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:3043): characterSpacing: 1.2;
+        // ST (ControlGallery.st:3044): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (ControlGallery.st:3045): yourself);
+        // ST (ControlGallery.st:3046): add: (Label new
+        // ST (ControlGallery.st:3047): text: 'NavigationPage';
+        // ST (ControlGallery.st:3048): margin: '0,4';
+        // ST (ControlGallery.st:3049): fontSize: 28;
+        // ST (ControlGallery.st:3050): fontFamily: 'InterBold';
+        // ST (ControlGallery.st:3051): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:3052): yourself);
+        // ST (ControlGallery.st:3053): add: (Label new
+        // ST (ControlGallery.st:3054): text: 'Navigate through a stack of pages. Push a page, then use the back button to return.';
+        // ST (ControlGallery.st:3055): margin: '0,4';
+        // ST (ControlGallery.st:3056): fontSize: 16;
+        // ST (ControlGallery.st:3057): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:3058): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:3059): yourself);
+        // ST (ControlGallery.st:3060): yourself);
+        // ST (ControlGallery.st:3061): add: (Card new
+        // ST (ControlGallery.st:3062): padding: 20;
+        // ST (ControlGallery.st:3063): margin: 8;
+        // ST (ControlGallery.st:3064): cornerRadius: 24;
+        // ST (ControlGallery.st:3065): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
+        // ST (ControlGallery.st:3066): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (ControlGallery.st:3067): borderThickness: 1;
+        // ST (ControlGallery.st:3068): add: (VerticalStack new
+        // ST (ControlGallery.st:3069): spacing: 12;
+        // ST (ControlGallery.st:3070): add: (Button new
+        // ST (ControlGallery.st:3071): text: 'Go to Label demo page';
+        // ST (ControlGallery.st:3072): padding: '20,12';
+        // ST (ControlGallery.st:3073): cornerRadius: 14;
+        // ST (ControlGallery.st:3074): backgroundColor: '{AppThemeBinding Light=#ECE7FF, Dark=#2D2363}';
+        // ST (ControlGallery.st:3075): fontSize: 16;
+        // ST (ControlGallery.st:3076): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:3077): foregroundColor: '{AppThemeBinding Light=#2A1077, Dark=#E5DEFF}';
+        // ST (ControlGallery.st:3078): alignment: #stretch;
+        // ST (ControlGallery.st:3079): minimumWidth: 48;
+        // ST (ControlGallery.st:3080): onTap: [ dispatch value: #buttonClicked ];
+        // ST (ControlGallery.st:3081): yourself);
+        // ST (ControlGallery.st:3082): add: (Button new
+        // ST (ControlGallery.st:3083): text: 'Go to Image demo page';
+        // ST (ControlGallery.st:3084): padding: '20,12';
+        // ST (ControlGallery.st:3085): cornerRadius: 14;
+        // ST (ControlGallery.st:3086): backgroundColor: '{AppThemeBinding Light=#ECE7FF, Dark=#2D2363}';
+        // ST (ControlGallery.st:3087): fontSize: 16;
+        // ST (ControlGallery.st:3088): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:3089): foregroundColor: '{AppThemeBinding Light=#2A1077, Dark=#E5DEFF}';
+        // ST (ControlGallery.st:3090): alignment: #stretch;
+        // ST (ControlGallery.st:3091): minimumWidth: 48;
+        // ST (ControlGallery.st:3092): onTap: [ dispatch value: #buttonClicked ];
+        // ST (ControlGallery.st:3093): yourself);
+        // ST (ControlGallery.st:3094): add: (Button new
+        // ST (ControlGallery.st:3095): text: 'Go to BoxView demo page';
+        // ST (ControlGallery.st:3096): padding: '20,12';
+        // ST (ControlGallery.st:3097): cornerRadius: 14;
+        // ST (ControlGallery.st:3098): backgroundColor: '{AppThemeBinding Light=#ECE7FF, Dark=#2D2363}';
+        // ST (ControlGallery.st:3099): fontSize: 16;
+        // ST (ControlGallery.st:3100): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:3101): foregroundColor: '{AppThemeBinding Light=#2A1077, Dark=#E5DEFF}';
+        // ST (ControlGallery.st:3102): alignment: #stretch;
+        // ST (ControlGallery.st:3103): minimumWidth: 48;
+        // ST (ControlGallery.st:3104): onTap: [ dispatch value: #buttonClicked ];
+        // ST (ControlGallery.st:3105): yourself);
+        // ST (ControlGallery.st:3106): add: (Button new
+        // ST (ControlGallery.st:3107): text: 'Go to WebView demo page';
+        // ST (ControlGallery.st:3108): padding: '20,12';
+        // ST (ControlGallery.st:3109): cornerRadius: 14;
+        // ST (ControlGallery.st:3110): backgroundColor: '{AppThemeBinding Light=#ECE7FF, Dark=#2D2363}';
+        // ST (ControlGallery.st:3111): fontSize: 16;
+        // ST (ControlGallery.st:3112): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:3113): foregroundColor: '{AppThemeBinding Light=#2A1077, Dark=#E5DEFF}';
+        // ST (ControlGallery.st:3114): alignment: #stretch;
+        // ST (ControlGallery.st:3115): minimumWidth: 48;
+        // ST (ControlGallery.st:3116): onTap: [ dispatch value: #buttonClicked ];
+        // ST (ControlGallery.st:3117): yourself);
+        // ST (ControlGallery.st:3118): yourself);
+        // ST (ControlGallery.st:3119): yourself);
+        // ST (ControlGallery.st:3120): yourself);
+        // ST (ControlGallery.st:3121): yourself
         // Smalltalk: view:dispatch:
         return run { val _r1: Any? = TalkDSLWidget("ScrollView"); ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("navigationPageDemo")); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 16); ssWidgetProp(_r2, "padding", "20,8,20,24"); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r3, "spacing", 6); ssWidgetAdd(_r3, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", "PAGES"); ssWidgetProp(_r4, "margin", "0,4"); ssWidgetProp(_r4, "fontSize", 12); ssWidgetProp(_r4, "fontFamily", "InterSemiBold"); ssWidgetProp(_r4, "characterSpacing", 1.2); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r4 }); ssWidgetAdd(_r3, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "NavigationPage"); ssWidgetProp(_r5, "margin", "0,4"); ssWidgetProp(_r5, "fontSize", 28); ssWidgetProp(_r5, "fontFamily", "InterBold"); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r5 }); ssWidgetAdd(_r3, run { val _r6: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r6, "text", "Navigate through a stack of pages. Push a page, then use the back button to return."); ssWidgetProp(_r6, "margin", "0,4"); ssWidgetProp(_r6, "fontSize", 16); ssWidgetProp(_r6, "fontFamily", "InterRegular"); ssWidgetProp(_r6, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r6 }); _r3 }); ssWidgetAdd(_r2, run { val _r7: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r7, "padding", 20); ssWidgetProp(_r7, "margin", 8); ssWidgetProp(_r7, "cornerRadius", 24); ssWidgetProp(_r7, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); ssWidgetProp(_r7, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r7, "borderThickness", 1); ssWidgetAdd(_r7, run { val _r8: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r8, "spacing", 12); ssWidgetAdd(_r8, run { val _r9: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r9, "text", "Go to Label demo page"); ssWidgetProp(_r9, "padding", "20,12"); ssWidgetProp(_r9, "cornerRadius", 14); ssWidgetProp(_r9, "backgroundColor", "{AppThemeBinding Light=#ECE7FF, Dark=#2D2363}"); ssWidgetProp(_r9, "fontSize", 16); ssWidgetProp(_r9, "fontFamily", "InterSemiBold"); ssWidgetProp(_r9, "foregroundColor", "{AppThemeBinding Light=#2A1077, Dark=#E5DEFF}"); ssWidgetProp(_r9, "alignment", TalkDSLSymbol("stretch")); ssWidgetProp(_r9, "minimumWidth", 48); ssWidgetProp(_r9, "onTap", { ssCallBlock(dispatch, TalkDSLSymbol("buttonClicked")) }); _r9 }); ssWidgetAdd(_r8, run { val _r10: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r10, "text", "Go to Image demo page"); ssWidgetProp(_r10, "padding", "20,12"); ssWidgetProp(_r10, "cornerRadius", 14); ssWidgetProp(_r10, "backgroundColor", "{AppThemeBinding Light=#ECE7FF, Dark=#2D2363}"); ssWidgetProp(_r10, "fontSize", 16); ssWidgetProp(_r10, "fontFamily", "InterSemiBold"); ssWidgetProp(_r10, "foregroundColor", "{AppThemeBinding Light=#2A1077, Dark=#E5DEFF}"); ssWidgetProp(_r10, "alignment", TalkDSLSymbol("stretch")); ssWidgetProp(_r10, "minimumWidth", 48); ssWidgetProp(_r10, "onTap", { ssCallBlock(dispatch, TalkDSLSymbol("buttonClicked")) }); _r10 }); ssWidgetAdd(_r8, run { val _r11: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r11, "text", "Go to BoxView demo page"); ssWidgetProp(_r11, "padding", "20,12"); ssWidgetProp(_r11, "cornerRadius", 14); ssWidgetProp(_r11, "backgroundColor", "{AppThemeBinding Light=#ECE7FF, Dark=#2D2363}"); ssWidgetProp(_r11, "fontSize", 16); ssWidgetProp(_r11, "fontFamily", "InterSemiBold"); ssWidgetProp(_r11, "foregroundColor", "{AppThemeBinding Light=#2A1077, Dark=#E5DEFF}"); ssWidgetProp(_r11, "alignment", TalkDSLSymbol("stretch")); ssWidgetProp(_r11, "minimumWidth", 48); ssWidgetProp(_r11, "onTap", { ssCallBlock(dispatch, TalkDSLSymbol("buttonClicked")) }); _r11 }); ssWidgetAdd(_r8, run { val _r12: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r12, "text", "Go to WebView demo page"); ssWidgetProp(_r12, "padding", "20,12"); ssWidgetProp(_r12, "cornerRadius", 14); ssWidgetProp(_r12, "backgroundColor", "{AppThemeBinding Light=#ECE7FF, Dark=#2D2363}"); ssWidgetProp(_r12, "fontSize", 16); ssWidgetProp(_r12, "fontFamily", "InterSemiBold"); ssWidgetProp(_r12, "foregroundColor", "{AppThemeBinding Light=#2A1077, Dark=#E5DEFF}"); ssWidgetProp(_r12, "alignment", TalkDSLSymbol("stretch")); ssWidgetProp(_r12, "minimumWidth", 48); ssWidgetProp(_r12, "onTap", { ssCallBlock(dispatch, TalkDSLSymbol("buttonClicked")) }); _r12 }); _r8 }); _r7 }); _r2 }); _r1 }
     }
 }
 
-// Source: ControlGallery.st:2921
+// Source: ControlGallery.st:3126
 open class PathDemoPageApp : TalkDSLMVUApp() {
 
-    // Source: ControlGallery.st:2925
+    // Source: ControlGallery.st:3130
     override fun init(): Any? {
-        // ST (ControlGallery.st:2926): ^ #{
-        // ST (ControlGallery.st:2927): #isDarkTheme -> false.
-        // ST (ControlGallery.st:2928): #status -> 'Light theme'
-        // ST (ControlGallery.st:2929): }
+        // ST (ControlGallery.st:3131): ^ #{
+        // ST (ControlGallery.st:3132): #isDarkTheme -> false.
+        // ST (ControlGallery.st:3133): #status -> 'Light theme'
+        // ST (ControlGallery.st:3134): }
         // Smalltalk: init
         return ssDict(listOf(TalkDSLSymbol("isDarkTheme") to false, TalkDSLSymbol("status") to "Light theme"))
     }
 
-    // Source: ControlGallery.st:2933
+    // Source: ControlGallery.st:3138
     override fun updateModel(msg: Any?, model: Any?): Any? {
-        // ST (ControlGallery.st:2934): rawType := msg at: #type.
-        // ST (ControlGallery.st:2935): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
-        // ST (ControlGallery.st:2936): ^ msgType match: #{
-        // ST (ControlGallery.st:2937): #switch_Toggled -> [
-        // ST (ControlGallery.st:2938): | next dark |
-        // ST (ControlGallery.st:2939): dark := (msg at: #value) == true.
-        // ST (ControlGallery.st:2940): next := model at: #isDarkTheme putImmutable: dark.
-        // ST (ControlGallery.st:2941): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
-        // ST (ControlGallery.st:2942): ].
-        // ST (ControlGallery.st:2943): #_ -> [ model ]
-        // ST (ControlGallery.st:2944): }
+        // ST (ControlGallery.st:3139): rawType := msg at: #type.
+        // ST (ControlGallery.st:3140): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
+        // ST (ControlGallery.st:3141): ^ msgType match: #{
+        // ST (ControlGallery.st:3142): #switch_Toggled -> [
+        // ST (ControlGallery.st:3143): | next dark |
+        // ST (ControlGallery.st:3144): dark := (msg at: #value) == true.
+        // ST (ControlGallery.st:3145): next := model at: #isDarkTheme putImmutable: dark.
+        // ST (ControlGallery.st:3146): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
+        // ST (ControlGallery.st:3147): ].
+        // ST (ControlGallery.st:3148): #_ -> [ model ]
+        // ST (ControlGallery.st:3149): }
         // Smalltalk: update:model:
         var rawType: Any? = null
         var msgType: Any? = null
@@ -4757,91 +5087,91 @@ open class PathDemoPageApp : TalkDSLMVUApp() {
         return ssMatch(msgType, listOf(TalkDSLSymbol("switch_Toggled") to { var next: Any? = null; var dark: Any? = null; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); ssAtPutImmutable(next, TalkDSLSymbol("status"), (if (ssBool(dark)) ssCallBlock({ "Dark theme" }) else ssCallBlock({ "Light theme" }))) }, TalkDSLSymbol("_") to { model }))
     }
 
-    // Source: ControlGallery.st:2949
+    // Source: ControlGallery.st:3154
     override fun viewDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (ControlGallery.st:2950): ^ VerticalStack new
-        // ST (ControlGallery.st:2951): pageKey: #pathDemo;
-        // ST (ControlGallery.st:2952): spacing: 16;
-        // ST (ControlGallery.st:2953): padding: '20,8,20,24';
-        // ST (ControlGallery.st:2954): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
-        // ST (ControlGallery.st:2955): add: (VerticalStack new
-        // ST (ControlGallery.st:2956): spacing: 6;
-        // ST (ControlGallery.st:2957): add: (Label new
-        // ST (ControlGallery.st:2958): text: 'SHAPES & GRAPHICS';
-        // ST (ControlGallery.st:2959): margin: '0,4';
-        // ST (ControlGallery.st:2960): fontSize: 12;
-        // ST (ControlGallery.st:2961): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:2962): characterSpacing: 1.2;
-        // ST (ControlGallery.st:2963): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-        // ST (ControlGallery.st:2964): yourself);
-        // ST (ControlGallery.st:2965): add: (Label new
-        // ST (ControlGallery.st:2966): text: 'Path';
-        // ST (ControlGallery.st:2967): margin: '0,4';
-        // ST (ControlGallery.st:2968): fontSize: 28;
-        // ST (ControlGallery.st:2969): fontFamily: 'InterBold';
-        // ST (ControlGallery.st:2970): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:2971): yourself);
-        // ST (ControlGallery.st:2972): add: (Label new
-        // ST (ControlGallery.st:2973): text: 'Draw curves and complex shapes from path geometry.';
-        // ST (ControlGallery.st:2974): margin: '0,4';
-        // ST (ControlGallery.st:2975): fontSize: 16;
-        // ST (ControlGallery.st:2976): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:2977): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:2978): yourself);
-        // ST (ControlGallery.st:2979): yourself);
-        // ST (ControlGallery.st:2980): add: (Card new
-        // ST (ControlGallery.st:2981): padding: 20;
-        // ST (ControlGallery.st:2982): margin: 8;
-        // ST (ControlGallery.st:2983): cornerRadius: 24;
-        // ST (ControlGallery.st:2984): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
-        // ST (ControlGallery.st:2985): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-        // ST (ControlGallery.st:2986): borderThickness: 1;
-        // ST (ControlGallery.st:2987): add: (Path new data: 'M13.9,16.2                         L32,16.2 32,31.9 13.9,30.1Z                         M0,16.2                         L11.9,16.2 11.9,29.9 0,28.6Z                         M11.9,2                         L11.9,14.2 0,14.2 0,3.3Z                         M32,0                         L32,14.2 13.9,14.2 13.9,1.8Z'; stroke: '#3B82F6'; strokeThickness: 2; width: 140; height: 140; width: 140; height: 140; alignment: #center; verticalAlignment: #center; yourself);
-        // ST (ControlGallery.st:2988): yourself);
-        // ST (ControlGallery.st:2989): yourself
+        // ST (ControlGallery.st:3155): ^ VerticalStack new
+        // ST (ControlGallery.st:3156): pageKey: #pathDemo;
+        // ST (ControlGallery.st:3157): spacing: 16;
+        // ST (ControlGallery.st:3158): padding: '20,8,20,24';
+        // ST (ControlGallery.st:3159): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
+        // ST (ControlGallery.st:3160): add: (VerticalStack new
+        // ST (ControlGallery.st:3161): spacing: 6;
+        // ST (ControlGallery.st:3162): add: (Label new
+        // ST (ControlGallery.st:3163): text: 'SHAPES & GRAPHICS';
+        // ST (ControlGallery.st:3164): margin: '0,4';
+        // ST (ControlGallery.st:3165): fontSize: 12;
+        // ST (ControlGallery.st:3166): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:3167): characterSpacing: 1.2;
+        // ST (ControlGallery.st:3168): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (ControlGallery.st:3169): yourself);
+        // ST (ControlGallery.st:3170): add: (Label new
+        // ST (ControlGallery.st:3171): text: 'Path';
+        // ST (ControlGallery.st:3172): margin: '0,4';
+        // ST (ControlGallery.st:3173): fontSize: 28;
+        // ST (ControlGallery.st:3174): fontFamily: 'InterBold';
+        // ST (ControlGallery.st:3175): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:3176): yourself);
+        // ST (ControlGallery.st:3177): add: (Label new
+        // ST (ControlGallery.st:3178): text: 'Draw curves and complex shapes from path geometry.';
+        // ST (ControlGallery.st:3179): margin: '0,4';
+        // ST (ControlGallery.st:3180): fontSize: 16;
+        // ST (ControlGallery.st:3181): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:3182): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:3183): yourself);
+        // ST (ControlGallery.st:3184): yourself);
+        // ST (ControlGallery.st:3185): add: (Card new
+        // ST (ControlGallery.st:3186): padding: 20;
+        // ST (ControlGallery.st:3187): margin: 8;
+        // ST (ControlGallery.st:3188): cornerRadius: 24;
+        // ST (ControlGallery.st:3189): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
+        // ST (ControlGallery.st:3190): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (ControlGallery.st:3191): borderThickness: 1;
+        // ST (ControlGallery.st:3192): add: (Path new data: 'M13.9,16.2                         L32,16.2 32,31.9 13.9,30.1Z                         M0,16.2                         L11.9,16.2 11.9,29.9 0,28.6Z                         M11.9,2                         L11.9,14.2 0,14.2 0,3.3Z                         M32,0                         L32,14.2 13.9,14.2 13.9,1.8Z'; stroke: '#3B82F6'; strokeThickness: 2; width: 140; height: 140; width: 140; height: 140; alignment: #center; verticalAlignment: #center; yourself);
+        // ST (ControlGallery.st:3193): yourself);
+        // ST (ControlGallery.st:3194): yourself
         // Smalltalk: view:dispatch:
         return run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("pathDemo")); ssWidgetProp(_r1, "spacing", 16); ssWidgetProp(_r1, "padding", "20,8,20,24"); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 6); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r3, "text", "SHAPES & GRAPHICS"); ssWidgetProp(_r3, "margin", "0,4"); ssWidgetProp(_r3, "fontSize", 12); ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); ssWidgetProp(_r3, "characterSpacing", 1.2); ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r3 }); ssWidgetAdd(_r2, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", "Path"); ssWidgetProp(_r4, "margin", "0,4"); ssWidgetProp(_r4, "fontSize", 28); ssWidgetProp(_r4, "fontFamily", "InterBold"); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r4 }); ssWidgetAdd(_r2, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "Draw curves and complex shapes from path geometry."); ssWidgetProp(_r5, "margin", "0,4"); ssWidgetProp(_r5, "fontSize", 16); ssWidgetProp(_r5, "fontFamily", "InterRegular"); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r5 }); _r2 }); ssWidgetAdd(_r1, run { val _r6: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r6, "padding", 20); ssWidgetProp(_r6, "margin", 8); ssWidgetProp(_r6, "cornerRadius", 24); ssWidgetProp(_r6, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); ssWidgetProp(_r6, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r6, "borderThickness", 1); ssWidgetAdd(_r6, run { val _r7: Any? = TalkDSLWidget("Path"); ssWidgetProp(_r7, "data", "M13.9,16.2                         L32,16.2 32,31.9 13.9,30.1Z                         M0,16.2                         L11.9,16.2 11.9,29.9 0,28.6Z                         M11.9,2                         L11.9,14.2 0,14.2 0,3.3Z                         M32,0                         L32,14.2 13.9,14.2 13.9,1.8Z"); ssWidgetProp(_r7, "stroke", "#3B82F6"); ssWidgetProp(_r7, "strokeThickness", 2); ssWidgetProp(_r7, "width", 140); ssWidgetProp(_r7, "height", 140); ssWidgetProp(_r7, "width", 140); ssWidgetProp(_r7, "height", 140); ssWidgetProp(_r7, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r7, "verticalAlignment", TalkDSLSymbol("center")); _r7 }); _r6 }); _r1 }
     }
 }
 
-// Source: ControlGallery.st:2994
+// Source: ControlGallery.st:3199
 open class PickerDemoPageApp : TalkDSLMVUApp() {
 
-    // Source: ControlGallery.st:2998
+    // Source: ControlGallery.st:3203
     override fun init(): Any? {
-        // ST (ControlGallery.st:2999): ^ #{
-        // ST (ControlGallery.st:3000): "MAUI PickerDemoPage.Items — paint BoxView via Colors field name."
-        // ST (ControlGallery.st:3001): #colorNames -> #('Aqua' 'Black' 'Blue' 'Fuchsia' 'Gray' 'Green' 'Lime' 'Maroon' 'Navy' 'Olive' 'Purple' 'Red' 'Silver' 'Teal' 'White' 'Yellow').
-        // ST (ControlGallery.st:3002): #selectedColor -> ''.
-        // ST (ControlGallery.st:3003): #backgroundColor -> '#000000'.
-        // ST (ControlGallery.st:3004): #isDarkTheme -> false.
-        // ST (ControlGallery.st:3005): #status -> 'Light theme'
-        // ST (ControlGallery.st:3006): }
+        // ST (ControlGallery.st:3204): ^ #{
+        // ST (ControlGallery.st:3205): "MAUI PickerDemoPage.Items — paint BoxView via Colors field name."
+        // ST (ControlGallery.st:3206): #colorNames -> #('Aqua' 'Black' 'Blue' 'Fuchsia' 'Gray' 'Green' 'Lime' 'Maroon' 'Navy' 'Olive' 'Purple' 'Red' 'Silver' 'Teal' 'White' 'Yellow').
+        // ST (ControlGallery.st:3207): #selectedColor -> ''.
+        // ST (ControlGallery.st:3208): #backgroundColor -> '#000000'.
+        // ST (ControlGallery.st:3209): #isDarkTheme -> false.
+        // ST (ControlGallery.st:3210): #status -> 'Light theme'
+        // ST (ControlGallery.st:3211): }
         // Smalltalk: init
         return ssDict(listOf(TalkDSLSymbol("colorNames") to listOf<Any?>("Aqua", "Black", "Blue", "Fuchsia", "Gray", "Green", "Lime", "Maroon", "Navy", "Olive", "Purple", "Red", "Silver", "Teal", "White", "Yellow"), TalkDSLSymbol("selectedColor") to "", TalkDSLSymbol("backgroundColor") to "#000000", TalkDSLSymbol("isDarkTheme") to false, TalkDSLSymbol("status") to "Light theme"))
     }
 
-    // Source: ControlGallery.st:3010
+    // Source: ControlGallery.st:3215
     override fun updateModel(msg: Any?, model: Any?): Any? {
-        // ST (ControlGallery.st:3011): rawType := msg at: #type.
-        // ST (ControlGallery.st:3012): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
-        // ST (ControlGallery.st:3013): ^ msgType match: #{
-        // ST (ControlGallery.st:3014): #selectColor -> [
-        // ST (ControlGallery.st:3015): | next name hex |
-        // ST (ControlGallery.st:3016): name := (msg at: #value) asString.
-        // ST (ControlGallery.st:3017): hex := ((name colorConverterMetrics) at: #hex).
-        // ST (ControlGallery.st:3018): (hex == nil) ifTrue: [ hex := '#000000' ].
-        // ST (ControlGallery.st:3019): next := model at: #selectedColor putImmutable: name.
-        // ST (ControlGallery.st:3020): next at: #backgroundColor putImmutable: hex
-        // ST (ControlGallery.st:3021): ].
-        // ST (ControlGallery.st:3022): #switch_Toggled -> [
-        // ST (ControlGallery.st:3023): | next dark |
-        // ST (ControlGallery.st:3024): dark := (msg at: #value) == true.
-        // ST (ControlGallery.st:3025): next := model at: #isDarkTheme putImmutable: dark.
-        // ST (ControlGallery.st:3026): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
-        // ST (ControlGallery.st:3027): ].
-        // ST (ControlGallery.st:3028): #_ -> [ model ]
-        // ST (ControlGallery.st:3029): }
+        // ST (ControlGallery.st:3216): rawType := msg at: #type.
+        // ST (ControlGallery.st:3217): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
+        // ST (ControlGallery.st:3218): ^ msgType match: #{
+        // ST (ControlGallery.st:3219): #selectColor -> [
+        // ST (ControlGallery.st:3220): | next name hex |
+        // ST (ControlGallery.st:3221): name := (msg at: #value) asString.
+        // ST (ControlGallery.st:3222): hex := ((name colorConverterMetrics) at: #hex).
+        // ST (ControlGallery.st:3223): (hex == nil) ifTrue: [ hex := '#000000' ].
+        // ST (ControlGallery.st:3224): next := model at: #selectedColor putImmutable: name.
+        // ST (ControlGallery.st:3225): next at: #backgroundColor putImmutable: hex
+        // ST (ControlGallery.st:3226): ].
+        // ST (ControlGallery.st:3227): #switch_Toggled -> [
+        // ST (ControlGallery.st:3228): | next dark |
+        // ST (ControlGallery.st:3229): dark := (msg at: #value) == true.
+        // ST (ControlGallery.st:3230): next := model at: #isDarkTheme putImmutable: dark.
+        // ST (ControlGallery.st:3231): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
+        // ST (ControlGallery.st:3232): ].
+        // ST (ControlGallery.st:3233): #_ -> [ model ]
+        // ST (ControlGallery.st:3234): }
         // Smalltalk: update:model:
         var rawType: Any? = null
         var msgType: Any? = null
@@ -4850,57 +5180,57 @@ open class PickerDemoPageApp : TalkDSLMVUApp() {
         return ssMatch(msgType, listOf(TalkDSLSymbol("selectColor") to { var next: Any? = null; var name: Any? = null; var hex: Any? = null; name = ssAsString(ssAt(msg, TalkDSLSymbol("value"))); hex = ssAt(ssSend(name, "colorConverterMetrics"), TalkDSLSymbol("hex")); if (ssBool(ssEq(hex, null))) {;     hex = "#000000"; }; next = ssAtPutImmutable(model, TalkDSLSymbol("selectedColor"), name); ssAtPutImmutable(next, TalkDSLSymbol("backgroundColor"), hex) }, TalkDSLSymbol("switch_Toggled") to { var next: Any? = null; var dark: Any? = null; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); ssAtPutImmutable(next, TalkDSLSymbol("status"), (if (ssBool(dark)) ssCallBlock({ "Dark theme" }) else ssCallBlock({ "Light theme" }))) }, TalkDSLSymbol("_") to { model }))
     }
 
-    // Source: ControlGallery.st:3034
+    // Source: ControlGallery.st:3239
     override fun viewDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (ControlGallery.st:3035): colors := model at: #colorNames.
-        // ST (ControlGallery.st:3036): (colors == nil) ifTrue: [
-        // ST (ControlGallery.st:3037): colors := #('Aqua' 'Black' 'Blue' 'Fuchsia' 'Gray' 'Green' 'Lime' 'Maroon' 'Navy' 'Olive' 'Purple' 'Red' 'Silver' 'Teal' 'White' 'Yellow') ].
-        // ST (ControlGallery.st:3038): selected := model at: #selectedColor.
-        // ST (ControlGallery.st:3039): (selected == nil) ifTrue: [ selected := '' ].
-        // ST (ControlGallery.st:3040): paint := model at: #backgroundColor.
-        // ST (ControlGallery.st:3041): (paint == nil) ifTrue: [ paint := '#000000' ].
-        // ST (ControlGallery.st:3042): ^ VerticalStack new
-        // ST (ControlGallery.st:3043): pageKey: #pickerDemo;
-        // ST (ControlGallery.st:3044): spacing: 16;
-        // ST (ControlGallery.st:3045): padding: '20,8,20,24';
-        // ST (ControlGallery.st:3046): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
-        // ST (ControlGallery.st:3047): add: (VerticalStack new
-        // ST (ControlGallery.st:3048): spacing: 6;
-        // ST (ControlGallery.st:3049): add: (Label new
-        // ST (ControlGallery.st:3050): text: 'INPUT';
-        // ST (ControlGallery.st:3051): fontSize: 12;
-        // ST (ControlGallery.st:3052): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:3053): characterSpacing: 1.2;
-        // ST (ControlGallery.st:3054): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-        // ST (ControlGallery.st:3055): yourself);
-        // ST (ControlGallery.st:3056): add: (Label new text: 'Picker'; fontSize: 28; fontFamily: 'InterBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
-        // ST (ControlGallery.st:3057): add: (Label new text: 'Select an item from a list. Pick a color to paint the box.'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
-        // ST (ControlGallery.st:3058): yourself);
-        // ST (ControlGallery.st:3059): add: (Card new
-        // ST (ControlGallery.st:3060): padding: 20;
-        // ST (ControlGallery.st:3061): cornerRadius: 24;
-        // ST (ControlGallery.st:3062): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
-        // ST (ControlGallery.st:3063): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-        // ST (ControlGallery.st:3064): borderThickness: 1;
-        // ST (ControlGallery.st:3065): add: (VerticalStack new
-        // ST (ControlGallery.st:3066): spacing: 20;
-        // ST (ControlGallery.st:3067): add: (Picker new
-        // ST (ControlGallery.st:3068): title: 'Color';
-        // ST (ControlGallery.st:3069): items: colors;
-        // ST (ControlGallery.st:3070): selectedItem: selected;
-        // ST (ControlGallery.st:3071): onSelect: [ :item | dispatch value: #{ #type -> #selectColor. #value -> item asString } ];
-        // ST (ControlGallery.st:3072): yourself);
-        // ST (ControlGallery.st:3073): add: (Spacer new
-        // ST (ControlGallery.st:3074): cornerRadius: 24;
-        // ST (ControlGallery.st:3075): width: 150;
-        // ST (ControlGallery.st:3076): height: 150;
-        // ST (ControlGallery.st:3077): alignment: #center;
-        // ST (ControlGallery.st:3078): minLength: 150;
-        // ST (ControlGallery.st:3079): backgroundColor: paint;
-        // ST (ControlGallery.st:3080): yourself);
-        // ST (ControlGallery.st:3081): yourself);
-        // ST (ControlGallery.st:3082): yourself);
-        // ST (ControlGallery.st:3083): yourself
+        // ST (ControlGallery.st:3240): colors := model at: #colorNames.
+        // ST (ControlGallery.st:3241): (colors == nil) ifTrue: [
+        // ST (ControlGallery.st:3242): colors := #('Aqua' 'Black' 'Blue' 'Fuchsia' 'Gray' 'Green' 'Lime' 'Maroon' 'Navy' 'Olive' 'Purple' 'Red' 'Silver' 'Teal' 'White' 'Yellow') ].
+        // ST (ControlGallery.st:3243): selected := model at: #selectedColor.
+        // ST (ControlGallery.st:3244): (selected == nil) ifTrue: [ selected := '' ].
+        // ST (ControlGallery.st:3245): paint := model at: #backgroundColor.
+        // ST (ControlGallery.st:3246): (paint == nil) ifTrue: [ paint := '#000000' ].
+        // ST (ControlGallery.st:3247): ^ VerticalStack new
+        // ST (ControlGallery.st:3248): pageKey: #pickerDemo;
+        // ST (ControlGallery.st:3249): spacing: 16;
+        // ST (ControlGallery.st:3250): padding: '20,8,20,24';
+        // ST (ControlGallery.st:3251): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
+        // ST (ControlGallery.st:3252): add: (VerticalStack new
+        // ST (ControlGallery.st:3253): spacing: 6;
+        // ST (ControlGallery.st:3254): add: (Label new
+        // ST (ControlGallery.st:3255): text: 'INPUT';
+        // ST (ControlGallery.st:3256): fontSize: 12;
+        // ST (ControlGallery.st:3257): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:3258): characterSpacing: 1.2;
+        // ST (ControlGallery.st:3259): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (ControlGallery.st:3260): yourself);
+        // ST (ControlGallery.st:3261): add: (Label new text: 'Picker'; fontSize: 28; fontFamily: 'InterBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
+        // ST (ControlGallery.st:3262): add: (Label new text: 'Select an item from a list. Pick a color to paint the box.'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
+        // ST (ControlGallery.st:3263): yourself);
+        // ST (ControlGallery.st:3264): add: (Card new
+        // ST (ControlGallery.st:3265): padding: 20;
+        // ST (ControlGallery.st:3266): cornerRadius: 24;
+        // ST (ControlGallery.st:3267): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
+        // ST (ControlGallery.st:3268): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (ControlGallery.st:3269): borderThickness: 1;
+        // ST (ControlGallery.st:3270): add: (VerticalStack new
+        // ST (ControlGallery.st:3271): spacing: 20;
+        // ST (ControlGallery.st:3272): add: (Picker new
+        // ST (ControlGallery.st:3273): title: 'Color';
+        // ST (ControlGallery.st:3274): items: colors;
+        // ST (ControlGallery.st:3275): selectedItem: selected;
+        // ST (ControlGallery.st:3276): onSelect: [ :item | dispatch value: #{ #type -> #selectColor. #value -> item asString } ];
+        // ST (ControlGallery.st:3277): yourself);
+        // ST (ControlGallery.st:3278): add: (Spacer new
+        // ST (ControlGallery.st:3279): cornerRadius: 24;
+        // ST (ControlGallery.st:3280): width: 150;
+        // ST (ControlGallery.st:3281): height: 150;
+        // ST (ControlGallery.st:3282): alignment: #center;
+        // ST (ControlGallery.st:3283): minLength: 150;
+        // ST (ControlGallery.st:3284): backgroundColor: paint;
+        // ST (ControlGallery.st:3285): yourself);
+        // ST (ControlGallery.st:3286): yourself);
+        // ST (ControlGallery.st:3287): yourself);
+        // ST (ControlGallery.st:3288): yourself
         // Smalltalk: view:dispatch:
         var colors: Any? = null
         var selected: Any? = null
@@ -4921,32 +5251,32 @@ open class PickerDemoPageApp : TalkDSLMVUApp() {
     }
 }
 
-// Source: ControlGallery.st:3089
+// Source: ControlGallery.st:3294
 open class PolygonDemoPageApp : TalkDSLMVUApp() {
 
-    // Source: ControlGallery.st:3093
+    // Source: ControlGallery.st:3298
     override fun init(): Any? {
-        // ST (ControlGallery.st:3094): ^ #{
-        // ST (ControlGallery.st:3095): #isDarkTheme -> false.
-        // ST (ControlGallery.st:3096): #status -> 'Light theme'
-        // ST (ControlGallery.st:3097): }
+        // ST (ControlGallery.st:3299): ^ #{
+        // ST (ControlGallery.st:3300): #isDarkTheme -> false.
+        // ST (ControlGallery.st:3301): #status -> 'Light theme'
+        // ST (ControlGallery.st:3302): }
         // Smalltalk: init
         return ssDict(listOf(TalkDSLSymbol("isDarkTheme") to false, TalkDSLSymbol("status") to "Light theme"))
     }
 
-    // Source: ControlGallery.st:3101
+    // Source: ControlGallery.st:3306
     override fun updateModel(msg: Any?, model: Any?): Any? {
-        // ST (ControlGallery.st:3102): rawType := msg at: #type.
-        // ST (ControlGallery.st:3103): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
-        // ST (ControlGallery.st:3104): ^ msgType match: #{
-        // ST (ControlGallery.st:3105): #switch_Toggled -> [
-        // ST (ControlGallery.st:3106): | next dark |
-        // ST (ControlGallery.st:3107): dark := (msg at: #value) == true.
-        // ST (ControlGallery.st:3108): next := model at: #isDarkTheme putImmutable: dark.
-        // ST (ControlGallery.st:3109): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
-        // ST (ControlGallery.st:3110): ].
-        // ST (ControlGallery.st:3111): #_ -> [ model ]
-        // ST (ControlGallery.st:3112): }
+        // ST (ControlGallery.st:3307): rawType := msg at: #type.
+        // ST (ControlGallery.st:3308): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
+        // ST (ControlGallery.st:3309): ^ msgType match: #{
+        // ST (ControlGallery.st:3310): #switch_Toggled -> [
+        // ST (ControlGallery.st:3311): | next dark |
+        // ST (ControlGallery.st:3312): dark := (msg at: #value) == true.
+        // ST (ControlGallery.st:3313): next := model at: #isDarkTheme putImmutable: dark.
+        // ST (ControlGallery.st:3314): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
+        // ST (ControlGallery.st:3315): ].
+        // ST (ControlGallery.st:3316): #_ -> [ model ]
+        // ST (ControlGallery.st:3317): }
         // Smalltalk: update:model:
         var rawType: Any? = null
         var msgType: Any? = null
@@ -4955,85 +5285,85 @@ open class PolygonDemoPageApp : TalkDSLMVUApp() {
         return ssMatch(msgType, listOf(TalkDSLSymbol("switch_Toggled") to { var next: Any? = null; var dark: Any? = null; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); ssAtPutImmutable(next, TalkDSLSymbol("status"), (if (ssBool(dark)) ssCallBlock({ "Dark theme" }) else ssCallBlock({ "Light theme" }))) }, TalkDSLSymbol("_") to { model }))
     }
 
-    // Source: ControlGallery.st:3117
+    // Source: ControlGallery.st:3322
     override fun viewDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (ControlGallery.st:3118): ^ VerticalStack new
-        // ST (ControlGallery.st:3119): pageKey: #polygonDemo;
-        // ST (ControlGallery.st:3120): spacing: 16;
-        // ST (ControlGallery.st:3121): padding: '20,8,20,24';
-        // ST (ControlGallery.st:3122): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
-        // ST (ControlGallery.st:3123): add: (VerticalStack new
-        // ST (ControlGallery.st:3124): spacing: 6;
-        // ST (ControlGallery.st:3125): add: (Label new
-        // ST (ControlGallery.st:3126): text: 'SHAPES & GRAPHICS';
-        // ST (ControlGallery.st:3127): margin: '0,4';
-        // ST (ControlGallery.st:3128): fontSize: 12;
-        // ST (ControlGallery.st:3129): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:3130): characterSpacing: 1.2;
-        // ST (ControlGallery.st:3131): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-        // ST (ControlGallery.st:3132): yourself);
-        // ST (ControlGallery.st:3133): add: (Label new
-        // ST (ControlGallery.st:3134): text: 'Polygon';
-        // ST (ControlGallery.st:3135): margin: '0,4';
-        // ST (ControlGallery.st:3136): fontSize: 28;
-        // ST (ControlGallery.st:3137): fontFamily: 'InterBold';
-        // ST (ControlGallery.st:3138): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:3139): yourself);
-        // ST (ControlGallery.st:3140): add: (Label new
-        // ST (ControlGallery.st:3141): text: 'Draw a closed shape from a series of points.';
-        // ST (ControlGallery.st:3142): margin: '0,4';
-        // ST (ControlGallery.st:3143): fontSize: 16;
-        // ST (ControlGallery.st:3144): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:3145): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:3146): yourself);
-        // ST (ControlGallery.st:3147): yourself);
-        // ST (ControlGallery.st:3148): add: (Card new
-        // ST (ControlGallery.st:3149): padding: 20;
-        // ST (ControlGallery.st:3150): margin: 8;
-        // ST (ControlGallery.st:3151): cornerRadius: 24;
-        // ST (ControlGallery.st:3152): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
-        // ST (ControlGallery.st:3153): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-        // ST (ControlGallery.st:3154): borderThickness: 1;
-        // ST (ControlGallery.st:3155): add: (Path new
-        // ST (ControlGallery.st:3156): data: 'M 75,0 L 150,50 L 120,150 L 30,150 L 0,50 Z';
-        // ST (ControlGallery.st:3157): fill: '#7C5CFF';
-        // ST (ControlGallery.st:3158): stroke: '#5B21B6';
-        // ST (ControlGallery.st:3159): strokeThickness: 2;
-        // ST (ControlGallery.st:3160): width: 150; height: 150;
-        // ST (ControlGallery.st:3161): yourself);
-        // ST (ControlGallery.st:3162): yourself);
-        // ST (ControlGallery.st:3163): yourself
+        // ST (ControlGallery.st:3323): ^ VerticalStack new
+        // ST (ControlGallery.st:3324): pageKey: #polygonDemo;
+        // ST (ControlGallery.st:3325): spacing: 16;
+        // ST (ControlGallery.st:3326): padding: '20,8,20,24';
+        // ST (ControlGallery.st:3327): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
+        // ST (ControlGallery.st:3328): add: (VerticalStack new
+        // ST (ControlGallery.st:3329): spacing: 6;
+        // ST (ControlGallery.st:3330): add: (Label new
+        // ST (ControlGallery.st:3331): text: 'SHAPES & GRAPHICS';
+        // ST (ControlGallery.st:3332): margin: '0,4';
+        // ST (ControlGallery.st:3333): fontSize: 12;
+        // ST (ControlGallery.st:3334): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:3335): characterSpacing: 1.2;
+        // ST (ControlGallery.st:3336): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (ControlGallery.st:3337): yourself);
+        // ST (ControlGallery.st:3338): add: (Label new
+        // ST (ControlGallery.st:3339): text: 'Polygon';
+        // ST (ControlGallery.st:3340): margin: '0,4';
+        // ST (ControlGallery.st:3341): fontSize: 28;
+        // ST (ControlGallery.st:3342): fontFamily: 'InterBold';
+        // ST (ControlGallery.st:3343): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:3344): yourself);
+        // ST (ControlGallery.st:3345): add: (Label new
+        // ST (ControlGallery.st:3346): text: 'Draw a closed shape from a series of points.';
+        // ST (ControlGallery.st:3347): margin: '0,4';
+        // ST (ControlGallery.st:3348): fontSize: 16;
+        // ST (ControlGallery.st:3349): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:3350): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:3351): yourself);
+        // ST (ControlGallery.st:3352): yourself);
+        // ST (ControlGallery.st:3353): add: (Card new
+        // ST (ControlGallery.st:3354): padding: 20;
+        // ST (ControlGallery.st:3355): margin: 8;
+        // ST (ControlGallery.st:3356): cornerRadius: 24;
+        // ST (ControlGallery.st:3357): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
+        // ST (ControlGallery.st:3358): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (ControlGallery.st:3359): borderThickness: 1;
+        // ST (ControlGallery.st:3360): add: (Path new
+        // ST (ControlGallery.st:3361): data: 'M 75,0 L 150,50 L 120,150 L 30,150 L 0,50 Z';
+        // ST (ControlGallery.st:3362): fill: '#7C5CFF';
+        // ST (ControlGallery.st:3363): stroke: '#5B21B6';
+        // ST (ControlGallery.st:3364): strokeThickness: 2;
+        // ST (ControlGallery.st:3365): width: 150; height: 150;
+        // ST (ControlGallery.st:3366): yourself);
+        // ST (ControlGallery.st:3367): yourself);
+        // ST (ControlGallery.st:3368): yourself
         // Smalltalk: view:dispatch:
         return run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("polygonDemo")); ssWidgetProp(_r1, "spacing", 16); ssWidgetProp(_r1, "padding", "20,8,20,24"); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 6); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r3, "text", "SHAPES & GRAPHICS"); ssWidgetProp(_r3, "margin", "0,4"); ssWidgetProp(_r3, "fontSize", 12); ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); ssWidgetProp(_r3, "characterSpacing", 1.2); ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r3 }); ssWidgetAdd(_r2, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", "Polygon"); ssWidgetProp(_r4, "margin", "0,4"); ssWidgetProp(_r4, "fontSize", 28); ssWidgetProp(_r4, "fontFamily", "InterBold"); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r4 }); ssWidgetAdd(_r2, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "Draw a closed shape from a series of points."); ssWidgetProp(_r5, "margin", "0,4"); ssWidgetProp(_r5, "fontSize", 16); ssWidgetProp(_r5, "fontFamily", "InterRegular"); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r5 }); _r2 }); ssWidgetAdd(_r1, run { val _r6: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r6, "padding", 20); ssWidgetProp(_r6, "margin", 8); ssWidgetProp(_r6, "cornerRadius", 24); ssWidgetProp(_r6, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); ssWidgetProp(_r6, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r6, "borderThickness", 1); ssWidgetAdd(_r6, run { val _r7: Any? = TalkDSLWidget("Path"); ssWidgetProp(_r7, "data", "M 75,0 L 150,50 L 120,150 L 30,150 L 0,50 Z"); ssWidgetProp(_r7, "fill", "#7C5CFF"); ssWidgetProp(_r7, "stroke", "#5B21B6"); ssWidgetProp(_r7, "strokeThickness", 2); ssWidgetProp(_r7, "width", 150); ssWidgetProp(_r7, "height", 150); _r7 }); _r6 }); _r1 }
     }
 }
 
-// Source: ControlGallery.st:3168
+// Source: ControlGallery.st:3373
 open class PolylineDemoPageApp : TalkDSLMVUApp() {
 
-    // Source: ControlGallery.st:3172
+    // Source: ControlGallery.st:3377
     override fun init(): Any? {
-        // ST (ControlGallery.st:3173): ^ #{
-        // ST (ControlGallery.st:3174): #isDarkTheme -> false.
-        // ST (ControlGallery.st:3175): #status -> 'Light theme'
-        // ST (ControlGallery.st:3176): }
+        // ST (ControlGallery.st:3378): ^ #{
+        // ST (ControlGallery.st:3379): #isDarkTheme -> false.
+        // ST (ControlGallery.st:3380): #status -> 'Light theme'
+        // ST (ControlGallery.st:3381): }
         // Smalltalk: init
         return ssDict(listOf(TalkDSLSymbol("isDarkTheme") to false, TalkDSLSymbol("status") to "Light theme"))
     }
 
-    // Source: ControlGallery.st:3180
+    // Source: ControlGallery.st:3385
     override fun updateModel(msg: Any?, model: Any?): Any? {
-        // ST (ControlGallery.st:3181): rawType := msg at: #type.
-        // ST (ControlGallery.st:3182): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
-        // ST (ControlGallery.st:3183): ^ msgType match: #{
-        // ST (ControlGallery.st:3184): #switch_Toggled -> [
-        // ST (ControlGallery.st:3185): | next dark |
-        // ST (ControlGallery.st:3186): dark := (msg at: #value) == true.
-        // ST (ControlGallery.st:3187): next := model at: #isDarkTheme putImmutable: dark.
-        // ST (ControlGallery.st:3188): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
-        // ST (ControlGallery.st:3189): ].
-        // ST (ControlGallery.st:3190): #_ -> [ model ]
-        // ST (ControlGallery.st:3191): }
+        // ST (ControlGallery.st:3386): rawType := msg at: #type.
+        // ST (ControlGallery.st:3387): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
+        // ST (ControlGallery.st:3388): ^ msgType match: #{
+        // ST (ControlGallery.st:3389): #switch_Toggled -> [
+        // ST (ControlGallery.st:3390): | next dark |
+        // ST (ControlGallery.st:3391): dark := (msg at: #value) == true.
+        // ST (ControlGallery.st:3392): next := model at: #isDarkTheme putImmutable: dark.
+        // ST (ControlGallery.st:3393): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
+        // ST (ControlGallery.st:3394): ].
+        // ST (ControlGallery.st:3395): #_ -> [ model ]
+        // ST (ControlGallery.st:3396): }
         // Smalltalk: update:model:
         var rawType: Any? = null
         var msgType: Any? = null
@@ -5042,195 +5372,208 @@ open class PolylineDemoPageApp : TalkDSLMVUApp() {
         return ssMatch(msgType, listOf(TalkDSLSymbol("switch_Toggled") to { var next: Any? = null; var dark: Any? = null; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); ssAtPutImmutable(next, TalkDSLSymbol("status"), (if (ssBool(dark)) ssCallBlock({ "Dark theme" }) else ssCallBlock({ "Light theme" }))) }, TalkDSLSymbol("_") to { model }))
     }
 
-    // Source: ControlGallery.st:3196
+    // Source: ControlGallery.st:3401
     override fun viewDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (ControlGallery.st:3197): ^ VerticalStack new
-        // ST (ControlGallery.st:3198): pageKey: #polylineDemo;
-        // ST (ControlGallery.st:3199): spacing: 16;
-        // ST (ControlGallery.st:3200): padding: '20,8,20,24';
-        // ST (ControlGallery.st:3201): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
-        // ST (ControlGallery.st:3202): add: (VerticalStack new
-        // ST (ControlGallery.st:3203): spacing: 6;
-        // ST (ControlGallery.st:3204): add: (Label new
-        // ST (ControlGallery.st:3205): text: 'SHAPES & GRAPHICS';
-        // ST (ControlGallery.st:3206): margin: '0,4';
-        // ST (ControlGallery.st:3207): fontSize: 12;
-        // ST (ControlGallery.st:3208): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:3209): characterSpacing: 1.2;
-        // ST (ControlGallery.st:3210): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-        // ST (ControlGallery.st:3211): yourself);
-        // ST (ControlGallery.st:3212): add: (Label new
-        // ST (ControlGallery.st:3213): text: 'Polyline';
-        // ST (ControlGallery.st:3214): margin: '0,4';
-        // ST (ControlGallery.st:3215): fontSize: 28;
-        // ST (ControlGallery.st:3216): fontFamily: 'InterBold';
-        // ST (ControlGallery.st:3217): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:3218): yourself);
-        // ST (ControlGallery.st:3219): add: (Label new
-        // ST (ControlGallery.st:3220): text: 'Draw a series of connected straight lines. Aspect scales the points to fit.';
-        // ST (ControlGallery.st:3221): margin: '0,4';
-        // ST (ControlGallery.st:3222): fontSize: 16;
-        // ST (ControlGallery.st:3223): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:3224): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:3225): yourself);
-        // ST (ControlGallery.st:3226): yourself);
-        // ST (ControlGallery.st:3227): add: (Card new
-        // ST (ControlGallery.st:3228): padding: 20;
-        // ST (ControlGallery.st:3229): margin: 8;
-        // ST (ControlGallery.st:3230): cornerRadius: 24;
-        // ST (ControlGallery.st:3231): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
-        // ST (ControlGallery.st:3232): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-        // ST (ControlGallery.st:3233): borderThickness: 1;
-        // ST (ControlGallery.st:3234): add: (Path new
-        // ST (ControlGallery.st:3235): data: 'M 0,120 L 40,40 L 80,100 L 120,20 L 160,80';
-        // ST (ControlGallery.st:3236): fill: '#00000000';
-        // ST (ControlGallery.st:3237): stroke: '#EA580C';
-        // ST (ControlGallery.st:3238): strokeThickness: 4;
-        // ST (ControlGallery.st:3239): width: 180; height: 140;
-        // ST (ControlGallery.st:3240): yourself);
-        // ST (ControlGallery.st:3241): yourself);
-        // ST (ControlGallery.st:3242): yourself
+        // ST (ControlGallery.st:3402): ^ VerticalStack new
+        // ST (ControlGallery.st:3403): pageKey: #polylineDemo;
+        // ST (ControlGallery.st:3404): spacing: 16;
+        // ST (ControlGallery.st:3405): padding: '20,8,20,24';
+        // ST (ControlGallery.st:3406): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
+        // ST (ControlGallery.st:3407): add: (VerticalStack new
+        // ST (ControlGallery.st:3408): spacing: 6;
+        // ST (ControlGallery.st:3409): add: (Label new
+        // ST (ControlGallery.st:3410): text: 'SHAPES & GRAPHICS';
+        // ST (ControlGallery.st:3411): margin: '0,4';
+        // ST (ControlGallery.st:3412): fontSize: 12;
+        // ST (ControlGallery.st:3413): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:3414): characterSpacing: 1.2;
+        // ST (ControlGallery.st:3415): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (ControlGallery.st:3416): yourself);
+        // ST (ControlGallery.st:3417): add: (Label new
+        // ST (ControlGallery.st:3418): text: 'Polyline';
+        // ST (ControlGallery.st:3419): margin: '0,4';
+        // ST (ControlGallery.st:3420): fontSize: 28;
+        // ST (ControlGallery.st:3421): fontFamily: 'InterBold';
+        // ST (ControlGallery.st:3422): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:3423): yourself);
+        // ST (ControlGallery.st:3424): add: (Label new
+        // ST (ControlGallery.st:3425): text: 'Draw a series of connected straight lines. Aspect scales the points to fit.';
+        // ST (ControlGallery.st:3426): margin: '0,4';
+        // ST (ControlGallery.st:3427): fontSize: 16;
+        // ST (ControlGallery.st:3428): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:3429): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:3430): yourself);
+        // ST (ControlGallery.st:3431): yourself);
+        // ST (ControlGallery.st:3432): add: (Card new
+        // ST (ControlGallery.st:3433): padding: 20;
+        // ST (ControlGallery.st:3434): margin: 8;
+        // ST (ControlGallery.st:3435): cornerRadius: 24;
+        // ST (ControlGallery.st:3436): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
+        // ST (ControlGallery.st:3437): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (ControlGallery.st:3438): borderThickness: 1;
+        // ST (ControlGallery.st:3439): add: (Path new
+        // ST (ControlGallery.st:3440): data: 'M 0,120 L 40,40 L 80,100 L 120,20 L 160,80';
+        // ST (ControlGallery.st:3441): fill: '#00000000';
+        // ST (ControlGallery.st:3442): stroke: '#EA580C';
+        // ST (ControlGallery.st:3443): strokeThickness: 4;
+        // ST (ControlGallery.st:3444): width: 180; height: 140;
+        // ST (ControlGallery.st:3445): yourself);
+        // ST (ControlGallery.st:3446): yourself);
+        // ST (ControlGallery.st:3447): yourself
         // Smalltalk: view:dispatch:
         return run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("polylineDemo")); ssWidgetProp(_r1, "spacing", 16); ssWidgetProp(_r1, "padding", "20,8,20,24"); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 6); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r3, "text", "SHAPES & GRAPHICS"); ssWidgetProp(_r3, "margin", "0,4"); ssWidgetProp(_r3, "fontSize", 12); ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); ssWidgetProp(_r3, "characterSpacing", 1.2); ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r3 }); ssWidgetAdd(_r2, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", "Polyline"); ssWidgetProp(_r4, "margin", "0,4"); ssWidgetProp(_r4, "fontSize", 28); ssWidgetProp(_r4, "fontFamily", "InterBold"); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r4 }); ssWidgetAdd(_r2, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "Draw a series of connected straight lines. Aspect scales the points to fit."); ssWidgetProp(_r5, "margin", "0,4"); ssWidgetProp(_r5, "fontSize", 16); ssWidgetProp(_r5, "fontFamily", "InterRegular"); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r5 }); _r2 }); ssWidgetAdd(_r1, run { val _r6: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r6, "padding", 20); ssWidgetProp(_r6, "margin", 8); ssWidgetProp(_r6, "cornerRadius", 24); ssWidgetProp(_r6, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); ssWidgetProp(_r6, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r6, "borderThickness", 1); ssWidgetAdd(_r6, run { val _r7: Any? = TalkDSLWidget("Path"); ssWidgetProp(_r7, "data", "M 0,120 L 40,40 L 80,100 L 120,20 L 160,80"); ssWidgetProp(_r7, "fill", "#00000000"); ssWidgetProp(_r7, "stroke", "#EA580C"); ssWidgetProp(_r7, "strokeThickness", 4); ssWidgetProp(_r7, "width", 180); ssWidgetProp(_r7, "height", 140); _r7 }); _r6 }); _r1 }
     }
 }
 
-// Source: ControlGallery.st:3247
+// Source: ControlGallery.st:3452
 open class ProgressBarDemoPageApp : TalkDSLMVUApp() {
 
-    // Source: ControlGallery.st:3251
+    // Source: ControlGallery.st:3456
     override fun init(): Any? {
-        // ST (ControlGallery.st:3252): ^ #{
-        // ST (ControlGallery.st:3253): #progress -> ''.
-        // ST (ControlGallery.st:3254): #isDarkTheme -> false.
-        // ST (ControlGallery.st:3255): #status -> 'Light theme'
-        // ST (ControlGallery.st:3256): }
+        // ST (ControlGallery.st:3457): ^ #{
+        // ST (ControlGallery.st:3458): #progress -> 0.
+        // ST (ControlGallery.st:3459): #isDarkTheme -> false.
+        // ST (ControlGallery.st:3460): #status -> 'Light theme'
+        // ST (ControlGallery.st:3461): }
         // Smalltalk: init
-        return ssDict(listOf(TalkDSLSymbol("progress") to "", TalkDSLSymbol("isDarkTheme") to false, TalkDSLSymbol("status") to "Light theme"))
+        return ssDict(listOf(TalkDSLSymbol("progress") to 0, TalkDSLSymbol("isDarkTheme") to false, TalkDSLSymbol("status") to "Light theme"))
     }
 
-    // Source: ControlGallery.st:3260
+    // Source: ControlGallery.st:3465
     override fun updateModel(msg: Any?, model: Any?): Any? {
-        // ST (ControlGallery.st:3261): rawType := msg at: #type.
-        // ST (ControlGallery.st:3262): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
-        // ST (ControlGallery.st:3263): ^ msgType match: #{
-        // ST (ControlGallery.st:3264): #switch_Toggled -> [
-        // ST (ControlGallery.st:3265): | next dark |
-        // ST (ControlGallery.st:3266): dark := (msg at: #value) == true.
-        // ST (ControlGallery.st:3267): next := model at: #isDarkTheme putImmutable: dark.
-        // ST (ControlGallery.st:3268): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
-        // ST (ControlGallery.st:3269): ].
-        // ST (ControlGallery.st:3270): #_ -> [ model ]
-        // ST (ControlGallery.st:3271): }
+        // ST (ControlGallery.st:3466): rawType := msg at: #type.
+        // ST (ControlGallery.st:3467): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
+        // ST (ControlGallery.st:3468): ^ msgType match: #{
+        // ST (ControlGallery.st:3469): #progressTick -> [
+        // ST (ControlGallery.st:3470): | p next |
+        // ST (ControlGallery.st:3471): "MAUI ProgressBarDemoPage timer: Progress += 0.01 every 0.1s until 1."
+        // ST (ControlGallery.st:3472): p := (model at: #progress) ifNil: [ 0 ].
+        // ST (ControlGallery.st:3473): (p >= 1) ifTrue: [ ^ model ].
+        // ST (ControlGallery.st:3474): next := p + 0.01.
+        // ST (ControlGallery.st:3475): (next > 1) ifTrue: [ next := 1 ].
+        // ST (ControlGallery.st:3476): model at: #progress putImmutable: next
+        // ST (ControlGallery.st:3477): ].
+        // ST (ControlGallery.st:3478): #switch_Toggled -> [
+        // ST (ControlGallery.st:3479): | next dark |
+        // ST (ControlGallery.st:3480): dark := (msg at: #value) == true.
+        // ST (ControlGallery.st:3481): next := model at: #isDarkTheme putImmutable: dark.
+        // ST (ControlGallery.st:3482): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
+        // ST (ControlGallery.st:3483): ].
+        // ST (ControlGallery.st:3484): #_ -> [ model ]
+        // ST (ControlGallery.st:3485): }
         // Smalltalk: update:model:
         var rawType: Any? = null
         var msgType: Any? = null
         rawType = ssAt(msg, TalkDSLSymbol("type"))
         msgType = (if (ssBool(ssEq(rawType, null))) ssCallBlock({ msg }) else ssCallBlock({ rawType }))
-        return ssMatch(msgType, listOf(TalkDSLSymbol("switch_Toggled") to { var next: Any? = null; var dark: Any? = null; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); ssAtPutImmutable(next, TalkDSLSymbol("status"), (if (ssBool(dark)) ssCallBlock({ "Dark theme" }) else ssCallBlock({ "Light theme" }))) }, TalkDSLSymbol("_") to { model }))
+        return ssMatch(msgType, listOf(TalkDSLSymbol("progressTick") to fun(): Any? { var p: Any? = null; var next: Any? = null; p = ssSend(ssAt(model, TalkDSLSymbol("progress")), "ifNil", { 0 }); if (ssBool(ssGe(p, 1))) {;     return model; }; next = ssAdd(p, 0.01); if (ssBool(ssGt(next, 1))) {;     next = 1; }; return ssAtPutImmutable(model, TalkDSLSymbol("progress"), next) }, TalkDSLSymbol("switch_Toggled") to { var next: Any? = null; var dark: Any? = null; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); ssAtPutImmutable(next, TalkDSLSymbol("status"), (if (ssBool(dark)) ssCallBlock({ "Dark theme" }) else ssCallBlock({ "Light theme" }))) }, TalkDSLSymbol("_") to { model }))
     }
 
-    // Source: ControlGallery.st:3276
+    // Source: ControlGallery.st:3490
     override fun viewDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (ControlGallery.st:3277): ^ VerticalStack new
-        // ST (ControlGallery.st:3278): pageKey: #progressBarDemo;
-        // ST (ControlGallery.st:3279): spacing: 16;
-        // ST (ControlGallery.st:3280): padding: '20,8,20,24';
-        // ST (ControlGallery.st:3281): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
-        // ST (ControlGallery.st:3282): add: (VerticalStack new
-        // ST (ControlGallery.st:3283): spacing: 6;
-        // ST (ControlGallery.st:3284): add: (Label new
-        // ST (ControlGallery.st:3285): text: 'DISPLAY';
-        // ST (ControlGallery.st:3286): margin: '0,4';
-        // ST (ControlGallery.st:3287): fontSize: 12;
-        // ST (ControlGallery.st:3288): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:3289): characterSpacing: 1.2;
-        // ST (ControlGallery.st:3290): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-        // ST (ControlGallery.st:3291): yourself);
-        // ST (ControlGallery.st:3292): add: (Label new
-        // ST (ControlGallery.st:3293): text: 'ProgressBar';
-        // ST (ControlGallery.st:3294): margin: '0,4';
-        // ST (ControlGallery.st:3295): fontSize: 28;
-        // ST (ControlGallery.st:3296): fontFamily: 'InterBold';
-        // ST (ControlGallery.st:3297): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:3298): yourself);
-        // ST (ControlGallery.st:3299): add: (Label new
-        // ST (ControlGallery.st:3300): text: 'Show the progress of a task. This one is advanced by a timer.';
-        // ST (ControlGallery.st:3301): margin: '0,4';
-        // ST (ControlGallery.st:3302): fontSize: 16;
-        // ST (ControlGallery.st:3303): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:3304): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:3305): yourself);
-        // ST (ControlGallery.st:3306): yourself);
-        // ST (ControlGallery.st:3307): add: (Card new
-        // ST (ControlGallery.st:3308): padding: 20;
-        // ST (ControlGallery.st:3309): margin: 8;
-        // ST (ControlGallery.st:3310): cornerRadius: 24;
-        // ST (ControlGallery.st:3311): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
-        // ST (ControlGallery.st:3312): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-        // ST (ControlGallery.st:3313): borderThickness: 1;
-        // ST (ControlGallery.st:3314): add: (VerticalStack new
-        // ST (ControlGallery.st:3315): spacing: 16;
-        // ST (ControlGallery.st:3316): verticalAlignment: #center;
-        // ST (ControlGallery.st:3317): add: (ProgressBar new progress: 0; foregroundColor: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}'; height: 8; yourself);
-        // ST (ControlGallery.st:3318): add: (Label new
-        // ST (ControlGallery.st:3319): text: ((model at: #progress) asString, ' complete');
-        // ST (ControlGallery.st:3320): margin: '0,4';
-        // ST (ControlGallery.st:3321): alignment: #center;
-        // ST (ControlGallery.st:3322): fontSize: 18;
-        // ST (ControlGallery.st:3323): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:3324): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:3325): yourself);
-        // ST (ControlGallery.st:3326): yourself);
-        // ST (ControlGallery.st:3327): yourself);
-        // ST (ControlGallery.st:3328): yourself
+        // ST (ControlGallery.st:3491): ^ VerticalStack new
+        // ST (ControlGallery.st:3492): pageKey: #progressBarDemo;
+        // ST (ControlGallery.st:3493): spacing: 16;
+        // ST (ControlGallery.st:3494): padding: '20,8,20,24';
+        // ST (ControlGallery.st:3495): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
+        // ST (ControlGallery.st:3496): add: (VerticalStack new
+        // ST (ControlGallery.st:3497): spacing: 6;
+        // ST (ControlGallery.st:3498): add: (Label new
+        // ST (ControlGallery.st:3499): text: 'DISPLAY';
+        // ST (ControlGallery.st:3500): margin: '0,4';
+        // ST (ControlGallery.st:3501): fontSize: 12;
+        // ST (ControlGallery.st:3502): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:3503): characterSpacing: 1.2;
+        // ST (ControlGallery.st:3504): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (ControlGallery.st:3505): yourself);
+        // ST (ControlGallery.st:3506): add: (Label new
+        // ST (ControlGallery.st:3507): text: 'ProgressBar';
+        // ST (ControlGallery.st:3508): margin: '0,4';
+        // ST (ControlGallery.st:3509): fontSize: 28;
+        // ST (ControlGallery.st:3510): fontFamily: 'InterBold';
+        // ST (ControlGallery.st:3511): color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
+        // ST (ControlGallery.st:3512): yourself);
+        // ST (ControlGallery.st:3513): add: (Label new
+        // ST (ControlGallery.st:3514): text: 'Show the progress of a task. This one is advanced by a timer.';
+        // ST (ControlGallery.st:3515): margin: '0,4';
+        // ST (ControlGallery.st:3516): fontSize: 16;
+        // ST (ControlGallery.st:3517): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:3518): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:3519): yourself);
+        // ST (ControlGallery.st:3520): yourself);
+        // ST (ControlGallery.st:3521): add: (Card new
+        // ST (ControlGallery.st:3522): padding: 20;
+        // ST (ControlGallery.st:3523): margin: 8;
+        // ST (ControlGallery.st:3524): cornerRadius: 24;
+        // ST (ControlGallery.st:3525): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
+        // ST (ControlGallery.st:3526): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (ControlGallery.st:3527): borderThickness: 1;
+        // ST (ControlGallery.st:3528): add: (VerticalStack new
+        // ST (ControlGallery.st:3529): spacing: 16;
+        // ST (ControlGallery.st:3530): verticalAlignment: #center;
+        // ST (ControlGallery.st:3531): add: (ProgressBar new
+        // ST (ControlGallery.st:3532): progress: (model at: #progress);
+        // ST (ControlGallery.st:3533): foregroundColor: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (ControlGallery.st:3534): height: 8;
+        // ST (ControlGallery.st:3535): yourself);
+        // ST (ControlGallery.st:3536): add: (Label new
+        // ST (ControlGallery.st:3537): text: (((model at: #progress) asPercent0) , ' complete');
+        // ST (ControlGallery.st:3538): margin: '0,4';
+        // ST (ControlGallery.st:3539): alignment: #center;
+        // ST (ControlGallery.st:3540): fontSize: 18;
+        // ST (ControlGallery.st:3541): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:3542): color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
+        // ST (ControlGallery.st:3543): yourself);
+        // ST (ControlGallery.st:3544): yourself);
+        // ST (ControlGallery.st:3545): yourself);
+        // ST (ControlGallery.st:3546): yourself
         // Smalltalk: view:dispatch:
-        return run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("progressBarDemo")); ssWidgetProp(_r1, "spacing", 16); ssWidgetProp(_r1, "padding", "20,8,20,24"); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 6); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r3, "text", "DISPLAY"); ssWidgetProp(_r3, "margin", "0,4"); ssWidgetProp(_r3, "fontSize", 12); ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); ssWidgetProp(_r3, "characterSpacing", 1.2); ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r3 }); ssWidgetAdd(_r2, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", "ProgressBar"); ssWidgetProp(_r4, "margin", "0,4"); ssWidgetProp(_r4, "fontSize", 28); ssWidgetProp(_r4, "fontFamily", "InterBold"); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r4 }); ssWidgetAdd(_r2, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "Show the progress of a task. This one is advanced by a timer."); ssWidgetProp(_r5, "margin", "0,4"); ssWidgetProp(_r5, "fontSize", 16); ssWidgetProp(_r5, "fontFamily", "InterRegular"); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r5 }); _r2 }); ssWidgetAdd(_r1, run { val _r6: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r6, "padding", 20); ssWidgetProp(_r6, "margin", 8); ssWidgetProp(_r6, "cornerRadius", 24); ssWidgetProp(_r6, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); ssWidgetProp(_r6, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r6, "borderThickness", 1); ssWidgetAdd(_r6, run { val _r7: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r7, "spacing", 16); ssWidgetProp(_r7, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetAdd(_r7, run { val _r8: Any? = TalkDSLWidget("ProgressBar"); ssWidgetProp(_r8, "progress", 0); ssWidgetProp(_r8, "foregroundColor", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); ssWidgetProp(_r8, "height", 8); _r8 }); ssWidgetAdd(_r7, run { val _r9: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r9, "text", ssConcat(ssAsString(ssAt(model, TalkDSLSymbol("progress"))), " complete")); ssWidgetProp(_r9, "margin", "0,4"); ssWidgetProp(_r9, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r9, "fontSize", 18); ssWidgetProp(_r9, "fontFamily", "InterSemiBold"); ssWidgetProp(_r9, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r9 }); _r7 }); _r6 }); _r1 }
+        return run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("progressBarDemo")); ssWidgetProp(_r1, "spacing", 16); ssWidgetProp(_r1, "padding", "20,8,20,24"); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 6); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r3, "text", "DISPLAY"); ssWidgetProp(_r3, "margin", "0,4"); ssWidgetProp(_r3, "fontSize", 12); ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); ssWidgetProp(_r3, "characterSpacing", 1.2); ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r3 }); ssWidgetAdd(_r2, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", "ProgressBar"); ssWidgetProp(_r4, "margin", "0,4"); ssWidgetProp(_r4, "fontSize", 28); ssWidgetProp(_r4, "fontFamily", "InterBold"); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r4 }); ssWidgetAdd(_r2, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "Show the progress of a task. This one is advanced by a timer."); ssWidgetProp(_r5, "margin", "0,4"); ssWidgetProp(_r5, "fontSize", 16); ssWidgetProp(_r5, "fontFamily", "InterRegular"); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r5 }); _r2 }); ssWidgetAdd(_r1, run { val _r6: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r6, "padding", 20); ssWidgetProp(_r6, "margin", 8); ssWidgetProp(_r6, "cornerRadius", 24); ssWidgetProp(_r6, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); ssWidgetProp(_r6, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r6, "borderThickness", 1); ssWidgetAdd(_r6, run { val _r7: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r7, "spacing", 16); ssWidgetProp(_r7, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetAdd(_r7, run { val _r8: Any? = TalkDSLWidget("ProgressBar"); ssWidgetProp(_r8, "progress", ssAt(model, TalkDSLSymbol("progress"))); ssWidgetProp(_r8, "foregroundColor", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); ssWidgetProp(_r8, "height", 8); _r8 }); ssWidgetAdd(_r7, run { val _r9: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r9, "text", ssConcat(ssAsPercent0(ssAt(model, TalkDSLSymbol("progress"))), " complete")); ssWidgetProp(_r9, "margin", "0,4"); ssWidgetProp(_r9, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r9, "fontSize", 18); ssWidgetProp(_r9, "fontFamily", "InterSemiBold"); ssWidgetProp(_r9, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r9 }); _r7 }); _r6 }); _r1 }
     }
 }
 
-// Source: ControlGallery.st:3333
+// Source: ControlGallery.st:3551
 open class RadioButtonDemoPageApp : TalkDSLMVUApp() {
 
-    // Source: ControlGallery.st:3337
+    // Source: ControlGallery.st:3555
     override fun init(): Any? {
-        // ST (ControlGallery.st:3338): ^ #{
-        // ST (ControlGallery.st:3339): #isDarkTheme -> false.
-        // ST (ControlGallery.st:3340): #status -> 'Light theme'.
-        // ST (ControlGallery.st:3341): #colorChoice -> ''.
-        // ST (ControlGallery.st:3342): #fruitChoice -> ''.
-        // ST (ControlGallery.st:3343): #colorStatus -> 'You have chosen:'.
-        // ST (ControlGallery.st:3344): #fruitStatus -> 'You have chosen:'
-        // ST (ControlGallery.st:3345): }
+        // ST (ControlGallery.st:3556): ^ #{
+        // ST (ControlGallery.st:3557): #isDarkTheme -> false.
+        // ST (ControlGallery.st:3558): #status -> 'Light theme'.
+        // ST (ControlGallery.st:3559): #colorChoice -> ''.
+        // ST (ControlGallery.st:3560): #fruitChoice -> ''.
+        // ST (ControlGallery.st:3561): #colorStatus -> 'You have chosen:'.
+        // ST (ControlGallery.st:3562): #fruitStatus -> 'You have chosen:'
+        // ST (ControlGallery.st:3563): }
         // Smalltalk: init
         return ssDict(listOf(TalkDSLSymbol("isDarkTheme") to false, TalkDSLSymbol("status") to "Light theme", TalkDSLSymbol("colorChoice") to "", TalkDSLSymbol("fruitChoice") to "", TalkDSLSymbol("colorStatus") to "You have chosen:", TalkDSLSymbol("fruitStatus") to "You have chosen:"))
     }
 
-    // Source: ControlGallery.st:3349
+    // Source: ControlGallery.st:3567
     override fun updateModel(msg: Any?, model: Any?): Any? {
-        // ST (ControlGallery.st:3350): rawType := msg at: #type.
-        // ST (ControlGallery.st:3351): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
-        // ST (ControlGallery.st:3352): ^ msgType match: #{
-        // ST (ControlGallery.st:3353): #selectColorChoice -> [
-        // ST (ControlGallery.st:3354): | next choice |
-        // ST (ControlGallery.st:3355): choice := (msg at: #value) asString.
-        // ST (ControlGallery.st:3356): next := model at: #colorChoice putImmutable: choice.
-        // ST (ControlGallery.st:3357): next at: #colorStatus putImmutable: ('You have chosen: ' , choice)
-        // ST (ControlGallery.st:3358): ].
-        // ST (ControlGallery.st:3359): #selectFruitChoice -> [
-        // ST (ControlGallery.st:3360): | next choice |
-        // ST (ControlGallery.st:3361): choice := (msg at: #value) asString.
-        // ST (ControlGallery.st:3362): next := model at: #fruitChoice putImmutable: choice.
-        // ST (ControlGallery.st:3363): next at: #fruitStatus putImmutable: ('You have chosen: ' , choice)
-        // ST (ControlGallery.st:3364): ].
-        // ST (ControlGallery.st:3365): #switch_Toggled -> [
-        // ST (ControlGallery.st:3366): | next dark |
-        // ST (ControlGallery.st:3367): dark := (msg at: #value) == true.
-        // ST (ControlGallery.st:3368): next := model at: #isDarkTheme putImmutable: dark.
-        // ST (ControlGallery.st:3369): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
-        // ST (ControlGallery.st:3370): ].
-        // ST (ControlGallery.st:3371): #_ -> [ model ]
-        // ST (ControlGallery.st:3372): }
+        // ST (ControlGallery.st:3568): rawType := msg at: #type.
+        // ST (ControlGallery.st:3569): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
+        // ST (ControlGallery.st:3570): ^ msgType match: #{
+        // ST (ControlGallery.st:3571): #selectColorChoice -> [
+        // ST (ControlGallery.st:3572): | next choice |
+        // ST (ControlGallery.st:3573): choice := (msg at: #value) asString.
+        // ST (ControlGallery.st:3574): next := model at: #colorChoice putImmutable: choice.
+        // ST (ControlGallery.st:3575): next at: #colorStatus putImmutable: ('You have chosen: ' , choice)
+        // ST (ControlGallery.st:3576): ].
+        // ST (ControlGallery.st:3577): #selectFruitChoice -> [
+        // ST (ControlGallery.st:3578): | next choice |
+        // ST (ControlGallery.st:3579): choice := (msg at: #value) asString.
+        // ST (ControlGallery.st:3580): next := model at: #fruitChoice putImmutable: choice.
+        // ST (ControlGallery.st:3581): next at: #fruitStatus putImmutable: ('You have chosen: ' , choice)
+        // ST (ControlGallery.st:3582): ].
+        // ST (ControlGallery.st:3583): #switch_Toggled -> [
+        // ST (ControlGallery.st:3584): | next dark |
+        // ST (ControlGallery.st:3585): dark := (msg at: #value) == true.
+        // ST (ControlGallery.st:3586): next := model at: #isDarkTheme putImmutable: dark.
+        // ST (ControlGallery.st:3587): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
+        // ST (ControlGallery.st:3588): ].
+        // ST (ControlGallery.st:3589): #_ -> [ model ]
+        // ST (ControlGallery.st:3590): }
         // Smalltalk: update:model:
         var rawType: Any? = null
         var msgType: Any? = null
@@ -5239,132 +5582,132 @@ open class RadioButtonDemoPageApp : TalkDSLMVUApp() {
         return ssMatch(msgType, listOf(TalkDSLSymbol("selectColorChoice") to { var next: Any? = null; var choice: Any? = null; choice = ssAsString(ssAt(msg, TalkDSLSymbol("value"))); next = ssAtPutImmutable(model, TalkDSLSymbol("colorChoice"), choice); ssAtPutImmutable(next, TalkDSLSymbol("colorStatus"), ssConcat("You have chosen: ", choice)) }, TalkDSLSymbol("selectFruitChoice") to { var next: Any? = null; var choice: Any? = null; choice = ssAsString(ssAt(msg, TalkDSLSymbol("value"))); next = ssAtPutImmutable(model, TalkDSLSymbol("fruitChoice"), choice); ssAtPutImmutable(next, TalkDSLSymbol("fruitStatus"), ssConcat("You have chosen: ", choice)) }, TalkDSLSymbol("switch_Toggled") to { var next: Any? = null; var dark: Any? = null; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); ssAtPutImmutable(next, TalkDSLSymbol("status"), (if (ssBool(dark)) ssCallBlock({ "Dark theme" }) else ssCallBlock({ "Light theme" }))) }, TalkDSLSymbol("_") to { model }))
     }
 
-    // Source: ControlGallery.st:3377
+    // Source: ControlGallery.st:3595
     override fun viewDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (ControlGallery.st:3378): colorChoice := model at: #colorChoice.
-        // ST (ControlGallery.st:3379): (colorChoice == nil) ifTrue: [ colorChoice := '' ].
-        // ST (ControlGallery.st:3380): fruitChoice := model at: #fruitChoice.
-        // ST (ControlGallery.st:3381): (fruitChoice == nil) ifTrue: [ fruitChoice := '' ].
-        // ST (ControlGallery.st:3382): colorStatus := model at: #colorStatus.
-        // ST (ControlGallery.st:3383): (colorStatus == nil) ifTrue: [ colorStatus := 'You have chosen:' ].
-        // ST (ControlGallery.st:3384): fruitStatus := model at: #fruitStatus.
-        // ST (ControlGallery.st:3385): (fruitStatus == nil) ifTrue: [ fruitStatus := 'You have chosen:' ].
-        // ST (ControlGallery.st:3386): ^ ScrollView new
-        // ST (ControlGallery.st:3387): pageKey: #radioButtonDemo;
-        // ST (ControlGallery.st:3388): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
-        // ST (ControlGallery.st:3389): add: (VerticalStack new
-        // ST (ControlGallery.st:3390): spacing: 16;
-        // ST (ControlGallery.st:3391): padding: '20,8,20,24';
-        // ST (ControlGallery.st:3392): add: (VerticalStack new
-        // ST (ControlGallery.st:3393): spacing: 6;
-        // ST (ControlGallery.st:3394): add: (Label new
-        // ST (ControlGallery.st:3395): text: 'INPUT';
-        // ST (ControlGallery.st:3396): fontSize: 12;
-        // ST (ControlGallery.st:3397): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:3398): characterSpacing: 1.2;
-        // ST (ControlGallery.st:3399): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-        // ST (ControlGallery.st:3400): yourself);
-        // ST (ControlGallery.st:3401): add: (Label new text: 'RadioButton'; fontSize: 28; fontFamily: 'InterBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
-        // ST (ControlGallery.st:3402): add: (Label new text: 'Select one option from a set. RadioButtons with the same GroupName are mutually exclusive.'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
-        // ST (ControlGallery.st:3403): yourself);
-        // ST (ControlGallery.st:3404): add: (Card new
-        // ST (ControlGallery.st:3405): padding: 20;
-        // ST (ControlGallery.st:3406): cornerRadius: 24;
-        // ST (ControlGallery.st:3407): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
-        // ST (ControlGallery.st:3408): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-        // ST (ControlGallery.st:3409): borderThickness: 1;
-        // ST (ControlGallery.st:3410): add: (VerticalStack new
-        // ST (ControlGallery.st:3411): spacing: 2;
-        // ST (ControlGallery.st:3412): add: (Label new
-        // ST (ControlGallery.st:3413): text: 'What''s your favorite color?';
-        // ST (ControlGallery.st:3414): margin: '0,0,0,6';
-        // ST (ControlGallery.st:3415): fontSize: 17;
-        // ST (ControlGallery.st:3416): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:3417): color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
-        // ST (ControlGallery.st:3418): yourself);
-        // ST (ControlGallery.st:3419): add: (RadioButton new
-        // ST (ControlGallery.st:3420): text: 'Red';
-        // ST (ControlGallery.st:3421): group: 'colors';
-        // ST (ControlGallery.st:3422): isChecked: ((colorChoice asString) = 'Red');
-        // ST (ControlGallery.st:3423): onChange: [ :on | (on == true) ifTrue: [ dispatch value: #{ #type -> #selectColorChoice. #value -> 'Red' } ] ];
-        // ST (ControlGallery.st:3424): yourself);
-        // ST (ControlGallery.st:3425): add: (RadioButton new
-        // ST (ControlGallery.st:3426): text: 'Green';
-        // ST (ControlGallery.st:3427): group: 'colors';
-        // ST (ControlGallery.st:3428): isChecked: ((colorChoice asString) = 'Green');
-        // ST (ControlGallery.st:3429): onChange: [ :on | (on == true) ifTrue: [ dispatch value: #{ #type -> #selectColorChoice. #value -> 'Green' } ] ];
-        // ST (ControlGallery.st:3430): yourself);
-        // ST (ControlGallery.st:3431): add: (RadioButton new
-        // ST (ControlGallery.st:3432): text: 'Blue';
-        // ST (ControlGallery.st:3433): group: 'colors';
-        // ST (ControlGallery.st:3434): isChecked: ((colorChoice asString) = 'Blue');
-        // ST (ControlGallery.st:3435): onChange: [ :on | (on == true) ifTrue: [ dispatch value: #{ #type -> #selectColorChoice. #value -> 'Blue' } ] ];
-        // ST (ControlGallery.st:3436): yourself);
-        // ST (ControlGallery.st:3437): add: (RadioButton new
-        // ST (ControlGallery.st:3438): text: 'Other';
-        // ST (ControlGallery.st:3439): group: 'colors';
-        // ST (ControlGallery.st:3440): isChecked: ((colorChoice asString) = 'Other');
-        // ST (ControlGallery.st:3441): onChange: [ :on | (on == true) ifTrue: [ dispatch value: #{ #type -> #selectColorChoice. #value -> 'Other' } ] ];
-        // ST (ControlGallery.st:3442): yourself);
-        // ST (ControlGallery.st:3443): add: (Label new
-        // ST (ControlGallery.st:3444): text: (colorStatus asString);
-        // ST (ControlGallery.st:3445): margin: '0,6,0,0';
-        // ST (ControlGallery.st:3446): fontSize: 16;
-        // ST (ControlGallery.st:3447): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:3448): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:3449): yourself);
-        // ST (ControlGallery.st:3450): yourself);
-        // ST (ControlGallery.st:3451): yourself);
-        // ST (ControlGallery.st:3452): add: (Card new
-        // ST (ControlGallery.st:3453): padding: 20;
-        // ST (ControlGallery.st:3454): cornerRadius: 24;
-        // ST (ControlGallery.st:3455): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
-        // ST (ControlGallery.st:3456): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-        // ST (ControlGallery.st:3457): borderThickness: 1;
-        // ST (ControlGallery.st:3458): add: (VerticalStack new
-        // ST (ControlGallery.st:3459): spacing: 2;
-        // ST (ControlGallery.st:3460): add: (Label new
-        // ST (ControlGallery.st:3461): text: 'What''s your favorite fruit?';
-        // ST (ControlGallery.st:3462): margin: '0,0,0,6';
-        // ST (ControlGallery.st:3463): fontSize: 17;
-        // ST (ControlGallery.st:3464): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:3465): color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
-        // ST (ControlGallery.st:3466): yourself);
-        // ST (ControlGallery.st:3467): add: (RadioButton new
-        // ST (ControlGallery.st:3468): text: 'Apple';
-        // ST (ControlGallery.st:3469): group: 'fruits';
-        // ST (ControlGallery.st:3470): isChecked: ((fruitChoice asString) = 'Apple');
-        // ST (ControlGallery.st:3471): onChange: [ :on | (on == true) ifTrue: [ dispatch value: #{ #type -> #selectFruitChoice. #value -> 'Apple' } ] ];
-        // ST (ControlGallery.st:3472): yourself);
-        // ST (ControlGallery.st:3473): add: (RadioButton new
-        // ST (ControlGallery.st:3474): text: 'Banana';
-        // ST (ControlGallery.st:3475): group: 'fruits';
-        // ST (ControlGallery.st:3476): isChecked: ((fruitChoice asString) = 'Banana');
-        // ST (ControlGallery.st:3477): onChange: [ :on | (on == true) ifTrue: [ dispatch value: #{ #type -> #selectFruitChoice. #value -> 'Banana' } ] ];
-        // ST (ControlGallery.st:3478): yourself);
-        // ST (ControlGallery.st:3479): add: (RadioButton new
-        // ST (ControlGallery.st:3480): text: 'Pineapple';
-        // ST (ControlGallery.st:3481): group: 'fruits';
-        // ST (ControlGallery.st:3482): isChecked: ((fruitChoice asString) = 'Pineapple');
-        // ST (ControlGallery.st:3483): onChange: [ :on | (on == true) ifTrue: [ dispatch value: #{ #type -> #selectFruitChoice. #value -> 'Pineapple' } ] ];
-        // ST (ControlGallery.st:3484): yourself);
-        // ST (ControlGallery.st:3485): add: (RadioButton new
-        // ST (ControlGallery.st:3486): text: 'Other';
-        // ST (ControlGallery.st:3487): group: 'fruits';
-        // ST (ControlGallery.st:3488): isChecked: ((fruitChoice asString) = 'Other');
-        // ST (ControlGallery.st:3489): onChange: [ :on | (on == true) ifTrue: [ dispatch value: #{ #type -> #selectFruitChoice. #value -> 'Other' } ] ];
-        // ST (ControlGallery.st:3490): yourself);
-        // ST (ControlGallery.st:3491): add: (Label new
-        // ST (ControlGallery.st:3492): text: (fruitStatus asString);
-        // ST (ControlGallery.st:3493): margin: '0,6,0,0';
-        // ST (ControlGallery.st:3494): fontSize: 16;
-        // ST (ControlGallery.st:3495): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:3496): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:3497): yourself);
-        // ST (ControlGallery.st:3498): yourself);
-        // ST (ControlGallery.st:3499): yourself);
-        // ST (ControlGallery.st:3500): yourself);
-        // ST (ControlGallery.st:3501): yourself
+        // ST (ControlGallery.st:3596): colorChoice := model at: #colorChoice.
+        // ST (ControlGallery.st:3597): (colorChoice == nil) ifTrue: [ colorChoice := '' ].
+        // ST (ControlGallery.st:3598): fruitChoice := model at: #fruitChoice.
+        // ST (ControlGallery.st:3599): (fruitChoice == nil) ifTrue: [ fruitChoice := '' ].
+        // ST (ControlGallery.st:3600): colorStatus := model at: #colorStatus.
+        // ST (ControlGallery.st:3601): (colorStatus == nil) ifTrue: [ colorStatus := 'You have chosen:' ].
+        // ST (ControlGallery.st:3602): fruitStatus := model at: #fruitStatus.
+        // ST (ControlGallery.st:3603): (fruitStatus == nil) ifTrue: [ fruitStatus := 'You have chosen:' ].
+        // ST (ControlGallery.st:3604): ^ ScrollView new
+        // ST (ControlGallery.st:3605): pageKey: #radioButtonDemo;
+        // ST (ControlGallery.st:3606): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
+        // ST (ControlGallery.st:3607): add: (VerticalStack new
+        // ST (ControlGallery.st:3608): spacing: 16;
+        // ST (ControlGallery.st:3609): padding: '20,8,20,24';
+        // ST (ControlGallery.st:3610): add: (VerticalStack new
+        // ST (ControlGallery.st:3611): spacing: 6;
+        // ST (ControlGallery.st:3612): add: (Label new
+        // ST (ControlGallery.st:3613): text: 'INPUT';
+        // ST (ControlGallery.st:3614): fontSize: 12;
+        // ST (ControlGallery.st:3615): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:3616): characterSpacing: 1.2;
+        // ST (ControlGallery.st:3617): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (ControlGallery.st:3618): yourself);
+        // ST (ControlGallery.st:3619): add: (Label new text: 'RadioButton'; fontSize: 28; fontFamily: 'InterBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
+        // ST (ControlGallery.st:3620): add: (Label new text: 'Select one option from a set. RadioButtons with the same GroupName are mutually exclusive.'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
+        // ST (ControlGallery.st:3621): yourself);
+        // ST (ControlGallery.st:3622): add: (Card new
+        // ST (ControlGallery.st:3623): padding: 20;
+        // ST (ControlGallery.st:3624): cornerRadius: 24;
+        // ST (ControlGallery.st:3625): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
+        // ST (ControlGallery.st:3626): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (ControlGallery.st:3627): borderThickness: 1;
+        // ST (ControlGallery.st:3628): add: (VerticalStack new
+        // ST (ControlGallery.st:3629): spacing: 2;
+        // ST (ControlGallery.st:3630): add: (Label new
+        // ST (ControlGallery.st:3631): text: 'What''s your favorite color?';
+        // ST (ControlGallery.st:3632): margin: '0,0,0,6';
+        // ST (ControlGallery.st:3633): fontSize: 17;
+        // ST (ControlGallery.st:3634): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:3635): color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
+        // ST (ControlGallery.st:3636): yourself);
+        // ST (ControlGallery.st:3637): add: (RadioButton new
+        // ST (ControlGallery.st:3638): text: 'Red';
+        // ST (ControlGallery.st:3639): group: 'colors';
+        // ST (ControlGallery.st:3640): isChecked: ((colorChoice asString) = 'Red');
+        // ST (ControlGallery.st:3641): onChange: [ :on | (on == true) ifTrue: [ dispatch value: #{ #type -> #selectColorChoice. #value -> 'Red' } ] ];
+        // ST (ControlGallery.st:3642): yourself);
+        // ST (ControlGallery.st:3643): add: (RadioButton new
+        // ST (ControlGallery.st:3644): text: 'Green';
+        // ST (ControlGallery.st:3645): group: 'colors';
+        // ST (ControlGallery.st:3646): isChecked: ((colorChoice asString) = 'Green');
+        // ST (ControlGallery.st:3647): onChange: [ :on | (on == true) ifTrue: [ dispatch value: #{ #type -> #selectColorChoice. #value -> 'Green' } ] ];
+        // ST (ControlGallery.st:3648): yourself);
+        // ST (ControlGallery.st:3649): add: (RadioButton new
+        // ST (ControlGallery.st:3650): text: 'Blue';
+        // ST (ControlGallery.st:3651): group: 'colors';
+        // ST (ControlGallery.st:3652): isChecked: ((colorChoice asString) = 'Blue');
+        // ST (ControlGallery.st:3653): onChange: [ :on | (on == true) ifTrue: [ dispatch value: #{ #type -> #selectColorChoice. #value -> 'Blue' } ] ];
+        // ST (ControlGallery.st:3654): yourself);
+        // ST (ControlGallery.st:3655): add: (RadioButton new
+        // ST (ControlGallery.st:3656): text: 'Other';
+        // ST (ControlGallery.st:3657): group: 'colors';
+        // ST (ControlGallery.st:3658): isChecked: ((colorChoice asString) = 'Other');
+        // ST (ControlGallery.st:3659): onChange: [ :on | (on == true) ifTrue: [ dispatch value: #{ #type -> #selectColorChoice. #value -> 'Other' } ] ];
+        // ST (ControlGallery.st:3660): yourself);
+        // ST (ControlGallery.st:3661): add: (Label new
+        // ST (ControlGallery.st:3662): text: (colorStatus asString);
+        // ST (ControlGallery.st:3663): margin: '0,6,0,0';
+        // ST (ControlGallery.st:3664): fontSize: 16;
+        // ST (ControlGallery.st:3665): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:3666): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:3667): yourself);
+        // ST (ControlGallery.st:3668): yourself);
+        // ST (ControlGallery.st:3669): yourself);
+        // ST (ControlGallery.st:3670): add: (Card new
+        // ST (ControlGallery.st:3671): padding: 20;
+        // ST (ControlGallery.st:3672): cornerRadius: 24;
+        // ST (ControlGallery.st:3673): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
+        // ST (ControlGallery.st:3674): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (ControlGallery.st:3675): borderThickness: 1;
+        // ST (ControlGallery.st:3676): add: (VerticalStack new
+        // ST (ControlGallery.st:3677): spacing: 2;
+        // ST (ControlGallery.st:3678): add: (Label new
+        // ST (ControlGallery.st:3679): text: 'What''s your favorite fruit?';
+        // ST (ControlGallery.st:3680): margin: '0,0,0,6';
+        // ST (ControlGallery.st:3681): fontSize: 17;
+        // ST (ControlGallery.st:3682): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:3683): color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
+        // ST (ControlGallery.st:3684): yourself);
+        // ST (ControlGallery.st:3685): add: (RadioButton new
+        // ST (ControlGallery.st:3686): text: 'Apple';
+        // ST (ControlGallery.st:3687): group: 'fruits';
+        // ST (ControlGallery.st:3688): isChecked: ((fruitChoice asString) = 'Apple');
+        // ST (ControlGallery.st:3689): onChange: [ :on | (on == true) ifTrue: [ dispatch value: #{ #type -> #selectFruitChoice. #value -> 'Apple' } ] ];
+        // ST (ControlGallery.st:3690): yourself);
+        // ST (ControlGallery.st:3691): add: (RadioButton new
+        // ST (ControlGallery.st:3692): text: 'Banana';
+        // ST (ControlGallery.st:3693): group: 'fruits';
+        // ST (ControlGallery.st:3694): isChecked: ((fruitChoice asString) = 'Banana');
+        // ST (ControlGallery.st:3695): onChange: [ :on | (on == true) ifTrue: [ dispatch value: #{ #type -> #selectFruitChoice. #value -> 'Banana' } ] ];
+        // ST (ControlGallery.st:3696): yourself);
+        // ST (ControlGallery.st:3697): add: (RadioButton new
+        // ST (ControlGallery.st:3698): text: 'Pineapple';
+        // ST (ControlGallery.st:3699): group: 'fruits';
+        // ST (ControlGallery.st:3700): isChecked: ((fruitChoice asString) = 'Pineapple');
+        // ST (ControlGallery.st:3701): onChange: [ :on | (on == true) ifTrue: [ dispatch value: #{ #type -> #selectFruitChoice. #value -> 'Pineapple' } ] ];
+        // ST (ControlGallery.st:3702): yourself);
+        // ST (ControlGallery.st:3703): add: (RadioButton new
+        // ST (ControlGallery.st:3704): text: 'Other';
+        // ST (ControlGallery.st:3705): group: 'fruits';
+        // ST (ControlGallery.st:3706): isChecked: ((fruitChoice asString) = 'Other');
+        // ST (ControlGallery.st:3707): onChange: [ :on | (on == true) ifTrue: [ dispatch value: #{ #type -> #selectFruitChoice. #value -> 'Other' } ] ];
+        // ST (ControlGallery.st:3708): yourself);
+        // ST (ControlGallery.st:3709): add: (Label new
+        // ST (ControlGallery.st:3710): text: (fruitStatus asString);
+        // ST (ControlGallery.st:3711): margin: '0,6,0,0';
+        // ST (ControlGallery.st:3712): fontSize: 16;
+        // ST (ControlGallery.st:3713): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:3714): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:3715): yourself);
+        // ST (ControlGallery.st:3716): yourself);
+        // ST (ControlGallery.st:3717): yourself);
+        // ST (ControlGallery.st:3718): yourself);
+        // ST (ControlGallery.st:3719): yourself
         // Smalltalk: view:dispatch:
         var colorChoice: Any? = null
         var fruitChoice: Any? = null
@@ -5390,32 +5733,32 @@ open class RadioButtonDemoPageApp : TalkDSLMVUApp() {
     }
 }
 
-// Source: ControlGallery.st:3507
+// Source: ControlGallery.st:3725
 open class RectangleDemoPageApp : TalkDSLMVUApp() {
 
-    // Source: ControlGallery.st:3511
+    // Source: ControlGallery.st:3729
     override fun init(): Any? {
-        // ST (ControlGallery.st:3512): ^ #{
-        // ST (ControlGallery.st:3513): #isDarkTheme -> false.
-        // ST (ControlGallery.st:3514): #status -> 'Light theme'
-        // ST (ControlGallery.st:3515): }
+        // ST (ControlGallery.st:3730): ^ #{
+        // ST (ControlGallery.st:3731): #isDarkTheme -> false.
+        // ST (ControlGallery.st:3732): #status -> 'Light theme'
+        // ST (ControlGallery.st:3733): }
         // Smalltalk: init
         return ssDict(listOf(TalkDSLSymbol("isDarkTheme") to false, TalkDSLSymbol("status") to "Light theme"))
     }
 
-    // Source: ControlGallery.st:3519
+    // Source: ControlGallery.st:3737
     override fun updateModel(msg: Any?, model: Any?): Any? {
-        // ST (ControlGallery.st:3520): rawType := msg at: #type.
-        // ST (ControlGallery.st:3521): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
-        // ST (ControlGallery.st:3522): ^ msgType match: #{
-        // ST (ControlGallery.st:3523): #switch_Toggled -> [
-        // ST (ControlGallery.st:3524): | next dark |
-        // ST (ControlGallery.st:3525): dark := (msg at: #value) == true.
-        // ST (ControlGallery.st:3526): next := model at: #isDarkTheme putImmutable: dark.
-        // ST (ControlGallery.st:3527): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
-        // ST (ControlGallery.st:3528): ].
-        // ST (ControlGallery.st:3529): #_ -> [ model ]
-        // ST (ControlGallery.st:3530): }
+        // ST (ControlGallery.st:3738): rawType := msg at: #type.
+        // ST (ControlGallery.st:3739): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
+        // ST (ControlGallery.st:3740): ^ msgType match: #{
+        // ST (ControlGallery.st:3741): #switch_Toggled -> [
+        // ST (ControlGallery.st:3742): | next dark |
+        // ST (ControlGallery.st:3743): dark := (msg at: #value) == true.
+        // ST (ControlGallery.st:3744): next := model at: #isDarkTheme putImmutable: dark.
+        // ST (ControlGallery.st:3745): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
+        // ST (ControlGallery.st:3746): ].
+        // ST (ControlGallery.st:3747): #_ -> [ model ]
+        // ST (ControlGallery.st:3748): }
         // Smalltalk: update:model:
         var rawType: Any? = null
         var msgType: Any? = null
@@ -5424,91 +5767,91 @@ open class RectangleDemoPageApp : TalkDSLMVUApp() {
         return ssMatch(msgType, listOf(TalkDSLSymbol("switch_Toggled") to { var next: Any? = null; var dark: Any? = null; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); ssAtPutImmutable(next, TalkDSLSymbol("status"), (if (ssBool(dark)) ssCallBlock({ "Dark theme" }) else ssCallBlock({ "Light theme" }))) }, TalkDSLSymbol("_") to { model }))
     }
 
-    // Source: ControlGallery.st:3535
+    // Source: ControlGallery.st:3753
     override fun viewDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (ControlGallery.st:3536): ^ VerticalStack new
-        // ST (ControlGallery.st:3537): pageKey: #rectangleDemo;
-        // ST (ControlGallery.st:3538): spacing: 16;
-        // ST (ControlGallery.st:3539): padding: '20,8,20,24';
-        // ST (ControlGallery.st:3540): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
-        // ST (ControlGallery.st:3541): add: (VerticalStack new
-        // ST (ControlGallery.st:3542): spacing: 6;
-        // ST (ControlGallery.st:3543): add: (Label new
-        // ST (ControlGallery.st:3544): text: 'SHAPES & GRAPHICS';
-        // ST (ControlGallery.st:3545): margin: '0,4';
-        // ST (ControlGallery.st:3546): fontSize: 12;
-        // ST (ControlGallery.st:3547): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:3548): characterSpacing: 1.2;
-        // ST (ControlGallery.st:3549): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-        // ST (ControlGallery.st:3550): yourself);
-        // ST (ControlGallery.st:3551): add: (Label new
-        // ST (ControlGallery.st:3552): text: 'Rectangle';
-        // ST (ControlGallery.st:3553): margin: '0,4';
-        // ST (ControlGallery.st:3554): fontSize: 28;
-        // ST (ControlGallery.st:3555): fontFamily: 'InterBold';
-        // ST (ControlGallery.st:3556): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:3557): yourself);
-        // ST (ControlGallery.st:3558): add: (Label new
-        // ST (ControlGallery.st:3559): text: 'Draw a rectangle or square, optionally with rounded corners.';
-        // ST (ControlGallery.st:3560): margin: '0,4';
-        // ST (ControlGallery.st:3561): fontSize: 16;
-        // ST (ControlGallery.st:3562): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:3563): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:3564): yourself);
-        // ST (ControlGallery.st:3565): yourself);
-        // ST (ControlGallery.st:3566): add: (Card new
-        // ST (ControlGallery.st:3567): padding: 20;
-        // ST (ControlGallery.st:3568): margin: 8;
-        // ST (ControlGallery.st:3569): cornerRadius: 24;
-        // ST (ControlGallery.st:3570): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
-        // ST (ControlGallery.st:3571): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-        // ST (ControlGallery.st:3572): borderThickness: 1;
-        // ST (ControlGallery.st:3573): add: (VerticalStack new
-        // ST (ControlGallery.st:3574): spacing: 24;
-        // ST (ControlGallery.st:3575): verticalAlignment: #center;
-        // ST (ControlGallery.st:3576): add: (Card new width: 150; height: 50; cornerRadius: 0; padding: 0; borderThickness: 0; backgroundColor: '#7C5CFF'; alignment: #center; yourself);
-        // ST (ControlGallery.st:3577): add: (Card new width: 150; height: 150; cornerRadius: 24; padding: 0; borderThickness: 4; borderColor: '#F59E0B'; backgroundColor: '#00FFFFFF'; yourself);
-        // ST (ControlGallery.st:3578): yourself);
-        // ST (ControlGallery.st:3579): yourself);
-        // ST (ControlGallery.st:3580): yourself
+        // ST (ControlGallery.st:3754): ^ VerticalStack new
+        // ST (ControlGallery.st:3755): pageKey: #rectangleDemo;
+        // ST (ControlGallery.st:3756): spacing: 16;
+        // ST (ControlGallery.st:3757): padding: '20,8,20,24';
+        // ST (ControlGallery.st:3758): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
+        // ST (ControlGallery.st:3759): add: (VerticalStack new
+        // ST (ControlGallery.st:3760): spacing: 6;
+        // ST (ControlGallery.st:3761): add: (Label new
+        // ST (ControlGallery.st:3762): text: 'SHAPES & GRAPHICS';
+        // ST (ControlGallery.st:3763): margin: '0,4';
+        // ST (ControlGallery.st:3764): fontSize: 12;
+        // ST (ControlGallery.st:3765): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:3766): characterSpacing: 1.2;
+        // ST (ControlGallery.st:3767): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (ControlGallery.st:3768): yourself);
+        // ST (ControlGallery.st:3769): add: (Label new
+        // ST (ControlGallery.st:3770): text: 'Rectangle';
+        // ST (ControlGallery.st:3771): margin: '0,4';
+        // ST (ControlGallery.st:3772): fontSize: 28;
+        // ST (ControlGallery.st:3773): fontFamily: 'InterBold';
+        // ST (ControlGallery.st:3774): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:3775): yourself);
+        // ST (ControlGallery.st:3776): add: (Label new
+        // ST (ControlGallery.st:3777): text: 'Draw a rectangle or square, optionally with rounded corners.';
+        // ST (ControlGallery.st:3778): margin: '0,4';
+        // ST (ControlGallery.st:3779): fontSize: 16;
+        // ST (ControlGallery.st:3780): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:3781): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:3782): yourself);
+        // ST (ControlGallery.st:3783): yourself);
+        // ST (ControlGallery.st:3784): add: (Card new
+        // ST (ControlGallery.st:3785): padding: 20;
+        // ST (ControlGallery.st:3786): margin: 8;
+        // ST (ControlGallery.st:3787): cornerRadius: 24;
+        // ST (ControlGallery.st:3788): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
+        // ST (ControlGallery.st:3789): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (ControlGallery.st:3790): borderThickness: 1;
+        // ST (ControlGallery.st:3791): add: (VerticalStack new
+        // ST (ControlGallery.st:3792): spacing: 24;
+        // ST (ControlGallery.st:3793): verticalAlignment: #center;
+        // ST (ControlGallery.st:3794): add: (Card new width: 150; height: 50; cornerRadius: 0; padding: 0; borderThickness: 0; backgroundColor: '#7C5CFF'; alignment: #center; yourself);
+        // ST (ControlGallery.st:3795): add: (Card new width: 150; height: 150; cornerRadius: 24; padding: 0; borderThickness: 4; borderColor: '#F59E0B'; backgroundColor: '#00FFFFFF'; yourself);
+        // ST (ControlGallery.st:3796): yourself);
+        // ST (ControlGallery.st:3797): yourself);
+        // ST (ControlGallery.st:3798): yourself
         // Smalltalk: view:dispatch:
         return run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("rectangleDemo")); ssWidgetProp(_r1, "spacing", 16); ssWidgetProp(_r1, "padding", "20,8,20,24"); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 6); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r3, "text", "SHAPES & GRAPHICS"); ssWidgetProp(_r3, "margin", "0,4"); ssWidgetProp(_r3, "fontSize", 12); ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); ssWidgetProp(_r3, "characterSpacing", 1.2); ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r3 }); ssWidgetAdd(_r2, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", "Rectangle"); ssWidgetProp(_r4, "margin", "0,4"); ssWidgetProp(_r4, "fontSize", 28); ssWidgetProp(_r4, "fontFamily", "InterBold"); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r4 }); ssWidgetAdd(_r2, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "Draw a rectangle or square, optionally with rounded corners."); ssWidgetProp(_r5, "margin", "0,4"); ssWidgetProp(_r5, "fontSize", 16); ssWidgetProp(_r5, "fontFamily", "InterRegular"); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r5 }); _r2 }); ssWidgetAdd(_r1, run { val _r6: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r6, "padding", 20); ssWidgetProp(_r6, "margin", 8); ssWidgetProp(_r6, "cornerRadius", 24); ssWidgetProp(_r6, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); ssWidgetProp(_r6, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r6, "borderThickness", 1); ssWidgetAdd(_r6, run { val _r7: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r7, "spacing", 24); ssWidgetProp(_r7, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetAdd(_r7, run { val _r8: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r8, "width", 150); ssWidgetProp(_r8, "height", 50); ssWidgetProp(_r8, "cornerRadius", 0); ssWidgetProp(_r8, "padding", 0); ssWidgetProp(_r8, "borderThickness", 0); ssWidgetProp(_r8, "backgroundColor", "#7C5CFF"); ssWidgetProp(_r8, "alignment", TalkDSLSymbol("center")); _r8 }); ssWidgetAdd(_r7, run { val _r9: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r9, "width", 150); ssWidgetProp(_r9, "height", 150); ssWidgetProp(_r9, "cornerRadius", 24); ssWidgetProp(_r9, "padding", 0); ssWidgetProp(_r9, "borderThickness", 4); ssWidgetProp(_r9, "borderColor", "#F59E0B"); ssWidgetProp(_r9, "backgroundColor", "#00FFFFFF"); _r9 }); _r7 }); _r6 }); _r1 }
     }
 }
 
-// Source: ControlGallery.st:3585
+// Source: ControlGallery.st:3803
 open class RefreshViewDemoPageApp : TalkDSLMVUApp() {
 
-    // Source: ControlGallery.st:3589
+    // Source: ControlGallery.st:3807
     override fun init(): Any? {
-        // ST (ControlGallery.st:3590): ^ #{
-        // ST (ControlGallery.st:3591): #isRefreshing -> false.
-        // ST (ControlGallery.st:3592): #items -> #( ).
-        // ST (ControlGallery.st:3593): #status -> 'Light theme'.
-        // ST (ControlGallery.st:3594): #itemsCount -> ''.
-        // ST (ControlGallery.st:3595): #isDarkTheme -> false
-        // ST (ControlGallery.st:3596): }
+        // ST (ControlGallery.st:3808): ^ #{
+        // ST (ControlGallery.st:3809): #isRefreshing -> false.
+        // ST (ControlGallery.st:3810): #items -> #( ).
+        // ST (ControlGallery.st:3811): #status -> 'Light theme'.
+        // ST (ControlGallery.st:3812): #itemsCount -> ''.
+        // ST (ControlGallery.st:3813): #isDarkTheme -> false
+        // ST (ControlGallery.st:3814): }
         // Smalltalk: init
         return ssDict(listOf(TalkDSLSymbol("isRefreshing") to false, TalkDSLSymbol("items") to emptyList<Any?>(), TalkDSLSymbol("status") to "Light theme", TalkDSLSymbol("itemsCount") to "", TalkDSLSymbol("isDarkTheme") to false))
     }
 
-    // Source: ControlGallery.st:3600
+    // Source: ControlGallery.st:3818
     override fun updateModel(msg: Any?, model: Any?): Any? {
-        // ST (ControlGallery.st:3601): rawType := msg at: #type.
-        // ST (ControlGallery.st:3602): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
-        // ST (ControlGallery.st:3603): ^ msgType match: #{
-        // ST (ControlGallery.st:3604): #refresh -> [
-        // ST (ControlGallery.st:3605): "TODO (MAUI line 1): await RefreshItemsAsync();"
-        // ST (ControlGallery.st:3606): model at: #status putImmutable: 'refresh fired'
-        // ST (ControlGallery.st:3607): ].
-        // ST (ControlGallery.st:3608): #switch_Toggled -> [
-        // ST (ControlGallery.st:3609): | next dark |
-        // ST (ControlGallery.st:3610): dark := (msg at: #value) == true.
-        // ST (ControlGallery.st:3611): next := model at: #isDarkTheme putImmutable: dark.
-        // ST (ControlGallery.st:3612): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
-        // ST (ControlGallery.st:3613): ].
-        // ST (ControlGallery.st:3614): #_ -> [ model ]
-        // ST (ControlGallery.st:3615): }
+        // ST (ControlGallery.st:3819): rawType := msg at: #type.
+        // ST (ControlGallery.st:3820): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
+        // ST (ControlGallery.st:3821): ^ msgType match: #{
+        // ST (ControlGallery.st:3822): #refresh -> [
+        // ST (ControlGallery.st:3823): "TODO (MAUI line 1): await RefreshItemsAsync();"
+        // ST (ControlGallery.st:3824): model at: #status putImmutable: 'refresh fired'
+        // ST (ControlGallery.st:3825): ].
+        // ST (ControlGallery.st:3826): #switch_Toggled -> [
+        // ST (ControlGallery.st:3827): | next dark |
+        // ST (ControlGallery.st:3828): dark := (msg at: #value) == true.
+        // ST (ControlGallery.st:3829): next := model at: #isDarkTheme putImmutable: dark.
+        // ST (ControlGallery.st:3830): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
+        // ST (ControlGallery.st:3831): ].
+        // ST (ControlGallery.st:3832): #_ -> [ model ]
+        // ST (ControlGallery.st:3833): }
         // Smalltalk: update:model:
         var rawType: Any? = null
         var msgType: Any? = null
@@ -5517,108 +5860,108 @@ open class RefreshViewDemoPageApp : TalkDSLMVUApp() {
         return ssMatch(msgType, listOf(TalkDSLSymbol("refresh") to { ssAtPutImmutable(model, TalkDSLSymbol("status"), "refresh fired") }, TalkDSLSymbol("switch_Toggled") to { var next: Any? = null; var dark: Any? = null; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); ssAtPutImmutable(next, TalkDSLSymbol("status"), (if (ssBool(dark)) ssCallBlock({ "Dark theme" }) else ssCallBlock({ "Light theme" }))) }, TalkDSLSymbol("_") to { model }))
     }
 
-    // Source: ControlGallery.st:3620
+    // Source: ControlGallery.st:3838
     override fun viewDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (ControlGallery.st:3621): ^ VerticalStack new
-        // ST (ControlGallery.st:3622): pageKey: #refreshViewDemo;
-        // ST (ControlGallery.st:3623): equalChildren: true;
-        // ST (ControlGallery.st:3624): spacing: 16;
-        // ST (ControlGallery.st:3625): padding: '20,8,20,0';
-        // ST (ControlGallery.st:3626): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
-        // ST (ControlGallery.st:3627): add: (VerticalStack new
-        // ST (ControlGallery.st:3628): spacing: 6;
-        // ST (ControlGallery.st:3629): rowWeight: 0;
-        // ST (ControlGallery.st:3630): add: (Label new
-        // ST (ControlGallery.st:3631): text: 'COLLECTIONS';
-        // ST (ControlGallery.st:3632): margin: '0,4';
-        // ST (ControlGallery.st:3633): fontSize: 12;
-        // ST (ControlGallery.st:3634): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:3635): characterSpacing: 1.2;
-        // ST (ControlGallery.st:3636): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-        // ST (ControlGallery.st:3637): yourself);
-        // ST (ControlGallery.st:3638): add: (Label new
-        // ST (ControlGallery.st:3639): text: 'RefreshView';
-        // ST (ControlGallery.st:3640): margin: '0,4';
-        // ST (ControlGallery.st:3641): fontSize: 28;
-        // ST (ControlGallery.st:3642): fontFamily: 'InterBold';
-        // ST (ControlGallery.st:3643): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:3644): yourself);
-        // ST (ControlGallery.st:3645): add: (Label new
-        // ST (ControlGallery.st:3646): text: 'Add pull-to-refresh to scrollable content.';
-        // ST (ControlGallery.st:3647): margin: '0,4';
-        // ST (ControlGallery.st:3648): fontSize: 16;
-        // ST (ControlGallery.st:3649): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:3650): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:3651): yourself);
-        // ST (ControlGallery.st:3652): yourself);
-        // ST (ControlGallery.st:3653): add: (Card new
-        // ST (ControlGallery.st:3654): padding: '14,10';
-        // ST (ControlGallery.st:3655): margin: 8;
-        // ST (ControlGallery.st:3656): cornerRadius: 12;
-        // ST (ControlGallery.st:3657): backgroundColor: '{AppThemeBinding Light=#EFEDF6, Dark=#24222F}';
-        // ST (ControlGallery.st:3658): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-        // ST (ControlGallery.st:3659): borderThickness: 1;
-        // ST (ControlGallery.st:3660): rowWeight: 0;
-        // ST (ControlGallery.st:3661): add: (Label new
-        // ST (ControlGallery.st:3662): text: ('Pull down to add items. Number of items: ', (model at: #itemsCount) asString);
-        // ST (ControlGallery.st:3663): margin: '0,4';
-        // ST (ControlGallery.st:3664): fontSize: 14;
-        // ST (ControlGallery.st:3665): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:3666): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:3667): yourself);
-        // ST (ControlGallery.st:3668): yourself);
-        // ST (ControlGallery.st:3669): add: (VerticalStack new
-        // ST (ControlGallery.st:3670): spacing: 12;
-        // ST (ControlGallery.st:3671): rowWeight: 1;
-        // ST (ControlGallery.st:3672): add: (Button new
-        // ST (ControlGallery.st:3673): text: 'Refresh items';
-        // ST (ControlGallery.st:3674): onTap: [ dispatch value: #refreshItems ];
-        // ST (ControlGallery.st:3675): yourself);
-        // ST (ControlGallery.st:3676): add: (Label new
-        // ST (ControlGallery.st:3677): text: ('Items after refresh: ', (((model at: #refreshCount) == nil) ifTrue: [ '0' ] ifFalse: [ (model at: #refreshCount) asString ]));
-        // ST (ControlGallery.st:3678): fontSize: 14;
-        // ST (ControlGallery.st:3679): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:3680): color: '#5B5670';
-        // ST (ControlGallery.st:3681): yourself);
-        // ST (ControlGallery.st:3682): add: (HorizontalStack new
-        // ST (ControlGallery.st:3683): spacing: 12;
-        // ST (ControlGallery.st:3684): add: (Card new width: 96; height: 96; cornerRadius: 20; padding: 0; borderThickness: 0; backgroundColor: '#F43F5E'; yourself);
-        // ST (ControlGallery.st:3685): add: (Card new width: 96; height: 96; cornerRadius: 20; padding: 0; borderThickness: 0; backgroundColor: '#16A34A'; yourself);
-        // ST (ControlGallery.st:3686): add: (Card new width: 96; height: 96; cornerRadius: 20; padding: 0; borderThickness: 0; backgroundColor: '#3B82F6'; yourself);
-        // ST (ControlGallery.st:3687): yourself);
-        // ST (ControlGallery.st:3688): yourself);
-        // ST (ControlGallery.st:3689): yourself
+        // ST (ControlGallery.st:3839): ^ VerticalStack new
+        // ST (ControlGallery.st:3840): pageKey: #refreshViewDemo;
+        // ST (ControlGallery.st:3841): equalChildren: true;
+        // ST (ControlGallery.st:3842): spacing: 16;
+        // ST (ControlGallery.st:3843): padding: '20,8,20,0';
+        // ST (ControlGallery.st:3844): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
+        // ST (ControlGallery.st:3845): add: (VerticalStack new
+        // ST (ControlGallery.st:3846): spacing: 6;
+        // ST (ControlGallery.st:3847): rowWeight: 0;
+        // ST (ControlGallery.st:3848): add: (Label new
+        // ST (ControlGallery.st:3849): text: 'COLLECTIONS';
+        // ST (ControlGallery.st:3850): margin: '0,4';
+        // ST (ControlGallery.st:3851): fontSize: 12;
+        // ST (ControlGallery.st:3852): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:3853): characterSpacing: 1.2;
+        // ST (ControlGallery.st:3854): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (ControlGallery.st:3855): yourself);
+        // ST (ControlGallery.st:3856): add: (Label new
+        // ST (ControlGallery.st:3857): text: 'RefreshView';
+        // ST (ControlGallery.st:3858): margin: '0,4';
+        // ST (ControlGallery.st:3859): fontSize: 28;
+        // ST (ControlGallery.st:3860): fontFamily: 'InterBold';
+        // ST (ControlGallery.st:3861): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:3862): yourself);
+        // ST (ControlGallery.st:3863): add: (Label new
+        // ST (ControlGallery.st:3864): text: 'Add pull-to-refresh to scrollable content.';
+        // ST (ControlGallery.st:3865): margin: '0,4';
+        // ST (ControlGallery.st:3866): fontSize: 16;
+        // ST (ControlGallery.st:3867): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:3868): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:3869): yourself);
+        // ST (ControlGallery.st:3870): yourself);
+        // ST (ControlGallery.st:3871): add: (Card new
+        // ST (ControlGallery.st:3872): padding: '14,10';
+        // ST (ControlGallery.st:3873): margin: 8;
+        // ST (ControlGallery.st:3874): cornerRadius: 12;
+        // ST (ControlGallery.st:3875): backgroundColor: '{AppThemeBinding Light=#EFEDF6, Dark=#24222F}';
+        // ST (ControlGallery.st:3876): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (ControlGallery.st:3877): borderThickness: 1;
+        // ST (ControlGallery.st:3878): rowWeight: 0;
+        // ST (ControlGallery.st:3879): add: (Label new
+        // ST (ControlGallery.st:3880): text: ('Pull down to add items. Number of items: ', (model at: #itemsCount) asString);
+        // ST (ControlGallery.st:3881): margin: '0,4';
+        // ST (ControlGallery.st:3882): fontSize: 14;
+        // ST (ControlGallery.st:3883): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:3884): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:3885): yourself);
+        // ST (ControlGallery.st:3886): yourself);
+        // ST (ControlGallery.st:3887): add: (VerticalStack new
+        // ST (ControlGallery.st:3888): spacing: 12;
+        // ST (ControlGallery.st:3889): rowWeight: 1;
+        // ST (ControlGallery.st:3890): add: (Button new
+        // ST (ControlGallery.st:3891): text: 'Refresh items';
+        // ST (ControlGallery.st:3892): onTap: [ dispatch value: #refreshItems ];
+        // ST (ControlGallery.st:3893): yourself);
+        // ST (ControlGallery.st:3894): add: (Label new
+        // ST (ControlGallery.st:3895): text: ('Items after refresh: ', (((model at: #refreshCount) == nil) ifTrue: [ '0' ] ifFalse: [ (model at: #refreshCount) asString ]));
+        // ST (ControlGallery.st:3896): fontSize: 14;
+        // ST (ControlGallery.st:3897): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:3898): color: '#5B5670';
+        // ST (ControlGallery.st:3899): yourself);
+        // ST (ControlGallery.st:3900): add: (HorizontalStack new
+        // ST (ControlGallery.st:3901): spacing: 12;
+        // ST (ControlGallery.st:3902): add: (Card new width: 96; height: 96; cornerRadius: 20; padding: 0; borderThickness: 0; backgroundColor: '#F43F5E'; yourself);
+        // ST (ControlGallery.st:3903): add: (Card new width: 96; height: 96; cornerRadius: 20; padding: 0; borderThickness: 0; backgroundColor: '#16A34A'; yourself);
+        // ST (ControlGallery.st:3904): add: (Card new width: 96; height: 96; cornerRadius: 20; padding: 0; borderThickness: 0; backgroundColor: '#3B82F6'; yourself);
+        // ST (ControlGallery.st:3905): yourself);
+        // ST (ControlGallery.st:3906): yourself);
+        // ST (ControlGallery.st:3907): yourself
         // Smalltalk: view:dispatch:
         return run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("refreshViewDemo")); ssWidgetProp(_r1, "equalChildren", true); ssWidgetProp(_r1, "spacing", 16); ssWidgetProp(_r1, "padding", "20,8,20,0"); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 6); ssWidgetProp(_r2, "rowWeight", 0); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r3, "text", "COLLECTIONS"); ssWidgetProp(_r3, "margin", "0,4"); ssWidgetProp(_r3, "fontSize", 12); ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); ssWidgetProp(_r3, "characterSpacing", 1.2); ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r3 }); ssWidgetAdd(_r2, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", "RefreshView"); ssWidgetProp(_r4, "margin", "0,4"); ssWidgetProp(_r4, "fontSize", 28); ssWidgetProp(_r4, "fontFamily", "InterBold"); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r4 }); ssWidgetAdd(_r2, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "Add pull-to-refresh to scrollable content."); ssWidgetProp(_r5, "margin", "0,4"); ssWidgetProp(_r5, "fontSize", 16); ssWidgetProp(_r5, "fontFamily", "InterRegular"); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r5 }); _r2 }); ssWidgetAdd(_r1, run { val _r6: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r6, "padding", "14,10"); ssWidgetProp(_r6, "margin", 8); ssWidgetProp(_r6, "cornerRadius", 12); ssWidgetProp(_r6, "backgroundColor", "{AppThemeBinding Light=#EFEDF6, Dark=#24222F}"); ssWidgetProp(_r6, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r6, "borderThickness", 1); ssWidgetProp(_r6, "rowWeight", 0); ssWidgetAdd(_r6, run { val _r7: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r7, "text", ssConcat("Pull down to add items. Number of items: ", ssAsString(ssAt(model, TalkDSLSymbol("itemsCount"))))); ssWidgetProp(_r7, "margin", "0,4"); ssWidgetProp(_r7, "fontSize", 14); ssWidgetProp(_r7, "fontFamily", "InterRegular"); ssWidgetProp(_r7, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r7 }); _r6 }); ssWidgetAdd(_r1, run { val _r8: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r8, "spacing", 12); ssWidgetProp(_r8, "rowWeight", 1); ssWidgetAdd(_r8, run { val _r9: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r9, "text", "Refresh items"); ssWidgetProp(_r9, "onTap", { ssCallBlock(dispatch, TalkDSLSymbol("refreshItems")) }); _r9 }); ssWidgetAdd(_r8, run { val _r10: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r10, "text", ssConcat("Items after refresh: ", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("refreshCount")), null))) ssCallBlock({ "0" }) else ssCallBlock({ ssAsString(ssAt(model, TalkDSLSymbol("refreshCount"))) })))); ssWidgetProp(_r10, "fontSize", 14); ssWidgetProp(_r10, "fontFamily", "InterRegular"); ssWidgetProp(_r10, "color", "#5B5670"); _r10 }); ssWidgetAdd(_r8, run { val _r11: Any? = TalkDSLWidget("HorizontalStack"); ssWidgetProp(_r11, "spacing", 12); ssWidgetAdd(_r11, run { val _r12: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r12, "width", 96); ssWidgetProp(_r12, "height", 96); ssWidgetProp(_r12, "cornerRadius", 20); ssWidgetProp(_r12, "padding", 0); ssWidgetProp(_r12, "borderThickness", 0); ssWidgetProp(_r12, "backgroundColor", "#F43F5E"); _r12 }); ssWidgetAdd(_r11, run { val _r13: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r13, "width", 96); ssWidgetProp(_r13, "height", 96); ssWidgetProp(_r13, "cornerRadius", 20); ssWidgetProp(_r13, "padding", 0); ssWidgetProp(_r13, "borderThickness", 0); ssWidgetProp(_r13, "backgroundColor", "#16A34A"); _r13 }); ssWidgetAdd(_r11, run { val _r14: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r14, "width", 96); ssWidgetProp(_r14, "height", 96); ssWidgetProp(_r14, "cornerRadius", 20); ssWidgetProp(_r14, "padding", 0); ssWidgetProp(_r14, "borderThickness", 0); ssWidgetProp(_r14, "backgroundColor", "#3B82F6"); _r14 }); _r11 }); _r8 }); _r1 }
     }
 }
 
-// Source: ControlGallery.st:3694
+// Source: ControlGallery.st:3912
 open class RelativeLayoutDemoPageApp : TalkDSLMVUApp() {
 
-    // Source: ControlGallery.st:3698
+    // Source: ControlGallery.st:3916
     override fun init(): Any? {
-        // ST (ControlGallery.st:3699): ^ #{
-        // ST (ControlGallery.st:3700): #isDarkTheme -> false.
-        // ST (ControlGallery.st:3701): #status -> 'Light theme'
-        // ST (ControlGallery.st:3702): }
+        // ST (ControlGallery.st:3917): ^ #{
+        // ST (ControlGallery.st:3918): #isDarkTheme -> false.
+        // ST (ControlGallery.st:3919): #status -> 'Light theme'
+        // ST (ControlGallery.st:3920): }
         // Smalltalk: init
         return ssDict(listOf(TalkDSLSymbol("isDarkTheme") to false, TalkDSLSymbol("status") to "Light theme"))
     }
 
-    // Source: ControlGallery.st:3706
+    // Source: ControlGallery.st:3924
     override fun updateModel(msg: Any?, model: Any?): Any? {
-        // ST (ControlGallery.st:3707): rawType := msg at: #type.
-        // ST (ControlGallery.st:3708): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
-        // ST (ControlGallery.st:3709): ^ msgType match: #{
-        // ST (ControlGallery.st:3710): #switch_Toggled -> [
-        // ST (ControlGallery.st:3711): | next dark |
-        // ST (ControlGallery.st:3712): dark := (msg at: #value) == true.
-        // ST (ControlGallery.st:3713): next := model at: #isDarkTheme putImmutable: dark.
-        // ST (ControlGallery.st:3714): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
-        // ST (ControlGallery.st:3715): ].
-        // ST (ControlGallery.st:3716): #_ -> [ model ]
-        // ST (ControlGallery.st:3717): }
+        // ST (ControlGallery.st:3925): rawType := msg at: #type.
+        // ST (ControlGallery.st:3926): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
+        // ST (ControlGallery.st:3927): ^ msgType match: #{
+        // ST (ControlGallery.st:3928): #switch_Toggled -> [
+        // ST (ControlGallery.st:3929): | next dark |
+        // ST (ControlGallery.st:3930): dark := (msg at: #value) == true.
+        // ST (ControlGallery.st:3931): next := model at: #isDarkTheme putImmutable: dark.
+        // ST (ControlGallery.st:3932): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
+        // ST (ControlGallery.st:3933): ].
+        // ST (ControlGallery.st:3934): #_ -> [ model ]
+        // ST (ControlGallery.st:3935): }
         // Smalltalk: update:model:
         var rawType: Any? = null
         var msgType: Any? = null
@@ -5627,85 +5970,85 @@ open class RelativeLayoutDemoPageApp : TalkDSLMVUApp() {
         return ssMatch(msgType, listOf(TalkDSLSymbol("switch_Toggled") to { var next: Any? = null; var dark: Any? = null; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); ssAtPutImmutable(next, TalkDSLSymbol("status"), (if (ssBool(dark)) ssCallBlock({ "Dark theme" }) else ssCallBlock({ "Light theme" }))) }, TalkDSLSymbol("_") to { model }))
     }
 
-    // Source: ControlGallery.st:3722
+    // Source: ControlGallery.st:3940
     override fun viewDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (ControlGallery.st:3723): ^ VerticalStack new
-        // ST (ControlGallery.st:3724): pageKey: #relativeLayoutDemo;
-        // ST (ControlGallery.st:3725): spacing: 16;
-        // ST (ControlGallery.st:3726): padding: '20,8,20,24';
-        // ST (ControlGallery.st:3727): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
-        // ST (ControlGallery.st:3728): add: (VerticalStack new
-        // ST (ControlGallery.st:3729): spacing: 6;
-        // ST (ControlGallery.st:3730): add: (Label new
-        // ST (ControlGallery.st:3731): text: 'LAYOUTS';
-        // ST (ControlGallery.st:3732): margin: '0,4';
-        // ST (ControlGallery.st:3733): fontSize: 12;
-        // ST (ControlGallery.st:3734): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:3735): characterSpacing: 1.2;
-        // ST (ControlGallery.st:3736): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-        // ST (ControlGallery.st:3737): yourself);
-        // ST (ControlGallery.st:3738): add: (Label new
-        // ST (ControlGallery.st:3739): text: 'RelativeLayout';
-        // ST (ControlGallery.st:3740): margin: '0,4';
-        // ST (ControlGallery.st:3741): fontSize: 28;
-        // ST (ControlGallery.st:3742): fontFamily: 'InterBold';
-        // ST (ControlGallery.st:3743): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:3744): yourself);
-        // ST (ControlGallery.st:3745): add: (Label new
-        // ST (ControlGallery.st:3746): text: 'Arrange children relative to each other or to their parent.';
-        // ST (ControlGallery.st:3747): margin: '0,4';
-        // ST (ControlGallery.st:3748): fontSize: 16;
-        // ST (ControlGallery.st:3749): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:3750): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:3751): yourself);
-        // ST (ControlGallery.st:3752): yourself);
-        // ST (ControlGallery.st:3753): add: (Card new
-        // ST (ControlGallery.st:3754): padding: '14,10';
-        // ST (ControlGallery.st:3755): margin: 8;
-        // ST (ControlGallery.st:3756): cornerRadius: 12;
-        // ST (ControlGallery.st:3757): backgroundColor: '{AppThemeBinding Light=#EFEDF6, Dark=#24222F}';
-        // ST (ControlGallery.st:3758): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-        // ST (ControlGallery.st:3759): borderThickness: 1;
-        // ST (ControlGallery.st:3760): add: (Label new
-        // ST (ControlGallery.st:3761): text: 'RelativeLayout is a Xamarin.Forms compatibility layout and isn''t recommended for .NET MAUI apps. Use a Grid instead. The original RelativeLayout markup is kept, commented out, in RelativeLayoutDemoPage.xaml.';
-        // ST (ControlGallery.st:3762): margin: '0,4';
-        // ST (ControlGallery.st:3763): fontSize: 14;
-        // ST (ControlGallery.st:3764): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:3765): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:3766): yourself);
-        // ST (ControlGallery.st:3767): yourself);
-        // ST (ControlGallery.st:3768): yourself
+        // ST (ControlGallery.st:3941): ^ VerticalStack new
+        // ST (ControlGallery.st:3942): pageKey: #relativeLayoutDemo;
+        // ST (ControlGallery.st:3943): spacing: 16;
+        // ST (ControlGallery.st:3944): padding: '20,8,20,24';
+        // ST (ControlGallery.st:3945): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
+        // ST (ControlGallery.st:3946): add: (VerticalStack new
+        // ST (ControlGallery.st:3947): spacing: 6;
+        // ST (ControlGallery.st:3948): add: (Label new
+        // ST (ControlGallery.st:3949): text: 'LAYOUTS';
+        // ST (ControlGallery.st:3950): margin: '0,4';
+        // ST (ControlGallery.st:3951): fontSize: 12;
+        // ST (ControlGallery.st:3952): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:3953): characterSpacing: 1.2;
+        // ST (ControlGallery.st:3954): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (ControlGallery.st:3955): yourself);
+        // ST (ControlGallery.st:3956): add: (Label new
+        // ST (ControlGallery.st:3957): text: 'RelativeLayout';
+        // ST (ControlGallery.st:3958): margin: '0,4';
+        // ST (ControlGallery.st:3959): fontSize: 28;
+        // ST (ControlGallery.st:3960): fontFamily: 'InterBold';
+        // ST (ControlGallery.st:3961): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:3962): yourself);
+        // ST (ControlGallery.st:3963): add: (Label new
+        // ST (ControlGallery.st:3964): text: 'Arrange children relative to each other or to their parent.';
+        // ST (ControlGallery.st:3965): margin: '0,4';
+        // ST (ControlGallery.st:3966): fontSize: 16;
+        // ST (ControlGallery.st:3967): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:3968): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:3969): yourself);
+        // ST (ControlGallery.st:3970): yourself);
+        // ST (ControlGallery.st:3971): add: (Card new
+        // ST (ControlGallery.st:3972): padding: '14,10';
+        // ST (ControlGallery.st:3973): margin: 8;
+        // ST (ControlGallery.st:3974): cornerRadius: 12;
+        // ST (ControlGallery.st:3975): backgroundColor: '{AppThemeBinding Light=#EFEDF6, Dark=#24222F}';
+        // ST (ControlGallery.st:3976): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (ControlGallery.st:3977): borderThickness: 1;
+        // ST (ControlGallery.st:3978): add: (Label new
+        // ST (ControlGallery.st:3979): text: 'RelativeLayout is a Xamarin.Forms compatibility layout and isn''t recommended for .NET MAUI apps. Use a Grid instead. The original RelativeLayout markup is kept, commented out, in RelativeLayoutDemoPage.xaml.';
+        // ST (ControlGallery.st:3980): margin: '0,4';
+        // ST (ControlGallery.st:3981): fontSize: 14;
+        // ST (ControlGallery.st:3982): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:3983): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:3984): yourself);
+        // ST (ControlGallery.st:3985): yourself);
+        // ST (ControlGallery.st:3986): yourself
         // Smalltalk: view:dispatch:
         return run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("relativeLayoutDemo")); ssWidgetProp(_r1, "spacing", 16); ssWidgetProp(_r1, "padding", "20,8,20,24"); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 6); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r3, "text", "LAYOUTS"); ssWidgetProp(_r3, "margin", "0,4"); ssWidgetProp(_r3, "fontSize", 12); ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); ssWidgetProp(_r3, "characterSpacing", 1.2); ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r3 }); ssWidgetAdd(_r2, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", "RelativeLayout"); ssWidgetProp(_r4, "margin", "0,4"); ssWidgetProp(_r4, "fontSize", 28); ssWidgetProp(_r4, "fontFamily", "InterBold"); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r4 }); ssWidgetAdd(_r2, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "Arrange children relative to each other or to their parent."); ssWidgetProp(_r5, "margin", "0,4"); ssWidgetProp(_r5, "fontSize", 16); ssWidgetProp(_r5, "fontFamily", "InterRegular"); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r5 }); _r2 }); ssWidgetAdd(_r1, run { val _r6: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r6, "padding", "14,10"); ssWidgetProp(_r6, "margin", 8); ssWidgetProp(_r6, "cornerRadius", 12); ssWidgetProp(_r6, "backgroundColor", "{AppThemeBinding Light=#EFEDF6, Dark=#24222F}"); ssWidgetProp(_r6, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r6, "borderThickness", 1); ssWidgetAdd(_r6, run { val _r7: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r7, "text", "RelativeLayout is a Xamarin.Forms compatibility layout and isn't recommended for .NET MAUI apps. Use a Grid instead. The original RelativeLayout markup is kept, commented out, in RelativeLayoutDemoPage.xaml."); ssWidgetProp(_r7, "margin", "0,4"); ssWidgetProp(_r7, "fontSize", 14); ssWidgetProp(_r7, "fontFamily", "InterRegular"); ssWidgetProp(_r7, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r7 }); _r6 }); _r1 }
     }
 }
 
-// Source: ControlGallery.st:3773
+// Source: ControlGallery.st:3991
 open class ScrollViewDemoPageApp : TalkDSLMVUApp() {
 
-    // Source: ControlGallery.st:3777
+    // Source: ControlGallery.st:3995
     override fun init(): Any? {
-        // ST (ControlGallery.st:3778): ^ #{
-        // ST (ControlGallery.st:3779): #isDarkTheme -> false.
-        // ST (ControlGallery.st:3780): #status -> 'Light theme'
-        // ST (ControlGallery.st:3781): }
+        // ST (ControlGallery.st:3996): ^ #{
+        // ST (ControlGallery.st:3997): #isDarkTheme -> false.
+        // ST (ControlGallery.st:3998): #status -> 'Light theme'
+        // ST (ControlGallery.st:3999): }
         // Smalltalk: init
         return ssDict(listOf(TalkDSLSymbol("isDarkTheme") to false, TalkDSLSymbol("status") to "Light theme"))
     }
 
-    // Source: ControlGallery.st:3785
+    // Source: ControlGallery.st:4003
     override fun updateModel(msg: Any?, model: Any?): Any? {
-        // ST (ControlGallery.st:3786): rawType := msg at: #type.
-        // ST (ControlGallery.st:3787): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
-        // ST (ControlGallery.st:3788): ^ msgType match: #{
-        // ST (ControlGallery.st:3789): #switch_Toggled -> [
-        // ST (ControlGallery.st:3790): | next dark |
-        // ST (ControlGallery.st:3791): dark := (msg at: #value) == true.
-        // ST (ControlGallery.st:3792): next := model at: #isDarkTheme putImmutable: dark.
-        // ST (ControlGallery.st:3793): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
-        // ST (ControlGallery.st:3794): ].
-        // ST (ControlGallery.st:3795): #_ -> [ model ]
-        // ST (ControlGallery.st:3796): }
+        // ST (ControlGallery.st:4004): rawType := msg at: #type.
+        // ST (ControlGallery.st:4005): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
+        // ST (ControlGallery.st:4006): ^ msgType match: #{
+        // ST (ControlGallery.st:4007): #switch_Toggled -> [
+        // ST (ControlGallery.st:4008): | next dark |
+        // ST (ControlGallery.st:4009): dark := (msg at: #value) == true.
+        // ST (ControlGallery.st:4010): next := model at: #isDarkTheme putImmutable: dark.
+        // ST (ControlGallery.st:4011): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
+        // ST (ControlGallery.st:4012): ].
+        // ST (ControlGallery.st:4013): #_ -> [ model ]
+        // ST (ControlGallery.st:4014): }
         // Smalltalk: update:model:
         var rawType: Any? = null
         var msgType: Any? = null
@@ -5714,102 +6057,102 @@ open class ScrollViewDemoPageApp : TalkDSLMVUApp() {
         return ssMatch(msgType, listOf(TalkDSLSymbol("switch_Toggled") to { var next: Any? = null; var dark: Any? = null; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); ssAtPutImmutable(next, TalkDSLSymbol("status"), (if (ssBool(dark)) ssCallBlock({ "Dark theme" }) else ssCallBlock({ "Light theme" }))) }, TalkDSLSymbol("_") to { model }))
     }
 
-    // Source: ControlGallery.st:3801
+    // Source: ControlGallery.st:4019
     override fun viewDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (ControlGallery.st:3802): ^ VerticalStack new
-        // ST (ControlGallery.st:3803): pageKey: #scrollViewDemo;
-        // ST (ControlGallery.st:3804): equalChildren: true;
-        // ST (ControlGallery.st:3805): spacing: 16;
-        // ST (ControlGallery.st:3806): padding: '20,8,20,24';
-        // ST (ControlGallery.st:3807): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
-        // ST (ControlGallery.st:3808): add: (VerticalStack new
-        // ST (ControlGallery.st:3809): spacing: 6;
-        // ST (ControlGallery.st:3810): rowWeight: 0;
-        // ST (ControlGallery.st:3811): add: (Label new
-        // ST (ControlGallery.st:3812): text: 'LAYOUTS';
-        // ST (ControlGallery.st:3813): margin: '0,4';
-        // ST (ControlGallery.st:3814): fontSize: 12;
-        // ST (ControlGallery.st:3815): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:3816): characterSpacing: 1.2;
-        // ST (ControlGallery.st:3817): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-        // ST (ControlGallery.st:3818): yourself);
-        // ST (ControlGallery.st:3819): add: (Label new
-        // ST (ControlGallery.st:3820): text: 'ScrollView';
-        // ST (ControlGallery.st:3821): margin: '0,4';
-        // ST (ControlGallery.st:3822): fontSize: 28;
-        // ST (ControlGallery.st:3823): fontFamily: 'InterBold';
-        // ST (ControlGallery.st:3824): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:3825): yourself);
-        // ST (ControlGallery.st:3826): add: (Label new
-        // ST (ControlGallery.st:3827): text: 'Scroll content that is too large to fit on the page.';
-        // ST (ControlGallery.st:3828): margin: '0,4';
-        // ST (ControlGallery.st:3829): fontSize: 16;
-        // ST (ControlGallery.st:3830): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:3831): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:3832): yourself);
-        // ST (ControlGallery.st:3833): yourself);
-        // ST (ControlGallery.st:3834): add: (Card new
-        // ST (ControlGallery.st:3835): padding: '20,0';
-        // ST (ControlGallery.st:3836): margin: 8;
-        // ST (ControlGallery.st:3837): cornerRadius: 24;
-        // ST (ControlGallery.st:3838): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
-        // ST (ControlGallery.st:3839): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-        // ST (ControlGallery.st:3840): borderThickness: 1;
-        // ST (ControlGallery.st:3841): rowWeight: 1;
-        // ST (ControlGallery.st:3842): add: (ScrollView new
-        // ST (ControlGallery.st:3843): add: (Label new
-        // ST (ControlGallery.st:3844): text: 'Sometimes page content fits entirely on the page. That''s very convenient. But on many occasions, the content of the page is much too large for the page, or only becomes available at runtime.
-        // ST (ControlGallery.st:3846): For cases such as these, the ScrollView provides a solution. Simply set its Content property to your content — in this case a Label but in the general case very likely a Layout derivative with multiple children — and the ScrollView provides scrolling with the distinctive look and touch familiar to the user.
-        // ST (ControlGallery.st:3848): The ScrollView is also capable of horizontal scrolling, and while that''s usually not as common as vertical scrolling, sometimes it comes in handy.
-        // ST (ControlGallery.st:3850): Most often, the content of a ScrollView is a StackLayout. Whenever you''re using a StackLayout with a number of items determined only at runtime, you should probably put it in a ScrollView just to be sure your stuff doesn''t go running off the bottom of the screen.';
-        // ST (ControlGallery.st:3851): padding: '0,20';
-        // ST (ControlGallery.st:3852): margin: '0,4';
-        // ST (ControlGallery.st:3853): fontSize: 20;
-        // ST (ControlGallery.st:3854): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:3855): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:3856): yourself);
-        // ST (ControlGallery.st:3857): yourself);
-        // ST (ControlGallery.st:3858): yourself);
-        // ST (ControlGallery.st:3859): yourself
+        // ST (ControlGallery.st:4020): ^ VerticalStack new
+        // ST (ControlGallery.st:4021): pageKey: #scrollViewDemo;
+        // ST (ControlGallery.st:4022): equalChildren: true;
+        // ST (ControlGallery.st:4023): spacing: 16;
+        // ST (ControlGallery.st:4024): padding: '20,8,20,24';
+        // ST (ControlGallery.st:4025): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
+        // ST (ControlGallery.st:4026): add: (VerticalStack new
+        // ST (ControlGallery.st:4027): spacing: 6;
+        // ST (ControlGallery.st:4028): rowWeight: 0;
+        // ST (ControlGallery.st:4029): add: (Label new
+        // ST (ControlGallery.st:4030): text: 'LAYOUTS';
+        // ST (ControlGallery.st:4031): margin: '0,4';
+        // ST (ControlGallery.st:4032): fontSize: 12;
+        // ST (ControlGallery.st:4033): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:4034): characterSpacing: 1.2;
+        // ST (ControlGallery.st:4035): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (ControlGallery.st:4036): yourself);
+        // ST (ControlGallery.st:4037): add: (Label new
+        // ST (ControlGallery.st:4038): text: 'ScrollView';
+        // ST (ControlGallery.st:4039): margin: '0,4';
+        // ST (ControlGallery.st:4040): fontSize: 28;
+        // ST (ControlGallery.st:4041): fontFamily: 'InterBold';
+        // ST (ControlGallery.st:4042): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:4043): yourself);
+        // ST (ControlGallery.st:4044): add: (Label new
+        // ST (ControlGallery.st:4045): text: 'Scroll content that is too large to fit on the page.';
+        // ST (ControlGallery.st:4046): margin: '0,4';
+        // ST (ControlGallery.st:4047): fontSize: 16;
+        // ST (ControlGallery.st:4048): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:4049): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:4050): yourself);
+        // ST (ControlGallery.st:4051): yourself);
+        // ST (ControlGallery.st:4052): add: (Card new
+        // ST (ControlGallery.st:4053): padding: '20,0';
+        // ST (ControlGallery.st:4054): margin: 8;
+        // ST (ControlGallery.st:4055): cornerRadius: 24;
+        // ST (ControlGallery.st:4056): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
+        // ST (ControlGallery.st:4057): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (ControlGallery.st:4058): borderThickness: 1;
+        // ST (ControlGallery.st:4059): rowWeight: 1;
+        // ST (ControlGallery.st:4060): add: (ScrollView new
+        // ST (ControlGallery.st:4061): add: (Label new
+        // ST (ControlGallery.st:4062): text: 'Sometimes page content fits entirely on the page. That''s very convenient. But on many occasions, the content of the page is much too large for the page, or only becomes available at runtime.
+        // ST (ControlGallery.st:4064): For cases such as these, the ScrollView provides a solution. Simply set its Content property to your content — in this case a Label but in the general case very likely a Layout derivative with multiple children — and the ScrollView provides scrolling with the distinctive look and touch familiar to the user.
+        // ST (ControlGallery.st:4066): The ScrollView is also capable of horizontal scrolling, and while that''s usually not as common as vertical scrolling, sometimes it comes in handy.
+        // ST (ControlGallery.st:4068): Most often, the content of a ScrollView is a StackLayout. Whenever you''re using a StackLayout with a number of items determined only at runtime, you should probably put it in a ScrollView just to be sure your stuff doesn''t go running off the bottom of the screen.';
+        // ST (ControlGallery.st:4069): padding: '0,20';
+        // ST (ControlGallery.st:4070): margin: '0,4';
+        // ST (ControlGallery.st:4071): fontSize: 20;
+        // ST (ControlGallery.st:4072): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:4073): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:4074): yourself);
+        // ST (ControlGallery.st:4075): yourself);
+        // ST (ControlGallery.st:4076): yourself);
+        // ST (ControlGallery.st:4077): yourself
         // Smalltalk: view:dispatch:
         return run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("scrollViewDemo")); ssWidgetProp(_r1, "equalChildren", true); ssWidgetProp(_r1, "spacing", 16); ssWidgetProp(_r1, "padding", "20,8,20,24"); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 6); ssWidgetProp(_r2, "rowWeight", 0); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r3, "text", "LAYOUTS"); ssWidgetProp(_r3, "margin", "0,4"); ssWidgetProp(_r3, "fontSize", 12); ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); ssWidgetProp(_r3, "characterSpacing", 1.2); ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r3 }); ssWidgetAdd(_r2, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", "ScrollView"); ssWidgetProp(_r4, "margin", "0,4"); ssWidgetProp(_r4, "fontSize", 28); ssWidgetProp(_r4, "fontFamily", "InterBold"); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r4 }); ssWidgetAdd(_r2, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "Scroll content that is too large to fit on the page."); ssWidgetProp(_r5, "margin", "0,4"); ssWidgetProp(_r5, "fontSize", 16); ssWidgetProp(_r5, "fontFamily", "InterRegular"); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r5 }); _r2 }); ssWidgetAdd(_r1, run { val _r6: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r6, "padding", "20,0"); ssWidgetProp(_r6, "margin", 8); ssWidgetProp(_r6, "cornerRadius", 24); ssWidgetProp(_r6, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); ssWidgetProp(_r6, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r6, "borderThickness", 1); ssWidgetProp(_r6, "rowWeight", 1); ssWidgetAdd(_r6, run { val _r7: Any? = TalkDSLWidget("ScrollView"); ssWidgetAdd(_r7, run { val _r8: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r8, "text", "Sometimes page content fits entirely on the page. That's very convenient. But on many occasions, the content of the page is much too large for the page, or only becomes available at runtime. \n\nFor cases such as these, the ScrollView provides a solution. Simply set its Content property to your content — in this case a Label but in the general case very likely a Layout derivative with multiple children — and the ScrollView provides scrolling with the distinctive look and touch familiar to the user. \n\nThe ScrollView is also capable of horizontal scrolling, and while that's usually not as common as vertical scrolling, sometimes it comes in handy. \n\nMost often, the content of a ScrollView is a StackLayout. Whenever you're using a StackLayout with a number of items determined only at runtime, you should probably put it in a ScrollView just to be sure your stuff doesn't go running off the bottom of the screen."); ssWidgetProp(_r8, "padding", "0,20"); ssWidgetProp(_r8, "margin", "0,4"); ssWidgetProp(_r8, "fontSize", 20); ssWidgetProp(_r8, "fontFamily", "InterRegular"); ssWidgetProp(_r8, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r8 }); _r7 }); _r6 }); _r1 }
     }
 }
 
-// Source: ControlGallery.st:3864
+// Source: ControlGallery.st:4082
 open class SearchBarDemoPageApp : TalkDSLMVUApp() {
 
-    // Source: ControlGallery.st:3868
+    // Source: ControlGallery.st:4086
     override fun init(): Any? {
-        // ST (ControlGallery.st:3869): ^ #{
-        // ST (ControlGallery.st:3870): #searchQuery -> ''.
-        // ST (ControlGallery.st:3871): #searchResults -> 'Results appear here. Try searching for Color or Margin.'.
-        // ST (ControlGallery.st:3872): #isDarkTheme -> false.
-        // ST (ControlGallery.st:3873): #status -> 'Light theme'
-        // ST (ControlGallery.st:3874): }
+        // ST (ControlGallery.st:4087): ^ #{
+        // ST (ControlGallery.st:4088): #searchQuery -> ''.
+        // ST (ControlGallery.st:4089): #searchResults -> 'Results appear here. Try searching for Color or Margin.'.
+        // ST (ControlGallery.st:4090): #isDarkTheme -> false.
+        // ST (ControlGallery.st:4091): #status -> 'Light theme'
+        // ST (ControlGallery.st:4092): }
         // Smalltalk: init
         return ssDict(listOf(TalkDSLSymbol("searchQuery") to "", TalkDSLSymbol("searchResults") to "Results appear here. Try searching for Color or Margin.", TalkDSLSymbol("isDarkTheme") to false, TalkDSLSymbol("status") to "Light theme"))
     }
 
-    // Source: ControlGallery.st:3878
+    // Source: ControlGallery.st:4096
     override fun updateModel(msg: Any?, model: Any?): Any? {
-        // ST (ControlGallery.st:3879): rawType := msg at: #type.
-        // ST (ControlGallery.st:3880): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
-        // ST (ControlGallery.st:3881): ^ msgType match: #{
-        // ST (ControlGallery.st:3882): #setSearchQuery -> [
-        // ST (ControlGallery.st:3883): model at: #searchQuery putImmutable: (msg at: #value) asString
-        // ST (ControlGallery.st:3884): ].
-        // ST (ControlGallery.st:3885): #search -> [
-        // ST (ControlGallery.st:3886): model at: #searchResults putImmutable: ((model at: #searchQuery) asString searchMauiProperties)
-        // ST (ControlGallery.st:3887): ].
-        // ST (ControlGallery.st:3888): #switch_Toggled -> [
-        // ST (ControlGallery.st:3889): | next dark |
-        // ST (ControlGallery.st:3890): dark := (msg at: #value) == true.
-        // ST (ControlGallery.st:3891): next := model at: #isDarkTheme putImmutable: dark.
-        // ST (ControlGallery.st:3892): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
-        // ST (ControlGallery.st:3893): ].
-        // ST (ControlGallery.st:3894): #_ -> [ model ]
-        // ST (ControlGallery.st:3895): }
+        // ST (ControlGallery.st:4097): rawType := msg at: #type.
+        // ST (ControlGallery.st:4098): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
+        // ST (ControlGallery.st:4099): ^ msgType match: #{
+        // ST (ControlGallery.st:4100): #setSearchQuery -> [
+        // ST (ControlGallery.st:4101): model at: #searchQuery putImmutable: (msg at: #value) asString
+        // ST (ControlGallery.st:4102): ].
+        // ST (ControlGallery.st:4103): #search -> [
+        // ST (ControlGallery.st:4104): model at: #searchResults putImmutable: ((model at: #searchQuery) asString searchMauiProperties)
+        // ST (ControlGallery.st:4105): ].
+        // ST (ControlGallery.st:4106): #switch_Toggled -> [
+        // ST (ControlGallery.st:4107): | next dark |
+        // ST (ControlGallery.st:4108): dark := (msg at: #value) == true.
+        // ST (ControlGallery.st:4109): next := model at: #isDarkTheme putImmutable: dark.
+        // ST (ControlGallery.st:4110): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
+        // ST (ControlGallery.st:4111): ].
+        // ST (ControlGallery.st:4112): #_ -> [ model ]
+        // ST (ControlGallery.st:4113): }
         // Smalltalk: update:model:
         var rawType: Any? = null
         var msgType: Any? = null
@@ -5818,377 +6161,109 @@ open class SearchBarDemoPageApp : TalkDSLMVUApp() {
         return ssMatch(msgType, listOf(TalkDSLSymbol("setSearchQuery") to { ssAtPutImmutable(model, TalkDSLSymbol("searchQuery"), ssAsString(ssAt(msg, TalkDSLSymbol("value")))) }, TalkDSLSymbol("search") to { ssAtPutImmutable(model, TalkDSLSymbol("searchResults"), ssSearchMauiProperties(ssAsString(ssAt(model, TalkDSLSymbol("searchQuery"))))) }, TalkDSLSymbol("switch_Toggled") to { var next: Any? = null; var dark: Any? = null; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); ssAtPutImmutable(next, TalkDSLSymbol("status"), (if (ssBool(dark)) ssCallBlock({ "Dark theme" }) else ssCallBlock({ "Light theme" }))) }, TalkDSLSymbol("_") to { model }))
     }
 
-    // Source: ControlGallery.st:3900
+    // Source: ControlGallery.st:4118
     override fun viewDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (ControlGallery.st:3901): ^ VerticalStack new
-        // ST (ControlGallery.st:3902): pageKey: #searchBarDemo;
-        // ST (ControlGallery.st:3903): equalChildren: true;
-        // ST (ControlGallery.st:3904): spacing: 16;
-        // ST (ControlGallery.st:3905): padding: '20,8,20,24';
-        // ST (ControlGallery.st:3906): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
-        // ST (ControlGallery.st:3907): add: (VerticalStack new
-        // ST (ControlGallery.st:3908): spacing: 6;
-        // ST (ControlGallery.st:3909): rowWeight: 0;
-        // ST (ControlGallery.st:3910): add: (Label new
-        // ST (ControlGallery.st:3911): text: 'INPUT';
-        // ST (ControlGallery.st:3912): margin: '0,4';
-        // ST (ControlGallery.st:3913): fontSize: 12;
-        // ST (ControlGallery.st:3914): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:3915): characterSpacing: 1.2;
-        // ST (ControlGallery.st:3916): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-        // ST (ControlGallery.st:3917): yourself);
-        // ST (ControlGallery.st:3918): add: (Label new
-        // ST (ControlGallery.st:3919): text: 'SearchBar';
-        // ST (ControlGallery.st:3920): margin: '0,4';
-        // ST (ControlGallery.st:3921): fontSize: 28;
-        // ST (ControlGallery.st:3922): fontFamily: 'InterBold';
-        // ST (ControlGallery.st:3923): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:3924): yourself);
-        // ST (ControlGallery.st:3925): add: (Label new
-        // ST (ControlGallery.st:3926): text: 'Initiate a search. Type part of a .NET MAUI property name and press search.';
-        // ST (ControlGallery.st:3927): margin: '0,4';
-        // ST (ControlGallery.st:3928): fontSize: 16;
-        // ST (ControlGallery.st:3929): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:3930): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:3931): yourself);
-        // ST (ControlGallery.st:3932): yourself);
-        // ST (ControlGallery.st:3933): add: (TextField new
-        // ST (ControlGallery.st:3934): backgroundColor: #transparent;
-        // ST (ControlGallery.st:3935): searchBar;
-        // ST (ControlGallery.st:3936): placeholder: '.NET MAUI property';
-        // ST (ControlGallery.st:3937): text: (model at: #searchQuery) asString;
-        // ST (ControlGallery.st:3938): onChange: [ :val | dispatch value: #{ #type -> #setSearchQuery. #value -> val } ];
-        // ST (ControlGallery.st:3939): onSubmit: [ dispatch value: #search ];
-        // ST (ControlGallery.st:3940): focusKey: #searchQuery;
-        // ST (ControlGallery.st:3941): fontSize: 16;
-        // ST (ControlGallery.st:3942): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:3943): foregroundColor: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
-        // ST (ControlGallery.st:3944): placeholderColor: '{AppThemeBinding Light=#6B6682, Dark=#8C879F}';
-        // ST (ControlGallery.st:3945): rowWeight: 0;
-        // ST (ControlGallery.st:3946): yourself);
-        // ST (ControlGallery.st:3947): add: (Card new
-        // ST (ControlGallery.st:3948): padding: '20,0';
-        // ST (ControlGallery.st:3949): margin: 8;
-        // ST (ControlGallery.st:3950): cornerRadius: 24;
-        // ST (ControlGallery.st:3951): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
-        // ST (ControlGallery.st:3952): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-        // ST (ControlGallery.st:3953): borderThickness: 1;
-        // ST (ControlGallery.st:3954): rowWeight: 1;
-        // ST (ControlGallery.st:3955): add: (ScrollView new
-        // ST (ControlGallery.st:3956): add: (Label new
-        // ST (ControlGallery.st:3957): text: (((model at: #searchResults) == nil) ifTrue: [ 'Results appear here. Try searching for Color or Margin.' ] ifFalse: [ (model at: #searchResults) asString ]);
-        // ST (ControlGallery.st:3958): padding: '0,16';
-        // ST (ControlGallery.st:3959): margin: '0,4';
-        // ST (ControlGallery.st:3960): fontSize: 16;
-        // ST (ControlGallery.st:3961): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:3962): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:3963): yourself);
-        // ST (ControlGallery.st:3964): yourself);
-        // ST (ControlGallery.st:3965): yourself);
-        // ST (ControlGallery.st:3966): yourself
-        // Smalltalk: view:dispatch:
-        return run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("searchBarDemo")); ssWidgetProp(_r1, "equalChildren", true); ssWidgetProp(_r1, "spacing", 16); ssWidgetProp(_r1, "padding", "20,8,20,24"); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 6); ssWidgetProp(_r2, "rowWeight", 0); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r3, "text", "INPUT"); ssWidgetProp(_r3, "margin", "0,4"); ssWidgetProp(_r3, "fontSize", 12); ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); ssWidgetProp(_r3, "characterSpacing", 1.2); ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r3 }); ssWidgetAdd(_r2, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", "SearchBar"); ssWidgetProp(_r4, "margin", "0,4"); ssWidgetProp(_r4, "fontSize", 28); ssWidgetProp(_r4, "fontFamily", "InterBold"); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r4 }); ssWidgetAdd(_r2, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "Initiate a search. Type part of a .NET MAUI property name and press search."); ssWidgetProp(_r5, "margin", "0,4"); ssWidgetProp(_r5, "fontSize", 16); ssWidgetProp(_r5, "fontFamily", "InterRegular"); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r5 }); _r2 }); ssWidgetAdd(_r1, run { val _r6: Any? = TalkDSLWidget("TextField"); ssWidgetProp(_r6, "backgroundColor", TalkDSLSymbol("transparent")); ssWidgetFlag(_r6, "searchBar"); ssWidgetProp(_r6, "placeholder", ".NET MAUI property"); ssWidgetProp(_r6, "text", ssAsString(ssAt(model, TalkDSLSymbol("searchQuery")))); ssWidgetProp(_r6, "onChange", { `val`: Any? -> ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("setSearchQuery"), TalkDSLSymbol("value") to `val`))) }); ssWidgetProp(_r6, "onSubmit", { ssCallBlock(dispatch, TalkDSLSymbol("search")) }); ssWidgetProp(_r6, "focusKey", TalkDSLSymbol("searchQuery")); ssWidgetProp(_r6, "fontSize", 16); ssWidgetProp(_r6, "fontFamily", "InterRegular"); ssWidgetProp(_r6, "foregroundColor", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); ssWidgetProp(_r6, "placeholderColor", "{AppThemeBinding Light=#6B6682, Dark=#8C879F}"); ssWidgetProp(_r6, "rowWeight", 0); _r6 }); ssWidgetAdd(_r1, run { val _r7: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r7, "padding", "20,0"); ssWidgetProp(_r7, "margin", 8); ssWidgetProp(_r7, "cornerRadius", 24); ssWidgetProp(_r7, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); ssWidgetProp(_r7, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r7, "borderThickness", 1); ssWidgetProp(_r7, "rowWeight", 1); ssWidgetAdd(_r7, run { val _r8: Any? = TalkDSLWidget("ScrollView"); ssWidgetAdd(_r8, run { val _r9: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r9, "text", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("searchResults")), null))) ssCallBlock({ "Results appear here. Try searching for Color or Margin." }) else ssCallBlock({ ssAsString(ssAt(model, TalkDSLSymbol("searchResults"))) }))); ssWidgetProp(_r9, "padding", "0,16"); ssWidgetProp(_r9, "margin", "0,4"); ssWidgetProp(_r9, "fontSize", 16); ssWidgetProp(_r9, "fontFamily", "InterRegular"); ssWidgetProp(_r9, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r9 }); _r8 }); _r7 }); _r1 }
-    }
-}
-
-// Source: ControlGallery.st:3971
-open class SliderDemoPageApp : TalkDSLMVUApp() {
-
-    // Source: ControlGallery.st:3975
-    override fun init(): Any? {
-        // ST (ControlGallery.st:3976): ^ #{
-        // ST (ControlGallery.st:3977): #value -> 0.
-        // ST (ControlGallery.st:3978): #isDarkTheme -> false.
-        // ST (ControlGallery.st:3979): #status -> 'Light theme'
-        // ST (ControlGallery.st:3980): }
-        // Smalltalk: init
-        return ssDict(listOf(TalkDSLSymbol("value") to 0, TalkDSLSymbol("isDarkTheme") to false, TalkDSLSymbol("status") to "Light theme"))
-    }
-
-    // Source: ControlGallery.st:3984
-    override fun updateModel(msg: Any?, model: Any?): Any? {
-        // ST (ControlGallery.st:3985): rawType := msg at: #type.
-        // ST (ControlGallery.st:3986): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
-        // ST (ControlGallery.st:3987): ^ msgType match: #{
-        // ST (ControlGallery.st:3988): #setValue -> [
-        // ST (ControlGallery.st:3989): model at: #value putImmutable: (msg at: #value)
-        // ST (ControlGallery.st:3990): ].
-        // ST (ControlGallery.st:3991): #switch_Toggled -> [
-        // ST (ControlGallery.st:3992): | next dark |
-        // ST (ControlGallery.st:3993): dark := (msg at: #value) == true.
-        // ST (ControlGallery.st:3994): next := model at: #isDarkTheme putImmutable: dark.
-        // ST (ControlGallery.st:3995): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
-        // ST (ControlGallery.st:3996): ].
-        // ST (ControlGallery.st:3997): #_ -> [ model ]
-        // ST (ControlGallery.st:3998): }
-        // Smalltalk: update:model:
-        var rawType: Any? = null
-        var msgType: Any? = null
-        rawType = ssAt(msg, TalkDSLSymbol("type"))
-        msgType = (if (ssBool(ssEq(rawType, null))) ssCallBlock({ msg }) else ssCallBlock({ rawType }))
-        return ssMatch(msgType, listOf(TalkDSLSymbol("setValue") to { ssAtPutImmutable(model, TalkDSLSymbol("value"), ssAt(msg, TalkDSLSymbol("value"))) }, TalkDSLSymbol("switch_Toggled") to { var next: Any? = null; var dark: Any? = null; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); ssAtPutImmutable(next, TalkDSLSymbol("status"), (if (ssBool(dark)) ssCallBlock({ "Dark theme" }) else ssCallBlock({ "Light theme" }))) }, TalkDSLSymbol("_") to { model }))
-    }
-
-    // Source: ControlGallery.st:4003
-    override fun viewDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (ControlGallery.st:4004): ^ VerticalStack new
-        // ST (ControlGallery.st:4005): pageKey: #sliderDemo;
-        // ST (ControlGallery.st:4006): spacing: 16;
-        // ST (ControlGallery.st:4007): padding: '20,8,20,24';
-        // ST (ControlGallery.st:4008): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
-        // ST (ControlGallery.st:4009): add: (VerticalStack new
-        // ST (ControlGallery.st:4010): spacing: 6;
-        // ST (ControlGallery.st:4011): add: (Label new
-        // ST (ControlGallery.st:4012): text: 'INPUT';
-        // ST (ControlGallery.st:4013): margin: '0,4';
-        // ST (ControlGallery.st:4014): fontSize: 12;
-        // ST (ControlGallery.st:4015): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:4016): characterSpacing: 1.2;
-        // ST (ControlGallery.st:4017): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-        // ST (ControlGallery.st:4018): yourself);
-        // ST (ControlGallery.st:4019): add: (Label new
-        // ST (ControlGallery.st:4020): text: 'Slider';
-        // ST (ControlGallery.st:4021): margin: '0,4';
-        // ST (ControlGallery.st:4022): fontSize: 28;
-        // ST (ControlGallery.st:4023): fontFamily: 'InterBold';
-        // ST (ControlGallery.st:4024): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:4025): yourself);
-        // ST (ControlGallery.st:4026): add: (Label new
-        // ST (ControlGallery.st:4027): text: 'Select a number from a continuous range.';
-        // ST (ControlGallery.st:4028): margin: '0,4';
-        // ST (ControlGallery.st:4029): fontSize: 16;
-        // ST (ControlGallery.st:4030): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:4031): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:4032): yourself);
-        // ST (ControlGallery.st:4033): yourself);
-        // ST (ControlGallery.st:4034): add: (Card new
-        // ST (ControlGallery.st:4035): padding: 20;
-        // ST (ControlGallery.st:4036): margin: 8;
-        // ST (ControlGallery.st:4037): cornerRadius: 24;
-        // ST (ControlGallery.st:4038): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
-        // ST (ControlGallery.st:4039): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-        // ST (ControlGallery.st:4040): borderThickness: 1;
-        // ST (ControlGallery.st:4041): add: (VerticalStack new
-        // ST (ControlGallery.st:4042): spacing: 16;
-        // ST (ControlGallery.st:4043): verticalAlignment: #center;
-        // ST (ControlGallery.st:4044): add: (Slider new
-        // ST (ControlGallery.st:4045): value: (model at: #value);
-        // ST (ControlGallery.st:4046): min: 0;
-        // ST (ControlGallery.st:4047): max: 100;
-        // ST (ControlGallery.st:4048): sliderKey: #value;
-        // ST (ControlGallery.st:4049): onChange: [ :val | dispatch value: #{ #type -> #setValue. #value -> val } ];
-        // ST (ControlGallery.st:4050): foregroundColor: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-        // ST (ControlGallery.st:4051): yourself);
-        // ST (ControlGallery.st:4052): add: (Label new
-        // ST (ControlGallery.st:4053): text: ('Slider value is ', ((model at: #value) asFixed1));
-        // ST (ControlGallery.st:4054): margin: '0,4';
-        // ST (ControlGallery.st:4055): alignment: #center;
-        // ST (ControlGallery.st:4056): fontSize: 18;
-        // ST (ControlGallery.st:4057): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:4058): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:4059): yourself);
-        // ST (ControlGallery.st:4060): yourself);
-        // ST (ControlGallery.st:4061): yourself);
-        // ST (ControlGallery.st:4062): yourself
-        // Smalltalk: view:dispatch:
-        return run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("sliderDemo")); ssWidgetProp(_r1, "spacing", 16); ssWidgetProp(_r1, "padding", "20,8,20,24"); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 6); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r3, "text", "INPUT"); ssWidgetProp(_r3, "margin", "0,4"); ssWidgetProp(_r3, "fontSize", 12); ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); ssWidgetProp(_r3, "characterSpacing", 1.2); ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r3 }); ssWidgetAdd(_r2, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", "Slider"); ssWidgetProp(_r4, "margin", "0,4"); ssWidgetProp(_r4, "fontSize", 28); ssWidgetProp(_r4, "fontFamily", "InterBold"); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r4 }); ssWidgetAdd(_r2, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "Select a number from a continuous range."); ssWidgetProp(_r5, "margin", "0,4"); ssWidgetProp(_r5, "fontSize", 16); ssWidgetProp(_r5, "fontFamily", "InterRegular"); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r5 }); _r2 }); ssWidgetAdd(_r1, run { val _r6: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r6, "padding", 20); ssWidgetProp(_r6, "margin", 8); ssWidgetProp(_r6, "cornerRadius", 24); ssWidgetProp(_r6, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); ssWidgetProp(_r6, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r6, "borderThickness", 1); ssWidgetAdd(_r6, run { val _r7: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r7, "spacing", 16); ssWidgetProp(_r7, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetAdd(_r7, run { val _r8: Any? = TalkDSLWidget("Slider"); ssWidgetProp(_r8, "value", ssAt(model, TalkDSLSymbol("value"))); ssWidgetProp(_r8, "min", 0); ssWidgetProp(_r8, "max", 100); ssWidgetProp(_r8, "sliderKey", TalkDSLSymbol("value")); ssWidgetProp(_r8, "onChange", { `val`: Any? -> ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("setValue"), TalkDSLSymbol("value") to `val`))) }); ssWidgetProp(_r8, "foregroundColor", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r8 }); ssWidgetAdd(_r7, run { val _r9: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r9, "text", ssConcat("Slider value is ", ssAsFixed1(ssAt(model, TalkDSLSymbol("value"))))); ssWidgetProp(_r9, "margin", "0,4"); ssWidgetProp(_r9, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r9, "fontSize", 18); ssWidgetProp(_r9, "fontFamily", "InterSemiBold"); ssWidgetProp(_r9, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r9 }); _r7 }); _r6 }); _r1 }
-    }
-}
-
-// Source: ControlGallery.st:4067
-open class StackLayoutDemoPageApp : TalkDSLMVUApp() {
-
-    // Source: ControlGallery.st:4071
-    override fun init(): Any? {
-        // ST (ControlGallery.st:4072): ^ #{
-        // ST (ControlGallery.st:4073): #isDarkTheme -> false.
-        // ST (ControlGallery.st:4074): #status -> 'Light theme'
-        // ST (ControlGallery.st:4075): }
-        // Smalltalk: init
-        return ssDict(listOf(TalkDSLSymbol("isDarkTheme") to false, TalkDSLSymbol("status") to "Light theme"))
-    }
-
-    // Source: ControlGallery.st:4079
-    override fun updateModel(msg: Any?, model: Any?): Any? {
-        // ST (ControlGallery.st:4080): rawType := msg at: #type.
-        // ST (ControlGallery.st:4081): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
-        // ST (ControlGallery.st:4082): ^ msgType match: #{
-        // ST (ControlGallery.st:4083): #switch_Toggled -> [
-        // ST (ControlGallery.st:4084): | next dark |
-        // ST (ControlGallery.st:4085): dark := (msg at: #value) == true.
-        // ST (ControlGallery.st:4086): next := model at: #isDarkTheme putImmutable: dark.
-        // ST (ControlGallery.st:4087): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
-        // ST (ControlGallery.st:4088): ].
-        // ST (ControlGallery.st:4089): #_ -> [ model ]
-        // ST (ControlGallery.st:4090): }
-        // Smalltalk: update:model:
-        var rawType: Any? = null
-        var msgType: Any? = null
-        rawType = ssAt(msg, TalkDSLSymbol("type"))
-        msgType = (if (ssBool(ssEq(rawType, null))) ssCallBlock({ msg }) else ssCallBlock({ rawType }))
-        return ssMatch(msgType, listOf(TalkDSLSymbol("switch_Toggled") to { var next: Any? = null; var dark: Any? = null; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); ssAtPutImmutable(next, TalkDSLSymbol("status"), (if (ssBool(dark)) ssCallBlock({ "Dark theme" }) else ssCallBlock({ "Light theme" }))) }, TalkDSLSymbol("_") to { model }))
-    }
-
-    // Source: ControlGallery.st:4095
-    override fun viewDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (ControlGallery.st:4096): ^ VerticalStack new
-        // ST (ControlGallery.st:4097): pageKey: #stackLayoutDemo;
-        // ST (ControlGallery.st:4098): equalChildren: true;
-        // ST (ControlGallery.st:4099): spacing: 16;
-        // ST (ControlGallery.st:4100): padding: '20,8,20,24';
-        // ST (ControlGallery.st:4101): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
-        // ST (ControlGallery.st:4102): add: (VerticalStack new
-        // ST (ControlGallery.st:4103): spacing: 6;
-        // ST (ControlGallery.st:4104): rowWeight: 0;
-        // ST (ControlGallery.st:4105): add: (Label new
-        // ST (ControlGallery.st:4106): text: 'LAYOUTS';
-        // ST (ControlGallery.st:4107): margin: '0,4';
-        // ST (ControlGallery.st:4108): fontSize: 12;
-        // ST (ControlGallery.st:4109): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:4110): characterSpacing: 1.2;
-        // ST (ControlGallery.st:4111): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-        // ST (ControlGallery.st:4112): yourself);
-        // ST (ControlGallery.st:4113): add: (Label new
-        // ST (ControlGallery.st:4114): text: 'StackLayout';
-        // ST (ControlGallery.st:4115): margin: '0,4';
-        // ST (ControlGallery.st:4116): fontSize: 28;
-        // ST (ControlGallery.st:4117): fontFamily: 'InterBold';
-        // ST (ControlGallery.st:4118): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:4119): yourself);
-        // ST (ControlGallery.st:4120): add: (Label new
-        // ST (ControlGallery.st:4121): text: 'Arrange children sequentially, vertically or horizontally.';
-        // ST (ControlGallery.st:4122): margin: '0,4';
-        // ST (ControlGallery.st:4123): fontSize: 16;
-        // ST (ControlGallery.st:4124): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:4125): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:4126): yourself);
-        // ST (ControlGallery.st:4127): yourself);
-        // ST (ControlGallery.st:4128): add: (Card new
-        // ST (ControlGallery.st:4129): padding: 20;
-        // ST (ControlGallery.st:4130): margin: 8;
-        // ST (ControlGallery.st:4131): cornerRadius: 24;
-        // ST (ControlGallery.st:4132): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
-        // ST (ControlGallery.st:4133): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-        // ST (ControlGallery.st:4134): borderThickness: 1;
-        // ST (ControlGallery.st:4135): rowWeight: 1;
-        // ST (ControlGallery.st:4136): add: (VerticalStack new
-        // ST (ControlGallery.st:4137): equalChildren: true;
-        // ST (ControlGallery.st:4138): spacing: 8;
-        // ST (ControlGallery.st:4139): add: (VerticalStack new
-        // ST (ControlGallery.st:4140): spacing: 6;
-        // ST (ControlGallery.st:4141): rowWeight: 0;
-        // ST (ControlGallery.st:4142): add: (Label new
-        // ST (ControlGallery.st:4143): text: 'VerticalStackLayout';
-        // ST (ControlGallery.st:4144): margin: '0,4';
-        // ST (ControlGallery.st:4145): alignment: #start;
+        // ST (ControlGallery.st:4119): ^ VerticalStack new
+        // ST (ControlGallery.st:4120): pageKey: #searchBarDemo;
+        // ST (ControlGallery.st:4121): equalChildren: true;
+        // ST (ControlGallery.st:4122): spacing: 16;
+        // ST (ControlGallery.st:4123): padding: '20,8,20,24';
+        // ST (ControlGallery.st:4124): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
+        // ST (ControlGallery.st:4125): add: (VerticalStack new
+        // ST (ControlGallery.st:4126): spacing: 6;
+        // ST (ControlGallery.st:4127): rowWeight: 0;
+        // ST (ControlGallery.st:4128): add: (Label new
+        // ST (ControlGallery.st:4129): text: 'INPUT';
+        // ST (ControlGallery.st:4130): margin: '0,4';
+        // ST (ControlGallery.st:4131): fontSize: 12;
+        // ST (ControlGallery.st:4132): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:4133): characterSpacing: 1.2;
+        // ST (ControlGallery.st:4134): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (ControlGallery.st:4135): yourself);
+        // ST (ControlGallery.st:4136): add: (Label new
+        // ST (ControlGallery.st:4137): text: 'SearchBar';
+        // ST (ControlGallery.st:4138): margin: '0,4';
+        // ST (ControlGallery.st:4139): fontSize: 28;
+        // ST (ControlGallery.st:4140): fontFamily: 'InterBold';
+        // ST (ControlGallery.st:4141): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:4142): yourself);
+        // ST (ControlGallery.st:4143): add: (Label new
+        // ST (ControlGallery.st:4144): text: 'Initiate a search. Type part of a .NET MAUI property name and press search.';
+        // ST (ControlGallery.st:4145): margin: '0,4';
         // ST (ControlGallery.st:4146): fontSize: 16;
         // ST (ControlGallery.st:4147): fontFamily: 'InterRegular';
         // ST (ControlGallery.st:4148): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
         // ST (ControlGallery.st:4149): yourself);
-        // ST (ControlGallery.st:4150): add: (Label new
-        // ST (ControlGallery.st:4151): text: 'stacks its children';
-        // ST (ControlGallery.st:4152): margin: '0,4';
-        // ST (ControlGallery.st:4153): alignment: #center;
-        // ST (ControlGallery.st:4154): fontSize: 16;
-        // ST (ControlGallery.st:4155): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:4156): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:4157): yourself);
-        // ST (ControlGallery.st:4158): add: (Label new
-        // ST (ControlGallery.st:4159): text: 'vertically.';
-        // ST (ControlGallery.st:4160): margin: '0,4';
-        // ST (ControlGallery.st:4161): alignment: #end;
-        // ST (ControlGallery.st:4162): fontSize: 16;
-        // ST (ControlGallery.st:4163): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:4164): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:4165): yourself);
-        // ST (ControlGallery.st:4166): add: (Label new
-        // ST (ControlGallery.st:4167): text: 'HorizontalOptions controls';
-        // ST (ControlGallery.st:4168): margin: '0,4';
-        // ST (ControlGallery.st:4169): alignment: #start;
-        // ST (ControlGallery.st:4170): fontSize: 16;
-        // ST (ControlGallery.st:4171): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:4172): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:4173): yourself);
+        // ST (ControlGallery.st:4150): yourself);
+        // ST (ControlGallery.st:4151): add: (TextField new
+        // ST (ControlGallery.st:4152): backgroundColor: #transparent;
+        // ST (ControlGallery.st:4153): searchBar;
+        // ST (ControlGallery.st:4154): placeholder: '.NET MAUI property';
+        // ST (ControlGallery.st:4155): text: (model at: #searchQuery) asString;
+        // ST (ControlGallery.st:4156): onChange: [ :val | dispatch value: #{ #type -> #setSearchQuery. #value -> val } ];
+        // ST (ControlGallery.st:4157): onSubmit: [ dispatch value: #search ];
+        // ST (ControlGallery.st:4158): focusKey: #searchQuery;
+        // ST (ControlGallery.st:4159): fontSize: 16;
+        // ST (ControlGallery.st:4160): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:4161): foregroundColor: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
+        // ST (ControlGallery.st:4162): placeholderColor: '{AppThemeBinding Light=#6B6682, Dark=#8C879F}';
+        // ST (ControlGallery.st:4163): rowWeight: 0;
+        // ST (ControlGallery.st:4164): yourself);
+        // ST (ControlGallery.st:4165): add: (Card new
+        // ST (ControlGallery.st:4166): padding: '20,0';
+        // ST (ControlGallery.st:4167): margin: 8;
+        // ST (ControlGallery.st:4168): cornerRadius: 24;
+        // ST (ControlGallery.st:4169): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
+        // ST (ControlGallery.st:4170): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (ControlGallery.st:4171): borderThickness: 1;
+        // ST (ControlGallery.st:4172): rowWeight: 1;
+        // ST (ControlGallery.st:4173): add: (ScrollView new
         // ST (ControlGallery.st:4174): add: (Label new
-        // ST (ControlGallery.st:4175): text: 'their cross-axis alignment.';
-        // ST (ControlGallery.st:4176): margin: '0,4';
-        // ST (ControlGallery.st:4177): alignment: #end;
+        // ST (ControlGallery.st:4175): text: (((model at: #searchResults) == nil) ifTrue: [ 'Results appear here. Try searching for Color or Margin.' ] ifFalse: [ (model at: #searchResults) asString ]);
+        // ST (ControlGallery.st:4176): padding: '0,16';
+        // ST (ControlGallery.st:4177): margin: '0,4';
         // ST (ControlGallery.st:4178): fontSize: 16;
         // ST (ControlGallery.st:4179): fontFamily: 'InterRegular';
         // ST (ControlGallery.st:4180): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
         // ST (ControlGallery.st:4181): yourself);
         // ST (ControlGallery.st:4182): yourself);
-        // ST (ControlGallery.st:4183): add: (Label new
-        // ST (ControlGallery.st:4184): text: 'A Grid star row fills the remaining space. Stack layouts arrange children sequentially without expansion options.';
-        // ST (ControlGallery.st:4185): margin: '0,4';
-        // ST (ControlGallery.st:4186): verticalAlignment: #center;
-        // ST (ControlGallery.st:4187): fontSize: 16;
-        // ST (ControlGallery.st:4188): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:4189): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:4190): ; rowWeight: 1; yourself);
-        // ST (ControlGallery.st:4191): add: (HorizontalStack new
-        // ST (ControlGallery.st:4192): spacing: 6;
-        // ST (ControlGallery.st:4193): rowWeight: 0;
-        // ST (ControlGallery.st:4194): add: (Label new
-        // ST (ControlGallery.st:4195): text: 'Stacking';
-        // ST (ControlGallery.st:4196): margin: '0,4';
-        // ST (ControlGallery.st:4197): fontSize: 16;
-        // ST (ControlGallery.st:4198): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:4199): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:4200): yourself);
-        // ST (ControlGallery.st:4201): add: (Label new
-        // ST (ControlGallery.st:4202): text: 'can also be';
-        // ST (ControlGallery.st:4203): margin: '0,4';
-        // ST (ControlGallery.st:4204): fontSize: 16;
-        // ST (ControlGallery.st:4205): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:4206): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:4207): yourself);
-        // ST (ControlGallery.st:4208): add: (Label new
-        // ST (ControlGallery.st:4209): text: 'horizontal.';
-        // ST (ControlGallery.st:4210): margin: '0,4';
-        // ST (ControlGallery.st:4211): fontSize: 16;
-        // ST (ControlGallery.st:4212): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:4213): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:4214): yourself);
-        // ST (ControlGallery.st:4215): yourself);
-        // ST (ControlGallery.st:4216): yourself);
-        // ST (ControlGallery.st:4217): yourself);
-        // ST (ControlGallery.st:4218): yourself
+        // ST (ControlGallery.st:4183): yourself);
+        // ST (ControlGallery.st:4184): yourself
         // Smalltalk: view:dispatch:
-        return run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("stackLayoutDemo")); ssWidgetProp(_r1, "equalChildren", true); ssWidgetProp(_r1, "spacing", 16); ssWidgetProp(_r1, "padding", "20,8,20,24"); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 6); ssWidgetProp(_r2, "rowWeight", 0); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r3, "text", "LAYOUTS"); ssWidgetProp(_r3, "margin", "0,4"); ssWidgetProp(_r3, "fontSize", 12); ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); ssWidgetProp(_r3, "characterSpacing", 1.2); ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r3 }); ssWidgetAdd(_r2, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", "StackLayout"); ssWidgetProp(_r4, "margin", "0,4"); ssWidgetProp(_r4, "fontSize", 28); ssWidgetProp(_r4, "fontFamily", "InterBold"); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r4 }); ssWidgetAdd(_r2, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "Arrange children sequentially, vertically or horizontally."); ssWidgetProp(_r5, "margin", "0,4"); ssWidgetProp(_r5, "fontSize", 16); ssWidgetProp(_r5, "fontFamily", "InterRegular"); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r5 }); _r2 }); ssWidgetAdd(_r1, run { val _r6: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r6, "padding", 20); ssWidgetProp(_r6, "margin", 8); ssWidgetProp(_r6, "cornerRadius", 24); ssWidgetProp(_r6, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); ssWidgetProp(_r6, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r6, "borderThickness", 1); ssWidgetProp(_r6, "rowWeight", 1); ssWidgetAdd(_r6, run { val _r7: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r7, "equalChildren", true); ssWidgetProp(_r7, "spacing", 8); ssWidgetAdd(_r7, run { val _r8: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r8, "spacing", 6); ssWidgetProp(_r8, "rowWeight", 0); ssWidgetAdd(_r8, run { val _r9: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r9, "text", "VerticalStackLayout"); ssWidgetProp(_r9, "margin", "0,4"); ssWidgetProp(_r9, "alignment", TalkDSLSymbol("start")); ssWidgetProp(_r9, "fontSize", 16); ssWidgetProp(_r9, "fontFamily", "InterRegular"); ssWidgetProp(_r9, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r9 }); ssWidgetAdd(_r8, run { val _r10: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r10, "text", "stacks its children"); ssWidgetProp(_r10, "margin", "0,4"); ssWidgetProp(_r10, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r10, "fontSize", 16); ssWidgetProp(_r10, "fontFamily", "InterRegular"); ssWidgetProp(_r10, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r10 }); ssWidgetAdd(_r8, run { val _r11: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r11, "text", "vertically."); ssWidgetProp(_r11, "margin", "0,4"); ssWidgetProp(_r11, "alignment", TalkDSLSymbol("end")); ssWidgetProp(_r11, "fontSize", 16); ssWidgetProp(_r11, "fontFamily", "InterRegular"); ssWidgetProp(_r11, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r11 }); ssWidgetAdd(_r8, run { val _r12: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r12, "text", "HorizontalOptions controls"); ssWidgetProp(_r12, "margin", "0,4"); ssWidgetProp(_r12, "alignment", TalkDSLSymbol("start")); ssWidgetProp(_r12, "fontSize", 16); ssWidgetProp(_r12, "fontFamily", "InterRegular"); ssWidgetProp(_r12, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r12 }); ssWidgetAdd(_r8, run { val _r13: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r13, "text", "their cross-axis alignment."); ssWidgetProp(_r13, "margin", "0,4"); ssWidgetProp(_r13, "alignment", TalkDSLSymbol("end")); ssWidgetProp(_r13, "fontSize", 16); ssWidgetProp(_r13, "fontFamily", "InterRegular"); ssWidgetProp(_r13, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r13 }); _r8 }); ssWidgetAdd(_r7, run { val _r14: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r14, "text", "A Grid star row fills the remaining space. Stack layouts arrange children sequentially without expansion options."); ssWidgetProp(_r14, "margin", "0,4"); ssWidgetProp(_r14, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetProp(_r14, "fontSize", 16); ssWidgetProp(_r14, "fontFamily", "InterRegular"); ssWidgetProp(_r14, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); ssSend(_r14, ""); ssWidgetProp(_r14, "rowWeight", 1); _r14 }); ssWidgetAdd(_r7, run { val _r15: Any? = TalkDSLWidget("HorizontalStack"); ssWidgetProp(_r15, "spacing", 6); ssWidgetProp(_r15, "rowWeight", 0); ssWidgetAdd(_r15, run { val _r16: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r16, "text", "Stacking"); ssWidgetProp(_r16, "margin", "0,4"); ssWidgetProp(_r16, "fontSize", 16); ssWidgetProp(_r16, "fontFamily", "InterRegular"); ssWidgetProp(_r16, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r16 }); ssWidgetAdd(_r15, run { val _r17: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r17, "text", "can also be"); ssWidgetProp(_r17, "margin", "0,4"); ssWidgetProp(_r17, "fontSize", 16); ssWidgetProp(_r17, "fontFamily", "InterRegular"); ssWidgetProp(_r17, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r17 }); ssWidgetAdd(_r15, run { val _r18: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r18, "text", "horizontal."); ssWidgetProp(_r18, "margin", "0,4"); ssWidgetProp(_r18, "fontSize", 16); ssWidgetProp(_r18, "fontFamily", "InterRegular"); ssWidgetProp(_r18, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r18 }); _r15 }); _r7 }); _r6 }); _r1 }
+        return run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("searchBarDemo")); ssWidgetProp(_r1, "equalChildren", true); ssWidgetProp(_r1, "spacing", 16); ssWidgetProp(_r1, "padding", "20,8,20,24"); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 6); ssWidgetProp(_r2, "rowWeight", 0); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r3, "text", "INPUT"); ssWidgetProp(_r3, "margin", "0,4"); ssWidgetProp(_r3, "fontSize", 12); ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); ssWidgetProp(_r3, "characterSpacing", 1.2); ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r3 }); ssWidgetAdd(_r2, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", "SearchBar"); ssWidgetProp(_r4, "margin", "0,4"); ssWidgetProp(_r4, "fontSize", 28); ssWidgetProp(_r4, "fontFamily", "InterBold"); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r4 }); ssWidgetAdd(_r2, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "Initiate a search. Type part of a .NET MAUI property name and press search."); ssWidgetProp(_r5, "margin", "0,4"); ssWidgetProp(_r5, "fontSize", 16); ssWidgetProp(_r5, "fontFamily", "InterRegular"); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r5 }); _r2 }); ssWidgetAdd(_r1, run { val _r6: Any? = TalkDSLWidget("TextField"); ssWidgetProp(_r6, "backgroundColor", TalkDSLSymbol("transparent")); ssWidgetFlag(_r6, "searchBar"); ssWidgetProp(_r6, "placeholder", ".NET MAUI property"); ssWidgetProp(_r6, "text", ssAsString(ssAt(model, TalkDSLSymbol("searchQuery")))); ssWidgetProp(_r6, "onChange", { `val`: Any? -> ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("setSearchQuery"), TalkDSLSymbol("value") to `val`))) }); ssWidgetProp(_r6, "onSubmit", { ssCallBlock(dispatch, TalkDSLSymbol("search")) }); ssWidgetProp(_r6, "focusKey", TalkDSLSymbol("searchQuery")); ssWidgetProp(_r6, "fontSize", 16); ssWidgetProp(_r6, "fontFamily", "InterRegular"); ssWidgetProp(_r6, "foregroundColor", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); ssWidgetProp(_r6, "placeholderColor", "{AppThemeBinding Light=#6B6682, Dark=#8C879F}"); ssWidgetProp(_r6, "rowWeight", 0); _r6 }); ssWidgetAdd(_r1, run { val _r7: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r7, "padding", "20,0"); ssWidgetProp(_r7, "margin", 8); ssWidgetProp(_r7, "cornerRadius", 24); ssWidgetProp(_r7, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); ssWidgetProp(_r7, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r7, "borderThickness", 1); ssWidgetProp(_r7, "rowWeight", 1); ssWidgetAdd(_r7, run { val _r8: Any? = TalkDSLWidget("ScrollView"); ssWidgetAdd(_r8, run { val _r9: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r9, "text", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("searchResults")), null))) ssCallBlock({ "Results appear here. Try searching for Color or Margin." }) else ssCallBlock({ ssAsString(ssAt(model, TalkDSLSymbol("searchResults"))) }))); ssWidgetProp(_r9, "padding", "0,16"); ssWidgetProp(_r9, "margin", "0,4"); ssWidgetProp(_r9, "fontSize", 16); ssWidgetProp(_r9, "fontFamily", "InterRegular"); ssWidgetProp(_r9, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r9 }); _r8 }); _r7 }); _r1 }
     }
 }
 
-// Source: ControlGallery.st:4223
-open class StepperDemoPageApp : TalkDSLMVUApp() {
+// Source: ControlGallery.st:4189
+open class SliderDemoPageApp : TalkDSLMVUApp() {
 
-    // Source: ControlGallery.st:4227
+    // Source: ControlGallery.st:4193
     override fun init(): Any? {
-        // ST (ControlGallery.st:4228): ^ #{
-        // ST (ControlGallery.st:4229): #value -> 0.
-        // ST (ControlGallery.st:4230): #isDarkTheme -> false.
-        // ST (ControlGallery.st:4231): #status -> 'Light theme'
-        // ST (ControlGallery.st:4232): }
+        // ST (ControlGallery.st:4194): ^ #{
+        // ST (ControlGallery.st:4195): #value -> 0.
+        // ST (ControlGallery.st:4196): #isDarkTheme -> false.
+        // ST (ControlGallery.st:4197): #status -> 'Light theme'
+        // ST (ControlGallery.st:4198): }
         // Smalltalk: init
         return ssDict(listOf(TalkDSLSymbol("value") to 0, TalkDSLSymbol("isDarkTheme") to false, TalkDSLSymbol("status") to "Light theme"))
     }
 
-    // Source: ControlGallery.st:4236
+    // Source: ControlGallery.st:4202
     override fun updateModel(msg: Any?, model: Any?): Any? {
-        // ST (ControlGallery.st:4237): rawType := msg at: #type.
-        // ST (ControlGallery.st:4238): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
-        // ST (ControlGallery.st:4239): ^ msgType match: #{
-        // ST (ControlGallery.st:4240): #setValue -> [
-        // ST (ControlGallery.st:4241): model at: #value putImmutable: (msg at: #value)
-        // ST (ControlGallery.st:4242): ].
-        // ST (ControlGallery.st:4243): #switch_Toggled -> [
-        // ST (ControlGallery.st:4244): | next dark |
-        // ST (ControlGallery.st:4245): dark := (msg at: #value) == true.
-        // ST (ControlGallery.st:4246): next := model at: #isDarkTheme putImmutable: dark.
-        // ST (ControlGallery.st:4247): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
-        // ST (ControlGallery.st:4248): ].
-        // ST (ControlGallery.st:4249): #_ -> [ model ]
-        // ST (ControlGallery.st:4250): }
+        // ST (ControlGallery.st:4203): rawType := msg at: #type.
+        // ST (ControlGallery.st:4204): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
+        // ST (ControlGallery.st:4205): ^ msgType match: #{
+        // ST (ControlGallery.st:4206): #setValue -> [
+        // ST (ControlGallery.st:4207): model at: #value putImmutable: (msg at: #value)
+        // ST (ControlGallery.st:4208): ].
+        // ST (ControlGallery.st:4209): #switch_Toggled -> [
+        // ST (ControlGallery.st:4210): | next dark |
+        // ST (ControlGallery.st:4211): dark := (msg at: #value) == true.
+        // ST (ControlGallery.st:4212): next := model at: #isDarkTheme putImmutable: dark.
+        // ST (ControlGallery.st:4213): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
+        // ST (ControlGallery.st:4214): ].
+        // ST (ControlGallery.st:4215): #_ -> [ model ]
+        // ST (ControlGallery.st:4216): }
         // Smalltalk: update:model:
         var rawType: Any? = null
         var msgType: Any? = null
@@ -6197,100 +6272,98 @@ open class StepperDemoPageApp : TalkDSLMVUApp() {
         return ssMatch(msgType, listOf(TalkDSLSymbol("setValue") to { ssAtPutImmutable(model, TalkDSLSymbol("value"), ssAt(msg, TalkDSLSymbol("value"))) }, TalkDSLSymbol("switch_Toggled") to { var next: Any? = null; var dark: Any? = null; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); ssAtPutImmutable(next, TalkDSLSymbol("status"), (if (ssBool(dark)) ssCallBlock({ "Dark theme" }) else ssCallBlock({ "Light theme" }))) }, TalkDSLSymbol("_") to { model }))
     }
 
-    // Source: ControlGallery.st:4255
+    // Source: ControlGallery.st:4221
     override fun viewDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (ControlGallery.st:4256): ^ VerticalStack new
-        // ST (ControlGallery.st:4257): pageKey: #stepperDemo;
-        // ST (ControlGallery.st:4258): spacing: 16;
-        // ST (ControlGallery.st:4259): padding: '20,8,20,24';
-        // ST (ControlGallery.st:4260): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
-        // ST (ControlGallery.st:4261): add: (VerticalStack new
-        // ST (ControlGallery.st:4262): spacing: 6;
-        // ST (ControlGallery.st:4263): add: (Label new
-        // ST (ControlGallery.st:4264): text: 'INPUT';
-        // ST (ControlGallery.st:4265): margin: '0,4';
-        // ST (ControlGallery.st:4266): fontSize: 12;
-        // ST (ControlGallery.st:4267): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:4268): characterSpacing: 1.2;
-        // ST (ControlGallery.st:4269): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-        // ST (ControlGallery.st:4270): yourself);
-        // ST (ControlGallery.st:4271): add: (Label new
-        // ST (ControlGallery.st:4272): text: 'Stepper';
-        // ST (ControlGallery.st:4273): margin: '0,4';
-        // ST (ControlGallery.st:4274): fontSize: 28;
-        // ST (ControlGallery.st:4275): fontFamily: 'InterBold';
+        // ST (ControlGallery.st:4222): ^ VerticalStack new
+        // ST (ControlGallery.st:4223): pageKey: #sliderDemo;
+        // ST (ControlGallery.st:4224): spacing: 16;
+        // ST (ControlGallery.st:4225): padding: '20,8,20,24';
+        // ST (ControlGallery.st:4226): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
+        // ST (ControlGallery.st:4227): add: (VerticalStack new
+        // ST (ControlGallery.st:4228): spacing: 6;
+        // ST (ControlGallery.st:4229): add: (Label new
+        // ST (ControlGallery.st:4230): text: 'INPUT';
+        // ST (ControlGallery.st:4231): margin: '0,4';
+        // ST (ControlGallery.st:4232): fontSize: 12;
+        // ST (ControlGallery.st:4233): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:4234): characterSpacing: 1.2;
+        // ST (ControlGallery.st:4235): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (ControlGallery.st:4236): yourself);
+        // ST (ControlGallery.st:4237): add: (Label new
+        // ST (ControlGallery.st:4238): text: 'Slider';
+        // ST (ControlGallery.st:4239): margin: '0,4';
+        // ST (ControlGallery.st:4240): fontSize: 28;
+        // ST (ControlGallery.st:4241): fontFamily: 'InterBold';
+        // ST (ControlGallery.st:4242): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:4243): yourself);
+        // ST (ControlGallery.st:4244): add: (Label new
+        // ST (ControlGallery.st:4245): text: 'Select a number from a continuous range.';
+        // ST (ControlGallery.st:4246): margin: '0,4';
+        // ST (ControlGallery.st:4247): fontSize: 16;
+        // ST (ControlGallery.st:4248): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:4249): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:4250): yourself);
+        // ST (ControlGallery.st:4251): yourself);
+        // ST (ControlGallery.st:4252): add: (Card new
+        // ST (ControlGallery.st:4253): padding: 20;
+        // ST (ControlGallery.st:4254): margin: 8;
+        // ST (ControlGallery.st:4255): cornerRadius: 24;
+        // ST (ControlGallery.st:4256): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
+        // ST (ControlGallery.st:4257): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (ControlGallery.st:4258): borderThickness: 1;
+        // ST (ControlGallery.st:4259): add: (VerticalStack new
+        // ST (ControlGallery.st:4260): spacing: 16;
+        // ST (ControlGallery.st:4261): verticalAlignment: #center;
+        // ST (ControlGallery.st:4262): add: (Slider new
+        // ST (ControlGallery.st:4263): value: (model at: #value);
+        // ST (ControlGallery.st:4264): min: 0;
+        // ST (ControlGallery.st:4265): max: 100;
+        // ST (ControlGallery.st:4266): sliderKey: #value;
+        // ST (ControlGallery.st:4267): onChange: [ :val | dispatch value: #{ #type -> #setValue. #value -> val } ];
+        // ST (ControlGallery.st:4268): foregroundColor: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (ControlGallery.st:4269): yourself);
+        // ST (ControlGallery.st:4270): add: (Label new
+        // ST (ControlGallery.st:4271): text: ('Slider value is ', ((model at: #value) asFixed1));
+        // ST (ControlGallery.st:4272): margin: '0,4';
+        // ST (ControlGallery.st:4273): alignment: #center;
+        // ST (ControlGallery.st:4274): fontSize: 18;
+        // ST (ControlGallery.st:4275): fontFamily: 'InterSemiBold';
         // ST (ControlGallery.st:4276): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
         // ST (ControlGallery.st:4277): yourself);
-        // ST (ControlGallery.st:4278): add: (Label new
-        // ST (ControlGallery.st:4279): text: 'Select a number from discrete increments.';
-        // ST (ControlGallery.st:4280): margin: '0,4';
-        // ST (ControlGallery.st:4281): fontSize: 16;
-        // ST (ControlGallery.st:4282): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:4283): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:4284): yourself);
-        // ST (ControlGallery.st:4285): yourself);
-        // ST (ControlGallery.st:4286): add: (Card new
-        // ST (ControlGallery.st:4287): padding: 20;
-        // ST (ControlGallery.st:4288): margin: 8;
-        // ST (ControlGallery.st:4289): cornerRadius: 24;
-        // ST (ControlGallery.st:4290): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
-        // ST (ControlGallery.st:4291): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-        // ST (ControlGallery.st:4292): borderThickness: 1;
-        // ST (ControlGallery.st:4293): add: (VerticalStack new
-        // ST (ControlGallery.st:4294): spacing: 16;
-        // ST (ControlGallery.st:4295): verticalAlignment: #center;
-        // ST (ControlGallery.st:4296): add: (Stepper new
-        // ST (ControlGallery.st:4297): value: (model at: #value);
-        // ST (ControlGallery.st:4298): alignment: #center;
-        // ST (ControlGallery.st:4299): min: 0;
-        // ST (ControlGallery.st:4300): max: 10;
-        // ST (ControlGallery.st:4301): increment: 0.1;
-        // ST (ControlGallery.st:4302): onChange: [ :val | dispatch value: #{ #type -> #setValue. #value -> val } ];
-        // ST (ControlGallery.st:4303): yourself);
-        // ST (ControlGallery.st:4304): add: (Label new
-        // ST (ControlGallery.st:4305): text: ('Stepper value is ', ((model at: #value) asFixed1));
-        // ST (ControlGallery.st:4306): margin: '0,4';
-        // ST (ControlGallery.st:4307): alignment: #center;
-        // ST (ControlGallery.st:4308): fontSize: 18;
-        // ST (ControlGallery.st:4309): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:4310): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:4311): yourself);
-        // ST (ControlGallery.st:4312): yourself);
-        // ST (ControlGallery.st:4313): yourself);
-        // ST (ControlGallery.st:4314): yourself
+        // ST (ControlGallery.st:4278): yourself);
+        // ST (ControlGallery.st:4279): yourself);
+        // ST (ControlGallery.st:4280): yourself
         // Smalltalk: view:dispatch:
-        return run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("stepperDemo")); ssWidgetProp(_r1, "spacing", 16); ssWidgetProp(_r1, "padding", "20,8,20,24"); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 6); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r3, "text", "INPUT"); ssWidgetProp(_r3, "margin", "0,4"); ssWidgetProp(_r3, "fontSize", 12); ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); ssWidgetProp(_r3, "characterSpacing", 1.2); ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r3 }); ssWidgetAdd(_r2, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", "Stepper"); ssWidgetProp(_r4, "margin", "0,4"); ssWidgetProp(_r4, "fontSize", 28); ssWidgetProp(_r4, "fontFamily", "InterBold"); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r4 }); ssWidgetAdd(_r2, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "Select a number from discrete increments."); ssWidgetProp(_r5, "margin", "0,4"); ssWidgetProp(_r5, "fontSize", 16); ssWidgetProp(_r5, "fontFamily", "InterRegular"); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r5 }); _r2 }); ssWidgetAdd(_r1, run { val _r6: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r6, "padding", 20); ssWidgetProp(_r6, "margin", 8); ssWidgetProp(_r6, "cornerRadius", 24); ssWidgetProp(_r6, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); ssWidgetProp(_r6, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r6, "borderThickness", 1); ssWidgetAdd(_r6, run { val _r7: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r7, "spacing", 16); ssWidgetProp(_r7, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetAdd(_r7, run { val _r8: Any? = TalkDSLWidget("Stepper"); ssWidgetProp(_r8, "value", ssAt(model, TalkDSLSymbol("value"))); ssWidgetProp(_r8, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r8, "min", 0); ssWidgetProp(_r8, "max", 10); ssWidgetProp(_r8, "increment", 0.1); ssWidgetProp(_r8, "onChange", { `val`: Any? -> ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("setValue"), TalkDSLSymbol("value") to `val`))) }); _r8 }); ssWidgetAdd(_r7, run { val _r9: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r9, "text", ssConcat("Stepper value is ", ssAsFixed1(ssAt(model, TalkDSLSymbol("value"))))); ssWidgetProp(_r9, "margin", "0,4"); ssWidgetProp(_r9, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r9, "fontSize", 18); ssWidgetProp(_r9, "fontFamily", "InterSemiBold"); ssWidgetProp(_r9, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r9 }); _r7 }); _r6 }); _r1 }
+        return run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("sliderDemo")); ssWidgetProp(_r1, "spacing", 16); ssWidgetProp(_r1, "padding", "20,8,20,24"); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 6); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r3, "text", "INPUT"); ssWidgetProp(_r3, "margin", "0,4"); ssWidgetProp(_r3, "fontSize", 12); ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); ssWidgetProp(_r3, "characterSpacing", 1.2); ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r3 }); ssWidgetAdd(_r2, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", "Slider"); ssWidgetProp(_r4, "margin", "0,4"); ssWidgetProp(_r4, "fontSize", 28); ssWidgetProp(_r4, "fontFamily", "InterBold"); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r4 }); ssWidgetAdd(_r2, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "Select a number from a continuous range."); ssWidgetProp(_r5, "margin", "0,4"); ssWidgetProp(_r5, "fontSize", 16); ssWidgetProp(_r5, "fontFamily", "InterRegular"); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r5 }); _r2 }); ssWidgetAdd(_r1, run { val _r6: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r6, "padding", 20); ssWidgetProp(_r6, "margin", 8); ssWidgetProp(_r6, "cornerRadius", 24); ssWidgetProp(_r6, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); ssWidgetProp(_r6, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r6, "borderThickness", 1); ssWidgetAdd(_r6, run { val _r7: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r7, "spacing", 16); ssWidgetProp(_r7, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetAdd(_r7, run { val _r8: Any? = TalkDSLWidget("Slider"); ssWidgetProp(_r8, "value", ssAt(model, TalkDSLSymbol("value"))); ssWidgetProp(_r8, "min", 0); ssWidgetProp(_r8, "max", 100); ssWidgetProp(_r8, "sliderKey", TalkDSLSymbol("value")); ssWidgetProp(_r8, "onChange", { `val`: Any? -> ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("setValue"), TalkDSLSymbol("value") to `val`))) }); ssWidgetProp(_r8, "foregroundColor", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r8 }); ssWidgetAdd(_r7, run { val _r9: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r9, "text", ssConcat("Slider value is ", ssAsFixed1(ssAt(model, TalkDSLSymbol("value"))))); ssWidgetProp(_r9, "margin", "0,4"); ssWidgetProp(_r9, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r9, "fontSize", 18); ssWidgetProp(_r9, "fontFamily", "InterSemiBold"); ssWidgetProp(_r9, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r9 }); _r7 }); _r6 }); _r1 }
     }
 }
 
-// Source: ControlGallery.st:4319
-open class SwipeViewDemoPageApp : TalkDSLMVUApp() {
+// Source: ControlGallery.st:4285
+open class StackLayoutDemoPageApp : TalkDSLMVUApp() {
 
-    // Source: ControlGallery.st:4323
+    // Source: ControlGallery.st:4289
     override fun init(): Any? {
-        // ST (ControlGallery.st:4324): ^ #{
-        // ST (ControlGallery.st:4325): #animals -> #( ).
-        // ST (ControlGallery.st:4326): #isDarkTheme -> false.
-        // ST (ControlGallery.st:4327): #status -> 'Light theme'.
-        // ST (ControlGallery.st:4328): #items -> #( )
-        // ST (ControlGallery.st:4329): }
+        // ST (ControlGallery.st:4290): ^ #{
+        // ST (ControlGallery.st:4291): #isDarkTheme -> false.
+        // ST (ControlGallery.st:4292): #status -> 'Light theme'
+        // ST (ControlGallery.st:4293): }
         // Smalltalk: init
-        return ssDict(listOf(TalkDSLSymbol("animals") to emptyList<Any?>(), TalkDSLSymbol("isDarkTheme") to false, TalkDSLSymbol("status") to "Light theme", TalkDSLSymbol("items") to emptyList<Any?>()))
+        return ssDict(listOf(TalkDSLSymbol("isDarkTheme") to false, TalkDSLSymbol("status") to "Light theme"))
     }
 
-    // Source: ControlGallery.st:4333
+    // Source: ControlGallery.st:4297
     override fun updateModel(msg: Any?, model: Any?): Any? {
-        // ST (ControlGallery.st:4334): rawType := msg at: #type.
-        // ST (ControlGallery.st:4335): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
-        // ST (ControlGallery.st:4336): ^ msgType match: #{
-        // ST (ControlGallery.st:4337): #switch_Toggled -> [
-        // ST (ControlGallery.st:4338): | next dark |
-        // ST (ControlGallery.st:4339): dark := (msg at: #value) == true.
-        // ST (ControlGallery.st:4340): next := model at: #isDarkTheme putImmutable: dark.
-        // ST (ControlGallery.st:4341): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
-        // ST (ControlGallery.st:4342): ].
-        // ST (ControlGallery.st:4343): #_ -> [ model ]
-        // ST (ControlGallery.st:4344): }
+        // ST (ControlGallery.st:4298): rawType := msg at: #type.
+        // ST (ControlGallery.st:4299): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
+        // ST (ControlGallery.st:4300): ^ msgType match: #{
+        // ST (ControlGallery.st:4301): #switch_Toggled -> [
+        // ST (ControlGallery.st:4302): | next dark |
+        // ST (ControlGallery.st:4303): dark := (msg at: #value) == true.
+        // ST (ControlGallery.st:4304): next := model at: #isDarkTheme putImmutable: dark.
+        // ST (ControlGallery.st:4305): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
+        // ST (ControlGallery.st:4306): ].
+        // ST (ControlGallery.st:4307): #_ -> [ model ]
+        // ST (ControlGallery.st:4308): }
         // Smalltalk: update:model:
         var rawType: Any? = null
         var msgType: Any? = null
@@ -6299,120 +6372,390 @@ open class SwipeViewDemoPageApp : TalkDSLMVUApp() {
         return ssMatch(msgType, listOf(TalkDSLSymbol("switch_Toggled") to { var next: Any? = null; var dark: Any? = null; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); ssAtPutImmutable(next, TalkDSLSymbol("status"), (if (ssBool(dark)) ssCallBlock({ "Dark theme" }) else ssCallBlock({ "Light theme" }))) }, TalkDSLSymbol("_") to { model }))
     }
 
-    // Source: ControlGallery.st:4349
+    // Source: ControlGallery.st:4313
     override fun viewDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (ControlGallery.st:4350): ^ VerticalStack new
-        // ST (ControlGallery.st:4351): pageKey: #swipeViewDemo;
-        // ST (ControlGallery.st:4352): equalChildren: true;
-        // ST (ControlGallery.st:4353): spacing: 16;
-        // ST (ControlGallery.st:4354): padding: '20,8,20,0';
-        // ST (ControlGallery.st:4355): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
-        // ST (ControlGallery.st:4356): add: (VerticalStack new
-        // ST (ControlGallery.st:4357): spacing: 6;
-        // ST (ControlGallery.st:4358): rowWeight: 0;
-        // ST (ControlGallery.st:4359): add: (Label new
-        // ST (ControlGallery.st:4360): text: 'COLLECTIONS';
-        // ST (ControlGallery.st:4361): margin: '0,4';
-        // ST (ControlGallery.st:4362): fontSize: 12;
-        // ST (ControlGallery.st:4363): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:4364): characterSpacing: 1.2;
-        // ST (ControlGallery.st:4365): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-        // ST (ControlGallery.st:4366): yourself);
-        // ST (ControlGallery.st:4367): add: (Label new
-        // ST (ControlGallery.st:4368): text: 'SwipeView';
-        // ST (ControlGallery.st:4369): margin: '0,4';
-        // ST (ControlGallery.st:4370): fontSize: 28;
-        // ST (ControlGallery.st:4371): fontFamily: 'InterBold';
-        // ST (ControlGallery.st:4372): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:4373): yourself);
-        // ST (ControlGallery.st:4374): add: (Label new
-        // ST (ControlGallery.st:4375): text: 'Reveal context actions by swiping an item.';
-        // ST (ControlGallery.st:4376): margin: '0,4';
-        // ST (ControlGallery.st:4377): fontSize: 16;
-        // ST (ControlGallery.st:4378): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:4379): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:4380): yourself);
-        // ST (ControlGallery.st:4381): yourself);
-        // ST (ControlGallery.st:4382): add: (Card new
-        // ST (ControlGallery.st:4383): padding: '14,10';
-        // ST (ControlGallery.st:4384): margin: 8;
-        // ST (ControlGallery.st:4385): cornerRadius: 12;
-        // ST (ControlGallery.st:4386): backgroundColor: '{AppThemeBinding Light=#EFEDF6, Dark=#24222F}';
-        // ST (ControlGallery.st:4387): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-        // ST (ControlGallery.st:4388): borderThickness: 1;
-        // ST (ControlGallery.st:4389): rowWeight: 0;
-        // ST (ControlGallery.st:4390): add: (Label new
-        // ST (ControlGallery.st:4391): text: 'Swipe an item to the left to delete it.';
-        // ST (ControlGallery.st:4392): margin: '0,4';
-        // ST (ControlGallery.st:4393): fontSize: 14;
-        // ST (ControlGallery.st:4394): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:4395): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:4396): yourself);
-        // ST (ControlGallery.st:4397): yourself);
-        // ST (ControlGallery.st:4398): add: (ScrollView new
-        // ST (ControlGallery.st:4399): rowWeight: 1;
-        // ST (ControlGallery.st:4400): add: (VerticalStack new
-        // ST (ControlGallery.st:4401): spacing: 0;
-        // ST (ControlGallery.st:4402): add: (self itemRows: (model at: #items) dispatch: dispatch);
-        // ST (ControlGallery.st:4403): add: (Spacer new height: 24; height: 24; minLength: 24; yourself);
-        // ST (ControlGallery.st:4404): yourself);
-        // ST (ControlGallery.st:4405): yourself);
-        // ST (ControlGallery.st:4406): yourself
+        // ST (ControlGallery.st:4314): ^ VerticalStack new
+        // ST (ControlGallery.st:4315): pageKey: #stackLayoutDemo;
+        // ST (ControlGallery.st:4316): equalChildren: true;
+        // ST (ControlGallery.st:4317): spacing: 16;
+        // ST (ControlGallery.st:4318): padding: '20,8,20,24';
+        // ST (ControlGallery.st:4319): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
+        // ST (ControlGallery.st:4320): add: (VerticalStack new
+        // ST (ControlGallery.st:4321): spacing: 6;
+        // ST (ControlGallery.st:4322): rowWeight: 0;
+        // ST (ControlGallery.st:4323): add: (Label new
+        // ST (ControlGallery.st:4324): text: 'LAYOUTS';
+        // ST (ControlGallery.st:4325): margin: '0,4';
+        // ST (ControlGallery.st:4326): fontSize: 12;
+        // ST (ControlGallery.st:4327): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:4328): characterSpacing: 1.2;
+        // ST (ControlGallery.st:4329): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (ControlGallery.st:4330): yourself);
+        // ST (ControlGallery.st:4331): add: (Label new
+        // ST (ControlGallery.st:4332): text: 'StackLayout';
+        // ST (ControlGallery.st:4333): margin: '0,4';
+        // ST (ControlGallery.st:4334): fontSize: 28;
+        // ST (ControlGallery.st:4335): fontFamily: 'InterBold';
+        // ST (ControlGallery.st:4336): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:4337): yourself);
+        // ST (ControlGallery.st:4338): add: (Label new
+        // ST (ControlGallery.st:4339): text: 'Arrange children sequentially, vertically or horizontally.';
+        // ST (ControlGallery.st:4340): margin: '0,4';
+        // ST (ControlGallery.st:4341): fontSize: 16;
+        // ST (ControlGallery.st:4342): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:4343): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:4344): yourself);
+        // ST (ControlGallery.st:4345): yourself);
+        // ST (ControlGallery.st:4346): add: (Card new
+        // ST (ControlGallery.st:4347): padding: 20;
+        // ST (ControlGallery.st:4348): margin: 8;
+        // ST (ControlGallery.st:4349): cornerRadius: 24;
+        // ST (ControlGallery.st:4350): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
+        // ST (ControlGallery.st:4351): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (ControlGallery.st:4352): borderThickness: 1;
+        // ST (ControlGallery.st:4353): rowWeight: 1;
+        // ST (ControlGallery.st:4354): add: (VerticalStack new
+        // ST (ControlGallery.st:4355): equalChildren: true;
+        // ST (ControlGallery.st:4356): spacing: 8;
+        // ST (ControlGallery.st:4357): add: (VerticalStack new
+        // ST (ControlGallery.st:4358): spacing: 6;
+        // ST (ControlGallery.st:4359): rowWeight: 0;
+        // ST (ControlGallery.st:4360): add: (Label new
+        // ST (ControlGallery.st:4361): text: 'VerticalStackLayout';
+        // ST (ControlGallery.st:4362): margin: '0,4';
+        // ST (ControlGallery.st:4363): alignment: #start;
+        // ST (ControlGallery.st:4364): fontSize: 16;
+        // ST (ControlGallery.st:4365): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:4366): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:4367): yourself);
+        // ST (ControlGallery.st:4368): add: (Label new
+        // ST (ControlGallery.st:4369): text: 'stacks its children';
+        // ST (ControlGallery.st:4370): margin: '0,4';
+        // ST (ControlGallery.st:4371): alignment: #center;
+        // ST (ControlGallery.st:4372): fontSize: 16;
+        // ST (ControlGallery.st:4373): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:4374): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:4375): yourself);
+        // ST (ControlGallery.st:4376): add: (Label new
+        // ST (ControlGallery.st:4377): text: 'vertically.';
+        // ST (ControlGallery.st:4378): margin: '0,4';
+        // ST (ControlGallery.st:4379): alignment: #end;
+        // ST (ControlGallery.st:4380): fontSize: 16;
+        // ST (ControlGallery.st:4381): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:4382): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:4383): yourself);
+        // ST (ControlGallery.st:4384): add: (Label new
+        // ST (ControlGallery.st:4385): text: 'HorizontalOptions controls';
+        // ST (ControlGallery.st:4386): margin: '0,4';
+        // ST (ControlGallery.st:4387): alignment: #start;
+        // ST (ControlGallery.st:4388): fontSize: 16;
+        // ST (ControlGallery.st:4389): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:4390): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:4391): yourself);
+        // ST (ControlGallery.st:4392): add: (Label new
+        // ST (ControlGallery.st:4393): text: 'their cross-axis alignment.';
+        // ST (ControlGallery.st:4394): margin: '0,4';
+        // ST (ControlGallery.st:4395): alignment: #end;
+        // ST (ControlGallery.st:4396): fontSize: 16;
+        // ST (ControlGallery.st:4397): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:4398): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:4399): yourself);
+        // ST (ControlGallery.st:4400): yourself);
+        // ST (ControlGallery.st:4401): add: (Label new
+        // ST (ControlGallery.st:4402): text: 'A Grid star row fills the remaining space. Stack layouts arrange children sequentially without expansion options.';
+        // ST (ControlGallery.st:4403): margin: '0,4';
+        // ST (ControlGallery.st:4404): verticalAlignment: #center;
+        // ST (ControlGallery.st:4405): fontSize: 16;
+        // ST (ControlGallery.st:4406): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:4407): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:4408): ; rowWeight: 1; yourself);
+        // ST (ControlGallery.st:4409): add: (HorizontalStack new
+        // ST (ControlGallery.st:4410): spacing: 6;
+        // ST (ControlGallery.st:4411): rowWeight: 0;
+        // ST (ControlGallery.st:4412): add: (Label new
+        // ST (ControlGallery.st:4413): text: 'Stacking';
+        // ST (ControlGallery.st:4414): margin: '0,4';
+        // ST (ControlGallery.st:4415): fontSize: 16;
+        // ST (ControlGallery.st:4416): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:4417): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:4418): yourself);
+        // ST (ControlGallery.st:4419): add: (Label new
+        // ST (ControlGallery.st:4420): text: 'can also be';
+        // ST (ControlGallery.st:4421): margin: '0,4';
+        // ST (ControlGallery.st:4422): fontSize: 16;
+        // ST (ControlGallery.st:4423): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:4424): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:4425): yourself);
+        // ST (ControlGallery.st:4426): add: (Label new
+        // ST (ControlGallery.st:4427): text: 'horizontal.';
+        // ST (ControlGallery.st:4428): margin: '0,4';
+        // ST (ControlGallery.st:4429): fontSize: 16;
+        // ST (ControlGallery.st:4430): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:4431): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:4432): yourself);
+        // ST (ControlGallery.st:4433): yourself);
+        // ST (ControlGallery.st:4434): yourself);
+        // ST (ControlGallery.st:4435): yourself);
+        // ST (ControlGallery.st:4436): yourself
+        // Smalltalk: view:dispatch:
+        return run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("stackLayoutDemo")); ssWidgetProp(_r1, "equalChildren", true); ssWidgetProp(_r1, "spacing", 16); ssWidgetProp(_r1, "padding", "20,8,20,24"); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 6); ssWidgetProp(_r2, "rowWeight", 0); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r3, "text", "LAYOUTS"); ssWidgetProp(_r3, "margin", "0,4"); ssWidgetProp(_r3, "fontSize", 12); ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); ssWidgetProp(_r3, "characterSpacing", 1.2); ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r3 }); ssWidgetAdd(_r2, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", "StackLayout"); ssWidgetProp(_r4, "margin", "0,4"); ssWidgetProp(_r4, "fontSize", 28); ssWidgetProp(_r4, "fontFamily", "InterBold"); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r4 }); ssWidgetAdd(_r2, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "Arrange children sequentially, vertically or horizontally."); ssWidgetProp(_r5, "margin", "0,4"); ssWidgetProp(_r5, "fontSize", 16); ssWidgetProp(_r5, "fontFamily", "InterRegular"); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r5 }); _r2 }); ssWidgetAdd(_r1, run { val _r6: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r6, "padding", 20); ssWidgetProp(_r6, "margin", 8); ssWidgetProp(_r6, "cornerRadius", 24); ssWidgetProp(_r6, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); ssWidgetProp(_r6, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r6, "borderThickness", 1); ssWidgetProp(_r6, "rowWeight", 1); ssWidgetAdd(_r6, run { val _r7: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r7, "equalChildren", true); ssWidgetProp(_r7, "spacing", 8); ssWidgetAdd(_r7, run { val _r8: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r8, "spacing", 6); ssWidgetProp(_r8, "rowWeight", 0); ssWidgetAdd(_r8, run { val _r9: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r9, "text", "VerticalStackLayout"); ssWidgetProp(_r9, "margin", "0,4"); ssWidgetProp(_r9, "alignment", TalkDSLSymbol("start")); ssWidgetProp(_r9, "fontSize", 16); ssWidgetProp(_r9, "fontFamily", "InterRegular"); ssWidgetProp(_r9, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r9 }); ssWidgetAdd(_r8, run { val _r10: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r10, "text", "stacks its children"); ssWidgetProp(_r10, "margin", "0,4"); ssWidgetProp(_r10, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r10, "fontSize", 16); ssWidgetProp(_r10, "fontFamily", "InterRegular"); ssWidgetProp(_r10, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r10 }); ssWidgetAdd(_r8, run { val _r11: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r11, "text", "vertically."); ssWidgetProp(_r11, "margin", "0,4"); ssWidgetProp(_r11, "alignment", TalkDSLSymbol("end")); ssWidgetProp(_r11, "fontSize", 16); ssWidgetProp(_r11, "fontFamily", "InterRegular"); ssWidgetProp(_r11, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r11 }); ssWidgetAdd(_r8, run { val _r12: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r12, "text", "HorizontalOptions controls"); ssWidgetProp(_r12, "margin", "0,4"); ssWidgetProp(_r12, "alignment", TalkDSLSymbol("start")); ssWidgetProp(_r12, "fontSize", 16); ssWidgetProp(_r12, "fontFamily", "InterRegular"); ssWidgetProp(_r12, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r12 }); ssWidgetAdd(_r8, run { val _r13: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r13, "text", "their cross-axis alignment."); ssWidgetProp(_r13, "margin", "0,4"); ssWidgetProp(_r13, "alignment", TalkDSLSymbol("end")); ssWidgetProp(_r13, "fontSize", 16); ssWidgetProp(_r13, "fontFamily", "InterRegular"); ssWidgetProp(_r13, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r13 }); _r8 }); ssWidgetAdd(_r7, run { val _r14: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r14, "text", "A Grid star row fills the remaining space. Stack layouts arrange children sequentially without expansion options."); ssWidgetProp(_r14, "margin", "0,4"); ssWidgetProp(_r14, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetProp(_r14, "fontSize", 16); ssWidgetProp(_r14, "fontFamily", "InterRegular"); ssWidgetProp(_r14, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); ssSend(_r14, ""); ssWidgetProp(_r14, "rowWeight", 1); _r14 }); ssWidgetAdd(_r7, run { val _r15: Any? = TalkDSLWidget("HorizontalStack"); ssWidgetProp(_r15, "spacing", 6); ssWidgetProp(_r15, "rowWeight", 0); ssWidgetAdd(_r15, run { val _r16: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r16, "text", "Stacking"); ssWidgetProp(_r16, "margin", "0,4"); ssWidgetProp(_r16, "fontSize", 16); ssWidgetProp(_r16, "fontFamily", "InterRegular"); ssWidgetProp(_r16, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r16 }); ssWidgetAdd(_r15, run { val _r17: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r17, "text", "can also be"); ssWidgetProp(_r17, "margin", "0,4"); ssWidgetProp(_r17, "fontSize", 16); ssWidgetProp(_r17, "fontFamily", "InterRegular"); ssWidgetProp(_r17, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r17 }); ssWidgetAdd(_r15, run { val _r18: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r18, "text", "horizontal."); ssWidgetProp(_r18, "margin", "0,4"); ssWidgetProp(_r18, "fontSize", 16); ssWidgetProp(_r18, "fontFamily", "InterRegular"); ssWidgetProp(_r18, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r18 }); _r15 }); _r7 }); _r6 }); _r1 }
+    }
+}
+
+// Source: ControlGallery.st:4441
+open class StepperDemoPageApp : TalkDSLMVUApp() {
+
+    // Source: ControlGallery.st:4445
+    override fun init(): Any? {
+        // ST (ControlGallery.st:4446): ^ #{
+        // ST (ControlGallery.st:4447): #value -> 0.
+        // ST (ControlGallery.st:4448): #isDarkTheme -> false.
+        // ST (ControlGallery.st:4449): #status -> 'Light theme'
+        // ST (ControlGallery.st:4450): }
+        // Smalltalk: init
+        return ssDict(listOf(TalkDSLSymbol("value") to 0, TalkDSLSymbol("isDarkTheme") to false, TalkDSLSymbol("status") to "Light theme"))
+    }
+
+    // Source: ControlGallery.st:4454
+    override fun updateModel(msg: Any?, model: Any?): Any? {
+        // ST (ControlGallery.st:4455): rawType := msg at: #type.
+        // ST (ControlGallery.st:4456): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
+        // ST (ControlGallery.st:4457): ^ msgType match: #{
+        // ST (ControlGallery.st:4458): #setValue -> [
+        // ST (ControlGallery.st:4459): model at: #value putImmutable: (msg at: #value)
+        // ST (ControlGallery.st:4460): ].
+        // ST (ControlGallery.st:4461): #switch_Toggled -> [
+        // ST (ControlGallery.st:4462): | next dark |
+        // ST (ControlGallery.st:4463): dark := (msg at: #value) == true.
+        // ST (ControlGallery.st:4464): next := model at: #isDarkTheme putImmutable: dark.
+        // ST (ControlGallery.st:4465): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
+        // ST (ControlGallery.st:4466): ].
+        // ST (ControlGallery.st:4467): #_ -> [ model ]
+        // ST (ControlGallery.st:4468): }
+        // Smalltalk: update:model:
+        var rawType: Any? = null
+        var msgType: Any? = null
+        rawType = ssAt(msg, TalkDSLSymbol("type"))
+        msgType = (if (ssBool(ssEq(rawType, null))) ssCallBlock({ msg }) else ssCallBlock({ rawType }))
+        return ssMatch(msgType, listOf(TalkDSLSymbol("setValue") to { ssAtPutImmutable(model, TalkDSLSymbol("value"), ssAt(msg, TalkDSLSymbol("value"))) }, TalkDSLSymbol("switch_Toggled") to { var next: Any? = null; var dark: Any? = null; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); ssAtPutImmutable(next, TalkDSLSymbol("status"), (if (ssBool(dark)) ssCallBlock({ "Dark theme" }) else ssCallBlock({ "Light theme" }))) }, TalkDSLSymbol("_") to { model }))
+    }
+
+    // Source: ControlGallery.st:4473
+    override fun viewDispatch(model: Any?, dispatch: Any?): Any? {
+        // ST (ControlGallery.st:4474): ^ VerticalStack new
+        // ST (ControlGallery.st:4475): pageKey: #stepperDemo;
+        // ST (ControlGallery.st:4476): spacing: 16;
+        // ST (ControlGallery.st:4477): padding: '20,8,20,24';
+        // ST (ControlGallery.st:4478): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
+        // ST (ControlGallery.st:4479): add: (VerticalStack new
+        // ST (ControlGallery.st:4480): spacing: 6;
+        // ST (ControlGallery.st:4481): add: (Label new
+        // ST (ControlGallery.st:4482): text: 'INPUT';
+        // ST (ControlGallery.st:4483): margin: '0,4';
+        // ST (ControlGallery.st:4484): fontSize: 12;
+        // ST (ControlGallery.st:4485): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:4486): characterSpacing: 1.2;
+        // ST (ControlGallery.st:4487): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (ControlGallery.st:4488): yourself);
+        // ST (ControlGallery.st:4489): add: (Label new
+        // ST (ControlGallery.st:4490): text: 'Stepper';
+        // ST (ControlGallery.st:4491): margin: '0,4';
+        // ST (ControlGallery.st:4492): fontSize: 28;
+        // ST (ControlGallery.st:4493): fontFamily: 'InterBold';
+        // ST (ControlGallery.st:4494): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:4495): yourself);
+        // ST (ControlGallery.st:4496): add: (Label new
+        // ST (ControlGallery.st:4497): text: 'Select a number from discrete increments.';
+        // ST (ControlGallery.st:4498): margin: '0,4';
+        // ST (ControlGallery.st:4499): fontSize: 16;
+        // ST (ControlGallery.st:4500): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:4501): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:4502): yourself);
+        // ST (ControlGallery.st:4503): yourself);
+        // ST (ControlGallery.st:4504): add: (Card new
+        // ST (ControlGallery.st:4505): padding: 20;
+        // ST (ControlGallery.st:4506): margin: 8;
+        // ST (ControlGallery.st:4507): cornerRadius: 24;
+        // ST (ControlGallery.st:4508): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
+        // ST (ControlGallery.st:4509): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (ControlGallery.st:4510): borderThickness: 1;
+        // ST (ControlGallery.st:4511): add: (VerticalStack new
+        // ST (ControlGallery.st:4512): spacing: 16;
+        // ST (ControlGallery.st:4513): verticalAlignment: #center;
+        // ST (ControlGallery.st:4514): add: (Stepper new
+        // ST (ControlGallery.st:4515): value: (model at: #value);
+        // ST (ControlGallery.st:4516): alignment: #center;
+        // ST (ControlGallery.st:4517): min: 0;
+        // ST (ControlGallery.st:4518): max: 10;
+        // ST (ControlGallery.st:4519): increment: 0.1;
+        // ST (ControlGallery.st:4520): onChange: [ :val | dispatch value: #{ #type -> #setValue. #value -> val } ];
+        // ST (ControlGallery.st:4521): yourself);
+        // ST (ControlGallery.st:4522): add: (Label new
+        // ST (ControlGallery.st:4523): text: ('Stepper value is ', ((model at: #value) asFixed1));
+        // ST (ControlGallery.st:4524): margin: '0,4';
+        // ST (ControlGallery.st:4525): alignment: #center;
+        // ST (ControlGallery.st:4526): fontSize: 18;
+        // ST (ControlGallery.st:4527): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:4528): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:4529): yourself);
+        // ST (ControlGallery.st:4530): yourself);
+        // ST (ControlGallery.st:4531): yourself);
+        // ST (ControlGallery.st:4532): yourself
+        // Smalltalk: view:dispatch:
+        return run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("stepperDemo")); ssWidgetProp(_r1, "spacing", 16); ssWidgetProp(_r1, "padding", "20,8,20,24"); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 6); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r3, "text", "INPUT"); ssWidgetProp(_r3, "margin", "0,4"); ssWidgetProp(_r3, "fontSize", 12); ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); ssWidgetProp(_r3, "characterSpacing", 1.2); ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r3 }); ssWidgetAdd(_r2, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", "Stepper"); ssWidgetProp(_r4, "margin", "0,4"); ssWidgetProp(_r4, "fontSize", 28); ssWidgetProp(_r4, "fontFamily", "InterBold"); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r4 }); ssWidgetAdd(_r2, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "Select a number from discrete increments."); ssWidgetProp(_r5, "margin", "0,4"); ssWidgetProp(_r5, "fontSize", 16); ssWidgetProp(_r5, "fontFamily", "InterRegular"); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r5 }); _r2 }); ssWidgetAdd(_r1, run { val _r6: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r6, "padding", 20); ssWidgetProp(_r6, "margin", 8); ssWidgetProp(_r6, "cornerRadius", 24); ssWidgetProp(_r6, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); ssWidgetProp(_r6, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r6, "borderThickness", 1); ssWidgetAdd(_r6, run { val _r7: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r7, "spacing", 16); ssWidgetProp(_r7, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetAdd(_r7, run { val _r8: Any? = TalkDSLWidget("Stepper"); ssWidgetProp(_r8, "value", ssAt(model, TalkDSLSymbol("value"))); ssWidgetProp(_r8, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r8, "min", 0); ssWidgetProp(_r8, "max", 10); ssWidgetProp(_r8, "increment", 0.1); ssWidgetProp(_r8, "onChange", { `val`: Any? -> ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("setValue"), TalkDSLSymbol("value") to `val`))) }); _r8 }); ssWidgetAdd(_r7, run { val _r9: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r9, "text", ssConcat("Stepper value is ", ssAsFixed1(ssAt(model, TalkDSLSymbol("value"))))); ssWidgetProp(_r9, "margin", "0,4"); ssWidgetProp(_r9, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r9, "fontSize", 18); ssWidgetProp(_r9, "fontFamily", "InterSemiBold"); ssWidgetProp(_r9, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r9 }); _r7 }); _r6 }); _r1 }
+    }
+}
+
+// Source: ControlGallery.st:4537
+open class SwipeViewDemoPageApp : TalkDSLMVUApp() {
+
+    // Source: ControlGallery.st:4541
+    override fun init(): Any? {
+        // ST (ControlGallery.st:4542): ^ #{
+        // ST (ControlGallery.st:4543): #animals -> #( ).
+        // ST (ControlGallery.st:4544): #isDarkTheme -> false.
+        // ST (ControlGallery.st:4545): #status -> 'Light theme'.
+        // ST (ControlGallery.st:4546): #items -> #( )
+        // ST (ControlGallery.st:4547): }
+        // Smalltalk: init
+        return ssDict(listOf(TalkDSLSymbol("animals") to emptyList<Any?>(), TalkDSLSymbol("isDarkTheme") to false, TalkDSLSymbol("status") to "Light theme", TalkDSLSymbol("items") to emptyList<Any?>()))
+    }
+
+    // Source: ControlGallery.st:4551
+    override fun updateModel(msg: Any?, model: Any?): Any? {
+        // ST (ControlGallery.st:4552): rawType := msg at: #type.
+        // ST (ControlGallery.st:4553): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
+        // ST (ControlGallery.st:4554): ^ msgType match: #{
+        // ST (ControlGallery.st:4555): #switch_Toggled -> [
+        // ST (ControlGallery.st:4556): | next dark |
+        // ST (ControlGallery.st:4557): dark := (msg at: #value) == true.
+        // ST (ControlGallery.st:4558): next := model at: #isDarkTheme putImmutable: dark.
+        // ST (ControlGallery.st:4559): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
+        // ST (ControlGallery.st:4560): ].
+        // ST (ControlGallery.st:4561): #_ -> [ model ]
+        // ST (ControlGallery.st:4562): }
+        // Smalltalk: update:model:
+        var rawType: Any? = null
+        var msgType: Any? = null
+        rawType = ssAt(msg, TalkDSLSymbol("type"))
+        msgType = (if (ssBool(ssEq(rawType, null))) ssCallBlock({ msg }) else ssCallBlock({ rawType }))
+        return ssMatch(msgType, listOf(TalkDSLSymbol("switch_Toggled") to { var next: Any? = null; var dark: Any? = null; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); ssAtPutImmutable(next, TalkDSLSymbol("status"), (if (ssBool(dark)) ssCallBlock({ "Dark theme" }) else ssCallBlock({ "Light theme" }))) }, TalkDSLSymbol("_") to { model }))
+    }
+
+    // Source: ControlGallery.st:4567
+    override fun viewDispatch(model: Any?, dispatch: Any?): Any? {
+        // ST (ControlGallery.st:4568): ^ VerticalStack new
+        // ST (ControlGallery.st:4569): pageKey: #swipeViewDemo;
+        // ST (ControlGallery.st:4570): equalChildren: true;
+        // ST (ControlGallery.st:4571): spacing: 16;
+        // ST (ControlGallery.st:4572): padding: '20,8,20,0';
+        // ST (ControlGallery.st:4573): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
+        // ST (ControlGallery.st:4574): add: (VerticalStack new
+        // ST (ControlGallery.st:4575): spacing: 6;
+        // ST (ControlGallery.st:4576): rowWeight: 0;
+        // ST (ControlGallery.st:4577): add: (Label new
+        // ST (ControlGallery.st:4578): text: 'COLLECTIONS';
+        // ST (ControlGallery.st:4579): margin: '0,4';
+        // ST (ControlGallery.st:4580): fontSize: 12;
+        // ST (ControlGallery.st:4581): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:4582): characterSpacing: 1.2;
+        // ST (ControlGallery.st:4583): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (ControlGallery.st:4584): yourself);
+        // ST (ControlGallery.st:4585): add: (Label new
+        // ST (ControlGallery.st:4586): text: 'SwipeView';
+        // ST (ControlGallery.st:4587): margin: '0,4';
+        // ST (ControlGallery.st:4588): fontSize: 28;
+        // ST (ControlGallery.st:4589): fontFamily: 'InterBold';
+        // ST (ControlGallery.st:4590): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:4591): yourself);
+        // ST (ControlGallery.st:4592): add: (Label new
+        // ST (ControlGallery.st:4593): text: 'Reveal context actions by swiping an item.';
+        // ST (ControlGallery.st:4594): margin: '0,4';
+        // ST (ControlGallery.st:4595): fontSize: 16;
+        // ST (ControlGallery.st:4596): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:4597): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:4598): yourself);
+        // ST (ControlGallery.st:4599): yourself);
+        // ST (ControlGallery.st:4600): add: (Card new
+        // ST (ControlGallery.st:4601): padding: '14,10';
+        // ST (ControlGallery.st:4602): margin: 8;
+        // ST (ControlGallery.st:4603): cornerRadius: 12;
+        // ST (ControlGallery.st:4604): backgroundColor: '{AppThemeBinding Light=#EFEDF6, Dark=#24222F}';
+        // ST (ControlGallery.st:4605): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (ControlGallery.st:4606): borderThickness: 1;
+        // ST (ControlGallery.st:4607): rowWeight: 0;
+        // ST (ControlGallery.st:4608): add: (Label new
+        // ST (ControlGallery.st:4609): text: 'Swipe an item to the left to delete it.';
+        // ST (ControlGallery.st:4610): margin: '0,4';
+        // ST (ControlGallery.st:4611): fontSize: 14;
+        // ST (ControlGallery.st:4612): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:4613): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:4614): yourself);
+        // ST (ControlGallery.st:4615): yourself);
+        // ST (ControlGallery.st:4616): add: (ScrollView new
+        // ST (ControlGallery.st:4617): rowWeight: 1;
+        // ST (ControlGallery.st:4618): add: (VerticalStack new
+        // ST (ControlGallery.st:4619): spacing: 0;
+        // ST (ControlGallery.st:4620): add: (self itemRows: (model at: #items) dispatch: dispatch);
+        // ST (ControlGallery.st:4621): add: (Spacer new height: 24; height: 24; minLength: 24; yourself);
+        // ST (ControlGallery.st:4622): yourself);
+        // ST (ControlGallery.st:4623): yourself);
+        // ST (ControlGallery.st:4624): yourself
         // Smalltalk: view:dispatch:
         return run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("swipeViewDemo")); ssWidgetProp(_r1, "equalChildren", true); ssWidgetProp(_r1, "spacing", 16); ssWidgetProp(_r1, "padding", "20,8,20,0"); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 6); ssWidgetProp(_r2, "rowWeight", 0); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r3, "text", "COLLECTIONS"); ssWidgetProp(_r3, "margin", "0,4"); ssWidgetProp(_r3, "fontSize", 12); ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); ssWidgetProp(_r3, "characterSpacing", 1.2); ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r3 }); ssWidgetAdd(_r2, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", "SwipeView"); ssWidgetProp(_r4, "margin", "0,4"); ssWidgetProp(_r4, "fontSize", 28); ssWidgetProp(_r4, "fontFamily", "InterBold"); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r4 }); ssWidgetAdd(_r2, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "Reveal context actions by swiping an item."); ssWidgetProp(_r5, "margin", "0,4"); ssWidgetProp(_r5, "fontSize", 16); ssWidgetProp(_r5, "fontFamily", "InterRegular"); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r5 }); _r2 }); ssWidgetAdd(_r1, run { val _r6: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r6, "padding", "14,10"); ssWidgetProp(_r6, "margin", 8); ssWidgetProp(_r6, "cornerRadius", 12); ssWidgetProp(_r6, "backgroundColor", "{AppThemeBinding Light=#EFEDF6, Dark=#24222F}"); ssWidgetProp(_r6, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r6, "borderThickness", 1); ssWidgetProp(_r6, "rowWeight", 0); ssWidgetAdd(_r6, run { val _r7: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r7, "text", "Swipe an item to the left to delete it."); ssWidgetProp(_r7, "margin", "0,4"); ssWidgetProp(_r7, "fontSize", 14); ssWidgetProp(_r7, "fontFamily", "InterRegular"); ssWidgetProp(_r7, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r7 }); _r6 }); ssWidgetAdd(_r1, run { val _r8: Any? = TalkDSLWidget("ScrollView"); ssWidgetProp(_r8, "rowWeight", 1); ssWidgetAdd(_r8, run { val _r9: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r9, "spacing", 0); ssWidgetAdd(_r9, ssSend(this, "itemRowsDispatch", ssAt(model, TalkDSLSymbol("items")), dispatch)); ssWidgetAdd(_r9, run { val _r10: Any? = TalkDSLWidget("Spacer"); ssWidgetProp(_r10, "height", 24); ssWidgetProp(_r10, "height", 24); ssWidgetProp(_r10, "minLength", 24); _r10 }); _r9 }); _r8 }); _r1 }
     }
 
-    // Source: ControlGallery.st:4410
+    // Source: ControlGallery.st:4628
     open fun itemRowsDispatch(items: Any?, dispatch: Any?): Any? {
-        // ST (ControlGallery.st:4411): ^ items inject: (VerticalStack new spacing: 0; yourself) into: [ :col :item |
-        // ST (ControlGallery.st:4412): col add: (self itemRow: item dispatch: dispatch)
-        // ST (ControlGallery.st:4413): ]
+        // ST (ControlGallery.st:4629): ^ items inject: (VerticalStack new spacing: 0; yourself) into: [ :col :item |
+        // ST (ControlGallery.st:4630): col add: (self itemRow: item dispatch: dispatch)
+        // ST (ControlGallery.st:4631): ]
         // Smalltalk: itemRows:dispatch:
         return ssInject(items, run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "spacing", 0); _r1 }, { col: Any?, item: Any? -> ssWidgetAdd(col, ssSend(this, "itemRowDispatch", item, dispatch)) })
     }
 
-    // Source: ControlGallery.st:4417
+    // Source: ControlGallery.st:4635
     open fun itemRowDispatch(item: Any?, dispatch: Any?): Any? {
-        // ST (ControlGallery.st:4418): ^ DockPanel new
-        // ST (ControlGallery.st:4419): padding: 12;
-        // ST (ControlGallery.st:4420): add: (Button new text: 'Delete'; dock: #right; backgroundColor: '#F43F5E'; foregroundColor: '#FFFFFF'; yourself);
-        // ST (ControlGallery.st:4421): add: (Label new text: 'Swipe item (actions shown inline on Live)' ; fontSize: 15; fontFamily: 'InterRegular'; color: '#17151F'; verticalAlignment: #center; yourself);
-        // ST (ControlGallery.st:4422): yourself
+        // ST (ControlGallery.st:4636): ^ DockPanel new
+        // ST (ControlGallery.st:4637): padding: 12;
+        // ST (ControlGallery.st:4638): add: (Button new text: 'Delete'; dock: #right; backgroundColor: '#F43F5E'; foregroundColor: '#FFFFFF'; yourself);
+        // ST (ControlGallery.st:4639): add: (Label new text: 'Swipe item (actions shown inline on Live)' ; fontSize: 15; fontFamily: 'InterRegular'; color: '#17151F'; verticalAlignment: #center; yourself);
+        // ST (ControlGallery.st:4640): yourself
         // Smalltalk: itemRow:dispatch:
         return run { val _r1: Any? = TalkDSLWidget("DockPanel"); ssWidgetProp(_r1, "padding", 12); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r2, "text", "Delete"); ssWidgetProp(_r2, "dock", TalkDSLSymbol("right")); ssWidgetProp(_r2, "backgroundColor", "#F43F5E"); ssWidgetProp(_r2, "foregroundColor", "#FFFFFF"); _r2 }); ssWidgetAdd(_r1, run { val _r3: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r3, "text", "Swipe item (actions shown inline on Live)"); ssWidgetProp(_r3, "fontSize", 15); ssWidgetProp(_r3, "fontFamily", "InterRegular"); ssWidgetProp(_r3, "color", "#17151F"); ssWidgetProp(_r3, "verticalAlignment", TalkDSLSymbol("center")); _r3 }); _r1 }
     }
 }
 
-// Source: ControlGallery.st:4427
+// Source: ControlGallery.st:4645
 open class SwitchDemoPageApp : TalkDSLMVUApp() {
 
-    // Source: ControlGallery.st:4431
+    // Source: ControlGallery.st:4649
     override fun init(): Any? {
-        // ST (ControlGallery.st:4432): ^ #{
-        // ST (ControlGallery.st:4433): #isToggled -> false.
-        // ST (ControlGallery.st:4434): #isDarkTheme -> false.
-        // ST (ControlGallery.st:4435): #status -> 'Light theme'
-        // ST (ControlGallery.st:4436): }
+        // ST (ControlGallery.st:4650): ^ #{
+        // ST (ControlGallery.st:4651): #isToggled -> false.
+        // ST (ControlGallery.st:4652): #isDarkTheme -> false.
+        // ST (ControlGallery.st:4653): #status -> 'Light theme'
+        // ST (ControlGallery.st:4654): }
         // Smalltalk: init
         return ssDict(listOf(TalkDSLSymbol("isToggled") to false, TalkDSLSymbol("isDarkTheme") to false, TalkDSLSymbol("status") to "Light theme"))
     }
 
-    // Source: ControlGallery.st:4440
+    // Source: ControlGallery.st:4658
     override fun updateModel(msg: Any?, model: Any?): Any? {
-        // ST (ControlGallery.st:4441): rawType := msg at: #type.
-        // ST (ControlGallery.st:4442): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
-        // ST (ControlGallery.st:4443): ^ msgType match: #{
-        // ST (ControlGallery.st:4444): #setIsToggled -> [
-        // ST (ControlGallery.st:4445): model at: #isToggled putImmutable: ((msg at: #value) == true)
-        // ST (ControlGallery.st:4446): ].
-        // ST (ControlGallery.st:4447): #switch_Toggled -> [
-        // ST (ControlGallery.st:4448): | next dark |
-        // ST (ControlGallery.st:4449): dark := (msg at: #value) == true.
-        // ST (ControlGallery.st:4450): next := model at: #isDarkTheme putImmutable: dark.
-        // ST (ControlGallery.st:4451): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
-        // ST (ControlGallery.st:4452): ].
-        // ST (ControlGallery.st:4453): #_ -> [ model ]
-        // ST (ControlGallery.st:4454): }
+        // ST (ControlGallery.st:4659): rawType := msg at: #type.
+        // ST (ControlGallery.st:4660): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
+        // ST (ControlGallery.st:4661): ^ msgType match: #{
+        // ST (ControlGallery.st:4662): #setIsToggled -> [
+        // ST (ControlGallery.st:4663): model at: #isToggled putImmutable: ((msg at: #value) == true)
+        // ST (ControlGallery.st:4664): ].
+        // ST (ControlGallery.st:4665): #switch_Toggled -> [
+        // ST (ControlGallery.st:4666): | next dark |
+        // ST (ControlGallery.st:4667): dark := (msg at: #value) == true.
+        // ST (ControlGallery.st:4668): next := model at: #isDarkTheme putImmutable: dark.
+        // ST (ControlGallery.st:4669): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
+        // ST (ControlGallery.st:4670): ].
+        // ST (ControlGallery.st:4671): #_ -> [ model ]
+        // ST (ControlGallery.st:4672): }
         // Smalltalk: update:model:
         var rawType: Any? = null
         var msgType: Any? = null
@@ -6421,87 +6764,87 @@ open class SwitchDemoPageApp : TalkDSLMVUApp() {
         return ssMatch(msgType, listOf(TalkDSLSymbol("setIsToggled") to { ssAtPutImmutable(model, TalkDSLSymbol("isToggled"), ssEq(ssAt(msg, TalkDSLSymbol("value")), true)) }, TalkDSLSymbol("switch_Toggled") to { var next: Any? = null; var dark: Any? = null; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); ssAtPutImmutable(next, TalkDSLSymbol("status"), (if (ssBool(dark)) ssCallBlock({ "Dark theme" }) else ssCallBlock({ "Light theme" }))) }, TalkDSLSymbol("_") to { model }))
     }
 
-    // Source: ControlGallery.st:4459
+    // Source: ControlGallery.st:4677
     override fun viewDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (ControlGallery.st:4460): ^ VerticalStack new
-        // ST (ControlGallery.st:4461): pageKey: #switchDemo;
-        // ST (ControlGallery.st:4462): spacing: 16;
-        // ST (ControlGallery.st:4463): padding: '20,8,20,24';
-        // ST (ControlGallery.st:4464): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
-        // ST (ControlGallery.st:4465): add: (VerticalStack new
-        // ST (ControlGallery.st:4466): spacing: 6;
-        // ST (ControlGallery.st:4467): add: (Label new
-        // ST (ControlGallery.st:4468): text: 'INPUT';
-        // ST (ControlGallery.st:4469): margin: '0,4';
-        // ST (ControlGallery.st:4470): fontSize: 12;
-        // ST (ControlGallery.st:4471): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:4472): characterSpacing: 1.2;
-        // ST (ControlGallery.st:4473): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-        // ST (ControlGallery.st:4474): yourself);
-        // ST (ControlGallery.st:4475): add: (Label new
-        // ST (ControlGallery.st:4476): text: 'Switch';
-        // ST (ControlGallery.st:4477): margin: '0,4';
-        // ST (ControlGallery.st:4478): fontSize: 28;
-        // ST (ControlGallery.st:4479): fontFamily: 'InterBold';
-        // ST (ControlGallery.st:4480): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:4481): yourself);
-        // ST (ControlGallery.st:4482): add: (Label new
-        // ST (ControlGallery.st:4483): text: 'Toggle a Boolean value on or off.';
-        // ST (ControlGallery.st:4484): margin: '0,4';
-        // ST (ControlGallery.st:4485): fontSize: 16;
-        // ST (ControlGallery.st:4486): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:4487): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:4488): yourself);
-        // ST (ControlGallery.st:4489): yourself);
-        // ST (ControlGallery.st:4490): add: (Card new
-        // ST (ControlGallery.st:4491): padding: 20;
-        // ST (ControlGallery.st:4492): margin: 8;
-        // ST (ControlGallery.st:4493): cornerRadius: 24;
-        // ST (ControlGallery.st:4494): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
-        // ST (ControlGallery.st:4495): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-        // ST (ControlGallery.st:4496): borderThickness: 1;
-        // ST (ControlGallery.st:4497): add: (VerticalStack new
-        // ST (ControlGallery.st:4498): spacing: 12;
-        // ST (ControlGallery.st:4499): verticalAlignment: #center;
-        // ST (ControlGallery.st:4500): add: (Switch new
-        // ST (ControlGallery.st:4501): isOn: (model at: #isToggled);
-        // ST (ControlGallery.st:4502): alignment: #center;
-        // ST (ControlGallery.st:4503): onChange: [ :val | dispatch value: #{ #type -> #setIsToggled. #value -> val } ];
-        // ST (ControlGallery.st:4504): foregroundColor: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-        // ST (ControlGallery.st:4505): yourself);
-        // ST (ControlGallery.st:4506): add: (Label new
-        // ST (ControlGallery.st:4507): text: (((model at: #isToggled) == true) ifTrue: [ 'Switch is now True' ] ifFalse: [ 'Switch is now False' ]);
-        // ST (ControlGallery.st:4508): margin: '0,4';
-        // ST (ControlGallery.st:4509): alignment: #center;
-        // ST (ControlGallery.st:4510): fontSize: 18;
-        // ST (ControlGallery.st:4511): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:4512): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:4513): yourself);
-        // ST (ControlGallery.st:4514): yourself);
-        // ST (ControlGallery.st:4515): yourself);
-        // ST (ControlGallery.st:4516): yourself
+        // ST (ControlGallery.st:4678): ^ VerticalStack new
+        // ST (ControlGallery.st:4679): pageKey: #switchDemo;
+        // ST (ControlGallery.st:4680): spacing: 16;
+        // ST (ControlGallery.st:4681): padding: '20,8,20,24';
+        // ST (ControlGallery.st:4682): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
+        // ST (ControlGallery.st:4683): add: (VerticalStack new
+        // ST (ControlGallery.st:4684): spacing: 6;
+        // ST (ControlGallery.st:4685): add: (Label new
+        // ST (ControlGallery.st:4686): text: 'INPUT';
+        // ST (ControlGallery.st:4687): margin: '0,4';
+        // ST (ControlGallery.st:4688): fontSize: 12;
+        // ST (ControlGallery.st:4689): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:4690): characterSpacing: 1.2;
+        // ST (ControlGallery.st:4691): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (ControlGallery.st:4692): yourself);
+        // ST (ControlGallery.st:4693): add: (Label new
+        // ST (ControlGallery.st:4694): text: 'Switch';
+        // ST (ControlGallery.st:4695): margin: '0,4';
+        // ST (ControlGallery.st:4696): fontSize: 28;
+        // ST (ControlGallery.st:4697): fontFamily: 'InterBold';
+        // ST (ControlGallery.st:4698): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:4699): yourself);
+        // ST (ControlGallery.st:4700): add: (Label new
+        // ST (ControlGallery.st:4701): text: 'Toggle a Boolean value on or off.';
+        // ST (ControlGallery.st:4702): margin: '0,4';
+        // ST (ControlGallery.st:4703): fontSize: 16;
+        // ST (ControlGallery.st:4704): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:4705): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:4706): yourself);
+        // ST (ControlGallery.st:4707): yourself);
+        // ST (ControlGallery.st:4708): add: (Card new
+        // ST (ControlGallery.st:4709): padding: 20;
+        // ST (ControlGallery.st:4710): margin: 8;
+        // ST (ControlGallery.st:4711): cornerRadius: 24;
+        // ST (ControlGallery.st:4712): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
+        // ST (ControlGallery.st:4713): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (ControlGallery.st:4714): borderThickness: 1;
+        // ST (ControlGallery.st:4715): add: (VerticalStack new
+        // ST (ControlGallery.st:4716): spacing: 12;
+        // ST (ControlGallery.st:4717): verticalAlignment: #center;
+        // ST (ControlGallery.st:4718): add: (Switch new
+        // ST (ControlGallery.st:4719): isOn: (model at: #isToggled);
+        // ST (ControlGallery.st:4720): alignment: #center;
+        // ST (ControlGallery.st:4721): onChange: [ :val | dispatch value: #{ #type -> #setIsToggled. #value -> val } ];
+        // ST (ControlGallery.st:4722): foregroundColor: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (ControlGallery.st:4723): yourself);
+        // ST (ControlGallery.st:4724): add: (Label new
+        // ST (ControlGallery.st:4725): text: (((model at: #isToggled) == true) ifTrue: [ 'Switch is now True' ] ifFalse: [ 'Switch is now False' ]);
+        // ST (ControlGallery.st:4726): margin: '0,4';
+        // ST (ControlGallery.st:4727): alignment: #center;
+        // ST (ControlGallery.st:4728): fontSize: 18;
+        // ST (ControlGallery.st:4729): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:4730): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:4731): yourself);
+        // ST (ControlGallery.st:4732): yourself);
+        // ST (ControlGallery.st:4733): yourself);
+        // ST (ControlGallery.st:4734): yourself
         // Smalltalk: view:dispatch:
         return run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("switchDemo")); ssWidgetProp(_r1, "spacing", 16); ssWidgetProp(_r1, "padding", "20,8,20,24"); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 6); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r3, "text", "INPUT"); ssWidgetProp(_r3, "margin", "0,4"); ssWidgetProp(_r3, "fontSize", 12); ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); ssWidgetProp(_r3, "characterSpacing", 1.2); ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r3 }); ssWidgetAdd(_r2, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", "Switch"); ssWidgetProp(_r4, "margin", "0,4"); ssWidgetProp(_r4, "fontSize", 28); ssWidgetProp(_r4, "fontFamily", "InterBold"); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r4 }); ssWidgetAdd(_r2, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "Toggle a Boolean value on or off."); ssWidgetProp(_r5, "margin", "0,4"); ssWidgetProp(_r5, "fontSize", 16); ssWidgetProp(_r5, "fontFamily", "InterRegular"); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r5 }); _r2 }); ssWidgetAdd(_r1, run { val _r6: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r6, "padding", 20); ssWidgetProp(_r6, "margin", 8); ssWidgetProp(_r6, "cornerRadius", 24); ssWidgetProp(_r6, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); ssWidgetProp(_r6, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r6, "borderThickness", 1); ssWidgetAdd(_r6, run { val _r7: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r7, "spacing", 12); ssWidgetProp(_r7, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetAdd(_r7, run { val _r8: Any? = TalkDSLWidget("Switch"); ssWidgetProp(_r8, "isOn", ssAt(model, TalkDSLSymbol("isToggled"))); ssWidgetProp(_r8, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r8, "onChange", { `val`: Any? -> ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("setIsToggled"), TalkDSLSymbol("value") to `val`))) }); ssWidgetProp(_r8, "foregroundColor", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r8 }); ssWidgetAdd(_r7, run { val _r9: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r9, "text", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isToggled")), true))) ssCallBlock({ "Switch is now True" }) else ssCallBlock({ "Switch is now False" }))); ssWidgetProp(_r9, "margin", "0,4"); ssWidgetProp(_r9, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r9, "fontSize", 18); ssWidgetProp(_r9, "fontFamily", "InterSemiBold"); ssWidgetProp(_r9, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r9 }); _r7 }); _r6 }); _r1 }
     }
 }
 
-// Source: ControlGallery.st:4521
+// Source: ControlGallery.st:4739
 open class TabbedPageDemoPageApp : TalkDSLMVUApp() {
 
-    // Source: ControlGallery.st:4525
+    // Source: ControlGallery.st:4743
     override fun init(): Any? {
-        // ST (ControlGallery.st:4526): ^ #{ }
+        // ST (ControlGallery.st:4744): ^ #{ }
         // Smalltalk: init
         return ssDict(emptyList())
     }
 
-    // Source: ControlGallery.st:4530
+    // Source: ControlGallery.st:4748
     override fun updateModel(msg: Any?, model: Any?): Any? {
-        // ST (ControlGallery.st:4531): rawType := msg at: #type.
-        // ST (ControlGallery.st:4532): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
-        // ST (ControlGallery.st:4533): ^ msgType match: #{
-        // ST (ControlGallery.st:4534): #_ -> [ model ]
-        // ST (ControlGallery.st:4535): }
+        // ST (ControlGallery.st:4749): rawType := msg at: #type.
+        // ST (ControlGallery.st:4750): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
+        // ST (ControlGallery.st:4751): ^ msgType match: #{
+        // ST (ControlGallery.st:4752): #_ -> [ model ]
+        // ST (ControlGallery.st:4753): }
         // Smalltalk: update:model:
         var rawType: Any? = null
         var msgType: Any? = null
@@ -6510,43 +6853,43 @@ open class TabbedPageDemoPageApp : TalkDSLMVUApp() {
         return ssMatch(msgType, listOf(TalkDSLSymbol("_") to { model }))
     }
 
-    // Source: ControlGallery.st:4540
+    // Source: ControlGallery.st:4758
     override fun viewDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (ControlGallery.st:4541): ^ VerticalStack new
-        // ST (ControlGallery.st:4542): spacing: 12;
-        // ST (ControlGallery.st:4543): padding: 20;
-        // ST (ControlGallery.st:4544): yourself
+        // ST (ControlGallery.st:4759): ^ VerticalStack new
+        // ST (ControlGallery.st:4760): spacing: 12;
+        // ST (ControlGallery.st:4761): padding: 20;
+        // ST (ControlGallery.st:4762): yourself
         // Smalltalk: view:dispatch:
         return run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "spacing", 12); ssWidgetProp(_r1, "padding", 20); _r1 }
     }
 }
 
-// Source: ControlGallery.st:4549
+// Source: ControlGallery.st:4767
 open class TimePickerDemoPageApp : TalkDSLMVUApp() {
 
-    // Source: ControlGallery.st:4553
+    // Source: ControlGallery.st:4771
     override fun init(): Any? {
-        // ST (ControlGallery.st:4554): ^ #{
-        // ST (ControlGallery.st:4555): #isDarkTheme -> false.
-        // ST (ControlGallery.st:4556): #status -> 'Light theme'
-        // ST (ControlGallery.st:4557): }
+        // ST (ControlGallery.st:4772): ^ #{
+        // ST (ControlGallery.st:4773): #isDarkTheme -> false.
+        // ST (ControlGallery.st:4774): #status -> 'Light theme'
+        // ST (ControlGallery.st:4775): }
         // Smalltalk: init
         return ssDict(listOf(TalkDSLSymbol("isDarkTheme") to false, TalkDSLSymbol("status") to "Light theme"))
     }
 
-    // Source: ControlGallery.st:4561
+    // Source: ControlGallery.st:4779
     override fun updateModel(msg: Any?, model: Any?): Any? {
-        // ST (ControlGallery.st:4562): rawType := msg at: #type.
-        // ST (ControlGallery.st:4563): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
-        // ST (ControlGallery.st:4564): ^ msgType match: #{
-        // ST (ControlGallery.st:4565): #switch_Toggled -> [
-        // ST (ControlGallery.st:4566): | next dark |
-        // ST (ControlGallery.st:4567): dark := (msg at: #value) == true.
-        // ST (ControlGallery.st:4568): next := model at: #isDarkTheme putImmutable: dark.
-        // ST (ControlGallery.st:4569): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
-        // ST (ControlGallery.st:4570): ].
-        // ST (ControlGallery.st:4571): #_ -> [ model ]
-        // ST (ControlGallery.st:4572): }
+        // ST (ControlGallery.st:4780): rawType := msg at: #type.
+        // ST (ControlGallery.st:4781): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
+        // ST (ControlGallery.st:4782): ^ msgType match: #{
+        // ST (ControlGallery.st:4783): #switch_Toggled -> [
+        // ST (ControlGallery.st:4784): | next dark |
+        // ST (ControlGallery.st:4785): dark := (msg at: #value) == true.
+        // ST (ControlGallery.st:4786): next := model at: #isDarkTheme putImmutable: dark.
+        // ST (ControlGallery.st:4787): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
+        // ST (ControlGallery.st:4788): ].
+        // ST (ControlGallery.st:4789): #_ -> [ model ]
+        // ST (ControlGallery.st:4790): }
         // Smalltalk: update:model:
         var rawType: Any? = null
         var msgType: Any? = null
@@ -6555,94 +6898,94 @@ open class TimePickerDemoPageApp : TalkDSLMVUApp() {
         return ssMatch(msgType, listOf(TalkDSLSymbol("switch_Toggled") to { var next: Any? = null; var dark: Any? = null; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); ssAtPutImmutable(next, TalkDSLSymbol("status"), (if (ssBool(dark)) ssCallBlock({ "Dark theme" }) else ssCallBlock({ "Light theme" }))) }, TalkDSLSymbol("_") to { model }))
     }
 
-    // Source: ControlGallery.st:4577
+    // Source: ControlGallery.st:4795
     override fun viewDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (ControlGallery.st:4578): ^ VerticalStack new
-        // ST (ControlGallery.st:4579): pageKey: #timePickerDemo;
-        // ST (ControlGallery.st:4580): spacing: 16;
-        // ST (ControlGallery.st:4581): padding: '20,8,20,24';
-        // ST (ControlGallery.st:4582): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
-        // ST (ControlGallery.st:4583): add: (VerticalStack new
-        // ST (ControlGallery.st:4584): spacing: 6;
-        // ST (ControlGallery.st:4585): add: (Label new
-        // ST (ControlGallery.st:4586): text: 'INPUT';
-        // ST (ControlGallery.st:4587): margin: '0,4';
-        // ST (ControlGallery.st:4588): fontSize: 12;
-        // ST (ControlGallery.st:4589): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:4590): characterSpacing: 1.2;
-        // ST (ControlGallery.st:4591): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-        // ST (ControlGallery.st:4592): yourself);
-        // ST (ControlGallery.st:4593): add: (Label new
-        // ST (ControlGallery.st:4594): text: 'TimePicker';
-        // ST (ControlGallery.st:4595): margin: '0,4';
-        // ST (ControlGallery.st:4596): fontSize: 28;
-        // ST (ControlGallery.st:4597): fontFamily: 'InterBold';
-        // ST (ControlGallery.st:4598): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:4599): yourself);
-        // ST (ControlGallery.st:4600): add: (Label new
-        // ST (ControlGallery.st:4601): text: 'Select a time.';
-        // ST (ControlGallery.st:4602): margin: '0,4';
-        // ST (ControlGallery.st:4603): fontSize: 16;
-        // ST (ControlGallery.st:4604): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:4605): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:4606): yourself);
-        // ST (ControlGallery.st:4607): yourself);
-        // ST (ControlGallery.st:4608): add: (Card new
-        // ST (ControlGallery.st:4609): padding: 20;
-        // ST (ControlGallery.st:4610): margin: 8;
-        // ST (ControlGallery.st:4611): cornerRadius: 24;
-        // ST (ControlGallery.st:4612): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
-        // ST (ControlGallery.st:4613): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-        // ST (ControlGallery.st:4614): borderThickness: 1;
-        // ST (ControlGallery.st:4615): add: (VerticalStack new
-        // ST (ControlGallery.st:4616): spacing: 4;
-        // ST (ControlGallery.st:4617): verticalAlignment: #center;
-        // ST (ControlGallery.st:4618): add: (Label new
-        // ST (ControlGallery.st:4619): text: 'Time';
-        // ST (ControlGallery.st:4620): margin: '0,4';
-        // ST (ControlGallery.st:4621): fontSize: 13;
-        // ST (ControlGallery.st:4622): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:4623): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:4624): yourself);
-        // ST (ControlGallery.st:4625): add: (Picker new
-        // ST (ControlGallery.st:4626): items: #('9:00:00 AM' '12:00:00 PM' '3:30:00 PM' '6:45:00 PM' '11:59:00 PM');
-        // ST (ControlGallery.st:4627): selectedItem: (((model at: #selectedTime) == nil) ifTrue: [ '9:00:00 AM' ] ifFalse: [ (model at: #selectedTime) asString ]);
-        // ST (ControlGallery.st:4628): onSelect: [ :item | dispatch value: #{ #type -> #setSelectedTime. #value -> item asString } ];
-        // ST (ControlGallery.st:4629): yourself);
-        // ST (ControlGallery.st:4630): yourself);
-        // ST (ControlGallery.st:4631): yourself);
-        // ST (ControlGallery.st:4632): yourself
+        // ST (ControlGallery.st:4796): ^ VerticalStack new
+        // ST (ControlGallery.st:4797): pageKey: #timePickerDemo;
+        // ST (ControlGallery.st:4798): spacing: 16;
+        // ST (ControlGallery.st:4799): padding: '20,8,20,24';
+        // ST (ControlGallery.st:4800): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
+        // ST (ControlGallery.st:4801): add: (VerticalStack new
+        // ST (ControlGallery.st:4802): spacing: 6;
+        // ST (ControlGallery.st:4803): add: (Label new
+        // ST (ControlGallery.st:4804): text: 'INPUT';
+        // ST (ControlGallery.st:4805): margin: '0,4';
+        // ST (ControlGallery.st:4806): fontSize: 12;
+        // ST (ControlGallery.st:4807): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:4808): characterSpacing: 1.2;
+        // ST (ControlGallery.st:4809): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (ControlGallery.st:4810): yourself);
+        // ST (ControlGallery.st:4811): add: (Label new
+        // ST (ControlGallery.st:4812): text: 'TimePicker';
+        // ST (ControlGallery.st:4813): margin: '0,4';
+        // ST (ControlGallery.st:4814): fontSize: 28;
+        // ST (ControlGallery.st:4815): fontFamily: 'InterBold';
+        // ST (ControlGallery.st:4816): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:4817): yourself);
+        // ST (ControlGallery.st:4818): add: (Label new
+        // ST (ControlGallery.st:4819): text: 'Select a time.';
+        // ST (ControlGallery.st:4820): margin: '0,4';
+        // ST (ControlGallery.st:4821): fontSize: 16;
+        // ST (ControlGallery.st:4822): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:4823): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:4824): yourself);
+        // ST (ControlGallery.st:4825): yourself);
+        // ST (ControlGallery.st:4826): add: (Card new
+        // ST (ControlGallery.st:4827): padding: 20;
+        // ST (ControlGallery.st:4828): margin: 8;
+        // ST (ControlGallery.st:4829): cornerRadius: 24;
+        // ST (ControlGallery.st:4830): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
+        // ST (ControlGallery.st:4831): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (ControlGallery.st:4832): borderThickness: 1;
+        // ST (ControlGallery.st:4833): add: (VerticalStack new
+        // ST (ControlGallery.st:4834): spacing: 4;
+        // ST (ControlGallery.st:4835): verticalAlignment: #center;
+        // ST (ControlGallery.st:4836): add: (Label new
+        // ST (ControlGallery.st:4837): text: 'Time';
+        // ST (ControlGallery.st:4838): margin: '0,4';
+        // ST (ControlGallery.st:4839): fontSize: 13;
+        // ST (ControlGallery.st:4840): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:4841): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:4842): yourself);
+        // ST (ControlGallery.st:4843): add: (Picker new
+        // ST (ControlGallery.st:4844): items: #('9:00:00 AM' '12:00:00 PM' '3:30:00 PM' '6:45:00 PM' '11:59:00 PM');
+        // ST (ControlGallery.st:4845): selectedItem: (((model at: #selectedTime) == nil) ifTrue: [ '9:00:00 AM' ] ifFalse: [ (model at: #selectedTime) asString ]);
+        // ST (ControlGallery.st:4846): onSelect: [ :item | dispatch value: #{ #type -> #setSelectedTime. #value -> item asString } ];
+        // ST (ControlGallery.st:4847): yourself);
+        // ST (ControlGallery.st:4848): yourself);
+        // ST (ControlGallery.st:4849): yourself);
+        // ST (ControlGallery.st:4850): yourself
         // Smalltalk: view:dispatch:
         return run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("timePickerDemo")); ssWidgetProp(_r1, "spacing", 16); ssWidgetProp(_r1, "padding", "20,8,20,24"); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 6); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r3, "text", "INPUT"); ssWidgetProp(_r3, "margin", "0,4"); ssWidgetProp(_r3, "fontSize", 12); ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); ssWidgetProp(_r3, "characterSpacing", 1.2); ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r3 }); ssWidgetAdd(_r2, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", "TimePicker"); ssWidgetProp(_r4, "margin", "0,4"); ssWidgetProp(_r4, "fontSize", 28); ssWidgetProp(_r4, "fontFamily", "InterBold"); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r4 }); ssWidgetAdd(_r2, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "Select a time."); ssWidgetProp(_r5, "margin", "0,4"); ssWidgetProp(_r5, "fontSize", 16); ssWidgetProp(_r5, "fontFamily", "InterRegular"); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r5 }); _r2 }); ssWidgetAdd(_r1, run { val _r6: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r6, "padding", 20); ssWidgetProp(_r6, "margin", 8); ssWidgetProp(_r6, "cornerRadius", 24); ssWidgetProp(_r6, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); ssWidgetProp(_r6, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r6, "borderThickness", 1); ssWidgetAdd(_r6, run { val _r7: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r7, "spacing", 4); ssWidgetProp(_r7, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetAdd(_r7, run { val _r8: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r8, "text", "Time"); ssWidgetProp(_r8, "margin", "0,4"); ssWidgetProp(_r8, "fontSize", 13); ssWidgetProp(_r8, "fontFamily", "InterRegular"); ssWidgetProp(_r8, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r8 }); ssWidgetAdd(_r7, run { val _r9: Any? = TalkDSLWidget("Picker"); ssWidgetProp(_r9, "items", listOf<Any?>("9:00:00 AM", "12:00:00 PM", "3:30:00 PM", "6:45:00 PM", "11:59:00 PM")); ssWidgetProp(_r9, "selectedItem", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("selectedTime")), null))) ssCallBlock({ "9:00:00 AM" }) else ssCallBlock({ ssAsString(ssAt(model, TalkDSLSymbol("selectedTime"))) }))); ssWidgetProp(_r9, "onSelect", { item: Any? -> ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("setSelectedTime"), TalkDSLSymbol("value") to ssAsString(item)))) }); _r9 }); _r7 }); _r6 }); _r1 }
     }
 }
 
-// Source: ControlGallery.st:4637
+// Source: ControlGallery.st:4855
 open class VerticalStackLayoutDemoPageApp : TalkDSLMVUApp() {
 
-    // Source: ControlGallery.st:4641
+    // Source: ControlGallery.st:4859
     override fun init(): Any? {
-        // ST (ControlGallery.st:4642): ^ #{
-        // ST (ControlGallery.st:4643): #isDarkTheme -> false.
-        // ST (ControlGallery.st:4644): #status -> 'Light theme'
-        // ST (ControlGallery.st:4645): }
+        // ST (ControlGallery.st:4860): ^ #{
+        // ST (ControlGallery.st:4861): #isDarkTheme -> false.
+        // ST (ControlGallery.st:4862): #status -> 'Light theme'
+        // ST (ControlGallery.st:4863): }
         // Smalltalk: init
         return ssDict(listOf(TalkDSLSymbol("isDarkTheme") to false, TalkDSLSymbol("status") to "Light theme"))
     }
 
-    // Source: ControlGallery.st:4649
+    // Source: ControlGallery.st:4867
     override fun updateModel(msg: Any?, model: Any?): Any? {
-        // ST (ControlGallery.st:4650): rawType := msg at: #type.
-        // ST (ControlGallery.st:4651): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
-        // ST (ControlGallery.st:4652): ^ msgType match: #{
-        // ST (ControlGallery.st:4653): #switch_Toggled -> [
-        // ST (ControlGallery.st:4654): | next dark |
-        // ST (ControlGallery.st:4655): dark := (msg at: #value) == true.
-        // ST (ControlGallery.st:4656): next := model at: #isDarkTheme putImmutable: dark.
-        // ST (ControlGallery.st:4657): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
-        // ST (ControlGallery.st:4658): ].
-        // ST (ControlGallery.st:4659): #_ -> [ model ]
-        // ST (ControlGallery.st:4660): }
+        // ST (ControlGallery.st:4868): rawType := msg at: #type.
+        // ST (ControlGallery.st:4869): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
+        // ST (ControlGallery.st:4870): ^ msgType match: #{
+        // ST (ControlGallery.st:4871): #switch_Toggled -> [
+        // ST (ControlGallery.st:4872): | next dark |
+        // ST (ControlGallery.st:4873): dark := (msg at: #value) == true.
+        // ST (ControlGallery.st:4874): next := model at: #isDarkTheme putImmutable: dark.
+        // ST (ControlGallery.st:4875): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
+        // ST (ControlGallery.st:4876): ].
+        // ST (ControlGallery.st:4877): #_ -> [ model ]
+        // ST (ControlGallery.st:4878): }
         // Smalltalk: update:model:
         var rawType: Any? = null
         var msgType: Any? = null
@@ -6651,103 +6994,103 @@ open class VerticalStackLayoutDemoPageApp : TalkDSLMVUApp() {
         return ssMatch(msgType, listOf(TalkDSLSymbol("switch_Toggled") to { var next: Any? = null; var dark: Any? = null; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); ssAtPutImmutable(next, TalkDSLSymbol("status"), (if (ssBool(dark)) ssCallBlock({ "Dark theme" }) else ssCallBlock({ "Light theme" }))) }, TalkDSLSymbol("_") to { model }))
     }
 
-    // Source: ControlGallery.st:4665
+    // Source: ControlGallery.st:4883
     override fun viewDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (ControlGallery.st:4666): ^ VerticalStack new
-        // ST (ControlGallery.st:4667): pageKey: #verticalStackLayoutDemo;
-        // ST (ControlGallery.st:4668): spacing: 16;
-        // ST (ControlGallery.st:4669): padding: '20,8,20,24';
-        // ST (ControlGallery.st:4670): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
-        // ST (ControlGallery.st:4671): add: (VerticalStack new
-        // ST (ControlGallery.st:4672): spacing: 6;
-        // ST (ControlGallery.st:4673): add: (Label new
-        // ST (ControlGallery.st:4674): text: 'LAYOUTS';
-        // ST (ControlGallery.st:4675): margin: '0,4';
-        // ST (ControlGallery.st:4676): fontSize: 12;
-        // ST (ControlGallery.st:4677): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:4678): characterSpacing: 1.2;
-        // ST (ControlGallery.st:4679): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-        // ST (ControlGallery.st:4680): yourself);
-        // ST (ControlGallery.st:4681): add: (Label new
-        // ST (ControlGallery.st:4682): text: 'VerticalStackLayout';
-        // ST (ControlGallery.st:4683): margin: '0,4';
-        // ST (ControlGallery.st:4684): fontSize: 28;
-        // ST (ControlGallery.st:4685): fontFamily: 'InterBold';
-        // ST (ControlGallery.st:4686): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:4687): yourself);
-        // ST (ControlGallery.st:4688): add: (Label new
-        // ST (ControlGallery.st:4689): text: 'Arrange children in a single vertical column.';
-        // ST (ControlGallery.st:4690): margin: '0,4';
-        // ST (ControlGallery.st:4691): fontSize: 16;
-        // ST (ControlGallery.st:4692): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:4693): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:4694): yourself);
-        // ST (ControlGallery.st:4695): yourself);
-        // ST (ControlGallery.st:4696): add: (Card new
-        // ST (ControlGallery.st:4697): padding: 20;
-        // ST (ControlGallery.st:4698): margin: 8;
-        // ST (ControlGallery.st:4699): cornerRadius: 24;
-        // ST (ControlGallery.st:4700): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
-        // ST (ControlGallery.st:4701): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-        // ST (ControlGallery.st:4702): borderThickness: 1;
-        // ST (ControlGallery.st:4703): add: (VerticalStack new
-        // ST (ControlGallery.st:4704): spacing: 10;
-        // ST (ControlGallery.st:4705): add: (Label new
-        // ST (ControlGallery.st:4706): text: 'PRIMARY COLORS';
-        // ST (ControlGallery.st:4707): margin: '0,4';
-        // ST (ControlGallery.st:4708): fontSize: 13;
-        // ST (ControlGallery.st:4709): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:4710): characterSpacing: 1;
-        // ST (ControlGallery.st:4711): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:4712): yourself);
-        // ST (ControlGallery.st:4713): add: (Card new height: 30; cornerRadius: 0; padding: 0; borderThickness: 0; backgroundColor: '#F43F5E'; yourself);
-        // ST (ControlGallery.st:4714): add: (Card new height: 30; cornerRadius: 0; padding: 0; borderThickness: 0; backgroundColor: '#F59E0B'; yourself);
-        // ST (ControlGallery.st:4715): add: (Card new height: 30; cornerRadius: 0; padding: 0; borderThickness: 0; backgroundColor: '#3B82F6'; yourself);
-        // ST (ControlGallery.st:4716): add: (Label new
-        // ST (ControlGallery.st:4717): text: 'SECONDARY COLORS';
-        // ST (ControlGallery.st:4718): margin: '0,10,0,0';
-        // ST (ControlGallery.st:4719): fontSize: 13;
-        // ST (ControlGallery.st:4720): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:4721): characterSpacing: 1;
-        // ST (ControlGallery.st:4722): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:4723): yourself);
-        // ST (ControlGallery.st:4724): add: (Card new height: 30; cornerRadius: 0; padding: 0; borderThickness: 0; backgroundColor: '#16A34A'; yourself);
-        // ST (ControlGallery.st:4725): add: (Card new height: 30; cornerRadius: 0; padding: 0; borderThickness: 0; backgroundColor: '#EA580C'; yourself);
-        // ST (ControlGallery.st:4726): add: (Card new height: 30; cornerRadius: 0; padding: 0; borderThickness: 0; backgroundColor: '#7C5CFF'; yourself);
-        // ST (ControlGallery.st:4727): yourself);
-        // ST (ControlGallery.st:4728): yourself);
-        // ST (ControlGallery.st:4729): yourself
+        // ST (ControlGallery.st:4884): ^ VerticalStack new
+        // ST (ControlGallery.st:4885): pageKey: #verticalStackLayoutDemo;
+        // ST (ControlGallery.st:4886): spacing: 16;
+        // ST (ControlGallery.st:4887): padding: '20,8,20,24';
+        // ST (ControlGallery.st:4888): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
+        // ST (ControlGallery.st:4889): add: (VerticalStack new
+        // ST (ControlGallery.st:4890): spacing: 6;
+        // ST (ControlGallery.st:4891): add: (Label new
+        // ST (ControlGallery.st:4892): text: 'LAYOUTS';
+        // ST (ControlGallery.st:4893): margin: '0,4';
+        // ST (ControlGallery.st:4894): fontSize: 12;
+        // ST (ControlGallery.st:4895): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:4896): characterSpacing: 1.2;
+        // ST (ControlGallery.st:4897): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (ControlGallery.st:4898): yourself);
+        // ST (ControlGallery.st:4899): add: (Label new
+        // ST (ControlGallery.st:4900): text: 'VerticalStackLayout';
+        // ST (ControlGallery.st:4901): margin: '0,4';
+        // ST (ControlGallery.st:4902): fontSize: 28;
+        // ST (ControlGallery.st:4903): fontFamily: 'InterBold';
+        // ST (ControlGallery.st:4904): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:4905): yourself);
+        // ST (ControlGallery.st:4906): add: (Label new
+        // ST (ControlGallery.st:4907): text: 'Arrange children in a single vertical column.';
+        // ST (ControlGallery.st:4908): margin: '0,4';
+        // ST (ControlGallery.st:4909): fontSize: 16;
+        // ST (ControlGallery.st:4910): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:4911): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:4912): yourself);
+        // ST (ControlGallery.st:4913): yourself);
+        // ST (ControlGallery.st:4914): add: (Card new
+        // ST (ControlGallery.st:4915): padding: 20;
+        // ST (ControlGallery.st:4916): margin: 8;
+        // ST (ControlGallery.st:4917): cornerRadius: 24;
+        // ST (ControlGallery.st:4918): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
+        // ST (ControlGallery.st:4919): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (ControlGallery.st:4920): borderThickness: 1;
+        // ST (ControlGallery.st:4921): add: (VerticalStack new
+        // ST (ControlGallery.st:4922): spacing: 10;
+        // ST (ControlGallery.st:4923): add: (Label new
+        // ST (ControlGallery.st:4924): text: 'PRIMARY COLORS';
+        // ST (ControlGallery.st:4925): margin: '0,4';
+        // ST (ControlGallery.st:4926): fontSize: 13;
+        // ST (ControlGallery.st:4927): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:4928): characterSpacing: 1;
+        // ST (ControlGallery.st:4929): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:4930): yourself);
+        // ST (ControlGallery.st:4931): add: (Card new height: 30; cornerRadius: 0; padding: 0; borderThickness: 0; backgroundColor: '#F43F5E'; yourself);
+        // ST (ControlGallery.st:4932): add: (Card new height: 30; cornerRadius: 0; padding: 0; borderThickness: 0; backgroundColor: '#F59E0B'; yourself);
+        // ST (ControlGallery.st:4933): add: (Card new height: 30; cornerRadius: 0; padding: 0; borderThickness: 0; backgroundColor: '#3B82F6'; yourself);
+        // ST (ControlGallery.st:4934): add: (Label new
+        // ST (ControlGallery.st:4935): text: 'SECONDARY COLORS';
+        // ST (ControlGallery.st:4936): margin: '0,10,0,0';
+        // ST (ControlGallery.st:4937): fontSize: 13;
+        // ST (ControlGallery.st:4938): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:4939): characterSpacing: 1;
+        // ST (ControlGallery.st:4940): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:4941): yourself);
+        // ST (ControlGallery.st:4942): add: (Card new height: 30; cornerRadius: 0; padding: 0; borderThickness: 0; backgroundColor: '#16A34A'; yourself);
+        // ST (ControlGallery.st:4943): add: (Card new height: 30; cornerRadius: 0; padding: 0; borderThickness: 0; backgroundColor: '#EA580C'; yourself);
+        // ST (ControlGallery.st:4944): add: (Card new height: 30; cornerRadius: 0; padding: 0; borderThickness: 0; backgroundColor: '#7C5CFF'; yourself);
+        // ST (ControlGallery.st:4945): yourself);
+        // ST (ControlGallery.st:4946): yourself);
+        // ST (ControlGallery.st:4947): yourself
         // Smalltalk: view:dispatch:
         return run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("verticalStackLayoutDemo")); ssWidgetProp(_r1, "spacing", 16); ssWidgetProp(_r1, "padding", "20,8,20,24"); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 6); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r3, "text", "LAYOUTS"); ssWidgetProp(_r3, "margin", "0,4"); ssWidgetProp(_r3, "fontSize", 12); ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); ssWidgetProp(_r3, "characterSpacing", 1.2); ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r3 }); ssWidgetAdd(_r2, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", "VerticalStackLayout"); ssWidgetProp(_r4, "margin", "0,4"); ssWidgetProp(_r4, "fontSize", 28); ssWidgetProp(_r4, "fontFamily", "InterBold"); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r4 }); ssWidgetAdd(_r2, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "Arrange children in a single vertical column."); ssWidgetProp(_r5, "margin", "0,4"); ssWidgetProp(_r5, "fontSize", 16); ssWidgetProp(_r5, "fontFamily", "InterRegular"); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r5 }); _r2 }); ssWidgetAdd(_r1, run { val _r6: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r6, "padding", 20); ssWidgetProp(_r6, "margin", 8); ssWidgetProp(_r6, "cornerRadius", 24); ssWidgetProp(_r6, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); ssWidgetProp(_r6, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r6, "borderThickness", 1); ssWidgetAdd(_r6, run { val _r7: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r7, "spacing", 10); ssWidgetAdd(_r7, run { val _r8: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r8, "text", "PRIMARY COLORS"); ssWidgetProp(_r8, "margin", "0,4"); ssWidgetProp(_r8, "fontSize", 13); ssWidgetProp(_r8, "fontFamily", "InterSemiBold"); ssWidgetProp(_r8, "characterSpacing", 1); ssWidgetProp(_r8, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r8 }); ssWidgetAdd(_r7, run { val _r9: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r9, "height", 30); ssWidgetProp(_r9, "cornerRadius", 0); ssWidgetProp(_r9, "padding", 0); ssWidgetProp(_r9, "borderThickness", 0); ssWidgetProp(_r9, "backgroundColor", "#F43F5E"); _r9 }); ssWidgetAdd(_r7, run { val _r10: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r10, "height", 30); ssWidgetProp(_r10, "cornerRadius", 0); ssWidgetProp(_r10, "padding", 0); ssWidgetProp(_r10, "borderThickness", 0); ssWidgetProp(_r10, "backgroundColor", "#F59E0B"); _r10 }); ssWidgetAdd(_r7, run { val _r11: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r11, "height", 30); ssWidgetProp(_r11, "cornerRadius", 0); ssWidgetProp(_r11, "padding", 0); ssWidgetProp(_r11, "borderThickness", 0); ssWidgetProp(_r11, "backgroundColor", "#3B82F6"); _r11 }); ssWidgetAdd(_r7, run { val _r12: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r12, "text", "SECONDARY COLORS"); ssWidgetProp(_r12, "margin", "0,10,0,0"); ssWidgetProp(_r12, "fontSize", 13); ssWidgetProp(_r12, "fontFamily", "InterSemiBold"); ssWidgetProp(_r12, "characterSpacing", 1); ssWidgetProp(_r12, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r12 }); ssWidgetAdd(_r7, run { val _r13: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r13, "height", 30); ssWidgetProp(_r13, "cornerRadius", 0); ssWidgetProp(_r13, "padding", 0); ssWidgetProp(_r13, "borderThickness", 0); ssWidgetProp(_r13, "backgroundColor", "#16A34A"); _r13 }); ssWidgetAdd(_r7, run { val _r14: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r14, "height", 30); ssWidgetProp(_r14, "cornerRadius", 0); ssWidgetProp(_r14, "padding", 0); ssWidgetProp(_r14, "borderThickness", 0); ssWidgetProp(_r14, "backgroundColor", "#EA580C"); _r14 }); ssWidgetAdd(_r7, run { val _r15: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r15, "height", 30); ssWidgetProp(_r15, "cornerRadius", 0); ssWidgetProp(_r15, "padding", 0); ssWidgetProp(_r15, "borderThickness", 0); ssWidgetProp(_r15, "backgroundColor", "#7C5CFF"); _r15 }); _r7 }); _r6 }); _r1 }
     }
 }
 
-// Source: ControlGallery.st:4734
+// Source: ControlGallery.st:4952
 open class WebViewDemoPageApp : TalkDSLMVUApp() {
 
-    // Source: ControlGallery.st:4738
+    // Source: ControlGallery.st:4956
     override fun init(): Any? {
-        // ST (ControlGallery.st:4739): ^ #{
-        // ST (ControlGallery.st:4740): #isDarkTheme -> false.
-        // ST (ControlGallery.st:4741): #status -> 'Light theme'
-        // ST (ControlGallery.st:4742): }
+        // ST (ControlGallery.st:4957): ^ #{
+        // ST (ControlGallery.st:4958): #isDarkTheme -> false.
+        // ST (ControlGallery.st:4959): #status -> 'Light theme'
+        // ST (ControlGallery.st:4960): }
         // Smalltalk: init
         return ssDict(listOf(TalkDSLSymbol("isDarkTheme") to false, TalkDSLSymbol("status") to "Light theme"))
     }
 
-    // Source: ControlGallery.st:4746
+    // Source: ControlGallery.st:4964
     override fun updateModel(msg: Any?, model: Any?): Any? {
-        // ST (ControlGallery.st:4747): rawType := msg at: #type.
-        // ST (ControlGallery.st:4748): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
-        // ST (ControlGallery.st:4749): ^ msgType match: #{
-        // ST (ControlGallery.st:4750): #switch_Toggled -> [
-        // ST (ControlGallery.st:4751): | next dark |
-        // ST (ControlGallery.st:4752): dark := (msg at: #value) == true.
-        // ST (ControlGallery.st:4753): next := model at: #isDarkTheme putImmutable: dark.
-        // ST (ControlGallery.st:4754): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
-        // ST (ControlGallery.st:4755): ].
-        // ST (ControlGallery.st:4756): #_ -> [ model ]
-        // ST (ControlGallery.st:4757): }
+        // ST (ControlGallery.st:4965): rawType := msg at: #type.
+        // ST (ControlGallery.st:4966): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
+        // ST (ControlGallery.st:4967): ^ msgType match: #{
+        // ST (ControlGallery.st:4968): #switch_Toggled -> [
+        // ST (ControlGallery.st:4969): | next dark |
+        // ST (ControlGallery.st:4970): dark := (msg at: #value) == true.
+        // ST (ControlGallery.st:4971): next := model at: #isDarkTheme putImmutable: dark.
+        // ST (ControlGallery.st:4972): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
+        // ST (ControlGallery.st:4973): ].
+        // ST (ControlGallery.st:4974): #_ -> [ model ]
+        // ST (ControlGallery.st:4975): }
         // Smalltalk: update:model:
         var rawType: Any? = null
         var msgType: Any? = null
@@ -6756,103 +7099,110 @@ open class WebViewDemoPageApp : TalkDSLMVUApp() {
         return ssMatch(msgType, listOf(TalkDSLSymbol("switch_Toggled") to { var next: Any? = null; var dark: Any? = null; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); ssAtPutImmutable(next, TalkDSLSymbol("status"), (if (ssBool(dark)) ssCallBlock({ "Dark theme" }) else ssCallBlock({ "Light theme" }))) }, TalkDSLSymbol("_") to { model }))
     }
 
-    // Source: ControlGallery.st:4762
+    // Source: ControlGallery.st:4980
     override fun viewDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (ControlGallery.st:4763): ^ VerticalStack new
-        // ST (ControlGallery.st:4764): pageKey: #webViewDemo;
-        // ST (ControlGallery.st:4765): equalChildren: true;
-        // ST (ControlGallery.st:4766): spacing: 16;
-        // ST (ControlGallery.st:4767): padding: '20,8,20,24';
-        // ST (ControlGallery.st:4768): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
-        // ST (ControlGallery.st:4769): add: (VerticalStack new
-        // ST (ControlGallery.st:4770): spacing: 6;
-        // ST (ControlGallery.st:4771): rowWeight: 0;
-        // ST (ControlGallery.st:4772): add: (Label new
-        // ST (ControlGallery.st:4773): text: 'WEB';
-        // ST (ControlGallery.st:4774): margin: '0,4';
-        // ST (ControlGallery.st:4775): fontSize: 12;
-        // ST (ControlGallery.st:4776): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:4777): characterSpacing: 1.2;
-        // ST (ControlGallery.st:4778): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-        // ST (ControlGallery.st:4779): yourself);
-        // ST (ControlGallery.st:4780): add: (Label new
-        // ST (ControlGallery.st:4781): text: 'WebView';
-        // ST (ControlGallery.st:4782): margin: '0,4';
-        // ST (ControlGallery.st:4783): fontSize: 28;
-        // ST (ControlGallery.st:4784): fontFamily: 'InterBold';
-        // ST (ControlGallery.st:4785): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:4786): yourself);
-        // ST (ControlGallery.st:4787): add: (Label new
-        // ST (ControlGallery.st:4788): text: 'Display web pages and HTML content.';
-        // ST (ControlGallery.st:4789): margin: '0,4';
-        // ST (ControlGallery.st:4790): fontSize: 16;
-        // ST (ControlGallery.st:4791): fontFamily: 'InterRegular';
-        // ST (ControlGallery.st:4792): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (ControlGallery.st:4793): yourself);
-        // ST (ControlGallery.st:4794): yourself);
-        // ST (ControlGallery.st:4795): add: (Card new
-        // ST (ControlGallery.st:4796): padding: 0;
-        // ST (ControlGallery.st:4797): margin: 8;
-        // ST (ControlGallery.st:4798): cornerRadius: 24;
-        // ST (ControlGallery.st:4799): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
-        // ST (ControlGallery.st:4800): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-        // ST (ControlGallery.st:4801): borderThickness: 1;
-        // ST (ControlGallery.st:4802): rowWeight: 1;
-        // ST (ControlGallery.st:4803): add: (Card new height: 200; cornerRadius: 8; padding: 12; add: (Label new text: 'WebView'; alignment: #center; yourself); yourself);
-        // ST (ControlGallery.st:4804): yourself);
-        // ST (ControlGallery.st:4805): yourself
+        // ST (ControlGallery.st:4981): ^ VerticalStack new
+        // ST (ControlGallery.st:4982): pageKey: #webViewDemo;
+        // ST (ControlGallery.st:4983): equalChildren: true;
+        // ST (ControlGallery.st:4984): spacing: 16;
+        // ST (ControlGallery.st:4985): padding: '20,8,20,24';
+        // ST (ControlGallery.st:4986): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
+        // ST (ControlGallery.st:4987): add: (VerticalStack new
+        // ST (ControlGallery.st:4988): spacing: 6;
+        // ST (ControlGallery.st:4989): rowWeight: 0;
+        // ST (ControlGallery.st:4990): add: (Label new
+        // ST (ControlGallery.st:4991): text: 'WEB';
+        // ST (ControlGallery.st:4992): margin: '0,4';
+        // ST (ControlGallery.st:4993): fontSize: 12;
+        // ST (ControlGallery.st:4994): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:4995): characterSpacing: 1.2;
+        // ST (ControlGallery.st:4996): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (ControlGallery.st:4997): yourself);
+        // ST (ControlGallery.st:4998): add: (Label new
+        // ST (ControlGallery.st:4999): text: 'WebView';
+        // ST (ControlGallery.st:5000): margin: '0,4';
+        // ST (ControlGallery.st:5001): fontSize: 28;
+        // ST (ControlGallery.st:5002): fontFamily: 'InterBold';
+        // ST (ControlGallery.st:5003): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:5004): yourself);
+        // ST (ControlGallery.st:5005): add: (Label new
+        // ST (ControlGallery.st:5006): text: 'Display web pages and HTML content.';
+        // ST (ControlGallery.st:5007): margin: '0,4';
+        // ST (ControlGallery.st:5008): fontSize: 16;
+        // ST (ControlGallery.st:5009): fontFamily: 'InterRegular';
+        // ST (ControlGallery.st:5010): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (ControlGallery.st:5011): yourself);
+        // ST (ControlGallery.st:5012): yourself);
+        // ST (ControlGallery.st:5013): add: (Card new
+        // ST (ControlGallery.st:5014): padding: 0;
+        // ST (ControlGallery.st:5015): margin: 8;
+        // ST (ControlGallery.st:5016): cornerRadius: 24;
+        // ST (ControlGallery.st:5017): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
+        // ST (ControlGallery.st:5018): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (ControlGallery.st:5019): borderThickness: 1;
+        // ST (ControlGallery.st:5020): rowWeight: 1;
+        // ST (ControlGallery.st:5021): add: (Card new height: 200; cornerRadius: 8; padding: 12; add: (Label new text: 'WebView'; alignment: #center; yourself); yourself);
+        // ST (ControlGallery.st:5022): yourself);
+        // ST (ControlGallery.st:5023): yourself
         // Smalltalk: view:dispatch:
         return run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("webViewDemo")); ssWidgetProp(_r1, "equalChildren", true); ssWidgetProp(_r1, "spacing", 16); ssWidgetProp(_r1, "padding", "20,8,20,24"); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 6); ssWidgetProp(_r2, "rowWeight", 0); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r3, "text", "WEB"); ssWidgetProp(_r3, "margin", "0,4"); ssWidgetProp(_r3, "fontSize", 12); ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); ssWidgetProp(_r3, "characterSpacing", 1.2); ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r3 }); ssWidgetAdd(_r2, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", "WebView"); ssWidgetProp(_r4, "margin", "0,4"); ssWidgetProp(_r4, "fontSize", 28); ssWidgetProp(_r4, "fontFamily", "InterBold"); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r4 }); ssWidgetAdd(_r2, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "Display web pages and HTML content."); ssWidgetProp(_r5, "margin", "0,4"); ssWidgetProp(_r5, "fontSize", 16); ssWidgetProp(_r5, "fontFamily", "InterRegular"); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r5 }); _r2 }); ssWidgetAdd(_r1, run { val _r6: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r6, "padding", 0); ssWidgetProp(_r6, "margin", 8); ssWidgetProp(_r6, "cornerRadius", 24); ssWidgetProp(_r6, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); ssWidgetProp(_r6, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r6, "borderThickness", 1); ssWidgetProp(_r6, "rowWeight", 1); ssWidgetAdd(_r6, run { val _r7: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r7, "height", 200); ssWidgetProp(_r7, "cornerRadius", 8); ssWidgetProp(_r7, "padding", 12); ssWidgetAdd(_r7, run { val _r8: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r8, "text", "WebView"); ssWidgetProp(_r8, "alignment", TalkDSLSymbol("center")); _r8 }); _r7 }); _r6 }); _r1 }
     }
 }
 
-// Source: ControlGallery.st:4810
+// Source: ControlGallery.st:5028
 open class ControlGalleryApp : TalkDSLMVUApp() {
 
-    // Source: ControlGallery.st:4814
+    // Source: ControlGallery.st:5032
     override fun init(): Any? {
-        // ST (ControlGallery.st:4815): ^ #{
-        // ST (ControlGallery.st:4816): #stack -> (#( ) addImmutable: #main).
-        // ST (ControlGallery.st:4817): #navTransition -> #none.
-        // ST (ControlGallery.st:4818): #searchText -> ''.
-        // ST (ControlGallery.st:4819): #selectedFilter -> 'All'.
-        // ST (ControlGallery.st:4820): #isDarkTheme -> false.
-        // ST (ControlGallery.st:4821): #status -> 'Light theme'.
-        // ST (ControlGallery.st:4822): #isChecked -> false.
-        // ST (ControlGallery.st:4823): #refreshCount -> 0.
-        // ST (ControlGallery.st:4824): #selectedTime -> '9:00:00 AM'.
-        // ST (ControlGallery.st:4825): #indicatorIndex -> 0.
-        // ST (ControlGallery.st:4826): #absTicks -> 0.
-        // ST (ControlGallery.st:4827): #absOffset -> 0.0.
-        // ST (ControlGallery.st:4828): #clickCount -> 0.
-        // ST (ControlGallery.st:4829): #clickStatus -> '0 button clicks'.
-        // ST (ControlGallery.st:4830): #imageButtonClickCount -> 0.
-        // ST (ControlGallery.st:4831): #imageButtonClickStatus -> '0 ImageButton clicks'.
-        // ST (ControlGallery.st:4832): #colorNames -> #('Aqua' 'Black' 'Blue' 'Fuchsia' 'Gray' 'Green' 'Lime' 'Maroon' 'Navy' 'Olive' 'Purple' 'Red' 'Silver' 'Teal' 'White' 'Yellow').
-        // ST (ControlGallery.st:4833): #selectedColor -> ''.
-        // ST (ControlGallery.st:4834): #backgroundColor -> '#000000'.
-        // ST (ControlGallery.st:4835): #colorChoice -> ''.
-        // ST (ControlGallery.st:4836): #fruitChoice -> ''.
-        // ST (ControlGallery.st:4837): #colorStatus -> 'You have chosen:'.
-        // ST (ControlGallery.st:4838): #fruitStatus -> 'You have chosen:'.
-        // ST (ControlGallery.st:4839): #value -> 0.
-        // ST (ControlGallery.st:4840): #isToggled -> false.
-        // ST (ControlGallery.st:4841): #isRunning -> true.
-        // ST (ControlGallery.st:4842): #searchQuery -> ''.
-        // ST (ControlGallery.st:4843): #searchResults -> 'Results appear here. Try searching for Color or Margin.'
-        // ST (ControlGallery.st:4844): }
+        // ST (ControlGallery.st:5033): ^ #{
+        // ST (ControlGallery.st:5034): #stack -> (#( ) addImmutable: #main).
+        // ST (ControlGallery.st:5035): #navTransition -> #none.
+        // ST (ControlGallery.st:5036): #searchText -> ''.
+        // ST (ControlGallery.st:5037): #selectedFilter -> 'All'.
+        // ST (ControlGallery.st:5038): #isDarkTheme -> false.
+        // ST (ControlGallery.st:5039): #status -> 'Light theme'.
+        // ST (ControlGallery.st:5040): #isChecked -> false.
+        // ST (ControlGallery.st:5041): #refreshCount -> 0.
+        // ST (ControlGallery.st:5042): #selectedTime -> '9:00:00 AM'.
+        // ST (ControlGallery.st:5043): #indicatorIndex -> 0.
+        // ST (ControlGallery.st:5044): #absTicks -> 0.
+        // ST (ControlGallery.st:5045): #absOffset -> 0.0.
+        // ST (ControlGallery.st:5046): #clickCount -> 0.
+        // ST (ControlGallery.st:5047): #clickStatus -> '0 button clicks'.
+        // ST (ControlGallery.st:5048): #imageButtonClickCount -> 0.
+        // ST (ControlGallery.st:5049): #imageButtonClickStatus -> '0 ImageButton clicks'.
+        // ST (ControlGallery.st:5050): #colorNames -> #('Aqua' 'Black' 'Blue' 'Fuchsia' 'Gray' 'Green' 'Lime' 'Maroon' 'Navy' 'Olive' 'Purple' 'Red' 'Silver' 'Teal' 'White' 'Yellow').
+        // ST (ControlGallery.st:5051): #selectedColor -> ''.
+        // ST (ControlGallery.st:5052): #backgroundColor -> '#000000'.
+        // ST (ControlGallery.st:5053): #colorChoice -> ''.
+        // ST (ControlGallery.st:5054): #fruitChoice -> ''.
+        // ST (ControlGallery.st:5055): #colorStatus -> 'You have chosen:'.
+        // ST (ControlGallery.st:5056): #fruitStatus -> 'You have chosen:'.
+        // ST (ControlGallery.st:5057): #value -> 0.
+        // ST (ControlGallery.st:5058): #isToggled -> false.
+        // ST (ControlGallery.st:5059): #isRunning -> true.
+        // ST (ControlGallery.st:5060): #progress -> 0.
+        // ST (ControlGallery.st:5061): #animals -> ('' mauiAnimals).
+        // ST (ControlGallery.st:5062): #items -> ('' mauiAnimals).
+        // ST (ControlGallery.st:5063): #selectedItem -> ''.
+        // ST (ControlGallery.st:5064): #searchQuery -> ''.
+        // ST (ControlGallery.st:5065): #searchResults -> 'Results appear here. Try searching for Color or Margin.'
+        // ST (ControlGallery.st:5066): }
         // Smalltalk: init
-        return ssDict(listOf(TalkDSLSymbol("stack") to ssAddImmutable(emptyList<Any?>(), TalkDSLSymbol("main")), TalkDSLSymbol("navTransition") to TalkDSLSymbol("none"), TalkDSLSymbol("searchText") to "", TalkDSLSymbol("selectedFilter") to "All", TalkDSLSymbol("isDarkTheme") to false, TalkDSLSymbol("status") to "Light theme", TalkDSLSymbol("isChecked") to false, TalkDSLSymbol("refreshCount") to 0, TalkDSLSymbol("selectedTime") to "9:00:00 AM", TalkDSLSymbol("indicatorIndex") to 0, TalkDSLSymbol("absTicks") to 0, TalkDSLSymbol("absOffset") to 0, TalkDSLSymbol("clickCount") to 0, TalkDSLSymbol("clickStatus") to "0 button clicks", TalkDSLSymbol("imageButtonClickCount") to 0, TalkDSLSymbol("imageButtonClickStatus") to "0 ImageButton clicks", TalkDSLSymbol("colorNames") to listOf<Any?>("Aqua", "Black", "Blue", "Fuchsia", "Gray", "Green", "Lime", "Maroon", "Navy", "Olive", "Purple", "Red", "Silver", "Teal", "White", "Yellow"), TalkDSLSymbol("selectedColor") to "", TalkDSLSymbol("backgroundColor") to "#000000", TalkDSLSymbol("colorChoice") to "", TalkDSLSymbol("fruitChoice") to "", TalkDSLSymbol("colorStatus") to "You have chosen:", TalkDSLSymbol("fruitStatus") to "You have chosen:", TalkDSLSymbol("value") to 0, TalkDSLSymbol("isToggled") to false, TalkDSLSymbol("isRunning") to true, TalkDSLSymbol("searchQuery") to "", TalkDSLSymbol("searchResults") to "Results appear here. Try searching for Color or Margin."))
+        return ssDict(listOf(TalkDSLSymbol("stack") to ssAddImmutable(emptyList<Any?>(), TalkDSLSymbol("main")), TalkDSLSymbol("navTransition") to TalkDSLSymbol("none"), TalkDSLSymbol("searchText") to "", TalkDSLSymbol("selectedFilter") to "All", TalkDSLSymbol("isDarkTheme") to false, TalkDSLSymbol("status") to "Light theme", TalkDSLSymbol("isChecked") to false, TalkDSLSymbol("refreshCount") to 0, TalkDSLSymbol("selectedTime") to "9:00:00 AM", TalkDSLSymbol("indicatorIndex") to 0, TalkDSLSymbol("absTicks") to 0, TalkDSLSymbol("absOffset") to 0, TalkDSLSymbol("clickCount") to 0, TalkDSLSymbol("clickStatus") to "0 button clicks", TalkDSLSymbol("imageButtonClickCount") to 0, TalkDSLSymbol("imageButtonClickStatus") to "0 ImageButton clicks", TalkDSLSymbol("colorNames") to listOf<Any?>("Aqua", "Black", "Blue", "Fuchsia", "Gray", "Green", "Lime", "Maroon", "Navy", "Olive", "Purple", "Red", "Silver", "Teal", "White", "Yellow"), TalkDSLSymbol("selectedColor") to "", TalkDSLSymbol("backgroundColor") to "#000000", TalkDSLSymbol("colorChoice") to "", TalkDSLSymbol("fruitChoice") to "", TalkDSLSymbol("colorStatus") to "You have chosen:", TalkDSLSymbol("fruitStatus") to "You have chosen:", TalkDSLSymbol("value") to 0, TalkDSLSymbol("isToggled") to false, TalkDSLSymbol("isRunning") to true, TalkDSLSymbol("progress") to 0, TalkDSLSymbol("animals") to ssMauiAnimals(), TalkDSLSymbol("items") to ssMauiAnimals(), TalkDSLSymbol("selectedItem") to "", TalkDSLSymbol("searchQuery") to "", TalkDSLSymbol("searchResults") to "Results appear here. Try searching for Color or Margin."))
     }
 
-    // Source: ControlGallery.st:4848
+    // Source: ControlGallery.st:5070
     override fun subscriptions(model: Any?): Any? {
-        // ST (ControlGallery.st:4849): stack := model at: #stack.
-        // ST (ControlGallery.st:4850): page := stack at: (stack size).
-        // ST (ControlGallery.st:4851): ((page asString) = 'absoluteLayoutDemo') ifTrue: [
-        // ST (ControlGallery.st:4852): ^ Sub key: #absLayout every: 33 dispatch: #absTick
-        // ST (ControlGallery.st:4853): ].
-        // ST (ControlGallery.st:4854): ^ Sub none
+        // ST (ControlGallery.st:5071): stack := model at: #stack.
+        // ST (ControlGallery.st:5072): page := stack at: (stack size).
+        // ST (ControlGallery.st:5073): ((page asString) = 'absoluteLayoutDemo') ifTrue: [
+        // ST (ControlGallery.st:5074): ^ Sub key: #absLayout every: 33 dispatch: #absTick
+        // ST (ControlGallery.st:5075): ].
+        // ST (ControlGallery.st:5076): ((page asString) = 'progressBarDemo') ifTrue: [
+        // ST (ControlGallery.st:5077): ^ Sub key: #progressBar every: 100 dispatch: #progressTick
+        // ST (ControlGallery.st:5078): ].
+        // ST (ControlGallery.st:5079): ^ Sub none
         // Smalltalk: subscriptions:
         var stack: Any? = null
         var page: Any? = null
@@ -6861,49 +7211,57 @@ open class ControlGalleryApp : TalkDSLMVUApp() {
         if (ssBool(ssEq(ssAsString(page), "absoluteLayoutDemo"))) {
             return TalkDSLSub.every(TalkDSLSymbol("absLayout"), 33, TalkDSLSymbol("absTick"))
         }
+        if (ssBool(ssEq(ssAsString(page), "progressBarDemo"))) {
+            return TalkDSLSub.every(TalkDSLSymbol("progressBar"), 100, TalkDSLSymbol("progressTick"))
+        }
         return TalkDSLSub.None
     }
 
-    // Source: ControlGallery.st:4859
+    // Source: ControlGallery.st:5084
     override fun updateModel(msg: Any?, model: Any?): Any? {
-        // ST (ControlGallery.st:4860): rawType := msg at: #type.
-        // ST (ControlGallery.st:4861): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
-        // ST (ControlGallery.st:4862): stack := model at: #stack.
-        // ST (ControlGallery.st:4863): page := stack at: (stack size).
-        // ST (ControlGallery.st:4864): ^ msgType match: #{
-        // ST (ControlGallery.st:4865): #openControl -> [
-        // ST (ControlGallery.st:4866): route := msg at: #route.
-        // ST (ControlGallery.st:4867): (route == nil) ifTrue: [ ^ model ].
-        // ST (ControlGallery.st:4868): NavStackChrome withNav: #push model: (model at: #stack putImmutable: (stack addImmutable: route))
-        // ST (ControlGallery.st:4869): ].
-        // ST (ControlGallery.st:4870): #setSearch -> [
-        // ST (ControlGallery.st:4871): model at: #searchText putImmutable: ((msg at: #value) asString)
-        // ST (ControlGallery.st:4872): ].
-        // ST (ControlGallery.st:4873): #selectFilter -> [
-        // ST (ControlGallery.st:4874): model at: #selectedFilter putImmutable: ((msg at: #value) asString)
-        // ST (ControlGallery.st:4875): ].
-        // ST (ControlGallery.st:4876): #pop -> [
-        // ST (ControlGallery.st:4877): (stack size > 1)
-        // ST (ControlGallery.st:4878): ifTrue: [
-        // ST (ControlGallery.st:4879): NavStackChrome withNav: #pop model: (model at: #stack putImmutable: (stack removeAtImmutable: (stack size)))
-        // ST (ControlGallery.st:4880): ]
-        // ST (ControlGallery.st:4881): ifFalse: [ model ]
-        // ST (ControlGallery.st:4882): ].
-        // ST (ControlGallery.st:4883): #refreshItems -> [
-        // ST (ControlGallery.st:4884): | count |
-        // ST (ControlGallery.st:4885): count := model at: #refreshCount.
-        // ST (ControlGallery.st:4886): (count == nil) ifTrue: [ count := 0 ].
-        // ST (ControlGallery.st:4887): model at: #refreshCount putImmutable: (count + 1)
-        // ST (ControlGallery.st:4888): ].
-        // ST (ControlGallery.st:4889): #setSelectedTime -> [
-        // ST (ControlGallery.st:4890): model at: #selectedTime putImmutable: ((msg at: #value) asString)
-        // ST (ControlGallery.st:4891): ].
-        // ST (ControlGallery.st:4892): #_ -> [
-        // ST (ControlGallery.st:4893): app := self pageAppFor: page.
-        // ST (ControlGallery.st:4894): (app == nil) ifTrue: [ ^ model ].
-        // ST (ControlGallery.st:4895): app update: msg model: model
-        // ST (ControlGallery.st:4896): ]
-        // ST (ControlGallery.st:4897): }
+        // ST (ControlGallery.st:5085): rawType := msg at: #type.
+        // ST (ControlGallery.st:5086): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
+        // ST (ControlGallery.st:5087): stack := model at: #stack.
+        // ST (ControlGallery.st:5088): page := stack at: (stack size).
+        // ST (ControlGallery.st:5089): ^ msgType match: #{
+        // ST (ControlGallery.st:5090): #openControl -> [
+        // ST (ControlGallery.st:5091): route := msg at: #route.
+        // ST (ControlGallery.st:5092): (route == nil) ifTrue: [ ^ model ].
+        // ST (ControlGallery.st:5093): next := model at: #stack putImmutable: (stack addImmutable: route).
+        // ST (ControlGallery.st:5094): "MAUI ProgressBarDemo OnAppearing starts a fresh timer from 0."
+        // ST (ControlGallery.st:5095): (((route asString) = 'progressBarDemo') ifTrue: [
+        // ST (ControlGallery.st:5096): next := next at: #progress putImmutable: 0
+        // ST (ControlGallery.st:5097): ]).
+        // ST (ControlGallery.st:5098): NavStackChrome withNav: #push model: next
+        // ST (ControlGallery.st:5099): ].
+        // ST (ControlGallery.st:5100): #setSearch -> [
+        // ST (ControlGallery.st:5101): model at: #searchText putImmutable: ((msg at: #value) asString)
+        // ST (ControlGallery.st:5102): ].
+        // ST (ControlGallery.st:5103): #selectFilter -> [
+        // ST (ControlGallery.st:5104): model at: #selectedFilter putImmutable: ((msg at: #value) asString)
+        // ST (ControlGallery.st:5105): ].
+        // ST (ControlGallery.st:5106): #pop -> [
+        // ST (ControlGallery.st:5107): (stack size > 1)
+        // ST (ControlGallery.st:5108): ifTrue: [
+        // ST (ControlGallery.st:5109): NavStackChrome withNav: #pop model: (model at: #stack putImmutable: (stack removeAtImmutable: (stack size)))
+        // ST (ControlGallery.st:5110): ]
+        // ST (ControlGallery.st:5111): ifFalse: [ model ]
+        // ST (ControlGallery.st:5112): ].
+        // ST (ControlGallery.st:5113): #refreshItems -> [
+        // ST (ControlGallery.st:5114): | count |
+        // ST (ControlGallery.st:5115): count := model at: #refreshCount.
+        // ST (ControlGallery.st:5116): (count == nil) ifTrue: [ count := 0 ].
+        // ST (ControlGallery.st:5117): model at: #refreshCount putImmutable: (count + 1)
+        // ST (ControlGallery.st:5118): ].
+        // ST (ControlGallery.st:5119): #setSelectedTime -> [
+        // ST (ControlGallery.st:5120): model at: #selectedTime putImmutable: ((msg at: #value) asString)
+        // ST (ControlGallery.st:5121): ].
+        // ST (ControlGallery.st:5122): #_ -> [
+        // ST (ControlGallery.st:5123): app := self pageAppFor: page.
+        // ST (ControlGallery.st:5124): (app == nil) ifTrue: [ ^ model ].
+        // ST (ControlGallery.st:5125): app update: msg model: model
+        // ST (ControlGallery.st:5126): ]
+        // ST (ControlGallery.st:5127): }
         // Smalltalk: update:model:
         var rawType: Any? = null
         var msgType: Any? = null
@@ -6916,97 +7274,97 @@ open class ControlGalleryApp : TalkDSLMVUApp() {
         msgType = (if (ssBool(ssEq(rawType, null))) ssCallBlock({ msg }) else ssCallBlock({ rawType }))
         stack = ssAt(model, TalkDSLSymbol("stack"))
         page = ssAt(stack, ssSize(stack))
-        return ssMatch(msgType, listOf(TalkDSLSymbol("openControl") to fun(): Any? { route = ssAt(msg, TalkDSLSymbol("route")); if (ssBool(ssEq(route, null))) {;     return model; }; return ssSend(TalkDSLClassRef("NavStackChrome") { NavStackChrome() }, "withNavModel", TalkDSLSymbol("push"), ssAtPutImmutable(model, TalkDSLSymbol("stack"), ssAddImmutable(stack, route))) }, TalkDSLSymbol("setSearch") to { ssAtPutImmutable(model, TalkDSLSymbol("searchText"), ssAsString(ssAt(msg, TalkDSLSymbol("value")))) }, TalkDSLSymbol("selectFilter") to { ssAtPutImmutable(model, TalkDSLSymbol("selectedFilter"), ssAsString(ssAt(msg, TalkDSLSymbol("value")))) }, TalkDSLSymbol("pop") to { if (ssBool(ssGt(ssSize(stack), 1))) {;     ssSend(TalkDSLClassRef("NavStackChrome") { NavStackChrome() }, "withNavModel", TalkDSLSymbol("pop"), ssAtPutImmutable(model, TalkDSLSymbol("stack"), ssRemoveAtImmutable(stack, ssSize(stack)))); } else {;     model; } }, TalkDSLSymbol("refreshItems") to { var count: Any? = null; count = ssAt(model, TalkDSLSymbol("refreshCount")); if (ssBool(ssEq(count, null))) {;     count = 0; }; ssAtPutImmutable(model, TalkDSLSymbol("refreshCount"), ssAdd(count, 1)) }, TalkDSLSymbol("setSelectedTime") to { ssAtPutImmutable(model, TalkDSLSymbol("selectedTime"), ssAsString(ssAt(msg, TalkDSLSymbol("value")))) }, TalkDSLSymbol("_") to fun(): Any? { app = ssSend(this, "pageAppFor", page); if (ssBool(ssEq(app, null))) {;     return model; }; return ssSend(app, "updateModel", msg, model) }))
+        return ssMatch(msgType, listOf(TalkDSLSymbol("openControl") to fun(): Any? { route = ssAt(msg, TalkDSLSymbol("route")); if (ssBool(ssEq(route, null))) {;     return model; }; next = ssAtPutImmutable(model, TalkDSLSymbol("stack"), ssAddImmutable(stack, route)); (if (ssBool(ssEq(ssAsString(route), "progressBarDemo"))) ssCallBlock({ next = ssAtPutImmutable(next, TalkDSLSymbol("progress"), 0); next }) else null); return ssSend(TalkDSLClassRef("NavStackChrome") { NavStackChrome() }, "withNavModel", TalkDSLSymbol("push"), next) }, TalkDSLSymbol("setSearch") to { ssAtPutImmutable(model, TalkDSLSymbol("searchText"), ssAsString(ssAt(msg, TalkDSLSymbol("value")))) }, TalkDSLSymbol("selectFilter") to { ssAtPutImmutable(model, TalkDSLSymbol("selectedFilter"), ssAsString(ssAt(msg, TalkDSLSymbol("value")))) }, TalkDSLSymbol("pop") to { if (ssBool(ssGt(ssSize(stack), 1))) {;     ssSend(TalkDSLClassRef("NavStackChrome") { NavStackChrome() }, "withNavModel", TalkDSLSymbol("pop"), ssAtPutImmutable(model, TalkDSLSymbol("stack"), ssRemoveAtImmutable(stack, ssSize(stack)))); } else {;     model; } }, TalkDSLSymbol("refreshItems") to { var count: Any? = null; count = ssAt(model, TalkDSLSymbol("refreshCount")); if (ssBool(ssEq(count, null))) {;     count = 0; }; ssAtPutImmutable(model, TalkDSLSymbol("refreshCount"), ssAdd(count, 1)) }, TalkDSLSymbol("setSelectedTime") to { ssAtPutImmutable(model, TalkDSLSymbol("selectedTime"), ssAsString(ssAt(msg, TalkDSLSymbol("value")))) }, TalkDSLSymbol("_") to fun(): Any? { app = ssSend(this, "pageAppFor", page); if (ssBool(ssEq(app, null))) {;     return model; }; return ssSend(app, "updateModel", msg, model) }))
     }
 
-    // Source: ControlGallery.st:4902
+    // Source: ControlGallery.st:5132
     open fun pageAppFor(page: Any?): Any? {
-        // ST (ControlGallery.st:4903): ^ (page asString) match: #{
-        // ST (ControlGallery.st:4904): #absoluteLayoutDemo -> [ AbsoluteLayoutDemoPageApp new ].
-        // ST (ControlGallery.st:4905): #activityIndicatorDemo -> [ ActivityIndicatorDemoPageApp new ].
-        // ST (ControlGallery.st:4906): #blazorWebViewDemo -> [ BlazorWebViewDemoPageApp new ].
-        // ST (ControlGallery.st:4907): #borderDemo -> [ BorderDemoPageApp new ].
-        // ST (ControlGallery.st:4908): #boxViewDemo -> [ BoxViewDemoPageApp new ].
-        // ST (ControlGallery.st:4909): #buttonDemo -> [ ButtonDemoPageApp new ].
-        // ST (ControlGallery.st:4910): #carouselViewDemo -> [ CarouselViewDemoPageApp new ].
-        // ST (ControlGallery.st:4911): #checkBox -> [ CheckBoxPageApp new ].
-        // ST (ControlGallery.st:4912): #collectionViewDemo -> [ CollectionViewDemoPageApp new ].
-        // ST (ControlGallery.st:4913): #contentPageDemo -> [ ContentPageDemoPageApp new ].
-        // ST (ControlGallery.st:4914): #contentViewDemo -> [ ContentViewDemoPageApp new ].
-        // ST (ControlGallery.st:4915): #datePickerDemo -> [ DatePickerDemoPageApp new ].
-        // ST (ControlGallery.st:4916): #editorDemo -> [ EditorDemoPageApp new ].
-        // ST (ControlGallery.st:4917): #ellipseDemo -> [ EllipseDemoPageApp new ].
-        // ST (ControlGallery.st:4918): #entryDemo -> [ EntryDemoPageApp new ].
-        // ST (ControlGallery.st:4919): #flexLayoutDemo -> [ FlexLayoutDemoPageApp new ].
-        // ST (ControlGallery.st:4920): #flyoutPageDemo -> [ MigratedFlyoutApp new ].
-        // ST (ControlGallery.st:4921): #graphicsViewDemo -> [ GraphicsViewDemoPageApp new ].
-        // ST (ControlGallery.st:4922): #gridDemo -> [ GridDemoPageApp new ].
-        // ST (ControlGallery.st:4923): #horizontalStackLayoutDemo -> [ HorizontalStackLayoutDemoPageApp new ].
-        // ST (ControlGallery.st:4924): #imageButtonDemo -> [ ImageButtonDemoPageApp new ].
-        // ST (ControlGallery.st:4925): #imageDemo -> [ ImageDemoPageApp new ].
-        // ST (ControlGallery.st:4926): #indicatorViewDemo -> [ IndicatorViewDemoPageApp new ].
-        // ST (ControlGallery.st:4927): #labelDemo -> [ LabelDemoPageApp new ].
-        // ST (ControlGallery.st:4928): #lineDemo -> [ LineDemoPageApp new ].
-        // ST (ControlGallery.st:4929): #main -> [ MainPageApp new ].
-        // ST (ControlGallery.st:4930): #navigationPageDemo -> [ NavigationPageDemoPageApp new ].
-        // ST (ControlGallery.st:4931): #pathDemo -> [ PathDemoPageApp new ].
-        // ST (ControlGallery.st:4932): #pickerDemo -> [ PickerDemoPageApp new ].
-        // ST (ControlGallery.st:4933): #polygonDemo -> [ PolygonDemoPageApp new ].
-        // ST (ControlGallery.st:4934): #polylineDemo -> [ PolylineDemoPageApp new ].
-        // ST (ControlGallery.st:4935): #progressBarDemo -> [ ProgressBarDemoPageApp new ].
-        // ST (ControlGallery.st:4936): #radioButtonDemo -> [ RadioButtonDemoPageApp new ].
-        // ST (ControlGallery.st:4937): #rectangleDemo -> [ RectangleDemoPageApp new ].
-        // ST (ControlGallery.st:4938): #refreshViewDemo -> [ RefreshViewDemoPageApp new ].
-        // ST (ControlGallery.st:4939): #relativeLayoutDemo -> [ RelativeLayoutDemoPageApp new ].
-        // ST (ControlGallery.st:4940): #scrollViewDemo -> [ ScrollViewDemoPageApp new ].
-        // ST (ControlGallery.st:4941): #searchBarDemo -> [ SearchBarDemoPageApp new ].
-        // ST (ControlGallery.st:4942): #sliderDemo -> [ SliderDemoPageApp new ].
-        // ST (ControlGallery.st:4943): #stackLayoutDemo -> [ StackLayoutDemoPageApp new ].
-        // ST (ControlGallery.st:4944): #stepperDemo -> [ StepperDemoPageApp new ].
-        // ST (ControlGallery.st:4945): #swipeViewDemo -> [ SwipeViewDemoPageApp new ].
-        // ST (ControlGallery.st:4946): #switchDemo -> [ SwitchDemoPageApp new ].
-        // ST (ControlGallery.st:4947): #tabbedPageDemo -> [ TabbedPageDemoPageApp new ].
-        // ST (ControlGallery.st:4948): #timePickerDemo -> [ TimePickerDemoPageApp new ].
-        // ST (ControlGallery.st:4949): #verticalStackLayoutDemo -> [ VerticalStackLayoutDemoPageApp new ].
-        // ST (ControlGallery.st:4950): #webViewDemo -> [ WebViewDemoPageApp new ].
-        // ST (ControlGallery.st:4951): #_ -> [ nil ]
-        // ST (ControlGallery.st:4952): }
+        // ST (ControlGallery.st:5133): ^ (page asString) match: #{
+        // ST (ControlGallery.st:5134): #absoluteLayoutDemo -> [ AbsoluteLayoutDemoPageApp new ].
+        // ST (ControlGallery.st:5135): #activityIndicatorDemo -> [ ActivityIndicatorDemoPageApp new ].
+        // ST (ControlGallery.st:5136): #blazorWebViewDemo -> [ BlazorWebViewDemoPageApp new ].
+        // ST (ControlGallery.st:5137): #borderDemo -> [ BorderDemoPageApp new ].
+        // ST (ControlGallery.st:5138): #boxViewDemo -> [ BoxViewDemoPageApp new ].
+        // ST (ControlGallery.st:5139): #buttonDemo -> [ ButtonDemoPageApp new ].
+        // ST (ControlGallery.st:5140): #carouselViewDemo -> [ CarouselViewDemoPageApp new ].
+        // ST (ControlGallery.st:5141): #checkBox -> [ CheckBoxPageApp new ].
+        // ST (ControlGallery.st:5142): #collectionViewDemo -> [ CollectionViewDemoPageApp new ].
+        // ST (ControlGallery.st:5143): #contentPageDemo -> [ ContentPageDemoPageApp new ].
+        // ST (ControlGallery.st:5144): #contentViewDemo -> [ ContentViewDemoPageApp new ].
+        // ST (ControlGallery.st:5145): #datePickerDemo -> [ DatePickerDemoPageApp new ].
+        // ST (ControlGallery.st:5146): #editorDemo -> [ EditorDemoPageApp new ].
+        // ST (ControlGallery.st:5147): #ellipseDemo -> [ EllipseDemoPageApp new ].
+        // ST (ControlGallery.st:5148): #entryDemo -> [ EntryDemoPageApp new ].
+        // ST (ControlGallery.st:5149): #flexLayoutDemo -> [ FlexLayoutDemoPageApp new ].
+        // ST (ControlGallery.st:5150): #flyoutPageDemo -> [ MigratedFlyoutApp new ].
+        // ST (ControlGallery.st:5151): #graphicsViewDemo -> [ GraphicsViewDemoPageApp new ].
+        // ST (ControlGallery.st:5152): #gridDemo -> [ GridDemoPageApp new ].
+        // ST (ControlGallery.st:5153): #horizontalStackLayoutDemo -> [ HorizontalStackLayoutDemoPageApp new ].
+        // ST (ControlGallery.st:5154): #imageButtonDemo -> [ ImageButtonDemoPageApp new ].
+        // ST (ControlGallery.st:5155): #imageDemo -> [ ImageDemoPageApp new ].
+        // ST (ControlGallery.st:5156): #indicatorViewDemo -> [ IndicatorViewDemoPageApp new ].
+        // ST (ControlGallery.st:5157): #labelDemo -> [ LabelDemoPageApp new ].
+        // ST (ControlGallery.st:5158): #lineDemo -> [ LineDemoPageApp new ].
+        // ST (ControlGallery.st:5159): #main -> [ MainPageApp new ].
+        // ST (ControlGallery.st:5160): #navigationPageDemo -> [ NavigationPageDemoPageApp new ].
+        // ST (ControlGallery.st:5161): #pathDemo -> [ PathDemoPageApp new ].
+        // ST (ControlGallery.st:5162): #pickerDemo -> [ PickerDemoPageApp new ].
+        // ST (ControlGallery.st:5163): #polygonDemo -> [ PolygonDemoPageApp new ].
+        // ST (ControlGallery.st:5164): #polylineDemo -> [ PolylineDemoPageApp new ].
+        // ST (ControlGallery.st:5165): #progressBarDemo -> [ ProgressBarDemoPageApp new ].
+        // ST (ControlGallery.st:5166): #radioButtonDemo -> [ RadioButtonDemoPageApp new ].
+        // ST (ControlGallery.st:5167): #rectangleDemo -> [ RectangleDemoPageApp new ].
+        // ST (ControlGallery.st:5168): #refreshViewDemo -> [ RefreshViewDemoPageApp new ].
+        // ST (ControlGallery.st:5169): #relativeLayoutDemo -> [ RelativeLayoutDemoPageApp new ].
+        // ST (ControlGallery.st:5170): #scrollViewDemo -> [ ScrollViewDemoPageApp new ].
+        // ST (ControlGallery.st:5171): #searchBarDemo -> [ SearchBarDemoPageApp new ].
+        // ST (ControlGallery.st:5172): #sliderDemo -> [ SliderDemoPageApp new ].
+        // ST (ControlGallery.st:5173): #stackLayoutDemo -> [ StackLayoutDemoPageApp new ].
+        // ST (ControlGallery.st:5174): #stepperDemo -> [ StepperDemoPageApp new ].
+        // ST (ControlGallery.st:5175): #swipeViewDemo -> [ SwipeViewDemoPageApp new ].
+        // ST (ControlGallery.st:5176): #switchDemo -> [ SwitchDemoPageApp new ].
+        // ST (ControlGallery.st:5177): #tabbedPageDemo -> [ TabbedPageDemoPageApp new ].
+        // ST (ControlGallery.st:5178): #timePickerDemo -> [ TimePickerDemoPageApp new ].
+        // ST (ControlGallery.st:5179): #verticalStackLayoutDemo -> [ VerticalStackLayoutDemoPageApp new ].
+        // ST (ControlGallery.st:5180): #webViewDemo -> [ WebViewDemoPageApp new ].
+        // ST (ControlGallery.st:5181): #_ -> [ nil ]
+        // ST (ControlGallery.st:5182): }
         // Smalltalk: pageAppFor:
         return ssMatch(ssAsString(page), listOf(TalkDSLSymbol("absoluteLayoutDemo") to { AbsoluteLayoutDemoPageApp() }, TalkDSLSymbol("activityIndicatorDemo") to { ActivityIndicatorDemoPageApp() }, TalkDSLSymbol("blazorWebViewDemo") to { BlazorWebViewDemoPageApp() }, TalkDSLSymbol("borderDemo") to { BorderDemoPageApp() }, TalkDSLSymbol("boxViewDemo") to { BoxViewDemoPageApp() }, TalkDSLSymbol("buttonDemo") to { ButtonDemoPageApp() }, TalkDSLSymbol("carouselViewDemo") to { CarouselViewDemoPageApp() }, TalkDSLSymbol("checkBox") to { CheckBoxPageApp() }, TalkDSLSymbol("collectionViewDemo") to { CollectionViewDemoPageApp() }, TalkDSLSymbol("contentPageDemo") to { ContentPageDemoPageApp() }, TalkDSLSymbol("contentViewDemo") to { ContentViewDemoPageApp() }, TalkDSLSymbol("datePickerDemo") to { DatePickerDemoPageApp() }, TalkDSLSymbol("editorDemo") to { EditorDemoPageApp() }, TalkDSLSymbol("ellipseDemo") to { EllipseDemoPageApp() }, TalkDSLSymbol("entryDemo") to { EntryDemoPageApp() }, TalkDSLSymbol("flexLayoutDemo") to { FlexLayoutDemoPageApp() }, TalkDSLSymbol("flyoutPageDemo") to { MigratedFlyoutApp() }, TalkDSLSymbol("graphicsViewDemo") to { GraphicsViewDemoPageApp() }, TalkDSLSymbol("gridDemo") to { GridDemoPageApp() }, TalkDSLSymbol("horizontalStackLayoutDemo") to { HorizontalStackLayoutDemoPageApp() }, TalkDSLSymbol("imageButtonDemo") to { ImageButtonDemoPageApp() }, TalkDSLSymbol("imageDemo") to { ImageDemoPageApp() }, TalkDSLSymbol("indicatorViewDemo") to { IndicatorViewDemoPageApp() }, TalkDSLSymbol("labelDemo") to { LabelDemoPageApp() }, TalkDSLSymbol("lineDemo") to { LineDemoPageApp() }, TalkDSLSymbol("main") to { MainPageApp() }, TalkDSLSymbol("navigationPageDemo") to { NavigationPageDemoPageApp() }, TalkDSLSymbol("pathDemo") to { PathDemoPageApp() }, TalkDSLSymbol("pickerDemo") to { PickerDemoPageApp() }, TalkDSLSymbol("polygonDemo") to { PolygonDemoPageApp() }, TalkDSLSymbol("polylineDemo") to { PolylineDemoPageApp() }, TalkDSLSymbol("progressBarDemo") to { ProgressBarDemoPageApp() }, TalkDSLSymbol("radioButtonDemo") to { RadioButtonDemoPageApp() }, TalkDSLSymbol("rectangleDemo") to { RectangleDemoPageApp() }, TalkDSLSymbol("refreshViewDemo") to { RefreshViewDemoPageApp() }, TalkDSLSymbol("relativeLayoutDemo") to { RelativeLayoutDemoPageApp() }, TalkDSLSymbol("scrollViewDemo") to { ScrollViewDemoPageApp() }, TalkDSLSymbol("searchBarDemo") to { SearchBarDemoPageApp() }, TalkDSLSymbol("sliderDemo") to { SliderDemoPageApp() }, TalkDSLSymbol("stackLayoutDemo") to { StackLayoutDemoPageApp() }, TalkDSLSymbol("stepperDemo") to { StepperDemoPageApp() }, TalkDSLSymbol("swipeViewDemo") to { SwipeViewDemoPageApp() }, TalkDSLSymbol("switchDemo") to { SwitchDemoPageApp() }, TalkDSLSymbol("tabbedPageDemo") to { TabbedPageDemoPageApp() }, TalkDSLSymbol("timePickerDemo") to { TimePickerDemoPageApp() }, TalkDSLSymbol("verticalStackLayoutDemo") to { VerticalStackLayoutDemoPageApp() }, TalkDSLSymbol("webViewDemo") to { WebViewDemoPageApp() }, TalkDSLSymbol("_") to { null }))
     }
 
-    // Source: ControlGallery.st:4956
+    // Source: ControlGallery.st:5186
     override fun viewDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (ControlGallery.st:4957): stack := model at: #stack.
-        // ST (ControlGallery.st:4958): page := stack at: (stack size).
-        // ST (ControlGallery.st:4959): app := self pageAppFor: page.
-        // ST (ControlGallery.st:4960): body := (app == nil)
-        // ST (ControlGallery.st:4961): ifTrue: [ Label new text: 'Missing page'; yourself ]
-        // ST (ControlGallery.st:4962): ifFalse: [ app view: model dispatch: dispatch ].
-        // ST (ControlGallery.st:4963): "Root must fillHeight: StackPanel content-sizes children so ScrollView / Grid * never scroll or expand."
-        // ST (ControlGallery.st:4964): ((page asString) = 'main') ifTrue: [
-        // ST (ControlGallery.st:4965): ^ DockPanel new
-        // ST (ControlGallery.st:4966): pageKey: page;
-        // ST (ControlGallery.st:4967): fillHeight: true;
-        // ST (ControlGallery.st:4968): horizontalSpacing: 0;
-        // ST (ControlGallery.st:4969): verticalSpacing: 0;
-        // ST (ControlGallery.st:4970): backgroundColor: '#F6F5FA';
-        // ST (ControlGallery.st:4971): userAppTheme: #light;
-        // ST (ControlGallery.st:4972): add: (NavStackChrome applyToScroll: body model: model);
-        // ST (ControlGallery.st:4973): yourself
-        // ST (ControlGallery.st:4974): ].
-        // ST (ControlGallery.st:4975): "MAUI ContentPage: nav Auto, body *. StackPanel would content-size the body and
-        // ST (ControlGallery.st:4976): collapse Grid star rows (ControlGallery Grid leftover space)."
-        // ST (ControlGallery.st:4977): ^ DockPanel new
-        // ST (ControlGallery.st:4978): pageKey: page;
-        // ST (ControlGallery.st:4979): fillHeight: true;
-        // ST (ControlGallery.st:4980): horizontalSpacing: 0;
-        // ST (ControlGallery.st:4981): verticalSpacing: 0;
-        // ST (ControlGallery.st:4982): backgroundColor: '#F6F5FA';
-        // ST (ControlGallery.st:4983): userAppTheme: #light;
-        // ST (ControlGallery.st:4984): add: ((self navBar: model dispatch: dispatch) dock: #top; yourself);
-        // ST (ControlGallery.st:4985): add: (NavStackChrome applyToScroll: body model: model);
-        // ST (ControlGallery.st:4986): yourself
+        // ST (ControlGallery.st:5187): stack := model at: #stack.
+        // ST (ControlGallery.st:5188): page := stack at: (stack size).
+        // ST (ControlGallery.st:5189): app := self pageAppFor: page.
+        // ST (ControlGallery.st:5190): body := (app == nil)
+        // ST (ControlGallery.st:5191): ifTrue: [ Label new text: 'Missing page'; yourself ]
+        // ST (ControlGallery.st:5192): ifFalse: [ app view: model dispatch: dispatch ].
+        // ST (ControlGallery.st:5193): "Root must fillHeight: StackPanel content-sizes children so ScrollView / Grid * never scroll or expand."
+        // ST (ControlGallery.st:5194): ((page asString) = 'main') ifTrue: [
+        // ST (ControlGallery.st:5195): ^ DockPanel new
+        // ST (ControlGallery.st:5196): pageKey: page;
+        // ST (ControlGallery.st:5197): fillHeight: true;
+        // ST (ControlGallery.st:5198): horizontalSpacing: 0;
+        // ST (ControlGallery.st:5199): verticalSpacing: 0;
+        // ST (ControlGallery.st:5200): backgroundColor: '#F6F5FA';
+        // ST (ControlGallery.st:5201): userAppTheme: #light;
+        // ST (ControlGallery.st:5202): add: (NavStackChrome applyToScroll: body model: model);
+        // ST (ControlGallery.st:5203): yourself
+        // ST (ControlGallery.st:5204): ].
+        // ST (ControlGallery.st:5205): "MAUI ContentPage: nav Auto, body *. StackPanel would content-size the body and
+        // ST (ControlGallery.st:5206): collapse Grid star rows (ControlGallery Grid leftover space)."
+        // ST (ControlGallery.st:5207): ^ DockPanel new
+        // ST (ControlGallery.st:5208): pageKey: page;
+        // ST (ControlGallery.st:5209): fillHeight: true;
+        // ST (ControlGallery.st:5210): horizontalSpacing: 0;
+        // ST (ControlGallery.st:5211): verticalSpacing: 0;
+        // ST (ControlGallery.st:5212): backgroundColor: '#F6F5FA';
+        // ST (ControlGallery.st:5213): userAppTheme: #light;
+        // ST (ControlGallery.st:5214): add: ((self navBar: model dispatch: dispatch) dock: #top; yourself);
+        // ST (ControlGallery.st:5215): add: (NavStackChrome applyToScroll: body model: model);
+        // ST (ControlGallery.st:5216): yourself
         // Smalltalk: view:dispatch:
         var stack: Any? = null
         var page: Any? = null
@@ -7022,42 +7380,42 @@ open class ControlGalleryApp : TalkDSLMVUApp() {
         return run { val _r3: Any? = TalkDSLWidget("DockPanel"); ssWidgetProp(_r3, "pageKey", page); ssSend(_r3, "fillHeight", true); ssWidgetProp(_r3, "horizontalSpacing", 0); ssWidgetProp(_r3, "verticalSpacing", 0); ssWidgetProp(_r3, "backgroundColor", "#F6F5FA"); ssWidgetProp(_r3, "userAppTheme", TalkDSLSymbol("light")); ssWidgetAdd(_r3, run { val _r4: Any? = ssSend(this, "navBarDispatch", model, dispatch); ssWidgetProp(_r4, "dock", TalkDSLSymbol("top")); _r4 }); ssWidgetAdd(_r3, ssSend(TalkDSLClassRef("NavStackChrome") { NavStackChrome() }, "applyToScrollModel", body, model)); _r3 }
     }
 
-    // Source: ControlGallery.st:4991
+    // Source: ControlGallery.st:5221
     open fun navBarDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (ControlGallery.st:4992): stack := model at: #stack.
-        // ST (ControlGallery.st:4993): page := stack at: (stack size).
-        // ST (ControlGallery.st:4994): title := Label new
-        // ST (ControlGallery.st:4995): text: (self pageTitle: page);
-        // ST (ControlGallery.st:4996): fontSize: 17;
-        // ST (ControlGallery.st:4997): fontFamily: 'InterSemiBold';
-        // ST (ControlGallery.st:4998): color: '#17151F';
-        // ST (ControlGallery.st:4999): alignment: #center;
-        // ST (ControlGallery.st:5000): yourself.
-        // ST (ControlGallery.st:5001): ^ DockPanel new
-        // ST (ControlGallery.st:5002): horizontalSpacing: 0;
-        // ST (ControlGallery.st:5003): verticalSpacing: 0;
-        // ST (ControlGallery.st:5004): padding: '8,4,8,4';
-        // ST (ControlGallery.st:5005): backgroundColor: '#F6F5FA';
-        // ST (ControlGallery.st:5006): add: (Card new
-        // ST (ControlGallery.st:5007): dock: #left;
-        // ST (ControlGallery.st:5008): width: 36;
-        // ST (ControlGallery.st:5009): height: 36;
-        // ST (ControlGallery.st:5010): cornerRadius: 18;
-        // ST (ControlGallery.st:5011): padding: 0;
-        // ST (ControlGallery.st:5012): borderThickness: 0;
-        // ST (ControlGallery.st:5013): backgroundColor: '#EFEDF6';
-        // ST (ControlGallery.st:5014): onTap: [ dispatch value: #pop ];
-        // ST (ControlGallery.st:5015): add: (Label new
-        // ST (ControlGallery.st:5016): text: '‹';
-        // ST (ControlGallery.st:5017): fontSize: 28;
-        // ST (ControlGallery.st:5018): color: '#17151F';
-        // ST (ControlGallery.st:5019): alignment: #center;
-        // ST (ControlGallery.st:5020): verticalAlignment: #center;
-        // ST (ControlGallery.st:5021): yourself);
-        // ST (ControlGallery.st:5022): yourself);
-        // ST (ControlGallery.st:5023): add: (Card new width: 36; height: 36; padding: 0; borderThickness: 0; backgroundColor: '#F6F5FA'; dock: #right; yourself);
-        // ST (ControlGallery.st:5024): add: title;
-        // ST (ControlGallery.st:5025): yourself
+        // ST (ControlGallery.st:5222): stack := model at: #stack.
+        // ST (ControlGallery.st:5223): page := stack at: (stack size).
+        // ST (ControlGallery.st:5224): title := Label new
+        // ST (ControlGallery.st:5225): text: (self pageTitle: page);
+        // ST (ControlGallery.st:5226): fontSize: 17;
+        // ST (ControlGallery.st:5227): fontFamily: 'InterSemiBold';
+        // ST (ControlGallery.st:5228): color: '#17151F';
+        // ST (ControlGallery.st:5229): alignment: #center;
+        // ST (ControlGallery.st:5230): yourself.
+        // ST (ControlGallery.st:5231): ^ DockPanel new
+        // ST (ControlGallery.st:5232): horizontalSpacing: 0;
+        // ST (ControlGallery.st:5233): verticalSpacing: 0;
+        // ST (ControlGallery.st:5234): padding: '8,4,8,4';
+        // ST (ControlGallery.st:5235): backgroundColor: '#F6F5FA';
+        // ST (ControlGallery.st:5236): add: (Card new
+        // ST (ControlGallery.st:5237): dock: #left;
+        // ST (ControlGallery.st:5238): width: 36;
+        // ST (ControlGallery.st:5239): height: 36;
+        // ST (ControlGallery.st:5240): cornerRadius: 18;
+        // ST (ControlGallery.st:5241): padding: 0;
+        // ST (ControlGallery.st:5242): borderThickness: 0;
+        // ST (ControlGallery.st:5243): backgroundColor: '#EFEDF6';
+        // ST (ControlGallery.st:5244): onTap: [ dispatch value: #pop ];
+        // ST (ControlGallery.st:5245): add: (Label new
+        // ST (ControlGallery.st:5246): text: '‹';
+        // ST (ControlGallery.st:5247): fontSize: 28;
+        // ST (ControlGallery.st:5248): color: '#17151F';
+        // ST (ControlGallery.st:5249): alignment: #center;
+        // ST (ControlGallery.st:5250): verticalAlignment: #center;
+        // ST (ControlGallery.st:5251): yourself);
+        // ST (ControlGallery.st:5252): yourself);
+        // ST (ControlGallery.st:5253): add: (Card new width: 36; height: 36; padding: 0; borderThickness: 0; backgroundColor: '#F6F5FA'; dock: #right; yourself);
+        // ST (ControlGallery.st:5254): add: title;
+        // ST (ControlGallery.st:5255): yourself
         // Smalltalk: navBar:dispatch:
         var stack: Any? = null
         var page: Any? = null
@@ -7068,57 +7426,57 @@ open class ControlGalleryApp : TalkDSLMVUApp() {
         return run { val _r2: Any? = TalkDSLWidget("DockPanel"); ssWidgetProp(_r2, "horizontalSpacing", 0); ssWidgetProp(_r2, "verticalSpacing", 0); ssWidgetProp(_r2, "padding", "8,4,8,4"); ssWidgetProp(_r2, "backgroundColor", "#F6F5FA"); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r3, "dock", TalkDSLSymbol("left")); ssWidgetProp(_r3, "width", 36); ssWidgetProp(_r3, "height", 36); ssWidgetProp(_r3, "cornerRadius", 18); ssWidgetProp(_r3, "padding", 0); ssWidgetProp(_r3, "borderThickness", 0); ssWidgetProp(_r3, "backgroundColor", "#EFEDF6"); ssWidgetProp(_r3, "onTap", { ssCallBlock(dispatch, TalkDSLSymbol("pop")) }); ssWidgetAdd(_r3, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", "‹"); ssWidgetProp(_r4, "fontSize", 28); ssWidgetProp(_r4, "color", "#17151F"); ssWidgetProp(_r4, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r4, "verticalAlignment", TalkDSLSymbol("center")); _r4 }); _r3 }); ssWidgetAdd(_r2, run { val _r5: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r5, "width", 36); ssWidgetProp(_r5, "height", 36); ssWidgetProp(_r5, "padding", 0); ssWidgetProp(_r5, "borderThickness", 0); ssWidgetProp(_r5, "backgroundColor", "#F6F5FA"); ssWidgetProp(_r5, "dock", TalkDSLSymbol("right")); _r5 }); ssWidgetAdd(_r2, title); _r2 }
     }
 
-    // Source: ControlGallery.st:5030
+    // Source: ControlGallery.st:5260
     open fun pageTitle(page: Any?): Any? {
-        // ST (ControlGallery.st:5031): name := page asString.
-        // ST (ControlGallery.st:5032): (name = 'absoluteLayoutDemo') ifTrue: [ ^ 'AbsoluteLayout' ].
-        // ST (ControlGallery.st:5033): (name = 'activityIndicatorDemo') ifTrue: [ ^ 'ActivityIndicator' ].
-        // ST (ControlGallery.st:5034): (name = 'blazorWebViewDemo') ifTrue: [ ^ 'BlazorWebView' ].
-        // ST (ControlGallery.st:5035): (name = 'borderDemo') ifTrue: [ ^ 'Border' ].
-        // ST (ControlGallery.st:5036): (name = 'boxViewDemo') ifTrue: [ ^ 'BoxView' ].
-        // ST (ControlGallery.st:5037): (name = 'buttonDemo') ifTrue: [ ^ 'Button' ].
-        // ST (ControlGallery.st:5038): (name = 'carouselViewDemo') ifTrue: [ ^ 'CarouselView' ].
-        // ST (ControlGallery.st:5039): (name = 'checkBox') ifTrue: [ ^ 'CheckBox' ].
-        // ST (ControlGallery.st:5040): (name = 'collectionViewDemo') ifTrue: [ ^ 'CollectionView' ].
-        // ST (ControlGallery.st:5041): (name = 'contentPageDemo') ifTrue: [ ^ 'ContentPage' ].
-        // ST (ControlGallery.st:5042): (name = 'contentViewDemo') ifTrue: [ ^ 'ContentView' ].
-        // ST (ControlGallery.st:5043): (name = 'datePickerDemo') ifTrue: [ ^ 'DatePicker' ].
-        // ST (ControlGallery.st:5044): (name = 'editorDemo') ifTrue: [ ^ 'Editor' ].
-        // ST (ControlGallery.st:5045): (name = 'ellipseDemo') ifTrue: [ ^ 'Ellipse' ].
-        // ST (ControlGallery.st:5046): (name = 'entryDemo') ifTrue: [ ^ 'Entry' ].
-        // ST (ControlGallery.st:5047): (name = 'flexLayoutDemo') ifTrue: [ ^ 'FlexLayout' ].
-        // ST (ControlGallery.st:5048): (name = 'flyoutPageDemo') ifTrue: [ ^ 'FlyoutPage' ].
-        // ST (ControlGallery.st:5049): (name = 'graphicsViewDemo') ifTrue: [ ^ 'GraphicsView' ].
-        // ST (ControlGallery.st:5050): (name = 'gridDemo') ifTrue: [ ^ 'Grid' ].
-        // ST (ControlGallery.st:5051): (name = 'horizontalStackLayoutDemo') ifTrue: [ ^ 'HorizontalStackLayout' ].
-        // ST (ControlGallery.st:5052): (name = 'imageButtonDemo') ifTrue: [ ^ 'ImageButton' ].
-        // ST (ControlGallery.st:5053): (name = 'imageDemo') ifTrue: [ ^ 'Image' ].
-        // ST (ControlGallery.st:5054): (name = 'indicatorViewDemo') ifTrue: [ ^ 'IndicatorView' ].
-        // ST (ControlGallery.st:5055): (name = 'labelDemo') ifTrue: [ ^ 'Label' ].
-        // ST (ControlGallery.st:5056): (name = 'lineDemo') ifTrue: [ ^ 'Line' ].
-        // ST (ControlGallery.st:5057): (name = 'main') ifTrue: [ ^ 'Control Gallery' ].
-        // ST (ControlGallery.st:5058): (name = 'navigationPageDemo') ifTrue: [ ^ 'NavigationPage' ].
-        // ST (ControlGallery.st:5059): (name = 'pathDemo') ifTrue: [ ^ 'Path' ].
-        // ST (ControlGallery.st:5060): (name = 'pickerDemo') ifTrue: [ ^ 'Picker' ].
-        // ST (ControlGallery.st:5061): (name = 'polygonDemo') ifTrue: [ ^ 'Polygon' ].
-        // ST (ControlGallery.st:5062): (name = 'polylineDemo') ifTrue: [ ^ 'Polyline' ].
-        // ST (ControlGallery.st:5063): (name = 'progressBarDemo') ifTrue: [ ^ 'ProgressBar' ].
-        // ST (ControlGallery.st:5064): (name = 'radioButtonDemo') ifTrue: [ ^ 'RadioButton' ].
-        // ST (ControlGallery.st:5065): (name = 'rectangleDemo') ifTrue: [ ^ 'Rectangle' ].
-        // ST (ControlGallery.st:5066): (name = 'refreshViewDemo') ifTrue: [ ^ 'RefreshView' ].
-        // ST (ControlGallery.st:5067): (name = 'relativeLayoutDemo') ifTrue: [ ^ 'RelativeLayout' ].
-        // ST (ControlGallery.st:5068): (name = 'scrollViewDemo') ifTrue: [ ^ 'ScrollView' ].
-        // ST (ControlGallery.st:5069): (name = 'searchBarDemo') ifTrue: [ ^ 'SearchBar' ].
-        // ST (ControlGallery.st:5070): (name = 'sliderDemo') ifTrue: [ ^ 'Slider' ].
-        // ST (ControlGallery.st:5071): (name = 'stackLayoutDemo') ifTrue: [ ^ 'StackLayout' ].
-        // ST (ControlGallery.st:5072): (name = 'stepperDemo') ifTrue: [ ^ 'Stepper' ].
-        // ST (ControlGallery.st:5073): (name = 'swipeViewDemo') ifTrue: [ ^ 'SwipeView' ].
-        // ST (ControlGallery.st:5074): (name = 'switchDemo') ifTrue: [ ^ 'Switch' ].
-        // ST (ControlGallery.st:5075): (name = 'tabbedPageDemo') ifTrue: [ ^ 'TabbedPage' ].
-        // ST (ControlGallery.st:5076): (name = 'timePickerDemo') ifTrue: [ ^ 'TimePicker' ].
-        // ST (ControlGallery.st:5077): (name = 'verticalStackLayoutDemo') ifTrue: [ ^ 'VerticalStackLayout' ].
-        // ST (ControlGallery.st:5078): (name = 'webViewDemo') ifTrue: [ ^ 'WebView' ].
-        // ST (ControlGallery.st:5079): ^ name
+        // ST (ControlGallery.st:5261): name := page asString.
+        // ST (ControlGallery.st:5262): (name = 'absoluteLayoutDemo') ifTrue: [ ^ 'AbsoluteLayout' ].
+        // ST (ControlGallery.st:5263): (name = 'activityIndicatorDemo') ifTrue: [ ^ 'ActivityIndicator' ].
+        // ST (ControlGallery.st:5264): (name = 'blazorWebViewDemo') ifTrue: [ ^ 'BlazorWebView' ].
+        // ST (ControlGallery.st:5265): (name = 'borderDemo') ifTrue: [ ^ 'Border' ].
+        // ST (ControlGallery.st:5266): (name = 'boxViewDemo') ifTrue: [ ^ 'BoxView' ].
+        // ST (ControlGallery.st:5267): (name = 'buttonDemo') ifTrue: [ ^ 'Button' ].
+        // ST (ControlGallery.st:5268): (name = 'carouselViewDemo') ifTrue: [ ^ 'CarouselView' ].
+        // ST (ControlGallery.st:5269): (name = 'checkBox') ifTrue: [ ^ 'CheckBox' ].
+        // ST (ControlGallery.st:5270): (name = 'collectionViewDemo') ifTrue: [ ^ 'CollectionView' ].
+        // ST (ControlGallery.st:5271): (name = 'contentPageDemo') ifTrue: [ ^ 'ContentPage' ].
+        // ST (ControlGallery.st:5272): (name = 'contentViewDemo') ifTrue: [ ^ 'ContentView' ].
+        // ST (ControlGallery.st:5273): (name = 'datePickerDemo') ifTrue: [ ^ 'DatePicker' ].
+        // ST (ControlGallery.st:5274): (name = 'editorDemo') ifTrue: [ ^ 'Editor' ].
+        // ST (ControlGallery.st:5275): (name = 'ellipseDemo') ifTrue: [ ^ 'Ellipse' ].
+        // ST (ControlGallery.st:5276): (name = 'entryDemo') ifTrue: [ ^ 'Entry' ].
+        // ST (ControlGallery.st:5277): (name = 'flexLayoutDemo') ifTrue: [ ^ 'FlexLayout' ].
+        // ST (ControlGallery.st:5278): (name = 'flyoutPageDemo') ifTrue: [ ^ 'FlyoutPage' ].
+        // ST (ControlGallery.st:5279): (name = 'graphicsViewDemo') ifTrue: [ ^ 'GraphicsView' ].
+        // ST (ControlGallery.st:5280): (name = 'gridDemo') ifTrue: [ ^ 'Grid' ].
+        // ST (ControlGallery.st:5281): (name = 'horizontalStackLayoutDemo') ifTrue: [ ^ 'HorizontalStackLayout' ].
+        // ST (ControlGallery.st:5282): (name = 'imageButtonDemo') ifTrue: [ ^ 'ImageButton' ].
+        // ST (ControlGallery.st:5283): (name = 'imageDemo') ifTrue: [ ^ 'Image' ].
+        // ST (ControlGallery.st:5284): (name = 'indicatorViewDemo') ifTrue: [ ^ 'IndicatorView' ].
+        // ST (ControlGallery.st:5285): (name = 'labelDemo') ifTrue: [ ^ 'Label' ].
+        // ST (ControlGallery.st:5286): (name = 'lineDemo') ifTrue: [ ^ 'Line' ].
+        // ST (ControlGallery.st:5287): (name = 'main') ifTrue: [ ^ 'Control Gallery' ].
+        // ST (ControlGallery.st:5288): (name = 'navigationPageDemo') ifTrue: [ ^ 'NavigationPage' ].
+        // ST (ControlGallery.st:5289): (name = 'pathDemo') ifTrue: [ ^ 'Path' ].
+        // ST (ControlGallery.st:5290): (name = 'pickerDemo') ifTrue: [ ^ 'Picker' ].
+        // ST (ControlGallery.st:5291): (name = 'polygonDemo') ifTrue: [ ^ 'Polygon' ].
+        // ST (ControlGallery.st:5292): (name = 'polylineDemo') ifTrue: [ ^ 'Polyline' ].
+        // ST (ControlGallery.st:5293): (name = 'progressBarDemo') ifTrue: [ ^ 'ProgressBar' ].
+        // ST (ControlGallery.st:5294): (name = 'radioButtonDemo') ifTrue: [ ^ 'RadioButton' ].
+        // ST (ControlGallery.st:5295): (name = 'rectangleDemo') ifTrue: [ ^ 'Rectangle' ].
+        // ST (ControlGallery.st:5296): (name = 'refreshViewDemo') ifTrue: [ ^ 'RefreshView' ].
+        // ST (ControlGallery.st:5297): (name = 'relativeLayoutDemo') ifTrue: [ ^ 'RelativeLayout' ].
+        // ST (ControlGallery.st:5298): (name = 'scrollViewDemo') ifTrue: [ ^ 'ScrollView' ].
+        // ST (ControlGallery.st:5299): (name = 'searchBarDemo') ifTrue: [ ^ 'SearchBar' ].
+        // ST (ControlGallery.st:5300): (name = 'sliderDemo') ifTrue: [ ^ 'Slider' ].
+        // ST (ControlGallery.st:5301): (name = 'stackLayoutDemo') ifTrue: [ ^ 'StackLayout' ].
+        // ST (ControlGallery.st:5302): (name = 'stepperDemo') ifTrue: [ ^ 'Stepper' ].
+        // ST (ControlGallery.st:5303): (name = 'swipeViewDemo') ifTrue: [ ^ 'SwipeView' ].
+        // ST (ControlGallery.st:5304): (name = 'switchDemo') ifTrue: [ ^ 'Switch' ].
+        // ST (ControlGallery.st:5305): (name = 'tabbedPageDemo') ifTrue: [ ^ 'TabbedPage' ].
+        // ST (ControlGallery.st:5306): (name = 'timePickerDemo') ifTrue: [ ^ 'TimePicker' ].
+        // ST (ControlGallery.st:5307): (name = 'verticalStackLayoutDemo') ifTrue: [ ^ 'VerticalStackLayout' ].
+        // ST (ControlGallery.st:5308): (name = 'webViewDemo') ifTrue: [ ^ 'WebView' ].
+        // ST (ControlGallery.st:5309): ^ name
         // Smalltalk: pageTitle:
         var name: Any? = null
         name = ssAsString(page)

@@ -185,6 +185,103 @@ public class ControlGalleryLogicTests
     }
 
     [OptionalSiblingAppFact("ControlGallery")]
+    public void Open_indicator_view_demo_tracks_position_dots()
+    {
+        var (interp, app, model) = Boot();
+        model = Send(interp, app, model, Dict(("type", Sym("openControl")), ("route", Sym("indicatorViewDemo"))));
+        Assert.Equal("indicatorViewDemo", Top(model));
+        Assert.Equal(0, Convert.ToInt32(Dict(model, "indicatorIndex")));
+        var dump = Dump(View(interp, app, model));
+        Assert.Contains("Monkey", dump, StringComparison.Ordinal);
+        // MaximumVisible 12 — sixteen animals still cap at 12 dots.
+        Assert.True(
+            System.Text.RegularExpressions.Regex.Matches(dump, "width=12").Count >= 12,
+            "expected IndicatorView dots");
+
+        model = Send(interp, app, model, Dict(("type", Sym("selectCarouselItem")), ("value", "Lion")));
+        Assert.Equal("Lion", Dict(model, "selectedItem")?.ToString());
+        Assert.Equal(3, Convert.ToInt32(Dict(model, "indicatorIndex"))); // 0=Monkey … 3=Lion
+
+        model = Send(interp, app, model, Dict(("type", Sym("selectIndicator")), ("value", 1)));
+        Assert.Equal(1, Convert.ToInt32(Dict(model, "indicatorIndex")));
+        // Dot 1 → proportional page (16 cards / 12 dots), not page 1.
+        Assert.Equal("Orangutan", Dict(model, "selectedItem")?.ToString());
+    }
+
+    [OptionalSiblingAppFact("ControlGallery")]
+    public void Open_collection_view_demo_uses_two_column_grid()
+    {
+        var (interp, app, model) = Boot();
+        model = Send(interp, app, model, Dict(("type", Sym("openControl")), ("route", Sym("collectionViewDemo"))));
+        Assert.Equal("collectionViewDemo", Top(model));
+        var dump = Dump(View(interp, app, model));
+        Assert.Contains("Grid ", dump, StringComparison.Ordinal);
+        Assert.Contains("columnWidths=*,*", dump, StringComparison.Ordinal);
+        Assert.Contains("Monkey", dump, StringComparison.Ordinal);
+        Assert.Contains("Gorilla", dump, StringComparison.Ordinal);
+        Assert.Contains("monkey.png", dump, StringComparison.OrdinalIgnoreCase);
+        // Two animals share one Grid row (column 0 and 1), not a single-column stack.
+        Assert.Contains("column=0", dump, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("column=1", dump, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [OptionalSiblingAppFact("ControlGallery")]
+    public void Open_carousel_demo_shows_animal_cards()
+    {
+        var (interp, app, model) = Boot();
+        model = Send(interp, app, model, Dict(("type", Sym("openControl")), ("route", Sym("carouselViewDemo"))));
+        Assert.Equal("carouselViewDemo", Top(model));
+        var animals = Assert.IsType<List<object?>>(Dict(model, "animals"));
+        Assert.True(animals.Count >= 8, $"expected AnimalData seed, got {animals.Count}");
+        var dump = Dump(View(interp, app, model));
+        Assert.Contains("ScrollView", dump, StringComparison.Ordinal);
+        Assert.Contains("orientation=#horizontal", dump, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Monkey", dump, StringComparison.Ordinal);
+        Assert.Contains("monkey.png", dump, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Gorilla", dump, StringComparison.Ordinal);
+
+        model = Send(interp, app, model, Dict(("type", Sym("selectCarouselItem")), ("value", "Lion")));
+        Assert.Equal("Lion", Dict(model, "selectedItem")?.ToString());
+        Assert.Contains("Selected Lion", Dict(model, "status")?.ToString() ?? "", StringComparison.Ordinal);
+    }
+
+    [OptionalSiblingAppFact("ControlGallery")]
+    public void Open_progress_bar_demo_advances_on_tick()
+    {
+        var (interp, app, model) = Boot();
+        model = Send(interp, app, model, Dict(("type", Sym("openControl")), ("route", Sym("progressBarDemo"))));
+        Assert.Equal("progressBarDemo", Top(model));
+        var dump = Dump(View(interp, app, model));
+        Assert.Contains("ProgressBar", dump, StringComparison.Ordinal);
+        Assert.Contains("progress=0", dump, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("0% complete", dump, StringComparison.Ordinal);
+
+        model = Send(interp, app, model, Sym("progressTick"));
+        dump = Dump(View(interp, app, model));
+        Assert.Contains("progress=0.01", dump, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("1% complete", dump, StringComparison.Ordinal);
+
+        for (var i = 0; i < 50; i++)
+            model = Send(interp, app, model, Sym("progressTick"));
+        dump = Dump(View(interp, app, model));
+        Assert.Contains("51% complete", dump, StringComparison.Ordinal);
+    }
+
+    [OptionalSiblingAppFact("ControlGallery")]
+    public void Open_image_demo_shows_campus_source()
+    {
+        var (interp, app, model) = Boot();
+        model = Send(interp, app, model, Dict(("type", Sym("openControl")), ("route", Sym("imageDemo"))));
+        Assert.Equal("imageDemo", Top(model));
+        var dump = Dump(View(interp, app, model));
+        Assert.Contains("Image", dump, StringComparison.Ordinal);
+        Assert.Contains("campus.jpg", dump, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("height=260", dump, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("aspect=", dump, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("fill", dump, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [OptionalSiblingAppFact("ControlGallery")]
     public void Open_box_view_demo_shows_filled_rectangle()
     {
         var (interp, app, model) = Boot();
@@ -296,6 +393,50 @@ public class ControlGalleryLogicTests
         foreach (var (k, v) in pairs)
             d[new StSymbol(k)] = v;
         return d;
+    }
+
+    [OptionalSiblingAppFact("ControlGallery")]
+    public void IndicatorView_carousel_position_and_dots_sync()
+    {
+        var (interp, app, model) = Boot();
+        model = Send(interp, app, model, Dict(("type", Sym("openControl")), ("route", Sym("indicatorViewDemo"))));
+        Assert.Equal("indicatorViewDemo", Top(model));
+        var tree = View(interp, app, model);
+        var dump = Dump(tree);
+        Assert.Contains("carouselPosition=", dump, StringComparison.Ordinal);
+        Assert.Contains("carouselDotCount=12", dump, StringComparison.Ordinal);
+        Assert.Contains("onCarouselPosition=", dump, StringComparison.Ordinal);
+        Assert.Contains("animationKey=#indicatorCarousel", dump, StringComparison.Ordinal);
+        Assert.Contains("pageKey=#indicatorDots0", dump, StringComparison.Ordinal);
+        Assert.Equal(0, Convert.ToInt32(Dict(model, "indicatorIndex")));
+
+        // Dot tap → Cmd swipe:to: (host scrubs Offset; scroll then reports #selectIndicator).
+        var swipeRaw = interp.SendMessage(
+            app, "update:model:",
+            Dict(("type", Sym("swipeToIndicator")), ("value", 11)),
+            model);
+        var swipeTr = Assert.IsType<StTransition>(swipeRaw);
+        Assert.Equal(StCmdKind.Swipe, swipeTr.Command.Kind);
+        Assert.Equal("indicatorCarousel", swipeTr.Command.Key);
+        Assert.Equal(11, Convert.ToInt32(swipeTr.Command.Message));
+        Assert.Equal(0, Convert.ToInt32(Dict(Assert.IsType<Dictionary<object, object?>>(swipeTr.Model), "indicatorIndex")));
+
+        // Scroll report path still updates highlight / selection.
+        model = Send(interp, app, model, Dict(("type", Sym("selectIndicator")), ("value", 11)));
+        Assert.Equal(11, Convert.ToInt32(Dict(model, "indicatorIndex")));
+        Assert.Equal("Red fox", Dict(model, "selectedItem")?.ToString());
+        tree = View(interp, app, model);
+        dump = Dump(tree);
+        Assert.Contains("carouselPosition=11", dump, StringComparison.Ordinal);
+        Assert.Contains("pageKey=#indicatorDots11", dump, StringComparison.Ordinal);
+
+        // Mid animal → proportional mid-ish dot (not 1:1 with page index).
+        model = Send(interp, app, model, Dict(("type", Sym("selectCarouselItem")), ("value", "Elephant")));
+        Assert.Equal("Elephant", Dict(model, "selectedItem")?.ToString());
+        var dot = Convert.ToInt32(Dict(model, "indicatorIndex"));
+        Assert.InRange(dot, 1, 10);
+        dump = Dump(View(interp, app, model));
+        Assert.Contains($"carouselPosition={dot}", dump, StringComparison.Ordinal);
     }
 
     private static object? Dict(Dictionary<object, object?> d, string key)
