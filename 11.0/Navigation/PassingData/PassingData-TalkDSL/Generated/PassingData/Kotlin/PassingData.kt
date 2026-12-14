@@ -945,6 +945,10 @@ fun ssTodayDateString(value: Any?): String = java.time.LocalDate.now().toString(
 fun ssHeadingDateString(value: Any?): String =
     java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("EEEE, MMM d", java.util.Locale.US))
 
+fun ssNowUniversalSortableString(value: Any?): String =
+    java.time.ZonedDateTime.now(java.time.ZoneOffset.UTC)
+        .format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss'Z'"))
+
 fun ssAsUppercase(value: Any?): String = ssAsString(value).uppercase()
 
 fun ssOr(lhs: Any?, rhs: Any?): Boolean = ssBool(lhs) || ssBool(ssCallBlock(rhs))
@@ -1315,131 +1319,747 @@ open class OfflineSyncEngine(val endpointUrl: String = "https://api.example.com"
         return "QUEUED[$entityId] -> $endpointUrl ($payloadJson)"
     }
 }
+// Source: Anim.st:3
+open class Anim : TalkDSLObject() {
+
+    companion object {
+
+        // Source: Anim.st:7
+        fun scalePulse(): Any? {
+            // ST (Anim.st:8): ^ #{ #kind -> #scalePulse. #to -> 1.2. #ms -> 100 }
+            // Smalltalk: scalePulse
+            return ssDict(listOf(TalkDSLSymbol("kind") to TalkDSLSymbol("scalePulse"), TalkDSLSymbol("to") to 1.2, TalkDSLSymbol("ms") to 100))
+        }
+
+        // Source: Anim.st:12
+        fun scalePulseToMs(to: Any?, ms: Any?): Any? {
+            // ST (Anim.st:13): ^ #{ #kind -> #scalePulse. #to -> to. #ms -> ms }
+            // Smalltalk: scalePulseTo:ms:
+            return ssDict(listOf(TalkDSLSymbol("kind") to TalkDSLSymbol("scalePulse"), TalkDSLSymbol("to") to to, TalkDSLSymbol("ms") to ms))
+        }
+
+        // Source: Anim.st:17
+        fun scaleFadePulseToOpacityMs(to: Any?, opacity: Any?, ms: Any?): Any? {
+            // ST (Anim.st:18): "MAUI TouchBehavior PressedScale + PressedOpacity — host holds while pressed."
+            // ST (Anim.st:19): ^ #{ #kind -> #scalePulse. #to -> to. #opacity -> opacity. #ms -> ms }
+            // Smalltalk: scaleFadePulseTo:opacity:ms:
+            return ssDict(listOf(TalkDSLSymbol("kind") to TalkDSLSymbol("scalePulse"), TalkDSLSymbol("to") to to, TalkDSLSymbol("opacity") to opacity, TalkDSLSymbol("ms") to ms))
+        }
+
+        // Source: Anim.st:23
+        fun scaleToMs(to: Any?, ms: Any?): Any? {
+            // ST (Anim.st:24): ^ #{ #kind -> #scaleTo. #to -> to. #ms -> ms }
+            // Smalltalk: scaleTo:ms:
+            return ssDict(listOf(TalkDSLSymbol("kind") to TalkDSLSymbol("scaleTo"), TalkDSLSymbol("to") to to, TalkDSLSymbol("ms") to ms))
+        }
+
+        // Source: Anim.st:28
+        fun scaleToFromMs(to: Any?, from: Any?, ms: Any?): Any? {
+            // ST (Anim.st:29): "MAUI ScaleTo after state swap — snap to from, then tween to to."
+            // ST (Anim.st:30): ^ #{ #kind -> #scaleTo. #from -> from. #to -> to. #ms -> ms }
+            // Smalltalk: scaleTo:from:ms:
+            return ssDict(listOf(TalkDSLSymbol("kind") to TalkDSLSymbol("scaleTo"), TalkDSLSymbol("from") to from, TalkDSLSymbol("to") to to, TalkDSLSymbol("ms") to ms))
+        }
+
+        // Source: Anim.st:34
+        fun fadePulse(): Any? {
+            // ST (Anim.st:35): ^ #{ #kind -> #fadePulse. #to -> 0.2. #ms -> 300 }
+            // Smalltalk: fadePulse
+            return ssDict(listOf(TalkDSLSymbol("kind") to TalkDSLSymbol("fadePulse"), TalkDSLSymbol("to") to 0.2, TalkDSLSymbol("ms") to 300))
+        }
+
+        // Source: Anim.st:39
+        fun fadePulseToMs(to: Any?, ms: Any?): Any? {
+            // ST (Anim.st:40): ^ #{ #kind -> #fadePulse. #to -> to. #ms -> ms }
+            // Smalltalk: fadePulseTo:ms:
+            return ssDict(listOf(TalkDSLSymbol("kind") to TalkDSLSymbol("fadePulse"), TalkDSLSymbol("to") to to, TalkDSLSymbol("ms") to ms))
+        }
+
+        // Source: Anim.st:44
+        fun fadeToMs(to: Any?, ms: Any?): Any? {
+            // ST (Anim.st:45): ^ #{ #kind -> #fadeTo. #to -> to. #ms -> ms }
+            // Smalltalk: fadeTo:ms:
+            return ssDict(listOf(TalkDSLSymbol("kind") to TalkDSLSymbol("fadeTo"), TalkDSLSymbol("to") to to, TalkDSLSymbol("ms") to ms))
+        }
+
+        // Source: Anim.st:49
+        fun fadeToFromMs(to: Any?, from: Any?, ms: Any?): Any? {
+            // ST (Anim.st:50): "MAUI FadeTo after state swap — snap to from, then tween to to."
+            // ST (Anim.st:51): ^ #{ #kind -> #fadeTo. #from -> from. #to -> to. #ms -> ms }
+            // Smalltalk: fadeTo:from:ms:
+            return ssDict(listOf(TalkDSLSymbol("kind") to TalkDSLSymbol("fadeTo"), TalkDSLSymbol("from") to from, TalkDSLSymbol("to") to to, TalkDSLSymbol("ms") to ms))
+        }
+
+        // Source: Anim.st:55
+        fun slideUp(): Any? {
+            // ST (Anim.st:56): ^ #{ #kind -> #slideUp. #to -> 120. #ms -> 220 }
+            // Smalltalk: slideUp
+            return ssDict(listOf(TalkDSLSymbol("kind") to TalkDSLSymbol("slideUp"), TalkDSLSymbol("to") to 120, TalkDSLSymbol("ms") to 220))
+        }
+
+        // Source: Anim.st:60
+        fun slideUpToMsEasing(to: Any?, ms: Any?, easing: Any?): Any? {
+            // ST (Anim.st:61): "MAUI EasingCard / TranslateTo with Easing — host ApplyEasing on #slideUp."
+            // ST (Anim.st:62): ^ #{ #kind -> #slideUp. #to -> to. #ms -> ms. #easing -> easing }
+            // Smalltalk: slideUpTo:ms:easing:
+            return ssDict(listOf(TalkDSLSymbol("kind") to TalkDSLSymbol("slideUp"), TalkDSLSymbol("to") to to, TalkDSLSymbol("ms") to ms, TalkDSLSymbol("easing") to easing))
+        }
+
+        // Source: Anim.st:66
+        fun slideDown(): Any? {
+            // ST (Anim.st:67): ^ #{ #kind -> #slideDown. #to -> 120. #ms -> 220 }
+            // Smalltalk: slideDown
+            return ssDict(listOf(TalkDSLSymbol("kind") to TalkDSLSymbol("slideDown"), TalkDSLSymbol("to") to 120, TalkDSLSymbol("ms") to 220))
+        }
+
+        // Source: Anim.st:71
+        fun slideDownToMsEasing(to: Any?, ms: Any?, easing: Any?): Any? {
+            // ST (Anim.st:72): ^ #{ #kind -> #slideDown. #to -> to. #ms -> ms. #easing -> easing }
+            // Smalltalk: slideDownTo:ms:easing:
+            return ssDict(listOf(TalkDSLSymbol("kind") to TalkDSLSymbol("slideDown"), TalkDSLSymbol("to") to to, TalkDSLSymbol("ms") to ms, TalkDSLSymbol("easing") to easing))
+        }
+
+        // Source: Anim.st:76
+        fun backgroundColorToTextColorMsEasingRate(bg: Any?, fg: Any?, ms: Any?, easing: Any?, rate: Any?): Any? {
+            // ST (Anim.st:77): "MAUI BackgroundColorTo + contrast text (ColorToColorForTextConverter)."
+            // ST (Anim.st:78): ^ #{ #kind -> #colorTo. #background -> bg. #foreground -> fg. #ms -> ms. #easing -> easing. #rate -> rate }
+            // Smalltalk: backgroundColorTo:textColor:ms:easing:rate:
+            return ssDict(listOf(TalkDSLSymbol("kind") to TalkDSLSymbol("colorTo"), TalkDSLSymbol("background") to bg, TalkDSLSymbol("foreground") to fg, TalkDSLSymbol("ms") to ms, TalkDSLSymbol("easing") to easing, TalkDSLSymbol("rate") to rate))
+        }
+
+        // Source: Anim.st:82
+        fun textColorToMsEasingRate(fg: Any?, ms: Any?, easing: Any?, rate: Any?): Any? {
+            // ST (Anim.st:83): "MAUI TextColorTo on ITextStyle (Label)."
+            // ST (Anim.st:84): ^ #{ #kind -> #colorTo. #foreground -> fg. #ms -> ms. #easing -> easing. #rate -> rate }
+            // Smalltalk: textColorTo:ms:easing:rate:
+            return ssDict(listOf(TalkDSLSymbol("kind") to TalkDSLSymbol("colorTo"), TalkDSLSymbol("foreground") to fg, TalkDSLSymbol("ms") to ms, TalkDSLSymbol("easing") to easing, TalkDSLSymbol("rate") to rate))
+        }
+
+        // Source: Anim.st:88
+        fun rotateToMsEasing(to: Any?, ms: Any?, easing: Any?): Any? {
+            // ST (Anim.st:89): "MAUI RotateToAsync — degrees, host ApplyEasing."
+            // ST (Anim.st:90): ^ #{ #kind -> #rotateTo. #to -> to. #ms -> ms. #easing -> easing }
+            // Smalltalk: rotateTo:ms:easing:
+            return ssDict(listOf(TalkDSLSymbol("kind") to TalkDSLSymbol("rotateTo"), TalkDSLSymbol("to") to to, TalkDSLSymbol("ms") to ms, TalkDSLSymbol("easing") to easing))
+        }
+
+        // Source: Anim.st:94
+        fun translateToXYMsEasing(x: Any?, y: Any?, ms: Any?, easing: Any?): Any? {
+            // ST (Anim.st:95): "MAUI TranslateToAsync."
+            // ST (Anim.st:96): ^ #{ #kind -> #translateTo. #x -> x. #y -> y. #ms -> ms. #easing -> easing }
+            // Smalltalk: translateToX:y:ms:easing:
+            return ssDict(listOf(TalkDSLSymbol("kind") to TalkDSLSymbol("translateTo"), TalkDSLSymbol("x") to x, TalkDSLSymbol("y") to y, TalkDSLSymbol("ms") to ms, TalkDSLSymbol("easing") to easing))
+        }
+
+        // Source: Anim.st:100
+        fun parallel(anims: Any?): Any? {
+            // ST (Anim.st:101): ^ #{ #kind -> #parallel. #anims -> anims }
+            // Smalltalk: parallel:
+            return ssDict(listOf(TalkDSLSymbol("kind") to TalkDSLSymbol("parallel"), TalkDSLSymbol("anims") to anims))
+        }
+
+        // Source: Anim.st:105
+        fun sequence(anims: Any?): Any? {
+            // ST (Anim.st:106): ^ #{ #kind -> #sequence. #anims -> anims }
+            // Smalltalk: sequence:
+            return ssDict(listOf(TalkDSLSymbol("kind") to TalkDSLSymbol("sequence"), TalkDSLSymbol("anims") to anims))
+        }
+
+        // Source: Anim.st:110
+        fun slideInFromRight(): Any? {
+            // ST (Anim.st:111): "NavigationPage push — 320ms CubicEaseOut (Flyout host chrome)."
+            // ST (Anim.st:112): ^ #{ #kind -> #slideInFromRight. #ms -> 320. #easing -> #CubicOut }
+            // Smalltalk: slideInFromRight
+            return ssDict(listOf(TalkDSLSymbol("kind") to TalkDSLSymbol("slideInFromRight"), TalkDSLSymbol("ms") to 320, TalkDSLSymbol("easing") to TalkDSLSymbol("CubicOut")))
+        }
+
+        // Source: Anim.st:116
+        fun slideInFromLeft(): Any? {
+            // ST (Anim.st:117): "NavigationPage pop — leading-edge enter."
+            // ST (Anim.st:118): ^ #{ #kind -> #slideInFromLeft. #ms -> 320. #easing -> #CubicOut }
+            // Smalltalk: slideInFromLeft
+            return ssDict(listOf(TalkDSLSymbol("kind") to TalkDSLSymbol("slideInFromLeft"), TalkDSLSymbol("ms") to 320, TalkDSLSymbol("easing") to TalkDSLSymbol("CubicOut")))
+        }
+
+        // Source: Anim.st:122
+        fun modalSlideUp(): Any? {
+            // ST (Anim.st:123): "PushModalAsync — opaque full-height slide up (#to 0 → host Bounds.Height; no fade)."
+            // ST (Anim.st:124): ^ #{ #kind -> #slideUp. #to -> 0. #ms -> 320. #easing -> #CubicOut }
+            // Smalltalk: modalSlideUp
+            return ssDict(listOf(TalkDSLSymbol("kind") to TalkDSLSymbol("slideUp"), TalkDSLSymbol("to") to 0, TalkDSLSymbol("ms") to 320, TalkDSLSymbol("easing") to TalkDSLSymbol("CubicOut")))
+        }
+
+        // Source: Anim.st:128
+        fun modalSlideDown(): Any? {
+            // ST (Anim.st:129): "PopModalAsync — opaque full-height slide down (list stays under via stackBase:)."
+            // ST (Anim.st:130): ^ #{ #kind -> #slideDown. #to -> 0. #ms -> 320. #easing -> #CubicOut }
+            // Smalltalk: modalSlideDown
+            return ssDict(listOf(TalkDSLSymbol("kind") to TalkDSLSymbol("slideDown"), TalkDSLSymbol("to") to 0, TalkDSLSymbol("ms") to 320, TalkDSLSymbol("easing") to TalkDSLSymbol("CubicOut")))
+        }
+    }
+}
+
+// Source: NavStackChrome.st:2
+open class NavStackChrome : TalkDSLObject() {
+
+    companion object {
+
+        // Source: NavStackChrome.st:6
+        fun navTransitionKey(): Any? {
+            // ST (NavStackChrome.st:7): ^ #navTransition
+            // Smalltalk: navTransitionKey
+            return TalkDSLSymbol("navTransition")
+        }
+
+        // Source: NavStackChrome.st:11
+        fun navAnimationKey(): Any? {
+            // ST (NavStackChrome.st:12): ^ #navPage
+            // Smalltalk: navAnimationKey
+            return TalkDSLSymbol("navPage")
+        }
+
+        // Source: NavStackChrome.st:16
+        fun initFields(): Any? {
+            // ST (NavStackChrome.st:17): ^ #{ #navTransition -> #none }
+            // Smalltalk: initFields
+            return ssDict(listOf(TalkDSLSymbol("navTransition") to TalkDSLSymbol("none")))
+        }
+
+        // Source: NavStackChrome.st:21
+        fun withNavModel(kind: Any?, next: Any?): Any? {
+            // ST (NavStackChrome.st:22): key := self navTransitionKey.
+            // ST (NavStackChrome.st:23): animKey := self navAnimationKey.
+            // ST (NavStackChrome.st:24): animated := next at: key putImmutable: kind.
+            // ST (NavStackChrome.st:25): ^ animated withCmd: (Cmd animate: animKey)
+            // Smalltalk: withNav:model:
+            var animated: Any? = null
+            var key: Any? = null
+            var animKey: Any? = null
+            key = this.navTransitionKey()
+            animKey = this.navAnimationKey()
+            animated = ssAtPutImmutable(next, key, kind)
+            return ssWithCmd(animated, TalkDSLCmd.animate(animKey))
+        }
+
+        // Source: NavStackChrome.st:30
+        fun navAnimFor(model: Any?): Any? {
+            // ST (NavStackChrome.st:31): t := (model at: (self navTransitionKey)) asString.
+            // ST (NavStackChrome.st:32): (t = 'push') ifTrue: [ ^ Anim slideInFromRight ].
+            // ST (NavStackChrome.st:33): (t = 'pop') ifTrue: [ ^ Anim slideInFromLeft ].
+            // ST (NavStackChrome.st:34): ^ nil
+            // Smalltalk: navAnimFor:
+            var t: Any? = null
+            t = ssAsString(ssAt(model, this.navTransitionKey()))
+            if (ssBool(ssEq(t, "push"))) {
+                return ssSend(TalkDSLClassRef("Anim") { Anim() }, "slideInFromRight")
+            }
+            if (ssBool(ssEq(t, "pop"))) {
+                return ssSend(TalkDSLClassRef("Anim") { Anim() }, "slideInFromLeft")
+            }
+            return null
+        }
+
+        // Source: NavStackChrome.st:39
+        fun applyToScrollModel(scroll: Any?, model: Any?): Any? {
+            // ST (NavStackChrome.st:40): ^ scroll
+            // ST (NavStackChrome.st:41): animationKey: (self navAnimationKey);
+            // ST (NavStackChrome.st:42): animate: (self navAnimFor: model);
+            // ST (NavStackChrome.st:43): yourself
+            // Smalltalk: applyToScroll:model:
+            return run { val _r1: Any? = scroll; ssWidgetProp(_r1, "animationKey", this.navAnimationKey()); ssWidgetProp(_r1, "animate", ssSend(this, "navAnimFor", model)); _r1 }
+        }
+    }
+}
+
 // Source: PassingData.st:2
-open class PassingDataApp : TalkDSLMVUApp() {
+open class MainPageApp : TalkDSLMVUApp() {
 
     // Source: PassingData.st:6
     override fun init(): Any? {
         // ST (PassingData.st:7): ^ #{
-        // ST (PassingData.st:8): #isDarkTheme -> false.
-        // ST (PassingData.st:9): #status -> 'Light theme'
+        // ST (PassingData.st:8): #date -> ('' nowUniversalSortableString).
+        // ST (PassingData.st:9): #isDarkTheme -> false
         // ST (PassingData.st:10): }
         // Smalltalk: init
-        return ssDict(listOf(TalkDSLSymbol("isDarkTheme") to false, TalkDSLSymbol("status") to "Light theme"))
+        return ssDict(listOf(TalkDSLSymbol("date") to ssNowUniversalSortableString(""), TalkDSLSymbol("isDarkTheme") to false))
     }
 
     // Source: PassingData.st:14
     override fun updateModel(msg: Any?, model: Any?): Any? {
-        // ST (PassingData.st:15): rawType := msg at: #type.
-        // ST (PassingData.st:16): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
-        // ST (PassingData.st:17): ^ msgType match: #{
-        // ST (PassingData.st:18): #switch_Toggled -> [
-        // ST (PassingData.st:19): | next dark |
-        // ST (PassingData.st:20): dark := (msg at: #value) == true.
-        // ST (PassingData.st:21): next := model at: #isDarkTheme putImmutable: dark.
-        // ST (PassingData.st:22): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
-        // ST (PassingData.st:23): ].
-        // ST (PassingData.st:24): #_ -> [ model ]
-        // ST (PassingData.st:25): }
+        // ST (PassingData.st:15): ^ model
+        // Smalltalk: update:model:
+        return model
+    }
+
+    // Source: PassingData.st:19
+    override fun viewDispatch(model: Any?, dispatch: Any?): Any? {
+        // ST (PassingData.st:20): ^ ScrollView new
+        // ST (PassingData.st:21): pageKey: #main;
+        // ST (PassingData.st:22): backgroundColor: '{AppThemeBinding Light=#F6F5FA, Dark=#0F0E14}';
+        // ST (PassingData.st:23): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
+        // ST (PassingData.st:24): add: (VerticalStack new
+        // ST (PassingData.st:25): spacing: 16;
+        // ST (PassingData.st:26): padding: '20,8,20,24';
+        // ST (PassingData.st:27): add: (VerticalStack new
+        // ST (PassingData.st:28): spacing: 6;
+        // ST (PassingData.st:29): add: (Label new
+        // ST (PassingData.st:30): text: 'PASS DATA · PAGE CONSTRUCTOR';
+        // ST (PassingData.st:31): fontSize: 12;
+        // ST (PassingData.st:32): fontFamily: 'InterSemiBold';
+        // ST (PassingData.st:33): characterSpacing: 1.2;
+        // ST (PassingData.st:34): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (PassingData.st:35): yourself);
+        // ST (PassingData.st:36): add: (Label new text: 'Main Page'; fontSize: 28; fontFamily: 'InterBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
+        // ST (PassingData.st:37): add: (Label new text: 'The app passed the launch time to this page''s constructor. Tap Next Page to pass a contact to the next page as its BindingContext.'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
+        // ST (PassingData.st:38): yourself);
+        // ST (PassingData.st:39): add: (Card new
+        // ST (PassingData.st:40): padding: 20;
+        // ST (PassingData.st:41): cornerRadius: 24;
+        // ST (PassingData.st:42): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
+        // ST (PassingData.st:43): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (PassingData.st:44): borderThickness: 1;
+        // ST (PassingData.st:45): add: (VerticalStack new
+        // ST (PassingData.st:46): spacing: 16;
+        // ST (PassingData.st:47): add: (VerticalStack new
+        // ST (PassingData.st:48): spacing: 12;
+        // ST (PassingData.st:49): add: (DockPanel new
+        // ST (PassingData.st:50): spacing: 14;
+        // ST (PassingData.st:51): add: (Card new
+        // ST (PassingData.st:52): dock: #left;
+        // ST (PassingData.st:53): cornerRadius: 12;
+        // ST (PassingData.st:54): width: 44;
+        // ST (PassingData.st:55): height: 44;
+        // ST (PassingData.st:56): backgroundColor: '{AppThemeBinding Light=#ECE7FF, Dark=#2D2363}';
+        // ST (PassingData.st:57): borderThickness: 0;
+        // ST (PassingData.st:58): padding: 0;
+        // ST (PassingData.st:59): add: (Label new
+        // ST (PassingData.st:60): text: '';
+        // ST (PassingData.st:61): alignment: #center;
+        // ST (PassingData.st:62): verticalAlignment: #center;
+        // ST (PassingData.st:63): fontSize: 24;
+        // ST (PassingData.st:64): fontFamily: 'MaterialIcons';
+        // ST (PassingData.st:65): color: '{AppThemeBinding Light=#2A1077, Dark=#E5DEFF}';
+        // ST (PassingData.st:66): yourself);
+        // ST (PassingData.st:67): yourself);
+        // ST (PassingData.st:68): add: (Label new
+        // ST (PassingData.st:69): text: 'Passed to the constructor';
+        // ST (PassingData.st:70): verticalAlignment: #center;
+        // ST (PassingData.st:71): fontSize: 17;
+        // ST (PassingData.st:72): fontFamily: 'InterSemiBold';
+        // ST (PassingData.st:73): color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
+        // ST (PassingData.st:74): yourself);
+        // ST (PassingData.st:75): yourself);
+        // ST (PassingData.st:76): add: (Card new
+        // ST (PassingData.st:77): padding: '8,4';
+        // ST (PassingData.st:78): cornerRadius: 8;
+        // ST (PassingData.st:79): backgroundColor: '{AppThemeBinding Light=#EFEDF6, Dark=#2A2737}';
+        // ST (PassingData.st:80): alignment: #start;
+        // ST (PassingData.st:81): borderThickness: 0;
+        // ST (PassingData.st:82): add: (Label new text: 'new MainPage(string date)'; fontSize: 13; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#2A1077, Dark=#E5DEFF}'; yourself);
+        // ST (PassingData.st:83): yourself);
+        // ST (PassingData.st:84): yourself);
+        // ST (PassingData.st:85): add: (Card new
+        // ST (PassingData.st:86): height: 1;
+        // ST (PassingData.st:87): padding: 0;
+        // ST (PassingData.st:88): borderThickness: 0;
+        // ST (PassingData.st:89): backgroundColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (PassingData.st:90): yourself);
+        // ST (PassingData.st:91): add: (VerticalStack new
+        // ST (PassingData.st:92): spacing: 4;
+        // ST (PassingData.st:93): add: (Label new text: 'Date'; fontSize: 13; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
+        // ST (PassingData.st:94): add: (Label new text: (model at: #date) asString; fontSize: 22; fontFamily: 'InterSemiBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
+        // ST (PassingData.st:95): yourself);
+        // ST (PassingData.st:96): yourself);
+        // ST (PassingData.st:97): yourself);
+        // ST (PassingData.st:98): add: (Button new
+        // ST (PassingData.st:99): text: 'Next Page';
+        // ST (PassingData.st:100): padding: '20,12';
+        // ST (PassingData.st:101): cornerRadius: 14;
+        // ST (PassingData.st:102): backgroundColor: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (PassingData.st:103): fontSize: 16;
+        // ST (PassingData.st:104): fontFamily: 'InterSemiBold';
+        // ST (PassingData.st:105): foregroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1B0C52}';
+        // ST (PassingData.st:106): alignment: #stretch;
+        // ST (PassingData.st:107): onTap: [ dispatch value: #navigateButtonClicked ];
+        // ST (PassingData.st:108): yourself);
+        // ST (PassingData.st:109): yourself);
+        // ST (PassingData.st:110): yourself
+        // Smalltalk: view:dispatch:
+        return run { val _r1: Any? = TalkDSLWidget("ScrollView"); ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("main")); ssWidgetProp(_r1, "backgroundColor", "{AppThemeBinding Light=#F6F5FA, Dark=#0F0E14}"); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 16); ssWidgetProp(_r2, "padding", "20,8,20,24"); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r3, "spacing", 6); ssWidgetAdd(_r3, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", "PASS DATA · PAGE CONSTRUCTOR"); ssWidgetProp(_r4, "fontSize", 12); ssWidgetProp(_r4, "fontFamily", "InterSemiBold"); ssWidgetProp(_r4, "characterSpacing", 1.2); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r4 }); ssWidgetAdd(_r3, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "Main Page"); ssWidgetProp(_r5, "fontSize", 28); ssWidgetProp(_r5, "fontFamily", "InterBold"); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r5 }); ssWidgetAdd(_r3, run { val _r6: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r6, "text", "The app passed the launch time to this page's constructor. Tap Next Page to pass a contact to the next page as its BindingContext."); ssWidgetProp(_r6, "fontSize", 16); ssWidgetProp(_r6, "fontFamily", "InterRegular"); ssWidgetProp(_r6, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r6 }); _r3 }); ssWidgetAdd(_r2, run { val _r7: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r7, "padding", 20); ssWidgetProp(_r7, "cornerRadius", 24); ssWidgetProp(_r7, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); ssWidgetProp(_r7, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r7, "borderThickness", 1); ssWidgetAdd(_r7, run { val _r8: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r8, "spacing", 16); ssWidgetAdd(_r8, run { val _r9: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r9, "spacing", 12); ssWidgetAdd(_r9, run { val _r10: Any? = TalkDSLWidget("DockPanel"); ssWidgetProp(_r10, "spacing", 14); ssWidgetAdd(_r10, run { val _r11: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r11, "dock", TalkDSLSymbol("left")); ssWidgetProp(_r11, "cornerRadius", 12); ssWidgetProp(_r11, "width", 44); ssWidgetProp(_r11, "height", 44); ssWidgetProp(_r11, "backgroundColor", "{AppThemeBinding Light=#ECE7FF, Dark=#2D2363}"); ssWidgetProp(_r11, "borderThickness", 0); ssWidgetProp(_r11, "padding", 0); ssWidgetAdd(_r11, run { val _r12: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r12, "text", ""); ssWidgetProp(_r12, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r12, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetProp(_r12, "fontSize", 24); ssWidgetProp(_r12, "fontFamily", "MaterialIcons"); ssWidgetProp(_r12, "color", "{AppThemeBinding Light=#2A1077, Dark=#E5DEFF}"); _r12 }); _r11 }); ssWidgetAdd(_r10, run { val _r13: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r13, "text", "Passed to the constructor"); ssWidgetProp(_r13, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetProp(_r13, "fontSize", 17); ssWidgetProp(_r13, "fontFamily", "InterSemiBold"); ssWidgetProp(_r13, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r13 }); _r10 }); ssWidgetAdd(_r9, run { val _r14: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r14, "padding", "8,4"); ssWidgetProp(_r14, "cornerRadius", 8); ssWidgetProp(_r14, "backgroundColor", "{AppThemeBinding Light=#EFEDF6, Dark=#2A2737}"); ssWidgetProp(_r14, "alignment", TalkDSLSymbol("start")); ssWidgetProp(_r14, "borderThickness", 0); ssWidgetAdd(_r14, run { val _r15: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r15, "text", "new MainPage(string date)"); ssWidgetProp(_r15, "fontSize", 13); ssWidgetProp(_r15, "fontFamily", "InterRegular"); ssWidgetProp(_r15, "color", "{AppThemeBinding Light=#2A1077, Dark=#E5DEFF}"); _r15 }); _r14 }); _r9 }); ssWidgetAdd(_r8, run { val _r16: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r16, "height", 1); ssWidgetProp(_r16, "padding", 0); ssWidgetProp(_r16, "borderThickness", 0); ssWidgetProp(_r16, "backgroundColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); _r16 }); ssWidgetAdd(_r8, run { val _r17: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r17, "spacing", 4); ssWidgetAdd(_r17, run { val _r18: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r18, "text", "Date"); ssWidgetProp(_r18, "fontSize", 13); ssWidgetProp(_r18, "fontFamily", "InterRegular"); ssWidgetProp(_r18, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r18 }); ssWidgetAdd(_r17, run { val _r19: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r19, "text", ssAsString(ssAt(model, TalkDSLSymbol("date")))); ssWidgetProp(_r19, "fontSize", 22); ssWidgetProp(_r19, "fontFamily", "InterSemiBold"); ssWidgetProp(_r19, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r19 }); _r17 }); _r8 }); _r7 }); ssWidgetAdd(_r2, run { val _r20: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r20, "text", "Next Page"); ssWidgetProp(_r20, "padding", "20,12"); ssWidgetProp(_r20, "cornerRadius", 14); ssWidgetProp(_r20, "backgroundColor", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); ssWidgetProp(_r20, "fontSize", 16); ssWidgetProp(_r20, "fontFamily", "InterSemiBold"); ssWidgetProp(_r20, "foregroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1B0C52}"); ssWidgetProp(_r20, "alignment", TalkDSLSymbol("stretch")); ssWidgetProp(_r20, "onTap", { ssCallBlock(dispatch, TalkDSLSymbol("navigateButtonClicked")) }); _r20 }); _r2 }); _r1 }
+    }
+}
+
+// Source: PassingData.st:115
+open class SecondPageApp : TalkDSLMVUApp() {
+
+    // Source: PassingData.st:119
+    override fun init(): Any? {
+        // ST (PassingData.st:120): ^ #{
+        // ST (PassingData.st:121): #initials -> ''.
+        // ST (PassingData.st:122): #name -> ''.
+        // ST (PassingData.st:123): #age -> ''.
+        // ST (PassingData.st:124): #occupation -> ''.
+        // ST (PassingData.st:125): #country -> ''.
+        // ST (PassingData.st:126): #isDarkTheme -> false
+        // ST (PassingData.st:127): }
+        // Smalltalk: init
+        return ssDict(listOf(TalkDSLSymbol("initials") to "", TalkDSLSymbol("name") to "", TalkDSLSymbol("age") to "", TalkDSLSymbol("occupation") to "", TalkDSLSymbol("country") to "", TalkDSLSymbol("isDarkTheme") to false))
+    }
+
+    // Source: PassingData.st:131
+    override fun updateModel(msg: Any?, model: Any?): Any? {
+        // ST (PassingData.st:132): ^ model
+        // Smalltalk: update:model:
+        return model
+    }
+
+    // Source: PassingData.st:136
+    override fun viewDispatch(model: Any?, dispatch: Any?): Any? {
+        // ST (PassingData.st:137): ^ ScrollView new
+        // ST (PassingData.st:138): pageKey: #second;
+        // ST (PassingData.st:139): backgroundColor: '{AppThemeBinding Light=#F6F5FA, Dark=#0F0E14}';
+        // ST (PassingData.st:140): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
+        // ST (PassingData.st:141): add: (VerticalStack new
+        // ST (PassingData.st:142): spacing: 16;
+        // ST (PassingData.st:143): padding: '20,8,20,24';
+        // ST (PassingData.st:144): add: (VerticalStack new
+        // ST (PassingData.st:145): spacing: 6;
+        // ST (PassingData.st:146): add: (Label new
+        // ST (PassingData.st:147): text: 'PASS DATA · BINDINGCONTEXT';
+        // ST (PassingData.st:148): fontSize: 12;
+        // ST (PassingData.st:149): fontFamily: 'InterSemiBold';
+        // ST (PassingData.st:150): characterSpacing: 1.2;
+        // ST (PassingData.st:151): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (PassingData.st:152): yourself);
+        // ST (PassingData.st:153): add: (Label new text: 'Second Page'; fontSize: 28; fontFamily: 'InterBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
+        // ST (PassingData.st:154): add: (Label new text: 'Main Page set this page''s BindingContext to a Contact before pushing it. The labels below bind to its properties.'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
+        // ST (PassingData.st:155): yourself);
+        // ST (PassingData.st:156): add: (Card new
+        // ST (PassingData.st:157): padding: 20;
+        // ST (PassingData.st:158): cornerRadius: 24;
+        // ST (PassingData.st:159): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
+        // ST (PassingData.st:160): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (PassingData.st:161): borderThickness: 1;
+        // ST (PassingData.st:162): add: (VerticalStack new
+        // ST (PassingData.st:163): spacing: 16;
+        // ST (PassingData.st:164): add: (VerticalStack new
+        // ST (PassingData.st:165): spacing: 12;
+        // ST (PassingData.st:166): add: (DockPanel new
+        // ST (PassingData.st:167): spacing: 14;
+        // ST (PassingData.st:168): add: (Card new
+        // ST (PassingData.st:169): dock: #left;
+        // ST (PassingData.st:170): cornerRadius: 12;
+        // ST (PassingData.st:171): width: 44;
+        // ST (PassingData.st:172): height: 44;
+        // ST (PassingData.st:173): backgroundColor: '{AppThemeBinding Light=#ECE7FF, Dark=#2D2363}';
+        // ST (PassingData.st:174): borderThickness: 0;
+        // ST (PassingData.st:175): padding: 0;
+        // ST (PassingData.st:176): add: (Label new
+        // ST (PassingData.st:177): text: '';
+        // ST (PassingData.st:178): alignment: #center;
+        // ST (PassingData.st:179): verticalAlignment: #center;
+        // ST (PassingData.st:180): fontSize: 24;
+        // ST (PassingData.st:181): fontFamily: 'MaterialIcons';
+        // ST (PassingData.st:182): color: '{AppThemeBinding Light=#2A1077, Dark=#E5DEFF}';
+        // ST (PassingData.st:183): yourself);
+        // ST (PassingData.st:184): yourself);
+        // ST (PassingData.st:185): add: (Label new
+        // ST (PassingData.st:186): text: 'Passed as BindingContext';
+        // ST (PassingData.st:187): verticalAlignment: #center;
+        // ST (PassingData.st:188): fontSize: 17;
+        // ST (PassingData.st:189): fontFamily: 'InterSemiBold';
+        // ST (PassingData.st:190): color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
+        // ST (PassingData.st:191): yourself);
+        // ST (PassingData.st:192): yourself);
+        // ST (PassingData.st:193): add: (Card new
+        // ST (PassingData.st:194): padding: '8,4';
+        // ST (PassingData.st:195): cornerRadius: 8;
+        // ST (PassingData.st:196): backgroundColor: '{AppThemeBinding Light=#EFEDF6, Dark=#2A2737}';
+        // ST (PassingData.st:197): alignment: #start;
+        // ST (PassingData.st:198): borderThickness: 0;
+        // ST (PassingData.st:199): add: (Label new text: 'secondPage.BindingContext = contact'; fontSize: 13; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#2A1077, Dark=#E5DEFF}'; yourself);
+        // ST (PassingData.st:200): yourself);
+        // ST (PassingData.st:201): yourself);
+        // ST (PassingData.st:202): add: (Card new
+        // ST (PassingData.st:203): height: 1;
+        // ST (PassingData.st:204): padding: 0;
+        // ST (PassingData.st:205): borderThickness: 0;
+        // ST (PassingData.st:206): backgroundColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (PassingData.st:207): yourself);
+        // ST (PassingData.st:208): add: (DockPanel new
+        // ST (PassingData.st:209): spacing: 14;
+        // ST (PassingData.st:210): add: (Card new
+        // ST (PassingData.st:211): dock: #left;
+        // ST (PassingData.st:212): cornerRadius: 28;
+        // ST (PassingData.st:213): width: 56;
+        // ST (PassingData.st:214): height: 56;
+        // ST (PassingData.st:215): backgroundColor: '#4521C2';
+        // ST (PassingData.st:216): borderThickness: 0;
+        // ST (PassingData.st:217): padding: 0;
+        // ST (PassingData.st:218): add: (Label new
+        // ST (PassingData.st:219): text: (model at: #initials) asString;
+        // ST (PassingData.st:220): alignment: #center;
+        // ST (PassingData.st:221): verticalAlignment: #center;
+        // ST (PassingData.st:222): fontSize: 20;
+        // ST (PassingData.st:223): fontFamily: 'InterSemiBold';
+        // ST (PassingData.st:224): color: '#FFFFFF';
+        // ST (PassingData.st:225): yourself);
+        // ST (PassingData.st:226): yourself);
+        // ST (PassingData.st:227): add: (VerticalStack new
+        // ST (PassingData.st:228): spacing: 2;
+        // ST (PassingData.st:229): verticalAlignment: #center;
+        // ST (PassingData.st:230): add: (Label new text: 'Name'; fontSize: 13; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
+        // ST (PassingData.st:231): add: (Label new text: (model at: #name) asString; fontSize: 22; fontFamily: 'InterSemiBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
+        // ST (PassingData.st:232): yourself);
+        // ST (PassingData.st:233): yourself);
+        // ST (PassingData.st:234): add: (VerticalStack new
+        // ST (PassingData.st:235): spacing: 0;
+        // ST (PassingData.st:236): add: (DockPanel new
+        // ST (PassingData.st:237): spacing: 16;
+        // ST (PassingData.st:238): height: 44;
+        // ST (PassingData.st:239): add: (Label new
+        // ST (PassingData.st:240): dock: #left;
+        // ST (PassingData.st:241): text: 'Age';
+        // ST (PassingData.st:242): verticalAlignment: #center;
+        // ST (PassingData.st:243): fontSize: 16;
+        // ST (PassingData.st:244): fontFamily: 'InterRegular';
+        // ST (PassingData.st:245): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (PassingData.st:246): yourself);
+        // ST (PassingData.st:247): add: (Label new
+        // ST (PassingData.st:248): text: (model at: #age) asString;
+        // ST (PassingData.st:249): alignment: #end;
+        // ST (PassingData.st:250): verticalAlignment: #center;
+        // ST (PassingData.st:251): fontSize: 16;
+        // ST (PassingData.st:252): fontFamily: 'InterSemiBold';
+        // ST (PassingData.st:253): color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
+        // ST (PassingData.st:254): yourself);
+        // ST (PassingData.st:255): yourself);
+        // ST (PassingData.st:256): add: (Card new height: 1; padding: 0; borderThickness: 0; backgroundColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}'; yourself);
+        // ST (PassingData.st:257): add: (DockPanel new
+        // ST (PassingData.st:258): spacing: 16;
+        // ST (PassingData.st:259): height: 44;
+        // ST (PassingData.st:260): add: (Label new
+        // ST (PassingData.st:261): dock: #left;
+        // ST (PassingData.st:262): text: 'Occupation';
+        // ST (PassingData.st:263): verticalAlignment: #center;
+        // ST (PassingData.st:264): fontSize: 16;
+        // ST (PassingData.st:265): fontFamily: 'InterRegular';
+        // ST (PassingData.st:266): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (PassingData.st:267): yourself);
+        // ST (PassingData.st:268): add: (Label new
+        // ST (PassingData.st:269): text: (model at: #occupation) asString;
+        // ST (PassingData.st:270): alignment: #end;
+        // ST (PassingData.st:271): verticalAlignment: #center;
+        // ST (PassingData.st:272): fontSize: 16;
+        // ST (PassingData.st:273): fontFamily: 'InterSemiBold';
+        // ST (PassingData.st:274): color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
+        // ST (PassingData.st:275): yourself);
+        // ST (PassingData.st:276): yourself);
+        // ST (PassingData.st:277): add: (Card new height: 1; padding: 0; borderThickness: 0; backgroundColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}'; yourself);
+        // ST (PassingData.st:278): add: (DockPanel new
+        // ST (PassingData.st:279): spacing: 16;
+        // ST (PassingData.st:280): height: 44;
+        // ST (PassingData.st:281): add: (Label new
+        // ST (PassingData.st:282): dock: #left;
+        // ST (PassingData.st:283): text: 'Country';
+        // ST (PassingData.st:284): verticalAlignment: #center;
+        // ST (PassingData.st:285): fontSize: 16;
+        // ST (PassingData.st:286): fontFamily: 'InterRegular';
+        // ST (PassingData.st:287): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (PassingData.st:288): yourself);
+        // ST (PassingData.st:289): add: (Label new
+        // ST (PassingData.st:290): text: (model at: #country) asString;
+        // ST (PassingData.st:291): alignment: #end;
+        // ST (PassingData.st:292): verticalAlignment: #center;
+        // ST (PassingData.st:293): fontSize: 16;
+        // ST (PassingData.st:294): fontFamily: 'InterSemiBold';
+        // ST (PassingData.st:295): color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
+        // ST (PassingData.st:296): yourself);
+        // ST (PassingData.st:297): yourself);
+        // ST (PassingData.st:298): yourself);
+        // ST (PassingData.st:299): yourself);
+        // ST (PassingData.st:300): yourself);
+        // ST (PassingData.st:301): add: (Button new
+        // ST (PassingData.st:302): text: 'Previous Page';
+        // ST (PassingData.st:303): padding: '20,12';
+        // ST (PassingData.st:304): cornerRadius: 14;
+        // ST (PassingData.st:305): backgroundColor: '{AppThemeBinding Light=#ECE7FF, Dark=#2D2363}';
+        // ST (PassingData.st:306): fontSize: 16;
+        // ST (PassingData.st:307): fontFamily: 'InterSemiBold';
+        // ST (PassingData.st:308): foregroundColor: '{AppThemeBinding Light=#2A1077, Dark=#E5DEFF}';
+        // ST (PassingData.st:309): alignment: #stretch;
+        // ST (PassingData.st:310): onTap: [ dispatch value: #navigateButtonClicked ];
+        // ST (PassingData.st:311): yourself);
+        // ST (PassingData.st:312): yourself);
+        // ST (PassingData.st:313): yourself
+        // Smalltalk: view:dispatch:
+        return run { val _r1: Any? = TalkDSLWidget("ScrollView"); ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("second")); ssWidgetProp(_r1, "backgroundColor", "{AppThemeBinding Light=#F6F5FA, Dark=#0F0E14}"); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 16); ssWidgetProp(_r2, "padding", "20,8,20,24"); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r3, "spacing", 6); ssWidgetAdd(_r3, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", "PASS DATA · BINDINGCONTEXT"); ssWidgetProp(_r4, "fontSize", 12); ssWidgetProp(_r4, "fontFamily", "InterSemiBold"); ssWidgetProp(_r4, "characterSpacing", 1.2); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r4 }); ssWidgetAdd(_r3, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "Second Page"); ssWidgetProp(_r5, "fontSize", 28); ssWidgetProp(_r5, "fontFamily", "InterBold"); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r5 }); ssWidgetAdd(_r3, run { val _r6: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r6, "text", "Main Page set this page's BindingContext to a Contact before pushing it. The labels below bind to its properties."); ssWidgetProp(_r6, "fontSize", 16); ssWidgetProp(_r6, "fontFamily", "InterRegular"); ssWidgetProp(_r6, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r6 }); _r3 }); ssWidgetAdd(_r2, run { val _r7: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r7, "padding", 20); ssWidgetProp(_r7, "cornerRadius", 24); ssWidgetProp(_r7, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); ssWidgetProp(_r7, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r7, "borderThickness", 1); ssWidgetAdd(_r7, run { val _r8: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r8, "spacing", 16); ssWidgetAdd(_r8, run { val _r9: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r9, "spacing", 12); ssWidgetAdd(_r9, run { val _r10: Any? = TalkDSLWidget("DockPanel"); ssWidgetProp(_r10, "spacing", 14); ssWidgetAdd(_r10, run { val _r11: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r11, "dock", TalkDSLSymbol("left")); ssWidgetProp(_r11, "cornerRadius", 12); ssWidgetProp(_r11, "width", 44); ssWidgetProp(_r11, "height", 44); ssWidgetProp(_r11, "backgroundColor", "{AppThemeBinding Light=#ECE7FF, Dark=#2D2363}"); ssWidgetProp(_r11, "borderThickness", 0); ssWidgetProp(_r11, "padding", 0); ssWidgetAdd(_r11, run { val _r12: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r12, "text", ""); ssWidgetProp(_r12, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r12, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetProp(_r12, "fontSize", 24); ssWidgetProp(_r12, "fontFamily", "MaterialIcons"); ssWidgetProp(_r12, "color", "{AppThemeBinding Light=#2A1077, Dark=#E5DEFF}"); _r12 }); _r11 }); ssWidgetAdd(_r10, run { val _r13: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r13, "text", "Passed as BindingContext"); ssWidgetProp(_r13, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetProp(_r13, "fontSize", 17); ssWidgetProp(_r13, "fontFamily", "InterSemiBold"); ssWidgetProp(_r13, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r13 }); _r10 }); ssWidgetAdd(_r9, run { val _r14: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r14, "padding", "8,4"); ssWidgetProp(_r14, "cornerRadius", 8); ssWidgetProp(_r14, "backgroundColor", "{AppThemeBinding Light=#EFEDF6, Dark=#2A2737}"); ssWidgetProp(_r14, "alignment", TalkDSLSymbol("start")); ssWidgetProp(_r14, "borderThickness", 0); ssWidgetAdd(_r14, run { val _r15: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r15, "text", "secondPage.BindingContext = contact"); ssWidgetProp(_r15, "fontSize", 13); ssWidgetProp(_r15, "fontFamily", "InterRegular"); ssWidgetProp(_r15, "color", "{AppThemeBinding Light=#2A1077, Dark=#E5DEFF}"); _r15 }); _r14 }); _r9 }); ssWidgetAdd(_r8, run { val _r16: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r16, "height", 1); ssWidgetProp(_r16, "padding", 0); ssWidgetProp(_r16, "borderThickness", 0); ssWidgetProp(_r16, "backgroundColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); _r16 }); ssWidgetAdd(_r8, run { val _r17: Any? = TalkDSLWidget("DockPanel"); ssWidgetProp(_r17, "spacing", 14); ssWidgetAdd(_r17, run { val _r18: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r18, "dock", TalkDSLSymbol("left")); ssWidgetProp(_r18, "cornerRadius", 28); ssWidgetProp(_r18, "width", 56); ssWidgetProp(_r18, "height", 56); ssWidgetProp(_r18, "backgroundColor", "#4521C2"); ssWidgetProp(_r18, "borderThickness", 0); ssWidgetProp(_r18, "padding", 0); ssWidgetAdd(_r18, run { val _r19: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r19, "text", ssAsString(ssAt(model, TalkDSLSymbol("initials")))); ssWidgetProp(_r19, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r19, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetProp(_r19, "fontSize", 20); ssWidgetProp(_r19, "fontFamily", "InterSemiBold"); ssWidgetProp(_r19, "color", "#FFFFFF"); _r19 }); _r18 }); ssWidgetAdd(_r17, run { val _r20: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r20, "spacing", 2); ssWidgetProp(_r20, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetAdd(_r20, run { val _r21: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r21, "text", "Name"); ssWidgetProp(_r21, "fontSize", 13); ssWidgetProp(_r21, "fontFamily", "InterRegular"); ssWidgetProp(_r21, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r21 }); ssWidgetAdd(_r20, run { val _r22: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r22, "text", ssAsString(ssAt(model, TalkDSLSymbol("name")))); ssWidgetProp(_r22, "fontSize", 22); ssWidgetProp(_r22, "fontFamily", "InterSemiBold"); ssWidgetProp(_r22, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r22 }); _r20 }); _r17 }); ssWidgetAdd(_r8, run { val _r23: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r23, "spacing", 0); ssWidgetAdd(_r23, run { val _r24: Any? = TalkDSLWidget("DockPanel"); ssWidgetProp(_r24, "spacing", 16); ssWidgetProp(_r24, "height", 44); ssWidgetAdd(_r24, run { val _r25: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r25, "dock", TalkDSLSymbol("left")); ssWidgetProp(_r25, "text", "Age"); ssWidgetProp(_r25, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetProp(_r25, "fontSize", 16); ssWidgetProp(_r25, "fontFamily", "InterRegular"); ssWidgetProp(_r25, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r25 }); ssWidgetAdd(_r24, run { val _r26: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r26, "text", ssAsString(ssAt(model, TalkDSLSymbol("age")))); ssWidgetProp(_r26, "alignment", TalkDSLSymbol("end")); ssWidgetProp(_r26, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetProp(_r26, "fontSize", 16); ssWidgetProp(_r26, "fontFamily", "InterSemiBold"); ssWidgetProp(_r26, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r26 }); _r24 }); ssWidgetAdd(_r23, run { val _r27: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r27, "height", 1); ssWidgetProp(_r27, "padding", 0); ssWidgetProp(_r27, "borderThickness", 0); ssWidgetProp(_r27, "backgroundColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); _r27 }); ssWidgetAdd(_r23, run { val _r28: Any? = TalkDSLWidget("DockPanel"); ssWidgetProp(_r28, "spacing", 16); ssWidgetProp(_r28, "height", 44); ssWidgetAdd(_r28, run { val _r29: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r29, "dock", TalkDSLSymbol("left")); ssWidgetProp(_r29, "text", "Occupation"); ssWidgetProp(_r29, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetProp(_r29, "fontSize", 16); ssWidgetProp(_r29, "fontFamily", "InterRegular"); ssWidgetProp(_r29, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r29 }); ssWidgetAdd(_r28, run { val _r30: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r30, "text", ssAsString(ssAt(model, TalkDSLSymbol("occupation")))); ssWidgetProp(_r30, "alignment", TalkDSLSymbol("end")); ssWidgetProp(_r30, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetProp(_r30, "fontSize", 16); ssWidgetProp(_r30, "fontFamily", "InterSemiBold"); ssWidgetProp(_r30, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r30 }); _r28 }); ssWidgetAdd(_r23, run { val _r31: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r31, "height", 1); ssWidgetProp(_r31, "padding", 0); ssWidgetProp(_r31, "borderThickness", 0); ssWidgetProp(_r31, "backgroundColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); _r31 }); ssWidgetAdd(_r23, run { val _r32: Any? = TalkDSLWidget("DockPanel"); ssWidgetProp(_r32, "spacing", 16); ssWidgetProp(_r32, "height", 44); ssWidgetAdd(_r32, run { val _r33: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r33, "dock", TalkDSLSymbol("left")); ssWidgetProp(_r33, "text", "Country"); ssWidgetProp(_r33, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetProp(_r33, "fontSize", 16); ssWidgetProp(_r33, "fontFamily", "InterRegular"); ssWidgetProp(_r33, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r33 }); ssWidgetAdd(_r32, run { val _r34: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r34, "text", ssAsString(ssAt(model, TalkDSLSymbol("country")))); ssWidgetProp(_r34, "alignment", TalkDSLSymbol("end")); ssWidgetProp(_r34, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetProp(_r34, "fontSize", 16); ssWidgetProp(_r34, "fontFamily", "InterSemiBold"); ssWidgetProp(_r34, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r34 }); _r32 }); _r23 }); _r8 }); _r7 }); ssWidgetAdd(_r2, run { val _r35: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r35, "text", "Previous Page"); ssWidgetProp(_r35, "padding", "20,12"); ssWidgetProp(_r35, "cornerRadius", 14); ssWidgetProp(_r35, "backgroundColor", "{AppThemeBinding Light=#ECE7FF, Dark=#2D2363}"); ssWidgetProp(_r35, "fontSize", 16); ssWidgetProp(_r35, "fontFamily", "InterSemiBold"); ssWidgetProp(_r35, "foregroundColor", "{AppThemeBinding Light=#2A1077, Dark=#E5DEFF}"); ssWidgetProp(_r35, "alignment", TalkDSLSymbol("stretch")); ssWidgetProp(_r35, "onTap", { ssCallBlock(dispatch, TalkDSLSymbol("navigateButtonClicked")) }); _r35 }); _r2 }); _r1 }
+    }
+}
+
+// Source: PassingData.st:318
+open class PassingDataApp : TalkDSLMVUApp() {
+
+    // Source: PassingData.st:322
+    override fun init(): Any? {
+        // ST (PassingData.st:323): ^ #{
+        // ST (PassingData.st:324): #stack -> (#( ) addImmutable: #main).
+        // ST (PassingData.st:325): #navTransition -> #none.
+        // ST (PassingData.st:326): #date -> ('' nowUniversalSortableString).
+        // ST (PassingData.st:327): #initials -> ''.
+        // ST (PassingData.st:328): #name -> ''.
+        // ST (PassingData.st:329): #age -> ''.
+        // ST (PassingData.st:330): #occupation -> ''.
+        // ST (PassingData.st:331): #country -> ''.
+        // ST (PassingData.st:332): #isDarkTheme -> false
+        // ST (PassingData.st:333): }
+        // Smalltalk: init
+        return ssDict(listOf(TalkDSLSymbol("stack") to ssAddImmutable(emptyList<Any?>(), TalkDSLSymbol("main")), TalkDSLSymbol("navTransition") to TalkDSLSymbol("none"), TalkDSLSymbol("date") to ssNowUniversalSortableString(""), TalkDSLSymbol("initials") to "", TalkDSLSymbol("name") to "", TalkDSLSymbol("age") to "", TalkDSLSymbol("occupation") to "", TalkDSLSymbol("country") to "", TalkDSLSymbol("isDarkTheme") to false))
+    }
+
+    // Source: PassingData.st:337
+    override fun updateModel(msg: Any?, model: Any?): Any? {
+        // ST (PassingData.st:338): rawType := msg at: #type.
+        // ST (PassingData.st:339): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
+        // ST (PassingData.st:340): stack := model at: #stack.
+        // ST (PassingData.st:341): page := stack at: (stack size).
+        // ST (PassingData.st:342): ^ msgType match: #{
+        // ST (PassingData.st:343): #navigateButtonClicked -> [
+        // ST (PassingData.st:344): ((page asString) = 'main')
+        // ST (PassingData.st:345): ifTrue: [
+        // ST (PassingData.st:346): next := model at: #name putImmutable: 'Jane Doe'.
+        // ST (PassingData.st:347): next := next at: #initials putImmutable: 'JD'.
+        // ST (PassingData.st:348): next := next at: #age putImmutable: '30'.
+        // ST (PassingData.st:349): next := next at: #occupation putImmutable: 'Developer'.
+        // ST (PassingData.st:350): next := next at: #country putImmutable: 'USA'.
+        // ST (PassingData.st:351): NavStackChrome withNav: #push model: (next at: #stack putImmutable: (stack addImmutable: #second))
+        // ST (PassingData.st:352): ]
+        // ST (PassingData.st:353): ifFalse: [
+        // ST (PassingData.st:354): (stack size > 1)
+        // ST (PassingData.st:355): ifTrue: [
+        // ST (PassingData.st:356): NavStackChrome withNav: #pop model: (model at: #stack putImmutable: (stack removeAtImmutable: (stack size)))
+        // ST (PassingData.st:357): ]
+        // ST (PassingData.st:358): ifFalse: [ model ]
+        // ST (PassingData.st:359): ]
+        // ST (PassingData.st:360): ].
+        // ST (PassingData.st:361): #pop -> [
+        // ST (PassingData.st:362): (stack size > 1)
+        // ST (PassingData.st:363): ifTrue: [
+        // ST (PassingData.st:364): NavStackChrome withNav: #pop model: (model at: #stack putImmutable: (stack removeAtImmutable: (stack size)))
+        // ST (PassingData.st:365): ]
+        // ST (PassingData.st:366): ifFalse: [ model ]
+        // ST (PassingData.st:367): ].
+        // ST (PassingData.st:368): #_ -> [ model ]
+        // ST (PassingData.st:369): }
         // Smalltalk: update:model:
         var rawType: Any? = null
         var msgType: Any? = null
+        var stack: Any? = null
+        var page: Any? = null
+        var next: Any? = null
         rawType = ssAt(msg, TalkDSLSymbol("type"))
         msgType = (if (ssBool(ssEq(rawType, null))) ssCallBlock({ msg }) else ssCallBlock({ rawType }))
-        return ssMatch(msgType, listOf(TalkDSLSymbol("switch_Toggled") to { var next: Any? = null; var dark: Any? = null; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); ssAtPutImmutable(next, TalkDSLSymbol("status"), (if (ssBool(dark)) ssCallBlock({ "Dark theme" }) else ssCallBlock({ "Light theme" }))) }, TalkDSLSymbol("_") to { model }))
+        stack = ssAt(model, TalkDSLSymbol("stack"))
+        page = ssAt(stack, ssSize(stack))
+        return ssMatch(msgType, listOf(TalkDSLSymbol("navigateButtonClicked") to { if (ssBool(ssEq(ssAsString(page), "main"))) {;     next = ssAtPutImmutable(model, TalkDSLSymbol("name"), "Jane Doe");     next = ssAtPutImmutable(next, TalkDSLSymbol("initials"), "JD");     next = ssAtPutImmutable(next, TalkDSLSymbol("age"), "30");     next = ssAtPutImmutable(next, TalkDSLSymbol("occupation"), "Developer");     next = ssAtPutImmutable(next, TalkDSLSymbol("country"), "USA");     ssSend(TalkDSLClassRef("NavStackChrome") { NavStackChrome() }, "withNavModel", TalkDSLSymbol("push"), ssAtPutImmutable(next, TalkDSLSymbol("stack"), ssAddImmutable(stack, TalkDSLSymbol("second")))); } else {;     if (ssBool(ssGt(ssSize(stack), 1))) {;         ssSend(TalkDSLClassRef("NavStackChrome") { NavStackChrome() }, "withNavModel", TalkDSLSymbol("pop"), ssAtPutImmutable(model, TalkDSLSymbol("stack"), ssRemoveAtImmutable(stack, ssSize(stack))));     } else {;         model;     }; } }, TalkDSLSymbol("pop") to { if (ssBool(ssGt(ssSize(stack), 1))) {;     ssSend(TalkDSLClassRef("NavStackChrome") { NavStackChrome() }, "withNavModel", TalkDSLSymbol("pop"), ssAtPutImmutable(model, TalkDSLSymbol("stack"), ssRemoveAtImmutable(stack, ssSize(stack)))); } else {;     model; } }, TalkDSLSymbol("_") to { model }))
     }
 
-    // Source: PassingData.st:30
+    // Source: PassingData.st:374
     override fun viewDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (PassingData.st:31): ^ ScrollView new
-        // ST (PassingData.st:32): pageKey: #main;
-        // ST (PassingData.st:33): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
-        // ST (PassingData.st:34): add: (VerticalStack new
-        // ST (PassingData.st:35): spacing: 16;
-        // ST (PassingData.st:36): padding: '20,8,20,24';
-        // ST (PassingData.st:37): add: (VerticalStack new
-        // ST (PassingData.st:38): spacing: 6;
-        // ST (PassingData.st:39): add: (Label new
-        // ST (PassingData.st:40): text: 'PASS DATA · PAGE CONSTRUCTOR';
-        // ST (PassingData.st:41): fontSize: 12;
-        // ST (PassingData.st:42): fontFamily: 'InterSemiBold';
-        // ST (PassingData.st:43): characterSpacing: 1.2;
-        // ST (PassingData.st:44): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-        // ST (PassingData.st:45): yourself);
-        // ST (PassingData.st:46): add: (Label new text: 'Main Page'; fontSize: 28; fontFamily: 'InterBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
-        // ST (PassingData.st:47): add: (Label new text: 'The app passed the launch time to this page''s constructor. Tap Next Page to pass a contact to the next page as its BindingContext.'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
-        // ST (PassingData.st:48): yourself);
-        // ST (PassingData.st:49): add: (Card new
-        // ST (PassingData.st:50): padding: 20;
-        // ST (PassingData.st:51): cornerRadius: 24;
-        // ST (PassingData.st:52): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
-        // ST (PassingData.st:53): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-        // ST (PassingData.st:54): borderThickness: 1;
-        // ST (PassingData.st:55): add: (VerticalStack new
-        // ST (PassingData.st:56): spacing: 16;
-        // ST (PassingData.st:57): add: (VerticalStack new
-        // ST (PassingData.st:58): spacing: 12;
-        // ST (PassingData.st:59): add: (DockPanel new
-        // ST (PassingData.st:60): spacing: 14;
-        // ST (PassingData.st:61): add: (Card new
-        // ST (PassingData.st:62): dock: #left;
-        // ST (PassingData.st:63): cornerRadius: 12;
-        // ST (PassingData.st:64): width: 44;
-        // ST (PassingData.st:65): height: 44;
-        // ST (PassingData.st:66): backgroundColor: '{AppThemeBinding Light=#ECE7FF, Dark=#2D2363}';
-        // ST (PassingData.st:67): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-        // ST (PassingData.st:68): borderThickness: 0;
-        // ST (PassingData.st:69): padding: 0;
-        // ST (PassingData.st:70): add: (Label new
-        // ST (PassingData.st:71): text: '•';
-        // ST (PassingData.st:72): alignment: #center;
-        // ST (PassingData.st:73): verticalAlignment: #center;
-        // ST (PassingData.st:74): fontSize: 24;
-        // ST (PassingData.st:75): fontFamily: 'MaterialIcons';
-        // ST (PassingData.st:76): color: '{AppThemeBinding Light=#2A1077, Dark=#E5DEFF}';
-        // ST (PassingData.st:77): yourself);
-        // ST (PassingData.st:78): yourself);
-        // ST (PassingData.st:79): add: (Label new
-        // ST (PassingData.st:80): text: 'Passed to the constructor';
-        // ST (PassingData.st:81): verticalAlignment: #center;
-        // ST (PassingData.st:82): fontSize: 17;
-        // ST (PassingData.st:83): fontFamily: 'InterSemiBold';
-        // ST (PassingData.st:84): color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
-        // ST (PassingData.st:85): yourself);                            yourself);
-        // ST (PassingData.st:86): add: (Card new
-        // ST (PassingData.st:87): padding: '8,4';
-        // ST (PassingData.st:88): cornerRadius: 8;
-        // ST (PassingData.st:89): backgroundColor: '{AppThemeBinding Light=#EFEDF6, Dark=#2A2737}';
-        // ST (PassingData.st:90): alignment: #start;
-        // ST (PassingData.st:91): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-        // ST (PassingData.st:92): borderThickness: 0;
-        // ST (PassingData.st:93): add: (Label new text: 'new MainPage(string date)'; fontSize: 13; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#2A1077, Dark=#E5DEFF}'; yourself);
-        // ST (PassingData.st:94): yourself);
-        // ST (PassingData.st:95): yourself);
-        // ST (PassingData.st:96): add: (Spacer new height: 1; height: 1; minLength: 1; yourself);
-        // ST (PassingData.st:97): add: (VerticalStack new
-        // ST (PassingData.st:98): spacing: 4;
-        // ST (PassingData.st:99): add: (Label new text: 'Date'; fontSize: 13; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
-        // ST (PassingData.st:100): add: (Label new text: ''; fontSize: 22; fontFamily: 'InterSemiBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
-        // ST (PassingData.st:101): yourself);
-        // ST (PassingData.st:102): yourself);
-        // ST (PassingData.st:103): yourself);
-        // ST (PassingData.st:104): add: (Button new
-        // ST (PassingData.st:105): text: 'Next Page';
-        // ST (PassingData.st:106): padding: '20,12';
-        // ST (PassingData.st:107): cornerRadius: 14;
-        // ST (PassingData.st:108): backgroundColor: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-        // ST (PassingData.st:109): fontSize: 16;
-        // ST (PassingData.st:110): fontFamily: 'InterSemiBold';
-        // ST (PassingData.st:111): foregroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1B0C52}';
-        // ST (PassingData.st:112): alignment: #stretch;
-        // ST (PassingData.st:113): minimumWidth: 48;
-        // ST (PassingData.st:114): onTap: [ dispatch value: #navigateButtonClicked ];
-        // ST (PassingData.st:115): yourself);
-        // ST (PassingData.st:116): yourself);
-        // ST (PassingData.st:117): yourself
+        // ST (PassingData.st:375): stack := model at: #stack.
+        // ST (PassingData.st:376): page := stack at: (stack size).
+        // ST (PassingData.st:377): body := (page asString) match: #{
+        // ST (PassingData.st:378): #second -> [ SecondPageApp new view: model dispatch: dispatch ].
+        // ST (PassingData.st:379): #_ -> [ MainPageApp new view: model dispatch: dispatch ]
+        // ST (PassingData.st:380): }.
+        // ST (PassingData.st:381): ^ VerticalStack new
+        // ST (PassingData.st:382): spacing: 0;
+        // ST (PassingData.st:383): pageKey: page;
+        // ST (PassingData.st:384): backgroundColor: '#F6F5FA';
+        // ST (PassingData.st:385): userAppTheme: #light;
+        // ST (PassingData.st:386): add: (self navBar: model dispatch: dispatch);
+        // ST (PassingData.st:387): add: (NavStackChrome applyToScroll: body model: model);
+        // ST (PassingData.st:388): yourself
         // Smalltalk: view:dispatch:
-        return run { val _r1: Any? = TalkDSLWidget("ScrollView"); ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("main")); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 16); ssWidgetProp(_r2, "padding", "20,8,20,24"); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r3, "spacing", 6); ssWidgetAdd(_r3, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", "PASS DATA · PAGE CONSTRUCTOR"); ssWidgetProp(_r4, "fontSize", 12); ssWidgetProp(_r4, "fontFamily", "InterSemiBold"); ssWidgetProp(_r4, "characterSpacing", 1.2); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r4 }); ssWidgetAdd(_r3, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "Main Page"); ssWidgetProp(_r5, "fontSize", 28); ssWidgetProp(_r5, "fontFamily", "InterBold"); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r5 }); ssWidgetAdd(_r3, run { val _r6: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r6, "text", "The app passed the launch time to this page's constructor. Tap Next Page to pass a contact to the next page as its BindingContext."); ssWidgetProp(_r6, "fontSize", 16); ssWidgetProp(_r6, "fontFamily", "InterRegular"); ssWidgetProp(_r6, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r6 }); _r3 }); ssWidgetAdd(_r2, run { val _r7: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r7, "padding", 20); ssWidgetProp(_r7, "cornerRadius", 24); ssWidgetProp(_r7, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); ssWidgetProp(_r7, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r7, "borderThickness", 1); ssWidgetAdd(_r7, run { val _r8: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r8, "spacing", 16); ssWidgetAdd(_r8, run { val _r9: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r9, "spacing", 12); ssWidgetAdd(_r9, run { val _r10: Any? = TalkDSLWidget("DockPanel"); ssWidgetProp(_r10, "spacing", 14); ssWidgetAdd(_r10, run { val _r11: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r11, "dock", TalkDSLSymbol("left")); ssWidgetProp(_r11, "cornerRadius", 12); ssWidgetProp(_r11, "width", 44); ssWidgetProp(_r11, "height", 44); ssWidgetProp(_r11, "backgroundColor", "{AppThemeBinding Light=#ECE7FF, Dark=#2D2363}"); ssWidgetProp(_r11, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r11, "borderThickness", 0); ssWidgetProp(_r11, "padding", 0); ssWidgetAdd(_r11, run { val _r12: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r12, "text", "•"); ssWidgetProp(_r12, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r12, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetProp(_r12, "fontSize", 24); ssWidgetProp(_r12, "fontFamily", "MaterialIcons"); ssWidgetProp(_r12, "color", "{AppThemeBinding Light=#2A1077, Dark=#E5DEFF}"); _r12 }); _r11 }); ssWidgetAdd(_r10, run { val _r13: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r13, "text", "Passed to the constructor"); ssWidgetProp(_r13, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetProp(_r13, "fontSize", 17); ssWidgetProp(_r13, "fontFamily", "InterSemiBold"); ssWidgetProp(_r13, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r13 }); _r10 }); ssWidgetAdd(_r9, run { val _r14: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r14, "padding", "8,4"); ssWidgetProp(_r14, "cornerRadius", 8); ssWidgetProp(_r14, "backgroundColor", "{AppThemeBinding Light=#EFEDF6, Dark=#2A2737}"); ssWidgetProp(_r14, "alignment", TalkDSLSymbol("start")); ssWidgetProp(_r14, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r14, "borderThickness", 0); ssWidgetAdd(_r14, run { val _r15: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r15, "text", "new MainPage(string date)"); ssWidgetProp(_r15, "fontSize", 13); ssWidgetProp(_r15, "fontFamily", "InterRegular"); ssWidgetProp(_r15, "color", "{AppThemeBinding Light=#2A1077, Dark=#E5DEFF}"); _r15 }); _r14 }); _r9 }); ssWidgetAdd(_r8, run { val _r16: Any? = TalkDSLWidget("Spacer"); ssWidgetProp(_r16, "height", 1); ssWidgetProp(_r16, "height", 1); ssWidgetProp(_r16, "minLength", 1); _r16 }); ssWidgetAdd(_r8, run { val _r17: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r17, "spacing", 4); ssWidgetAdd(_r17, run { val _r18: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r18, "text", "Date"); ssWidgetProp(_r18, "fontSize", 13); ssWidgetProp(_r18, "fontFamily", "InterRegular"); ssWidgetProp(_r18, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r18 }); ssWidgetAdd(_r17, run { val _r19: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r19, "text", ""); ssWidgetProp(_r19, "fontSize", 22); ssWidgetProp(_r19, "fontFamily", "InterSemiBold"); ssWidgetProp(_r19, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r19 }); _r17 }); _r8 }); _r7 }); ssWidgetAdd(_r2, run { val _r20: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r20, "text", "Next Page"); ssWidgetProp(_r20, "padding", "20,12"); ssWidgetProp(_r20, "cornerRadius", 14); ssWidgetProp(_r20, "backgroundColor", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); ssWidgetProp(_r20, "fontSize", 16); ssWidgetProp(_r20, "fontFamily", "InterSemiBold"); ssWidgetProp(_r20, "foregroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1B0C52}"); ssWidgetProp(_r20, "alignment", TalkDSLSymbol("stretch")); ssWidgetProp(_r20, "minimumWidth", 48); ssWidgetProp(_r20, "onTap", { ssCallBlock(dispatch, TalkDSLSymbol("navigateButtonClicked")) }); _r20 }); _r2 }); _r1 }
+        var stack: Any? = null
+        var page: Any? = null
+        var body: Any? = null
+        stack = ssAt(model, TalkDSLSymbol("stack"))
+        page = ssAt(stack, ssSize(stack))
+        body = ssMatch(ssAsString(page), listOf(TalkDSLSymbol("second") to { ssSend(SecondPageApp(), "viewDispatch", model, dispatch) }, TalkDSLSymbol("_") to { ssSend(MainPageApp(), "viewDispatch", model, dispatch) }))
+        return run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "spacing", 0); ssWidgetProp(_r1, "pageKey", page); ssWidgetProp(_r1, "backgroundColor", "#F6F5FA"); ssWidgetProp(_r1, "userAppTheme", TalkDSLSymbol("light")); ssWidgetAdd(_r1, ssSend(this, "navBarDispatch", model, dispatch)); ssWidgetAdd(_r1, ssSend(TalkDSLClassRef("NavStackChrome") { NavStackChrome() }, "applyToScrollModel", body, model)); _r1 }
+    }
+
+    // Source: PassingData.st:393
+    open fun navBarDispatch(model: Any?, dispatch: Any?): Any? {
+        // ST (PassingData.st:394): stack := model at: #stack.
+        // ST (PassingData.st:395): page := stack at: (stack size).
+        // ST (PassingData.st:396): title := Label new
+        // ST (PassingData.st:397): text: (self pageTitle: page);
+        // ST (PassingData.st:398): fontSize: 17;
+        // ST (PassingData.st:399): fontFamily: 'InterSemiBold';
+        // ST (PassingData.st:400): color: '#17151F';
+        // ST (PassingData.st:401): alignment: #center;
+        // ST (PassingData.st:402): yourself.
+        // ST (PassingData.st:403): (stack size > 1)
+        // ST (PassingData.st:404): ifTrue: [
+        // ST (PassingData.st:405): ^ DockPanel new
+        // ST (PassingData.st:406): horizontalSpacing: 0;
+        // ST (PassingData.st:407): verticalSpacing: 0;
+        // ST (PassingData.st:408): backgroundColor: '#F6F5FA';
+        // ST (PassingData.st:409): add: (Label new
+        // ST (PassingData.st:410): text: '‹';
+        // ST (PassingData.st:411): fontSize: 32;
+        // ST (PassingData.st:412): color: '#17151F';
+        // ST (PassingData.st:413): width: 44;
+        // ST (PassingData.st:414): alignment: #center;
+        // ST (PassingData.st:415): dock: #left;
+        // ST (PassingData.st:416): onTap: [ dispatch value: #pop ];
+        // ST (PassingData.st:417): yourself);
+        // ST (PassingData.st:418): add: (Card new width: 44; height: 44; padding: 0; borderThickness: 0; backgroundColor: '#F6F5FA'; dock: #right; yourself);
+        // ST (PassingData.st:419): add: title;
+        // ST (PassingData.st:420): yourself
+        // ST (PassingData.st:421): ]
+        // ST (PassingData.st:422): ifFalse: [
+        // ST (PassingData.st:423): ^ DockPanel new
+        // ST (PassingData.st:424): horizontalSpacing: 0;
+        // ST (PassingData.st:425): verticalSpacing: 0;
+        // ST (PassingData.st:426): backgroundColor: '#F6F5FA';
+        // ST (PassingData.st:427): add: (Card new width: 16; height: 44; padding: 0; borderThickness: 0; backgroundColor: '#F6F5FA'; dock: #left; yourself);
+        // ST (PassingData.st:428): add: (Card new width: 16; height: 44; padding: 0; borderThickness: 0; backgroundColor: '#F6F5FA'; dock: #right; yourself);
+        // ST (PassingData.st:429): add: title;
+        // ST (PassingData.st:430): yourself
+        // ST (PassingData.st:431): ]
+        // Smalltalk: navBar:dispatch:
+        var stack: Any? = null
+        var page: Any? = null
+        var title: Any? = null
+        stack = ssAt(model, TalkDSLSymbol("stack"))
+        page = ssAt(stack, ssSize(stack))
+        title = run { val _r1: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r1, "text", ssSend(this, "pageTitle", page)); ssWidgetProp(_r1, "fontSize", 17); ssWidgetProp(_r1, "fontFamily", "InterSemiBold"); ssWidgetProp(_r1, "color", "#17151F"); ssWidgetProp(_r1, "alignment", TalkDSLSymbol("center")); _r1 }
+        if (ssBool(ssGt(ssSize(stack), 1))) {
+            return run { val _r2: Any? = TalkDSLWidget("DockPanel"); ssWidgetProp(_r2, "horizontalSpacing", 0); ssWidgetProp(_r2, "verticalSpacing", 0); ssWidgetProp(_r2, "backgroundColor", "#F6F5FA"); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r3, "text", "‹"); ssWidgetProp(_r3, "fontSize", 32); ssWidgetProp(_r3, "color", "#17151F"); ssWidgetProp(_r3, "width", 44); ssWidgetProp(_r3, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r3, "dock", TalkDSLSymbol("left")); ssWidgetProp(_r3, "onTap", { ssCallBlock(dispatch, TalkDSLSymbol("pop")) }); _r3 }); ssWidgetAdd(_r2, run { val _r4: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r4, "width", 44); ssWidgetProp(_r4, "height", 44); ssWidgetProp(_r4, "padding", 0); ssWidgetProp(_r4, "borderThickness", 0); ssWidgetProp(_r4, "backgroundColor", "#F6F5FA"); ssWidgetProp(_r4, "dock", TalkDSLSymbol("right")); _r4 }); ssWidgetAdd(_r2, title); _r2 }
+        } else {
+            return run { val _r5: Any? = TalkDSLWidget("DockPanel"); ssWidgetProp(_r5, "horizontalSpacing", 0); ssWidgetProp(_r5, "verticalSpacing", 0); ssWidgetProp(_r5, "backgroundColor", "#F6F5FA"); ssWidgetAdd(_r5, run { val _r6: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r6, "width", 16); ssWidgetProp(_r6, "height", 44); ssWidgetProp(_r6, "padding", 0); ssWidgetProp(_r6, "borderThickness", 0); ssWidgetProp(_r6, "backgroundColor", "#F6F5FA"); ssWidgetProp(_r6, "dock", TalkDSLSymbol("left")); _r6 }); ssWidgetAdd(_r5, run { val _r7: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r7, "width", 16); ssWidgetProp(_r7, "height", 44); ssWidgetProp(_r7, "padding", 0); ssWidgetProp(_r7, "borderThickness", 0); ssWidgetProp(_r7, "backgroundColor", "#F6F5FA"); ssWidgetProp(_r7, "dock", TalkDSLSymbol("right")); _r7 }); ssWidgetAdd(_r5, title); _r5 }
+        }
+    }
+
+    // Source: PassingData.st:436
+    open fun pageTitle(page: Any?): Any? {
+        // ST (PassingData.st:437): name := page asString.
+        // ST (PassingData.st:438): (name = 'main') ifTrue: [ ^ 'Main Page' ].
+        // ST (PassingData.st:439): (name = 'second') ifTrue: [ ^ 'Second Page' ].
+        // ST (PassingData.st:440): ^ name
+        // Smalltalk: pageTitle:
+        var name: Any? = null
+        name = ssAsString(page)
+        if (ssBool(ssEq(name, "main"))) {
+            return "Main Page"
+        }
+        if (ssBool(ssEq(name, "second"))) {
+            return "Second Page"
+        }
+        return name
     }
 }
 

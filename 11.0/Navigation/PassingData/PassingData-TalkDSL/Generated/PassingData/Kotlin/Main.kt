@@ -28,9 +28,11 @@ import javax.swing.SwingUtilities
 import javax.swing.event.DocumentEvent
 import javax.swing.event.DocumentListener
 
-private val ssAvailableApps = listOf("PassingDataApp")
+private val ssAvailableApps = listOf("MainPageApp", "SecondPageApp", "PassingDataApp")
 
 private fun ssCreateMvuApp(name: String): TalkDSLMVUApp? = when (name) {
+    "MainPageApp" -> MainPageApp()
+    "SecondPageApp" -> SecondPageApp()
     "PassingDataApp" -> PassingDataApp()
     else -> null
 }

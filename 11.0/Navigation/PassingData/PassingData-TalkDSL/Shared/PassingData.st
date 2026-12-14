@@ -1,36 +1,26 @@
-"Migrated from MAUI MainPage.xaml + MainPageViewModel"
-SmalltalkMVUApp subclass: #PassingDataApp
+"Main page — constructor date."
+SmalltalkMVUApp subclass: #MainPageApp
     instanceVariableNames: ''
     classVariableNames: ''.
 
-PassingDataApp >> init [
+MainPageApp >> init [
     <protocol: 'mvu-lifecycle'>
     ^ #{
-        #isDarkTheme -> false.
-        #status -> 'Light theme'
+        #date -> ('' nowUniversalSortableString).
+        #isDarkTheme -> false
     }
 ]
 
-PassingDataApp >> update: msg model: model [
+MainPageApp >> update: msg model: model [
     <protocol: 'mvu-lifecycle'>
-    | rawType msgType |
-    rawType := msg at: #type.
-    msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
-    ^ msgType match: #{
-        #switch_Toggled -> [
-            | next dark |
-            dark := (msg at: #value) == true.
-            next := model at: #isDarkTheme putImmutable: dark.
-            next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
-        ].
-        #_ -> [ model ]
-    }
+    ^ model
 ]
 
-PassingDataApp >> view: model dispatch: dispatch [
+MainPageApp >> view: model dispatch: dispatch [
     <protocol: 'ui-views'>
     ^ ScrollView new
         pageKey: #main;
+        backgroundColor: '{AppThemeBinding Light=#F6F5FA, Dark=#0F0E14}';
         userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
         add: (VerticalStack new
             spacing: 16;
@@ -65,11 +55,10 @@ PassingDataApp >> view: model dispatch: dispatch [
                                 width: 44;
                                 height: 44;
                                 backgroundColor: '{AppThemeBinding Light=#ECE7FF, Dark=#2D2363}';
-                                borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
                                 borderThickness: 0;
                                 padding: 0;
                                 add: (Label new
-                                    text: '•';
+                                    text: '';
                                     alignment: #center;
                                     verticalAlignment: #center;
                                     fontSize: 24;
@@ -83,22 +72,27 @@ PassingDataApp >> view: model dispatch: dispatch [
                                 fontSize: 17;
                                 fontFamily: 'InterSemiBold';
                                 color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
-                                yourself);                            yourself);
+                                yourself);
+                            yourself);
                         add: (Card new
                             padding: '8,4';
                             cornerRadius: 8;
                             backgroundColor: '{AppThemeBinding Light=#EFEDF6, Dark=#2A2737}';
                             alignment: #start;
-                            borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
                             borderThickness: 0;
                             add: (Label new text: 'new MainPage(string date)'; fontSize: 13; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#2A1077, Dark=#E5DEFF}'; yourself);
                             yourself);
                         yourself);
-                    add: (Spacer new height: 1; height: 1; minLength: 1; yourself);
+                    add: (Card new
+                        height: 1;
+                        padding: 0;
+                        borderThickness: 0;
+                        backgroundColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+                        yourself);
                     add: (VerticalStack new
                         spacing: 4;
                         add: (Label new text: 'Date'; fontSize: 13; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
-                        add: (Label new text: ''; fontSize: 22; fontFamily: 'InterSemiBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
+                        add: (Label new text: (model at: #date) asString; fontSize: 22; fontFamily: 'InterSemiBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
                         yourself);
                     yourself);
                 yourself);
@@ -111,14 +105,13 @@ PassingDataApp >> view: model dispatch: dispatch [
                 fontFamily: 'InterSemiBold';
                 foregroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1B0C52}';
                 alignment: #stretch;
-                minimumWidth: 48;
                 onTap: [ dispatch value: #navigateButtonClicked ];
                 yourself);
             yourself);
         yourself
 ]
 
-"Migrated from MAUI SecondPage.xaml + SecondPageViewModel"
+"Second page — BindingContext contact."
 SmalltalkMVUApp subclass: #SecondPageApp
     instanceVariableNames: ''
     classVariableNames: ''.
@@ -131,31 +124,20 @@ SecondPageApp >> init [
         #age -> ''.
         #occupation -> ''.
         #country -> ''.
-        #isDarkTheme -> false.
-        #status -> 'Light theme'
+        #isDarkTheme -> false
     }
 ]
 
 SecondPageApp >> update: msg model: model [
     <protocol: 'mvu-lifecycle'>
-    | rawType msgType |
-    rawType := msg at: #type.
-    msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
-    ^ msgType match: #{
-        #switch_Toggled -> [
-            | next dark |
-            dark := (msg at: #value) == true.
-            next := model at: #isDarkTheme putImmutable: dark.
-            next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
-        ].
-        #_ -> [ model ]
-    }
+    ^ model
 ]
 
 SecondPageApp >> view: model dispatch: dispatch [
     <protocol: 'ui-views'>
     ^ ScrollView new
         pageKey: #second;
+        backgroundColor: '{AppThemeBinding Light=#F6F5FA, Dark=#0F0E14}';
         userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
         add: (VerticalStack new
             spacing: 16;
@@ -190,11 +172,10 @@ SecondPageApp >> view: model dispatch: dispatch [
                                 width: 44;
                                 height: 44;
                                 backgroundColor: '{AppThemeBinding Light=#ECE7FF, Dark=#2D2363}';
-                                borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
                                 borderThickness: 0;
                                 padding: 0;
                                 add: (Label new
-                                    text: '•';
+                                    text: '';
                                     alignment: #center;
                                     verticalAlignment: #center;
                                     fontSize: 24;
@@ -208,51 +189,54 @@ SecondPageApp >> view: model dispatch: dispatch [
                                 fontSize: 17;
                                 fontFamily: 'InterSemiBold';
                                 color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
-                                yourself);                            yourself);
+                                yourself);
+                            yourself);
                         add: (Card new
                             padding: '8,4';
                             cornerRadius: 8;
                             backgroundColor: '{AppThemeBinding Light=#EFEDF6, Dark=#2A2737}';
                             alignment: #start;
-                            borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
                             borderThickness: 0;
                             add: (Label new text: 'secondPage.BindingContext = contact'; fontSize: 13; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#2A1077, Dark=#E5DEFF}'; yourself);
                             yourself);
                         yourself);
-                    add: (Spacer new height: 1; height: 1; minLength: 1; yourself);
-                    add: (VerticalStack new
-                        spacing: 8;
-                        add: (DockPanel new
-                            spacing: 14;
-                            add: (Card new
-                                dock: #left;
-                                cornerRadius: 28;
-                                width: 56;
-                                height: 56;
-                                backgroundColor: '#4521C2';
-                                borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-                                borderThickness: 0;
-                                padding: 0;
-                                add: (Label new
-                                    text: (model at: #initials) asString;
-                                    alignment: #center;
-                                    verticalAlignment: #center;
-                                    fontSize: 20;
-                                    fontFamily: 'InterSemiBold';
-                                    color: '#FFFFFF';
-                                    yourself);
-                                yourself);
-                            add: (VerticalStack new
-                                spacing: 2;
+                    add: (Card new
+                        height: 1;
+                        padding: 0;
+                        borderThickness: 0;
+                        backgroundColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+                        yourself);
+                    add: (DockPanel new
+                        spacing: 14;
+                        add: (Card new
+                            dock: #left;
+                            cornerRadius: 28;
+                            width: 56;
+                            height: 56;
+                            backgroundColor: '#4521C2';
+                            borderThickness: 0;
+                            padding: 0;
+                            add: (Label new
+                                text: (model at: #initials) asString;
+                                alignment: #center;
                                 verticalAlignment: #center;
-                                add: (Label new text: 'Name'; fontSize: 13; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
-                                add: (Label new text: (model at: #name) asString; fontSize: 22; fontFamily: 'InterSemiBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
-                                yourself);                            yourself);
+                                fontSize: 20;
+                                fontFamily: 'InterSemiBold';
+                                color: '#FFFFFF';
+                                yourself);
+                            yourself);
+                        add: (VerticalStack new
+                            spacing: 2;
+                            verticalAlignment: #center;
+                            add: (Label new text: 'Name'; fontSize: 13; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
+                            add: (Label new text: (model at: #name) asString; fontSize: 22; fontFamily: 'InterSemiBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
+                            yourself);
                         yourself);
                     add: (VerticalStack new
-                        spacing: 8;
+                        spacing: 0;
                         add: (DockPanel new
                             spacing: 16;
+                            height: 44;
                             add: (Label new
                                 dock: #left;
                                 text: 'Age';
@@ -268,10 +252,12 @@ SecondPageApp >> view: model dispatch: dispatch [
                                 fontSize: 16;
                                 fontFamily: 'InterSemiBold';
                                 color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
-                                yourself);                            yourself);
-                        add: (Spacer new height: 1; height: 1; minLength: 1; yourself);
+                                yourself);
+                            yourself);
+                        add: (Card new height: 1; padding: 0; borderThickness: 0; backgroundColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}'; yourself);
                         add: (DockPanel new
                             spacing: 16;
+                            height: 44;
                             add: (Label new
                                 dock: #left;
                                 text: 'Occupation';
@@ -287,10 +273,12 @@ SecondPageApp >> view: model dispatch: dispatch [
                                 fontSize: 16;
                                 fontFamily: 'InterSemiBold';
                                 color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
-                                yourself);                            yourself);
-                        add: (Spacer new height: 1; height: 1; minLength: 1; yourself);
+                                yourself);
+                            yourself);
+                        add: (Card new height: 1; padding: 0; borderThickness: 0; backgroundColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}'; yourself);
                         add: (DockPanel new
                             spacing: 16;
+                            height: 44;
                             add: (Label new
                                 dock: #left;
                                 text: 'Country';
@@ -306,7 +294,8 @@ SecondPageApp >> view: model dispatch: dispatch [
                                 fontSize: 16;
                                 fontFamily: 'InterSemiBold';
                                 color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
-                                yourself);                            yourself);
+                                yourself);
+                            yourself);
                         yourself);
                     yourself);
                 yourself);
@@ -319,9 +308,136 @@ SecondPageApp >> view: model dispatch: dispatch [
                 fontFamily: 'InterSemiBold';
                 foregroundColor: '{AppThemeBinding Light=#2A1077, Dark=#E5DEFF}';
                 alignment: #stretch;
-                minimumWidth: 48;
                 onTap: [ dispatch value: #navigateButtonClicked ];
                 yourself);
             yourself);
         yourself
+]
+
+"NavigationPage PushAsync / PopAsync — PassingDataApp."
+SmalltalkMVUApp subclass: #PassingDataApp
+    instanceVariableNames: ''
+    classVariableNames: ''.
+
+PassingDataApp >> init [
+    <protocol: 'mvu-lifecycle'>
+    ^ #{
+        #stack -> (#( ) addImmutable: #main).
+        #navTransition -> #none.
+        #date -> ('' nowUniversalSortableString).
+        #initials -> ''.
+        #name -> ''.
+        #age -> ''.
+        #occupation -> ''.
+        #country -> ''.
+        #isDarkTheme -> false
+    }
+]
+
+PassingDataApp >> update: msg model: model [
+    <protocol: 'mvu-lifecycle'>
+    | rawType msgType stack page next |
+    rawType := msg at: #type.
+    msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
+    stack := model at: #stack.
+    page := stack at: (stack size).
+    ^ msgType match: #{
+        #navigateButtonClicked -> [
+            ((page asString) = 'main')
+                ifTrue: [
+                    next := model at: #name putImmutable: 'Jane Doe'.
+                    next := next at: #initials putImmutable: 'JD'.
+                    next := next at: #age putImmutable: '30'.
+                    next := next at: #occupation putImmutable: 'Developer'.
+                    next := next at: #country putImmutable: 'USA'.
+                    NavStackChrome withNav: #push model: (next at: #stack putImmutable: (stack addImmutable: #second))
+                ]
+                ifFalse: [
+                    (stack size > 1)
+                        ifTrue: [
+                            NavStackChrome withNav: #pop model: (model at: #stack putImmutable: (stack removeAtImmutable: (stack size)))
+                        ]
+                        ifFalse: [ model ]
+                ]
+        ].
+        #pop -> [
+            (stack size > 1)
+                ifTrue: [
+                    NavStackChrome withNav: #pop model: (model at: #stack putImmutable: (stack removeAtImmutable: (stack size)))
+                ]
+                ifFalse: [ model ]
+        ].
+        #_ -> [ model ]
+    }
+]
+
+PassingDataApp >> view: model dispatch: dispatch [
+    <protocol: 'ui-views'>
+    | stack page body |
+    stack := model at: #stack.
+    page := stack at: (stack size).
+    body := (page asString) match: #{
+        #second -> [ SecondPageApp new view: model dispatch: dispatch ].
+        #_ -> [ MainPageApp new view: model dispatch: dispatch ]
+    }.
+    ^ VerticalStack new
+        spacing: 0;
+        pageKey: page;
+        backgroundColor: '#F6F5FA';
+        userAppTheme: #light;
+        add: (self navBar: model dispatch: dispatch);
+        add: (NavStackChrome applyToScroll: body model: model);
+        yourself
+]
+
+PassingDataApp >> navBar: model dispatch: dispatch [
+    <protocol: 'ui-views'>
+    | stack page title |
+    stack := model at: #stack.
+    page := stack at: (stack size).
+    title := Label new
+        text: (self pageTitle: page);
+        fontSize: 17;
+        fontFamily: 'InterSemiBold';
+        color: '#17151F';
+        alignment: #center;
+        yourself.
+    (stack size > 1)
+        ifTrue: [
+            ^ DockPanel new
+                horizontalSpacing: 0;
+                verticalSpacing: 0;
+                backgroundColor: '#F6F5FA';
+                add: (Label new
+                    text: '‹';
+                    fontSize: 32;
+                    color: '#17151F';
+                    width: 44;
+                    alignment: #center;
+                    dock: #left;
+                    onTap: [ dispatch value: #pop ];
+                    yourself);
+                add: (Card new width: 44; height: 44; padding: 0; borderThickness: 0; backgroundColor: '#F6F5FA'; dock: #right; yourself);
+                add: title;
+                yourself
+        ]
+        ifFalse: [
+            ^ DockPanel new
+                horizontalSpacing: 0;
+                verticalSpacing: 0;
+                backgroundColor: '#F6F5FA';
+                add: (Card new width: 16; height: 44; padding: 0; borderThickness: 0; backgroundColor: '#F6F5FA'; dock: #left; yourself);
+                add: (Card new width: 16; height: 44; padding: 0; borderThickness: 0; backgroundColor: '#F6F5FA'; dock: #right; yourself);
+                add: title;
+                yourself
+        ]
+]
+
+PassingDataApp >> pageTitle: page [
+    <protocol: 'mvu-helpers'>
+    | name |
+    name := page asString.
+    (name = 'main') ifTrue: [ ^ 'Main Page' ].
+    (name = 'second') ifTrue: [ ^ 'Second Page' ].
+    ^ name
 ]

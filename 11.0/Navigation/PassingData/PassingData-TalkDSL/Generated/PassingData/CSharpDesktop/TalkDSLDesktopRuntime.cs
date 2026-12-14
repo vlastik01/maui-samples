@@ -285,6 +285,12 @@ public static class TalkDSLRuntime
     public static string HeadingDateString(object? value)
         => DateTime.Now.ToString("dddd, MMM d", System.Globalization.CultureInfo.GetCultureInfo("en-US"));
 
+    public static string TodayDateString(object? value)
+        => DateTime.Today.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+
+    public static string NowUniversalSortableString(object? value)
+        => DateTime.Now.ToString("u", System.Globalization.CultureInfo.InvariantCulture);
+
     public static string LocalShortTime(object? value)
         => DateTime.Now.ToString("t");
 
@@ -1435,9 +1441,11 @@ public static class SmalltalkClrRuntime
 }
 public static class TalkDSLAppRegistry
 {
-    public static readonly string[] AvailableApps = new[] { "PassingDataApp" };
+    public static readonly string[] AvailableApps = new[] { "MainPageApp", "SecondPageApp", "PassingDataApp" };
     public static SmalltalkMVUAppBase? Create(string name) => name switch
     {
+        "MainPageApp" => new MainPageApp(),
+        "SecondPageApp" => new SecondPageApp(),
         "PassingDataApp" => new PassingDataApp(),
         _ => null
     };
