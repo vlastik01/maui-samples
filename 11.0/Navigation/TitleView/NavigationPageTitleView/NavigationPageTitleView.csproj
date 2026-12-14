@@ -16,6 +16,8 @@
 		<OutputType>Exe</OutputType>
 		<RootNamespace>NavigationPageTitleView</RootNamespace>
 		<UseMaui>true</UseMaui>
+		<!-- TalkDSL output lives beside the MAUI sources. -->
+		<DefaultItemExcludes>$(DefaultItemExcludes);../NavigationPageTitleView-TalkDSL/**;NavigationPageTitleView-TalkDSL/**</DefaultItemExcludes>
 		<SingleProject>true</SingleProject>
 		<ImplicitUsings>enable</ImplicitUsings>
 		<Nullable>enable</Nullable>

@@ -4,8 +4,10 @@
         <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('windows'))">$(TargetFrameworks);net11.0-windows10.0.19041.0</TargetFrameworks>
         <OutputType>Exe</OutputType>
         <RootNamespace>TabbedPageSVGIcons</RootNamespace>
-        <UseMaui>true</UseMaui>
-        <SingleProject>true</SingleProject>
+		<UseMaui>true</UseMaui>
+		<!-- TalkDSL output lives beside the MAUI sources. -->
+		<DefaultItemExcludes>$(DefaultItemExcludes);../TabbedPageSVGIcons-TalkDSL/**;TabbedPageSVGIcons-TalkDSL/**</DefaultItemExcludes>
+		<SingleProject>true</SingleProject>
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
         <ApplicationTitle>TabbedPageSVGIcons</ApplicationTitle>

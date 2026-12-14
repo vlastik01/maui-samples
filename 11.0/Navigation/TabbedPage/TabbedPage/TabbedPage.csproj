@@ -16,6 +16,8 @@
 		<OutputType>Exe</OutputType>
 		<RootNamespace>TabbedPageSample</RootNamespace>
 		<UseMaui>true</UseMaui>
+		<!-- TalkDSL output lives beside the MAUI sources. -->
+		<DefaultItemExcludes>$(DefaultItemExcludes);../TabbedPage-TalkDSL/**;TabbedPage-TalkDSL/**</DefaultItemExcludes>
 		<SingleProject>true</SingleProject>
 		<ImplicitUsings>enable</ImplicitUsings>
 
