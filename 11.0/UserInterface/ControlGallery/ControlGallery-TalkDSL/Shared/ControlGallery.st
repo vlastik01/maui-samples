@@ -1541,24 +1541,37 @@ FlexLayoutDemoPageApp >> view: model dispatch: dispatch [
         yourself
 ]
 
-"Migrated from MAUI FlyoutPageDemoPage.xaml + FlyoutPageDemoPageViewModel"
+"Migrated from MAUI FlyoutPageDemoPage.xaml + NamedColor list (code-behind selects first item)."
 SmalltalkMVUApp subclass: #MigratedFlyoutApp
     instanceVariableNames: ''
     classVariableNames: ''.
 
 MigratedFlyoutApp >> init [
     <protocol: 'mvu-lifecycle'>
-    ^ #{
-        #red -> ''.
-        #green -> ''.
-        #blue -> ''.
-        #hue -> ''.
-        #saturation -> ''.
-        #luminosity -> ''.
+    "Standalone entry; ControlGallery seeds via seedFlyoutModel: on #openControl."
+    ^ self seedFlyoutModel: #{
         #isDarkTheme -> false.
         #status -> 'Light theme'.
         #isFlyoutOpen -> false
     }
+]
+
+MigratedFlyoutApp >> seedFlyoutModel: model [
+    <protocol: 'mvu-helpers'>
+    | items first next |
+    "Do not use shared #items (ControlGallery mauiAnimals / RefreshView cards)."
+    items := '' mauiNamedColors.
+    first := items at: 1.
+    next := model at: #namedColors putImmutable: items.
+    next := next at: #flyoutColorName putImmutable: (first at: #name).
+    next := next at: #flyoutColor putImmutable: (first at: #hex).
+    next := next at: #flyoutRed putImmutable: (first at: #red).
+    next := next at: #flyoutGreen putImmutable: (first at: #green).
+    next := next at: #flyoutBlue putImmutable: (first at: #blue).
+    next := next at: #flyoutHue putImmutable: (first at: #hue).
+    next := next at: #flyoutSaturation putImmutable: (first at: #saturation).
+    next := next at: #flyoutLuminosity putImmutable: (first at: #luminosity).
+    ^ next at: #isFlyoutOpen putImmutable: false
 ]
 
 MigratedFlyoutApp >> update: msg model: model [
@@ -1572,6 +1585,25 @@ MigratedFlyoutApp >> update: msg model: model [
         ].
         #toggleFlyout -> [
             model at: #isFlyoutOpen putImmutable: ((model at: #isFlyoutOpen) ifTrue: [ false ] ifFalse: [ true ])
+        ].
+        #showFlyoutClicked -> [
+            "MAUI OnShowFlyoutClicked → IsPresented = true."
+            model at: #isFlyoutOpen putImmutable: true
+        ].
+        #selectColor -> [
+            | item next |
+            item := msg at: #value.
+            (item == nil) ifTrue: [ ^ model ].
+            next := model at: #flyoutColorName putImmutable: (item at: #name).
+            next := next at: #flyoutColor putImmutable: (item at: #hex).
+            next := next at: #flyoutRed putImmutable: (item at: #red).
+            next := next at: #flyoutGreen putImmutable: (item at: #green).
+            next := next at: #flyoutBlue putImmutable: (item at: #blue).
+            next := next at: #flyoutHue putImmutable: (item at: #hue).
+            next := next at: #flyoutSaturation putImmutable: (item at: #saturation).
+            next := next at: #flyoutLuminosity putImmutable: (item at: #luminosity).
+            "Phone: close flyout after pick (MAUI !ShouldShowSplitMode → IsPresented = false)."
+            next at: #isFlyoutOpen putImmutable: false
         ].
         #selectMenuItem -> [
             model at: #isFlyoutOpen putImmutable: false
@@ -1588,6 +1620,7 @@ MigratedFlyoutApp >> update: msg model: model [
 
 MigratedFlyoutApp >> view: model dispatch: dispatch [
     <protocol: 'ui-views'>
+    "MAUI FlyoutPage: color list flyout + detail swatch / RGB / HSL / Choose a color."
     ^ Flyout new
         isOpen: (model at: #isFlyoutOpen);
         paneWidth: 280;
@@ -1603,7 +1636,6 @@ MigratedFlyoutApp >> view: model dispatch: dispatch [
                 rowWeight: 0;
                 add: (Label new
                     text: 'PAGES';
-                    margin: '0,4';
                     fontSize: 12;
                     fontFamily: 'InterSemiBold';
                     characterSpacing: 1.2;
@@ -1611,14 +1643,12 @@ MigratedFlyoutApp >> view: model dispatch: dispatch [
                     yourself);
                 add: (Label new
                     text: 'FlyoutPage';
-                    margin: '0,4';
                     fontSize: 28;
                     fontFamily: 'InterBold';
-                    color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+                    color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
                     yourself);
                 add: (Label new
                     text: 'Pick a color to show it in the detail page.';
-                    margin: '0,4';
                     fontSize: 13;
                     fontFamily: 'InterRegular';
                     color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
@@ -1626,156 +1656,147 @@ MigratedFlyoutApp >> view: model dispatch: dispatch [
                 yourself);
             add: (ScrollView new
                 rowWeight: 1;
-                add: (VerticalStack new
-                    spacing: 0;
-                    add: (self itemRows: (model at: #items) dispatch: dispatch);
-                    yourself);
+                add: (self itemRows: ((model at: #namedColors) ifNil: [ '' mauiNamedColors ]) model: model dispatch: dispatch);
                 yourself);
             yourself);
-        detail: (VerticalStack new
-            spacing: 0;
-            backgroundColor: '#FFFFFF';
+        detail: (ScrollView new
+            backgroundColor: '#F6F5FA';
             add: (VerticalStack new
-                spacing: 0;
-                backgroundColor: '#FFFFFF';
-                add: (Label new text: '{Binding Name}'; fontSize: 17; bold; color: '#1C1C1E'; padding: 12; yourself);
-                yourself);
-            add: (ScrollView new
-                backgroundColor: '#FFFFFF';
-                add: (VerticalStack new
-                    spacing: 24;
-                    padding: '20,24';
-                    add: (Card new
-                        padding: 16;
-                        margin: 8;
-                        cornerRadius: 32;
-                        width: 160;
-                        height: 160;
-                        alignment: #center;
-                        borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-                        borderThickness: 0;
-                        yourself);
-                    add: (Card new
-                        padding: 20;
-                        margin: 8;
-                        cornerRadius: 24;
-                        backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
-                        borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-                        borderThickness: 1;
+                spacing: 24;
+                padding: '20,24';
+                add: (Card new
+                    cornerRadius: 32;
+                    width: 160;
+                    height: 160;
+                    alignment: #center;
+                    verticalAlignment: #center;
+                    borderThickness: 0;
+                    backgroundColor: ((model at: #flyoutColor) ifNil: [ '#00FFFF' ]);
+                    yourself);
+                add: (Card new
+                    padding: 20;
+                    cornerRadius: 24;
+                    minHeight: 120;
+                    backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
+                    borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+                    borderThickness: 1;
+                    add: (DockPanel new
+                        equalChildren: true;
+                        spacing: 16;
                         add: (VerticalStack new
-                            spacing: 8;
-                            add: (DockPanel new
-                                equalChildren: true;
-                                spacing: 16;
-                                add: (VerticalStack new
-                                    spacing: 6;
-                                    add: (Label new
-                                        text: 'RGB';
-                                        margin: '0,4';
-                                        fontSize: 12;
-                                        fontFamily: 'InterSemiBold';
-                                        characterSpacing: 1.2;
-                                        color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-                                        yourself);
-                                    add: (Label new
-                                        text: ('R = ', (model at: #red) asString);
-                                        margin: '0,4';
-                                        fontSize: 16;
-                                        fontFamily: 'InterRegular';
-                                        color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-                                        yourself);
-                                    add: (Label new
-                                        text: ('G = ', (model at: #green) asString);
-                                        margin: '0,4';
-                                        fontSize: 16;
-                                        fontFamily: 'InterRegular';
-                                        color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-                                        yourself);
-                                    add: (Label new
-                                        text: ('B = ', (model at: #blue) asString);
-                                        margin: '0,4';
-                                        fontSize: 16;
-                                        fontFamily: 'InterRegular';
-                                        color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-                                        yourself);
-                                    yourself);
-                                add: (VerticalStack new
-                                    spacing: 6;
-                                    add: (Label new
-                                        text: 'HSL';
-                                        margin: '0,4';
-                                        fontSize: 12;
-                                        fontFamily: 'InterSemiBold';
-                                        characterSpacing: 1.2;
-                                        color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-                                        yourself);
-                                    add: (Label new
-                                        text: ('Hue = ', (model at: #hue) asString);
-                                        margin: '0,4';
-                                        fontSize: 16;
-                                        fontFamily: 'InterRegular';
-                                        color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-                                        yourself);
-                                    add: (Label new
-                                        text: ('Saturation = ', (model at: #saturation) asString);
-                                        margin: '0,4';
-                                        fontSize: 16;
-                                        fontFamily: 'InterRegular';
-                                        color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-                                        yourself);
-                                    add: (Label new
-                                        text: ('Luminosity = ', (model at: #luminosity) asString);
-                                        margin: '0,4';
-                                        fontSize: 16;
-                                        fontFamily: 'InterRegular';
-                                        color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-                                        yourself);
-                                    yourself);
+                            spacing: 6;
+                            add: (Label new
+                                text: 'RGB';
+                                fontSize: 12;
+                                fontFamily: 'InterSemiBold';
+                                characterSpacing: 1.2;
+                                color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+                                yourself);
+                            add: (Label new
+                                text: ('R = ', (((model at: #flyoutRed) ifNil: [ 0 ]) asFixed2));
+                                fontSize: 16;
+                                fontFamily: 'InterRegular';
+                                color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
+                                yourself);
+                            add: (Label new
+                                text: ('G = ', (((model at: #flyoutGreen) ifNil: [ 1 ]) asFixed2));
+                                fontSize: 16;
+                                fontFamily: 'InterRegular';
+                                color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
+                                yourself);
+                            add: (Label new
+                                text: ('B = ', (((model at: #flyoutBlue) ifNil: [ 1 ]) asFixed2));
+                                fontSize: 16;
+                                fontFamily: 'InterRegular';
+                                color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
+                                yourself);
+                            yourself);
+                        add: (VerticalStack new
+                            spacing: 6;
+                            add: (Label new
+                                text: 'HSL';
+                                fontSize: 12;
+                                fontFamily: 'InterSemiBold';
+                                characterSpacing: 1.2;
+                                color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+                                yourself);
+                            add: (Label new
+                                text: ('Hue = ', (((model at: #flyoutHue) ifNil: [ 0.5 ]) asFixed2));
+                                fontSize: 16;
+                                fontFamily: 'InterRegular';
+                                color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
+                                yourself);
+                            add: (Label new
+                                text: ('Saturation = ', (((model at: #flyoutSaturation) ifNil: [ 1 ]) asFixed2));
+                                fontSize: 16;
+                                fontFamily: 'InterRegular';
+                                color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
+                                yourself);
+                            add: (Label new
+                                text: ('Luminosity = ', (((model at: #flyoutLuminosity) ifNil: [ 0.5 ]) asFixed2));
+                                fontSize: 16;
+                                fontFamily: 'InterRegular';
+                                color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
                                 yourself);
                             yourself);
                         yourself);
-                    add: (Button new
-                        text: 'Choose a color';
-                        padding: '20,12';
-                        cornerRadius: 14;
-                        backgroundColor: '{AppThemeBinding Light=#ECE7FF, Dark=#2D2363}';
-                        fontSize: 16;
-                        fontFamily: 'InterSemiBold';
-                        foregroundColor: '{AppThemeBinding Light=#2A1077, Dark=#E5DEFF}';
-                        alignment: #stretch;
-                        minimumWidth: 48;
-                        onTap: [ dispatch value: #showFlyoutClicked ];
-                        yourself);
+                    yourself);
+                add: (Button new
+                    text: 'Choose a color';
+                    padding: '20,12';
+                    cornerRadius: 14;
+                    backgroundColor: '{AppThemeBinding Light=#ECE7FF, Dark=#2D2363}';
+                    fontSize: 16;
+                    fontFamily: 'InterSemiBold';
+                    foregroundColor: '{AppThemeBinding Light=#2A1077, Dark=#E5DEFF}';
+                    alignment: #stretch;
+                    minimumWidth: 48;
+                    onTap: [ dispatch value: #showFlyoutClicked ];
                     yourself);
                 yourself);
             yourself);
         yourself
 ]
 
-MigratedFlyoutApp >> itemRows: items dispatch: dispatch [
+MigratedFlyoutApp >> itemRows: items model: model dispatch: dispatch [
     <protocol: 'ui-views'>
     ^ items inject: (VerticalStack new spacing: 0; yourself) into: [ :col :item |
-        col add: (self itemRow: item dispatch: dispatch)
+        col add: (self itemRow: item model: model dispatch: dispatch)
     ]
 ]
 
-MigratedFlyoutApp >> itemRow: item dispatch: dispatch [
+MigratedFlyoutApp >> itemRow: item model: model dispatch: dispatch [
     <protocol: 'ui-views'>
-    ^ VerticalStack new
-                    spacing: 8;
-                    padding: '8,10';
-                    add: (DockPanel new
-                        spacing: 12;
-                        add: (Card new
-                            dock: #left;
-                            cornerRadius: 8;
-                            width: 24;
-                            height: 24;
-                            borderColor: '{AppThemeBinding Light={StaticResource OutlineStrongLight}, Dark={StaticResource OutlineStrongDark}}';
-                            padding: 0;
-                            yourself);
-                        add: (Label new text: (item at: #name) asString; verticalAlignment: #center; color: '#17151F'; yourself);                        yourself);
-                    yourself
+    | selected bg |
+    selected := ((item at: #name) asString) = (((model at: #flyoutColorName) ifNil: [ '' ]) asString).
+    bg := selected
+        ifTrue: [ '{AppThemeBinding Light=#EDE9FE, Dark=#2D2363}' ]
+        ifFalse: [ '#00000000' ].
+    ^ Card new
+        padding: '8,10';
+        cornerRadius: 0;
+        borderThickness: 0;
+        backgroundColor: bg;
+        onTap: [ dispatch value: #{ #type -> #selectColor. #value -> item } ];
+        add: (DockPanel new
+            spacing: 12;
+            add: (Card new
+                dock: #left;
+                cornerRadius: 8;
+                width: 24;
+                height: 24;
+                borderThickness: 1;
+                borderColor: '{AppThemeBinding Light=#C9C4D6, Dark=#4A4460}';
+                backgroundColor: ((item at: #hex) ifNil: [ '#808080' ]);
+                padding: 0;
+                yourself);
+            add: (Label new
+                text: (item at: #name) asString;
+                verticalAlignment: #center;
+                color: '#17151F';
+                yourself);
+            yourself);
+        yourself
 ]
 
 "Migrated from MAUI GraphicsViewDemoPage.xaml + GraphicsViewDemoPageViewModel"
@@ -3047,6 +3068,7 @@ NavigationPageDemoPageApp >> update: msg model: model [
 
 NavigationPageDemoPageApp >> view: model dispatch: dispatch [
     <protocol: 'ui-views'>
+    "MAUI NavigationPageDemoPage: StyleId + PushAsync → ControlGallery #openControl routes."
     ^ ScrollView new
         pageKey: #navigationPageDemo;
         userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
@@ -3057,7 +3079,6 @@ NavigationPageDemoPageApp >> view: model dispatch: dispatch [
                 spacing: 6;
                 add: (Label new
                     text: 'PAGES';
-                    margin: '0,4';
                     fontSize: 12;
                     fontFamily: 'InterSemiBold';
                     characterSpacing: 1.2;
@@ -3065,14 +3086,12 @@ NavigationPageDemoPageApp >> view: model dispatch: dispatch [
                     yourself);
                 add: (Label new
                     text: 'NavigationPage';
-                    margin: '0,4';
                     fontSize: 28;
                     fontFamily: 'InterBold';
-                    color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+                    color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
                     yourself);
                 add: (Label new
                     text: 'Navigate through a stack of pages. Push a page, then use the back button to return.';
-                    margin: '0,4';
                     fontSize: 16;
                     fontFamily: 'InterRegular';
                     color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
@@ -3080,7 +3099,6 @@ NavigationPageDemoPageApp >> view: model dispatch: dispatch [
                 yourself);
             add: (Card new
                 padding: 20;
-                margin: 8;
                 cornerRadius: 24;
                 backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
                 borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
@@ -3097,7 +3115,7 @@ NavigationPageDemoPageApp >> view: model dispatch: dispatch [
                         foregroundColor: '{AppThemeBinding Light=#2A1077, Dark=#E5DEFF}';
                         alignment: #stretch;
                         minimumWidth: 48;
-                        onTap: [ dispatch value: #buttonClicked ];
+                        onTap: [ dispatch value: #{ #type -> #openControl. #route -> #labelDemo } ];
                         yourself);
                     add: (Button new
                         text: 'Go to Image demo page';
@@ -3109,7 +3127,7 @@ NavigationPageDemoPageApp >> view: model dispatch: dispatch [
                         foregroundColor: '{AppThemeBinding Light=#2A1077, Dark=#E5DEFF}';
                         alignment: #stretch;
                         minimumWidth: 48;
-                        onTap: [ dispatch value: #buttonClicked ];
+                        onTap: [ dispatch value: #{ #type -> #openControl. #route -> #imageDemo } ];
                         yourself);
                     add: (Button new
                         text: 'Go to BoxView demo page';
@@ -3121,7 +3139,7 @@ NavigationPageDemoPageApp >> view: model dispatch: dispatch [
                         foregroundColor: '{AppThemeBinding Light=#2A1077, Dark=#E5DEFF}';
                         alignment: #stretch;
                         minimumWidth: 48;
-                        onTap: [ dispatch value: #buttonClicked ];
+                        onTap: [ dispatch value: #{ #type -> #openControl. #route -> #boxViewDemo } ];
                         yourself);
                     add: (Button new
                         text: 'Go to WebView demo page';
@@ -3133,7 +3151,7 @@ NavigationPageDemoPageApp >> view: model dispatch: dispatch [
                         foregroundColor: '{AppThemeBinding Light=#2A1077, Dark=#E5DEFF}';
                         alignment: #stretch;
                         minimumWidth: 48;
-                        onTap: [ dispatch value: #buttonClicked ];
+                        onTap: [ dispatch value: #{ #type -> #openControl. #route -> #webViewDemo } ];
                         yourself);
                     yourself);
                 yourself);
@@ -3418,6 +3436,7 @@ PolylineDemoPageApp >> update: msg model: model [
 
 PolylineDemoPageApp >> view: model dispatch: dispatch [
     <protocol: 'ui-views'>
+    "MAUI PolylineDemoPage: Rose stroke 3 Round join; Aspect Uniform 260x160; Center."
     ^ VerticalStack new
         pageKey: #polylineDemo;
         spacing: 16;
@@ -3427,7 +3446,6 @@ PolylineDemoPageApp >> view: model dispatch: dispatch [
             spacing: 6;
             add: (Label new
                 text: 'SHAPES & GRAPHICS';
-                margin: '0,4';
                 fontSize: 12;
                 fontFamily: 'InterSemiBold';
                 characterSpacing: 1.2;
@@ -3435,14 +3453,12 @@ PolylineDemoPageApp >> view: model dispatch: dispatch [
                 yourself);
             add: (Label new
                 text: 'Polyline';
-                margin: '0,4';
                 fontSize: 28;
                 fontFamily: 'InterBold';
-                color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+                color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
                 yourself);
             add: (Label new
                 text: 'Draw a series of connected straight lines. Aspect scales the points to fit.';
-                margin: '0,4';
                 fontSize: 16;
                 fontFamily: 'InterRegular';
                 color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
@@ -3450,17 +3466,21 @@ PolylineDemoPageApp >> view: model dispatch: dispatch [
             yourself);
         add: (Card new
             padding: 20;
-            margin: 8;
             cornerRadius: 24;
+            minHeight: 180;
             backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
             borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
             borderThickness: 1;
-            add: (Path new
-                data: 'M 0,120 L 40,40 L 80,100 L 120,20 L 160,80';
-                fill: '#00000000';
-                stroke: '#EA580C';
-                strokeThickness: 4;
-                width: 180; height: 140;
+            add: (Polyline new
+                points: '0,0 10,30 15,0 18,60 23,30 35,30 40,0 43,60 48,30 100,30';
+                stroke: '#F43F5E';
+                strokeThickness: 3;
+                strokeLineJoin: #round;
+                aspect: #uniform;
+                width: 260;
+                height: 160;
+                alignment: #center;
+                verticalAlignment: #center;
                 yourself);
             yourself);
         yourself
@@ -4874,7 +4894,27 @@ SmalltalkMVUApp subclass: #TabbedPageDemoPageApp
 
 TabbedPageDemoPageApp >> init [
     <protocol: 'mvu-lifecycle'>
-    ^ #{ }
+    "Standalone entry; ControlGallery seeds via seedTabbedModel: on #openControl."
+    ^ self seedTabbedModel: #{ }
+]
+
+TabbedPageDemoPageApp >> seedTabbedModel: model [
+    <protocol: 'mvu-helpers'>
+    | tabs first next |
+    "MAUI TabbedPageDemo ItemsSource: Red, Green, Blue, Yellow — select first tab."
+    tabs := '' mauiTabbedNamedColors.
+    first := tabs at: 1.
+    next := model at: #tabbedTabs putImmutable: tabs.
+    next := next at: #tabbedColorName putImmutable: (first at: #name).
+    next := next at: #tabbedColor putImmutable: (first at: #hex).
+    next := next at: #tabbedRed putImmutable: (first at: #red).
+    next := next at: #tabbedGreen putImmutable: (first at: #green).
+    next := next at: #tabbedBlue putImmutable: (first at: #blue).
+    next := next at: #tabbedHue putImmutable: (first at: #hue).
+    next := next at: #tabbedSaturation putImmutable: (first at: #saturation).
+    next := next at: #tabbedLuminosity putImmutable: (first at: #luminosity).
+    next := next at: #tabbedIndex putImmutable: 1.
+    ^ next at: #tabbedNav putImmutable: #none
 ]
 
 TabbedPageDemoPageApp >> update: msg model: model [
@@ -4883,15 +4923,152 @@ TabbedPageDemoPageApp >> update: msg model: model [
     rawType := msg at: #type.
     msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
     ^ msgType match: #{
+        #selectTab -> [
+            | item next name tabs idx oldIdx nav animated |
+            item := msg at: #value.
+            (item == nil) ifTrue: [ ^ model ].
+            name := (item at: #name) asString.
+            tabs := (model at: #tabbedTabs) ifNil: [ '' mauiTabbedNamedColors ].
+            idx := (1 to: (tabs size)) inject: 1 into: [ :found :i |
+                ((((tabs at: i) at: #name) asString) = name) ifTrue: [ i ] ifFalse: [ found ]
+            ].
+            oldIdx := ((model at: #tabbedIndex) ifNil: [ 1 ]).
+            nav := (idx > oldIdx) ifTrue: [ #push ] ifFalse: [ #pop ].
+            next := model at: #tabbedColorName putImmutable: name.
+            next := next at: #tabbedColor putImmutable: (item at: #hex).
+            next := next at: #tabbedRed putImmutable: (item at: #red).
+            next := next at: #tabbedGreen putImmutable: (item at: #green).
+            next := next at: #tabbedBlue putImmutable: (item at: #blue).
+            next := next at: #tabbedHue putImmutable: (item at: #hue).
+            next := next at: #tabbedSaturation putImmutable: (item at: #saturation).
+            next := next at: #tabbedLuminosity putImmutable: (item at: #luminosity).
+            next := next at: #tabbedIndex putImmutable: idx.
+            next := next at: #tabbedNav putImmutable: nav.
+            animated := next withCmd: (Cmd animate: #tabbedBody).
+            ^ animated
+        ].
+        "Standalone entry has no stack; ControlGalleryApp handles #pop when embedded."
+        #pop -> [ model ].
         #_ -> [ model ]
     }
 ]
 
+TabbedPageDemoPageApp >> navBar: model dispatch: dispatch [
+    <protocol: 'ui-views'>
+    "MAUI NavigationPage chrome: back chevron + centered TabbedPage title."
+    ^ DockPanel new
+        horizontalSpacing: 0;
+        verticalSpacing: 0;
+        padding: '8,4,8,4';
+        backgroundColor: '#F6F5FA';
+        add: (Card new
+            dock: #left;
+            width: 36;
+            height: 36;
+            cornerRadius: 18;
+            padding: 0;
+            borderThickness: 0;
+            backgroundColor: '#EFEDF6';
+            onTap: [ dispatch value: #pop ];
+            add: (Label new
+                text: '‹';
+                fontSize: 28;
+                color: '#17151F';
+                alignment: #center;
+                verticalAlignment: #center;
+                yourself);
+            yourself);
+        add: (Card new width: 36; height: 36; padding: 0; borderThickness: 0; backgroundColor: '#F6F5FA'; dock: #right; yourself);
+        add: (Label new
+            text: 'TabbedPage';
+            fontSize: 17;
+            fontFamily: 'InterSemiBold';
+            color: '#17151F';
+            alignment: #center;
+            yourself);
+        yourself
+]
+
+TabbedPageDemoPageApp >> tabBar: model dispatch: dispatch [
+    <protocol: 'ui-views'>
+    "HOST_PARITY: TabBarSelectionSlide — dock #bottom under fillHeight; Live slides the pill."
+    ^ TabBar new
+        items: ((model at: #tabbedTabs) ifNil: [ '' mauiTabbedNamedColors ]);
+        selectedItem: (((model at: #tabbedColorName) ifNil: [ 'Red' ]) asString);
+        selectedColor: '#512BD4';
+        unselectedColor: '#6B6682';
+        onSelect: [ :item | dispatch value: #{ #type -> #selectTab. #value -> item } ];
+        yourself
+]
+
 TabbedPageDemoPageApp >> view: model dispatch: dispatch [
     <protocol: 'ui-views'>
-    ^ VerticalStack new
-        spacing: 12;
-        padding: 20;
+    "MAUI TabbedPage: nav back + title, fillHeight pins TabBar to the bottom; host slides the pill."
+    ^ DockPanel new
+        pageKey: #tabbedPageDemo;
+        fillHeight: true;
+        horizontalSpacing: 0;
+        verticalSpacing: 0;
+        backgroundColor: '#F6F5FA';
+        userAppTheme: #light;
+        add: ((self navBar: model dispatch: dispatch) dock: #top; yourself);
+        add: ((self tabBar: model dispatch: dispatch) dock: #bottom; yourself);
+        add: (self pageBody: model);
+        yourself
+]
+
+TabbedPageDemoPageApp >> pageBody: model [
+    <protocol: 'ui-views'>
+    | nav anim |
+    nav := ((model at: #tabbedNav) ifNil: [ #none ]) asString.
+    anim := (nav = 'push')
+        ifTrue: [ Anim slideInFromRight ]
+        ifFalse: [
+            (nav = 'pop')
+                ifTrue: [ Anim slideInFromLeft ]
+                ifFalse: [ nil ]
+        ].
+    ^ ScrollView new
+        backgroundColor: '#F6F5FA';
+        animationKey: #tabbedBody;
+        animate: anim;
+        add: (VerticalStack new
+            spacing: 24;
+            padding: '20,24';
+            add: (Card new
+                cornerRadius: 32;
+                width: 160;
+                height: 160;
+                alignment: #center;
+                borderThickness: 0;
+                backgroundColor: ((model at: #tabbedColor) ifNil: [ '#FF0000' ]);
+                yourself);
+            add: (Card new
+                padding: 20;
+                cornerRadius: 24;
+                backgroundColor: '#FFFFFF';
+                borderColor: '#E3E0EC';
+                borderThickness: 1;
+                add: (DockPanel new
+                    equalChildren: true;
+                    spacing: 16;
+                    add: (VerticalStack new
+                        spacing: 6;
+                        add: (Label new text: 'RGB'; fontSize: 12; fontFamily: 'InterSemiBold'; characterSpacing: 1.2; color: '#512BD4'; yourself);
+                        add: (Label new text: ('R = ', (((model at: #tabbedRed) ifNil: [ 1 ]) asFixed2)); fontSize: 16; color: '#17151F'; yourself);
+                        add: (Label new text: ('G = ', (((model at: #tabbedGreen) ifNil: [ 0 ]) asFixed2)); fontSize: 16; color: '#17151F'; yourself);
+                        add: (Label new text: ('B = ', (((model at: #tabbedBlue) ifNil: [ 0 ]) asFixed2)); fontSize: 16; color: '#17151F'; yourself);
+                        yourself);
+                    add: (VerticalStack new
+                        spacing: 6;
+                        add: (Label new text: 'HSL'; fontSize: 12; fontFamily: 'InterSemiBold'; characterSpacing: 1.2; color: '#512BD4'; yourself);
+                        add: (Label new text: ('Hue = ', (((model at: #tabbedHue) ifNil: [ 0 ]) asFixed2)); fontSize: 16; color: '#17151F'; yourself);
+                        add: (Label new text: ('Saturation = ', (((model at: #tabbedSaturation) ifNil: [ 1 ]) asFixed2)); fontSize: 16; color: '#17151F'; yourself);
+                        add: (Label new text: ('Luminosity = ', (((model at: #tabbedLuminosity) ifNil: [ 0.5 ]) asFixed2)); fontSize: 16; color: '#17151F'; yourself);
+                        yourself);
+                    yourself);
+                yourself);
+            yourself);
         yourself
 ]
 
@@ -5133,7 +5310,7 @@ WebViewDemoPageApp >> view: model dispatch: dispatch [
                 margin: '0,4';
                 fontSize: 28;
                 fontFamily: 'InterBold';
-                color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+                color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
                 yourself);
             add: (Label new
                 text: 'Display web pages and HTML content.';
@@ -5151,7 +5328,9 @@ WebViewDemoPageApp >> view: model dispatch: dispatch [
             borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
             borderThickness: 1;
             rowWeight: 1;
-            add: (Card new height: 200; cornerRadius: 8; padding: 12; add: (Label new text: 'WebView'; alignment: #center; yourself); yourself);
+            add: (WebView new
+                source: 'https://www.microsoft.com';
+                yourself);
             yourself);
         yourself
 ]
@@ -5163,8 +5342,10 @@ SmalltalkMVUApp subclass: #ControlGalleryApp
 
 ControlGalleryApp >> init [
     <protocol: 'mvu-lifecycle'>
-    ^ #{
-        #stack -> (#( ) addImmutable: #main).
+    | model |
+    "Open TabbedPage under NavigationPage chrome so Live has a wired back (#pop → main)."
+    model := #{
+        #stack -> ((#( ) addImmutable: #main) addImmutable: #tabbedPageDemo).
         #navTransition -> #none.
         #searchText -> ''.
         #selectedFilter -> 'All'.
@@ -5195,7 +5376,8 @@ ControlGalleryApp >> init [
         #selectedItem -> ''.
         #searchQuery -> ''.
         #searchResults -> 'Results appear here. Try searching for Color or Margin.'
-    }
+    }.
+    ^ TabbedPageDemoPageApp new seedTabbedModel: model
 ]
 
 ControlGalleryApp >> subscriptions: model [
@@ -5240,6 +5422,14 @@ ControlGalleryApp >> update: msg model: model [
             "SwipeView / CollectionView need animal rows after RefreshView overwrote #items."
             next := ((route asString) = 'swipeViewDemo')
                 ifTrue: [ next at: #items putImmutable: ('' mauiAnimals) ]
+                ifFalse: [ next ].
+            "FlyoutPage NamedColor list — dedicated #namedColors (never shared #items)."
+            next := ((route asString) = 'flyoutPageDemo')
+                ifTrue: [ MigratedFlyoutApp new seedFlyoutModel: next ]
+                ifFalse: [ next ].
+            "TabbedPage NamedColor tabs — Red/Green/Blue/Yellow."
+            next := ((route asString) = 'tabbedPageDemo')
+                ifTrue: [ TabbedPageDemoPageApp new seedTabbedModel: next ]
                 ifFalse: [ next ].
             NavStackChrome withNav: #push model: next
         ].
@@ -5340,6 +5530,23 @@ ControlGalleryApp >> view: model dispatch: dispatch [
             backgroundColor: '#F6F5FA';
             userAppTheme: #light;
             add: (NavStackChrome applyToScroll: body model: model);
+            yourself
+    ].
+    "TabbedPage: pin TabBar on the shell (below nav) so it stays viewport-bottom under fillHeight.
+     Nested page DockPanel alone can content-size and leave the bar mid-scroll."
+    ((page asString) = 'tabbedPageDemo') ifTrue: [
+        | tabApp |
+        tabApp := TabbedPageDemoPageApp new.
+        ^ DockPanel new
+            pageKey: page;
+            fillHeight: true;
+            horizontalSpacing: 0;
+            verticalSpacing: 0;
+            backgroundColor: '#F6F5FA';
+            userAppTheme: #light;
+            add: ((self navBar: model dispatch: dispatch) dock: #top; yourself);
+            add: ((tabApp tabBar: model dispatch: dispatch) dock: #bottom; yourself);
+            add: (NavStackChrome applyToScroll: (tabApp pageBody: model) model: model);
             yourself
     ].
     "MAUI ContentPage: nav Auto, body *. StackPanel would content-size the body and
