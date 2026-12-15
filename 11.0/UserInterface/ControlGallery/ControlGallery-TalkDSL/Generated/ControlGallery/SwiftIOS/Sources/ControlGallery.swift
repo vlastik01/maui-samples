@@ -1264,6 +1264,54 @@ private func ssCarouselPageForPosition(_ position: Int, _ dotCount: Int, _ pageC
     return Int((Double(position) * Double(pageCount - 1) / Double(dotCount - 1)).rounded())
 }
 
+/// HOST_PARITY: GraphicsViewAnalogClock — ControlGallery GraphicsDrawable (live time).
+private struct SsAnalogClock: View {
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 0.1)) { context in
+            Canvas { ctx, size in
+                let now = context.date
+                let cx = size.width / 2
+                let cy = size.height / 2
+                let scale = min(size.width, size.height) / 200
+                let mark = Color(red: 140/255, green: 135/255, blue: 159/255)
+                let hand = Color(red: 23/255, green: 21/255, blue: 31/255)
+                let second = Color(red: 244/255, green: 63/255, blue: 94/255)
+                for angle in stride(from: 0, to: 360, by: 6) {
+                    let r: CGFloat = angle % 30 == 0 ? 4 : 2
+                    var t = CGAffineTransform.identity
+                        .translatedBy(x: cx, y: cy)
+                        .scaledBy(x: scale, y: scale)
+                        .rotated(by: CGFloat(angle) * .pi / 180)
+                    let pt = CGPoint(x: 0, y: -90).applying(t)
+                    let rect = CGRect(x: pt.x - r * scale, y: pt.y - r * scale, width: r * 2 * scale, height: r * 2 * scale)
+                    ctx.fill(Path(ellipseIn: rect), with: .color(mark))
+                }
+                func handPath(_ degrees: Double, _ y0: CGFloat, _ y1: CGFloat) -> Path {
+                    var p = Path()
+                    var t = CGAffineTransform.identity
+                        .translatedBy(x: cx, y: cy)
+                        .scaledBy(x: scale, y: scale)
+                        .rotated(by: CGFloat(degrees) * .pi / 180)
+                    p.move(to: CGPoint(x: 0, y: y0).applying(t))
+                    p.addLine(to: CGPoint(x: 0, y: y1).applying(t))
+                    return p
+                }
+                let cal = Calendar.current
+                let h = cal.component(.hour, from: now) % 12
+                let m = cal.component(.minute, from: now)
+                let s = cal.component(.second, from: now)
+                let ms = cal.component(.nanosecond, from: now)
+                let hourDeg = 30.0 * Double(h) + Double(m) / 2.0
+                let minuteDeg = 6.0 * Double(m) + Double(s) / 10.0
+                let secondDeg = 6.0 * Double(s) + Double(ms) * 6e-9
+                ctx.stroke(handPath(hourDeg, 0, -50), with: .color(hand), style: StrokeStyle(lineWidth: 20 * scale, lineCap: .round))
+                ctx.stroke(handPath(minuteDeg, 0, -70), with: .color(hand), style: StrokeStyle(lineWidth: 10 * scale, lineCap: .round))
+                ctx.stroke(handPath(secondDeg, 10, -80), with: .color(second), style: StrokeStyle(lineWidth: 2 * scale, lineCap: .round))
+            }
+        }
+    }
+}
+
 /// HOST_PARITY: SwipeViewReveal — swipe left to reveal rightItems:.
 private struct SsSwipeView: View {
     let node: TalkDSLWidget
@@ -1849,6 +1897,99 @@ public struct TalkDSLWidgetView: View {
         case "SwipeView":
             // HOST_PARITY: SwipeViewReveal — swipe left to reveal rightItems: (not always-visible Delete).
             base = AnyView(SsSwipeView(node: node, render: renderNode))
+        case "Ellipse":
+            // HOST_PARITY: EllipseShape — MAUI Ellipse fill:/stroke: (true oval).
+            let ew = CGFloat(ssDouble(node.props["width"] ?? 100))
+            let eh = CGFloat(ssDouble(node.props["height"] ?? 100))
+            let eFill = ssColor(node.props["fill"] ?? node.props["backgroundColor"] ?? nil)
+            let eStroke = ssColor(node.props["stroke"] ?? node.props["borderColor"] ?? nil)
+            let eThick = CGFloat(ssDouble(node.props["strokeThickness"] ?? node.props["borderThickness"] ?? 0))
+            base = AnyView(
+                Ellipse()
+                    .fill(eFill ?? Color.clear)
+                    .overlay(
+                        Ellipse()
+                            .stroke(eStroke ?? Color.clear, lineWidth: (eStroke != nil && eThick <= 0) ? 4 : eThick)
+                    )
+                    .frame(width: ew, height: eh)
+            )
+        case "Line":
+            // HOST_PARITY: LineShape — MAUI Shapes Line (x1/y1/x2/y2 + stroke).
+            let lx1 = CGFloat(ssDouble(node.props["x1"] ?? 0))
+            let ly1 = CGFloat(ssDouble(node.props["y1"] ?? 0))
+            let lx2 = CGFloat(ssDouble(node.props["x2"] ?? 0))
+            let ly2 = CGFloat(ssDouble(node.props["y2"] ?? 0))
+            let lStroke = ssColor(node.props["stroke"] ?? node.props["strokeColor"] ?? "#F43F5E") ?? Color(red: 0.957, green: 0.247, blue: 0.369)
+            var lThick = CGFloat(ssDouble(node.props["strokeThickness"] ?? 4))
+            if lThick <= 0 { lThick = 4 }
+            let minX = min(lx1, lx2)
+            let minY = min(ly1, ly2)
+            let maxX = max(lx1, lx2)
+            let maxY = max(ly1, ly2)
+            let pad = lThick
+            let lw = max(lThick * 2, maxX - minX + pad * 2)
+            let lh = max(lThick * 2, maxY - minY + pad * 2)
+            base = AnyView(
+                Path { path in
+                    path.move(to: CGPoint(x: lx1 - minX + pad, y: ly1 - minY + pad))
+                    path.addLine(to: CGPoint(x: lx2 - minX + pad, y: ly2 - minY + pad))
+                }
+                .stroke(lStroke, style: StrokeStyle(lineWidth: lThick, lineCap: .round))
+                .frame(width: lw, height: lh)
+            )
+        case "Polygon":
+            // HOST_PARITY: PolygonShape — MAUI Shapes Polygon (points + fill/stroke).
+            let ptsRaw = ssAsString(node.props["points"] ?? "")
+            let tokens = ptsRaw.replacingOccurrences(of: ",", with: " ")
+                .split(whereSeparator: { $0.isWhitespace })
+                .compactMap { Double($0) }
+            var coords: [(Double, Double)] = []
+            var ti = 0
+            while ti + 1 < tokens.count {
+                coords.append((tokens[ti], tokens[ti + 1]))
+                ti += 2
+            }
+            let pFill = ssColor(node.props["fill"] ?? node.props["backgroundColor"] ?? "#7C5CFF") ?? Color(red: 0.486, green: 0.361, blue: 1.0)
+            let pStroke = ssColor(node.props["stroke"] ?? node.props["borderColor"] ?? "")
+            var pThick = CGFloat(ssDouble(node.props["strokeThickness"] ?? 0))
+            if pStroke != nil && pThick <= 0 { pThick = 3 }
+            if coords.count < 3 {
+                base = AnyView(Rectangle().fill(pFill).frame(width: 48, height: 48))
+            } else {
+                let minX = coords.map { $0.0 }.min()!
+                let minY = coords.map { $0.1 }.min()!
+                let maxX = coords.map { $0.0 }.max()!
+                let maxY = coords.map { $0.1 }.max()!
+                let pad = max(pThick, 1)
+                let pw = max(pad * 2, maxX - minX + pad * 2)
+                let ph = max(pad * 2, maxY - minY + pad * 2)
+                base = AnyView(
+                    Path { path in
+                        path.move(to: CGPoint(x: coords[0].0 - minX + pad, y: coords[0].1 - minY + pad))
+                        for c in coords.dropFirst() {
+                            path.addLine(to: CGPoint(x: c.0 - minX + pad, y: c.1 - minY + pad))
+                        }
+                        path.closeSubpath()
+                    }
+                    .fill(pFill, style: FillStyle(eoFill: false, antialiased: true))
+                    .overlay(
+                        Path { path in
+                            path.move(to: CGPoint(x: coords[0].0 - minX + pad, y: coords[0].1 - minY + pad))
+                            for c in coords.dropFirst() {
+                                path.addLine(to: CGPoint(x: c.0 - minX + pad, y: c.1 - minY + pad))
+                            }
+                            path.closeSubpath()
+                        }
+                        .stroke(pStroke ?? Color.clear, lineWidth: pThick)
+                    )
+                    .frame(width: pw, height: ph)
+                )
+            }
+        case "GraphicsView":
+            // HOST_PARITY: GraphicsViewAnalogClock — MAUI GraphicsDrawable clock (live DateTime).
+            let gw = CGFloat(ssDouble(node.props["width"] ?? 300))
+            let gh = CGFloat(ssDouble(node.props["height"] ?? 300))
+            base = AnyView(SsAnalogClock().frame(width: gw, height: gh))
         case "ScrollView":
             let horizontal = ssAsString(node.props["orientation"] ?? "").lowercased().contains("horizontal")
             if horizontal {
@@ -2861,21 +3002,21 @@ open class EllipseDemoPageApp: TalkDSLMVUApp {
     #sourceLocation(file: "ControlGallery.st", line: 1127)
     open override func view(_ model: Any?, dispatch: Any?) -> Any? {
         // Smalltalk: view:dispatch:
-        return { () -> Any? in let _r1: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("ellipseDemo")); _ = ssWidgetProp(_r1, "spacing", 16); _ = ssWidgetProp(_r1, "padding", "20,8,20,24"); _ = ssWidgetProp(_r1, "userAppTheme", (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true)) ? ssCallBlock({ () -> Any? in return TalkDSLSymbol("dark") }) : ssCallBlock({ () -> Any? in return TalkDSLSymbol("light") }))); _ = ssWidgetAdd(_r1, { () -> Any? in let _r2: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r2, "spacing", 6); _ = ssWidgetAdd(_r2, { () -> Any? in let _r3: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r3, "text", "SHAPES & GRAPHICS"); _ = ssWidgetProp(_r3, "fontSize", 12); _ = ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); _ = ssWidgetProp(_r3, "characterSpacing", 1.2); _ = ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); return _r3 }()); _ = ssWidgetAdd(_r2, { () -> Any? in let _r4: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r4, "text", "Ellipse"); _ = ssWidgetProp(_r4, "fontSize", 28); _ = ssWidgetProp(_r4, "fontFamily", "InterBold"); _ = ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); return _r4 }()); _ = ssWidgetAdd(_r2, { () -> Any? in let _r5: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r5, "text", "Display an ellipse or a circle, filled or outlined."); _ = ssWidgetProp(_r5, "fontSize", 16); _ = ssWidgetProp(_r5, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r5 }()); return _r2 }()); _ = ssWidgetAdd(_r1, { () -> Any? in let _r6: Any? = TalkDSLWidget("Card"); _ = ssWidgetProp(_r6, "padding", 20); _ = ssWidgetProp(_r6, "cornerRadius", 24); _ = ssWidgetProp(_r6, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); _ = ssWidgetProp(_r6, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); _ = ssWidgetProp(_r6, "borderThickness", 1); _ = ssWidgetAdd(_r6, { () -> Any? in let _r7: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r7, "spacing", 24); _ = ssWidgetProp(_r7, "verticalAlignment", TalkDSLSymbol("center")); _ = ssWidgetAdd(_r7, { () -> Any? in let _r8: Any? = TalkDSLWidget("Card"); _ = ssWidgetProp(_r8, "width", 150); _ = ssWidgetProp(_r8, "height", 50); _ = ssWidgetProp(_r8, "cornerRadius", 25); _ = ssWidgetProp(_r8, "borderThickness", 0); _ = ssWidgetProp(_r8, "backgroundColor", "#7C5CFF"); _ = ssWidgetProp(_r8, "alignment", TalkDSLSymbol("center")); return _r8 }()); _ = ssWidgetAdd(_r7, { () -> Any? in let _r9: Any? = TalkDSLWidget("Card"); _ = ssWidgetProp(_r9, "width", 150); _ = ssWidgetProp(_r9, "height", 150); _ = ssWidgetProp(_r9, "cornerRadius", 75); _ = ssWidgetProp(_r9, "borderThickness", 0); _ = ssWidgetProp(_r9, "backgroundColor", "#90CAF9"); _ = ssWidgetProp(_r9, "alignment", TalkDSLSymbol("center")); return _r9 }()); return _r7 }()); return _r6 }()); return _r1 }()
+        return { () -> Any? in let _r1: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("ellipseDemo")); _ = ssWidgetProp(_r1, "spacing", 16); _ = ssWidgetProp(_r1, "padding", "20,8,20,24"); _ = ssWidgetProp(_r1, "userAppTheme", (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true)) ? ssCallBlock({ () -> Any? in return TalkDSLSymbol("dark") }) : ssCallBlock({ () -> Any? in return TalkDSLSymbol("light") }))); _ = ssWidgetAdd(_r1, { () -> Any? in let _r2: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r2, "spacing", 6); _ = ssWidgetAdd(_r2, { () -> Any? in let _r3: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r3, "text", "SHAPES & GRAPHICS"); _ = ssWidgetProp(_r3, "fontSize", 12); _ = ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); _ = ssWidgetProp(_r3, "characterSpacing", 1.2); _ = ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); return _r3 }()); _ = ssWidgetAdd(_r2, { () -> Any? in let _r4: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r4, "text", "Ellipse"); _ = ssWidgetProp(_r4, "fontSize", 28); _ = ssWidgetProp(_r4, "fontFamily", "InterBold"); _ = ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); return _r4 }()); _ = ssWidgetAdd(_r2, { () -> Any? in let _r5: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r5, "text", "Display an ellipse or a circle, filled or outlined."); _ = ssWidgetProp(_r5, "fontSize", 16); _ = ssWidgetProp(_r5, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r5 }()); return _r2 }()); _ = ssWidgetAdd(_r1, { () -> Any? in let _r6: Any? = TalkDSLWidget("Card"); _ = ssWidgetProp(_r6, "padding", 20); _ = ssWidgetProp(_r6, "cornerRadius", 24); _ = ssWidgetProp(_r6, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); _ = ssWidgetProp(_r6, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); _ = ssWidgetProp(_r6, "borderThickness", 1); _ = ssWidgetAdd(_r6, { () -> Any? in let _r7: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r7, "spacing", 24); _ = ssWidgetProp(_r7, "verticalAlignment", TalkDSLSymbol("center")); _ = ssWidgetAdd(_r7, { () -> Any? in let _r8: Any? = TalkDSLWidget("Ellipse"); _ = ssWidgetProp(_r8, "width", 150); _ = ssWidgetProp(_r8, "height", 50); _ = ssWidgetProp(_r8, "fill", "#7C5CFF"); _ = ssWidgetProp(_r8, "alignment", TalkDSLSymbol("center")); return _r8 }()); _ = ssWidgetAdd(_r7, { () -> Any? in let _r9: Any? = TalkDSLWidget("Ellipse"); _ = ssWidgetProp(_r9, "width", 150); _ = ssWidgetProp(_r9, "height", 150); _ = ssWidgetProp(_r9, "stroke", "#F43F5E"); _ = ssWidgetProp(_r9, "strokeThickness", 4); _ = ssWidgetProp(_r9, "alignment", TalkDSLSymbol("center")); return _r9 }()); return _r7 }()); return _r6 }()); return _r1 }()
     }
 }
 #sourceLocation()
 
-#sourceLocation(file: "ControlGallery.st", line: 1163)
+#sourceLocation(file: "ControlGallery.st", line: 1175)
 open class EntryDemoPageApp: TalkDSLMVUApp {
 
-    #sourceLocation(file: "ControlGallery.st", line: 1167)
+    #sourceLocation(file: "ControlGallery.st", line: 1179)
     open override func initModel() -> Any? {
         // Smalltalk: init
         return ssDict([(TalkDSLSymbol("isDarkTheme"), false), (TalkDSLSymbol("status"), "Light theme")])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 1175)
+    #sourceLocation(file: "ControlGallery.st", line: 1187)
     open override func update(_ msg: Any?, model: Any?) -> Any? {
         // Smalltalk: update:model:
         var rawType: Any? = nil
@@ -2885,7 +3026,7 @@ open class EntryDemoPageApp: TalkDSLMVUApp {
         return ssMatch(msgType, [(TalkDSLSymbol("switch_Toggled"), { () -> Any? in var next: Any? = nil; var dark: Any? = nil; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); return ssAtPutImmutable(next, TalkDSLSymbol("status"), (ssBool(dark) ? ssCallBlock({ () -> Any? in return "Dark theme" }) : ssCallBlock({ () -> Any? in return "Light theme" }))) }), (TalkDSLSymbol("_"), { () -> Any? in return model })])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 1191)
+    #sourceLocation(file: "ControlGallery.st", line: 1203)
     open override func view(_ model: Any?, dispatch: Any?) -> Any? {
         // Smalltalk: view:dispatch:
         return { () -> Any? in let _r1: Any? = TalkDSLWidget("ScrollView"); _ = ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("entryDemo")); _ = ssWidgetProp(_r1, "userAppTheme", (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true)) ? ssCallBlock({ () -> Any? in return TalkDSLSymbol("dark") }) : ssCallBlock({ () -> Any? in return TalkDSLSymbol("light") }))); _ = ssWidgetAdd(_r1, { () -> Any? in let _r2: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r2, "spacing", 16); _ = ssWidgetProp(_r2, "padding", "20,8,20,24"); _ = ssWidgetAdd(_r2, { () -> Any? in let _r3: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r3, "spacing", 6); _ = ssWidgetAdd(_r3, { () -> Any? in let _r4: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r4, "text", "INPUT"); _ = ssWidgetProp(_r4, "fontSize", 12); _ = ssWidgetProp(_r4, "fontFamily", "InterSemiBold"); _ = ssWidgetProp(_r4, "characterSpacing", 1.2); _ = ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); return _r4 }()); _ = ssWidgetAdd(_r3, { () -> Any? in let _r5: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r5, "text", "Entry"); _ = ssWidgetProp(_r5, "fontSize", 28); _ = ssWidgetProp(_r5, "fontFamily", "InterBold"); _ = ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); return _r5 }()); _ = ssWidgetAdd(_r3, { () -> Any? in let _r6: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r6, "text", "Edit a single line of text. Keyboard sets the on-screen keyboard type."); _ = ssWidgetProp(_r6, "fontSize", 16); _ = ssWidgetProp(_r6, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r6, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r6 }()); return _r3 }()); _ = ssWidgetAdd(_r2, { () -> Any? in let _r7: Any? = TalkDSLWidget("Card"); _ = ssWidgetProp(_r7, "padding", 20); _ = ssWidgetProp(_r7, "cornerRadius", 24); _ = ssWidgetProp(_r7, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); _ = ssWidgetProp(_r7, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); _ = ssWidgetProp(_r7, "borderThickness", 1); _ = ssWidgetAdd(_r7, { () -> Any? in let _r8: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r8, "spacing", 16); _ = ssWidgetAdd(_r8, { () -> Any? in let _r9: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r9, "spacing", 4); _ = ssWidgetAdd(_r9, { () -> Any? in let _r10: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r10, "text", "Email"); _ = ssWidgetProp(_r10, "fontSize", 13); _ = ssWidgetProp(_r10, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r10, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r10 }()); _ = ssWidgetAdd(_r9, { () -> Any? in let _r11: Any? = TalkDSLWidget("TextField"); _ = ssWidgetProp(_r11, "backgroundColor", TalkDSLSymbol("transparent")); _ = ssWidgetProp(_r11, "placeholder", "Enter email address"); _ = ssWidgetProp(_r11, "fontSize", 16); _ = ssWidgetProp(_r11, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r11, "foregroundColor", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _ = ssWidgetProp(_r11, "placeholderColor", "{AppThemeBinding Light=#6B6682, Dark=#8C879F}"); return _r11 }()); return _r9 }()); _ = ssWidgetAdd(_r8, { () -> Any? in let _r12: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r12, "spacing", 4); _ = ssWidgetAdd(_r12, { () -> Any? in let _r13: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r13, "text", "Password"); _ = ssWidgetProp(_r13, "fontSize", 13); _ = ssWidgetProp(_r13, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r13, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r13 }()); _ = ssWidgetAdd(_r12, { () -> Any? in let _r14: Any? = TalkDSLWidget("TextField"); _ = ssWidgetProp(_r14, "backgroundColor", TalkDSLSymbol("transparent")); _ = ssWidgetProp(_r14, "placeholder", "Enter password"); _ = ssWidgetProp(_r14, "isPassword", true); _ = ssWidgetProp(_r14, "fontSize", 16); _ = ssWidgetProp(_r14, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r14, "foregroundColor", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _ = ssWidgetProp(_r14, "placeholderColor", "{AppThemeBinding Light=#6B6682, Dark=#8C879F}"); return _r14 }()); return _r12 }()); _ = ssWidgetAdd(_r8, { () -> Any? in let _r15: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r15, "spacing", 4); _ = ssWidgetAdd(_r15, { () -> Any? in let _r16: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r16, "text", "Phone"); _ = ssWidgetProp(_r16, "fontSize", 13); _ = ssWidgetProp(_r16, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r16, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r16 }()); _ = ssWidgetAdd(_r15, { () -> Any? in let _r17: Any? = TalkDSLWidget("TextField"); _ = ssWidgetProp(_r17, "backgroundColor", TalkDSLSymbol("transparent")); _ = ssWidgetProp(_r17, "placeholder", "Enter phone number"); _ = ssWidgetProp(_r17, "fontSize", 16); _ = ssWidgetProp(_r17, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r17, "foregroundColor", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _ = ssWidgetProp(_r17, "placeholderColor", "{AppThemeBinding Light=#6B6682, Dark=#8C879F}"); return _r17 }()); return _r15 }()); return _r8 }()); return _r7 }()); return _r2 }()); return _r1 }()
@@ -2893,16 +3034,16 @@ open class EntryDemoPageApp: TalkDSLMVUApp {
 }
 #sourceLocation()
 
-#sourceLocation(file: "ControlGallery.st", line: 1263)
+#sourceLocation(file: "ControlGallery.st", line: 1275)
 open class FlexLayoutDemoPageApp: TalkDSLMVUApp {
 
-    #sourceLocation(file: "ControlGallery.st", line: 1267)
+    #sourceLocation(file: "ControlGallery.st", line: 1279)
     open override func initModel() -> Any? {
         // Smalltalk: init
         return ssDict([(TalkDSLSymbol("isDarkTheme"), false), (TalkDSLSymbol("status"), "Light theme")])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 1275)
+    #sourceLocation(file: "ControlGallery.st", line: 1287)
     open override func update(_ msg: Any?, model: Any?) -> Any? {
         // Smalltalk: update:model:
         var rawType: Any? = nil
@@ -2912,7 +3053,7 @@ open class FlexLayoutDemoPageApp: TalkDSLMVUApp {
         return ssMatch(msgType, [(TalkDSLSymbol("switch_Toggled"), { () -> Any? in var next: Any? = nil; var dark: Any? = nil; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); return ssAtPutImmutable(next, TalkDSLSymbol("status"), (ssBool(dark) ? ssCallBlock({ () -> Any? in return "Dark theme" }) : ssCallBlock({ () -> Any? in return "Light theme" }))) }), (TalkDSLSymbol("_"), { () -> Any? in return model })])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 1291)
+    #sourceLocation(file: "ControlGallery.st", line: 1303)
     open override func view(_ model: Any?, dispatch: Any?) -> Any? {
         // Smalltalk: view:dispatch:
         return { () -> Any? in let _r1: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("flexLayoutDemo")); _ = ssWidgetProp(_r1, "equalChildren", true); _ = ssWidgetProp(_r1, "spacing", 16); _ = ssWidgetProp(_r1, "padding", "20,8,20,0"); _ = ssWidgetProp(_r1, "userAppTheme", (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true)) ? ssCallBlock({ () -> Any? in return TalkDSLSymbol("dark") }) : ssCallBlock({ () -> Any? in return TalkDSLSymbol("light") }))); _ = ssWidgetAdd(_r1, { () -> Any? in let _r2: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r2, "spacing", 6); _ = ssWidgetProp(_r2, "rowWeight", 0); _ = ssWidgetAdd(_r2, { () -> Any? in let _r3: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r3, "text", "LAYOUTS"); _ = ssWidgetProp(_r3, "fontSize", 12); _ = ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); _ = ssWidgetProp(_r3, "characterSpacing", 1.2); _ = ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); return _r3 }()); _ = ssWidgetAdd(_r2, { () -> Any? in let _r4: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r4, "text", "FlexLayout"); _ = ssWidgetProp(_r4, "fontSize", 28); _ = ssWidgetProp(_r4, "fontFamily", "InterBold"); _ = ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); return _r4 }()); _ = ssWidgetAdd(_r2, { () -> Any? in let _r5: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r5, "text", "Arrange children in a row or column that can wrap. Each card is also a FlexLayout. Scroll sideways to see more."); _ = ssWidgetProp(_r5, "fontSize", 16); _ = ssWidgetProp(_r5, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r5 }()); return _r2 }()); _ = ssWidgetAdd(_r1, { () -> Any? in let _r6: Any? = TalkDSLWidget("ScrollView"); _ = ssWidgetProp(_r6, "orientation", TalkDSLSymbol("both")); _ = ssWidgetProp(_r6, "margin", "-20,0"); _ = ssWidgetProp(_r6, "padding", "12,0"); _ = ssWidgetProp(_r6, "rowWeight", 1); _ = ssWidgetAdd(_r6, { () -> Any? in let _r7: Any? = TalkDSLWidget("Card"); _ = ssWidgetProp(_r7, "padding", 16); _ = ssWidgetProp(_r7, "margin", 8); _ = ssWidgetProp(_r7, "cornerRadius", 20); _ = ssWidgetProp(_r7, "width", 300); _ = ssWidgetProp(_r7, "height", 530); _ = ssWidgetProp(_r7, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); _ = ssWidgetProp(_r7, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); _ = ssWidgetProp(_r7, "borderThickness", 1); _ = ssWidgetAdd(_r7, { () -> Any? in let _r8: Any? = TalkDSLWidget("DockPanel"); _ = ssSend(_r8, "fillHeight"); _ = ssWidgetAdd(_r8, { () -> Any? in let _r9: Any? = TalkDSLWidget("Button"); _ = ssWidgetProp(_r9, "dock", TalkDSLSymbol("bottom")); _ = ssWidgetProp(_r9, "text", "Learn more"); _ = ssWidgetProp(_r9, "padding", "20,12"); _ = ssWidgetProp(_r9, "cornerRadius", 14); _ = ssWidgetProp(_r9, "backgroundColor", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _ = ssWidgetProp(_r9, "fontSize", 16); _ = ssWidgetProp(_r9, "fontFamily", "InterSemiBold"); _ = ssWidgetProp(_r9, "foregroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1B0C52}"); _ = ssWidgetProp(_r9, "alignment", TalkDSLSymbol("stretch")); _ = ssWidgetProp(_r9, "height", 48); return _r9 }()); _ = ssWidgetAdd(_r8, { () -> Any? in let _r10: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r10, "spacing", 0); _ = ssWidgetAdd(_r10, { () -> Any? in let _r11: Any? = TalkDSLWidget("Image"); _ = ssWidgetProp(_r11, "source", "seatedmonkey.jpg"); _ = ssWidgetProp(_r11, "width", 180); _ = ssWidgetProp(_r11, "height", 180); _ = ssWidgetProp(_r11, "alignment", TalkDSLSymbol("center")); return _r11 }()); _ = ssWidgetAdd(_r10, { () -> Any? in let _r12: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r12, "text", "Seated Monkey"); _ = ssWidgetProp(_r12, "margin", "0,8"); _ = ssWidgetProp(_r12, "fontSize", 22); _ = ssWidgetProp(_r12, "fontFamily", "InterSemiBold"); _ = ssWidgetProp(_r12, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); return _r12 }()); _ = ssWidgetAdd(_r10, { () -> Any? in let _r13: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r13, "text", "This monkey is laid back and relaxed, and likes to watch the world go by."); _ = ssWidgetProp(_r13, "margin", "0,4"); _ = ssWidgetProp(_r13, "fontSize", 16); _ = ssWidgetProp(_r13, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r13, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r13 }()); _ = ssWidgetAdd(_r10, { () -> Any? in let _r14: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r14, "text", "• Doesn't make a lot of noise"); _ = ssWidgetProp(_r14, "margin", "0,4"); _ = ssWidgetProp(_r14, "fontSize", 16); _ = ssWidgetProp(_r14, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r14, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r14 }()); _ = ssWidgetAdd(_r10, { () -> Any? in let _r15: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r15, "text", "• Often smiles mysteriously"); _ = ssWidgetProp(_r15, "margin", "0,4"); _ = ssWidgetProp(_r15, "fontSize", 16); _ = ssWidgetProp(_r15, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r15, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r15 }()); _ = ssWidgetAdd(_r10, { () -> Any? in let _r16: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r16, "text", "• Sleeps sitting up"); _ = ssWidgetProp(_r16, "margin", "0,4"); _ = ssWidgetProp(_r16, "fontSize", 16); _ = ssWidgetProp(_r16, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r16, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r16 }()); return _r10 }()); return _r8 }()); return _r7 }()); _ = ssWidgetAdd(_r6, { () -> Any? in let _r17: Any? = TalkDSLWidget("Card"); _ = ssWidgetProp(_r17, "padding", 16); _ = ssWidgetProp(_r17, "margin", 8); _ = ssWidgetProp(_r17, "cornerRadius", 20); _ = ssWidgetProp(_r17, "width", 300); _ = ssWidgetProp(_r17, "height", 530); _ = ssWidgetProp(_r17, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); _ = ssWidgetProp(_r17, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); _ = ssWidgetProp(_r17, "borderThickness", 1); _ = ssWidgetAdd(_r17, { () -> Any? in let _r18: Any? = TalkDSLWidget("DockPanel"); _ = ssSend(_r18, "fillHeight"); _ = ssWidgetAdd(_r18, { () -> Any? in let _r19: Any? = TalkDSLWidget("Button"); _ = ssWidgetProp(_r19, "dock", TalkDSLSymbol("bottom")); _ = ssWidgetProp(_r19, "text", "Learn more"); _ = ssWidgetProp(_r19, "padding", "20,12"); _ = ssWidgetProp(_r19, "cornerRadius", 14); _ = ssWidgetProp(_r19, "backgroundColor", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _ = ssWidgetProp(_r19, "fontSize", 16); _ = ssWidgetProp(_r19, "fontFamily", "InterSemiBold"); _ = ssWidgetProp(_r19, "foregroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1B0C52}"); _ = ssWidgetProp(_r19, "alignment", TalkDSLSymbol("stretch")); _ = ssWidgetProp(_r19, "height", 48); return _r19 }()); _ = ssWidgetAdd(_r18, { () -> Any? in let _r20: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r20, "spacing", 0); _ = ssWidgetAdd(_r20, { () -> Any? in let _r21: Any? = TalkDSLWidget("Image"); _ = ssWidgetProp(_r21, "source", "banana.jpg"); _ = ssWidgetProp(_r21, "width", 240); _ = ssWidgetProp(_r21, "height", 180); _ = ssWidgetProp(_r21, "alignment", TalkDSLSymbol("center")); return _r21 }()); _ = ssWidgetAdd(_r20, { () -> Any? in let _r22: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r22, "text", "Banana Monkey"); _ = ssWidgetProp(_r22, "margin", "0,8"); _ = ssWidgetProp(_r22, "fontSize", 22); _ = ssWidgetProp(_r22, "fontFamily", "InterSemiBold"); _ = ssWidgetProp(_r22, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); return _r22 }()); _ = ssWidgetAdd(_r20, { () -> Any? in let _r23: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r23, "text", "Watch this monkey eat a giant banana."); _ = ssWidgetProp(_r23, "margin", "0,4"); _ = ssWidgetProp(_r23, "fontSize", 16); _ = ssWidgetProp(_r23, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r23, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r23 }()); _ = ssWidgetAdd(_r20, { () -> Any? in let _r24: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r24, "text", "• More fun than a barrel of monkeys"); _ = ssWidgetProp(_r24, "margin", "0,4"); _ = ssWidgetProp(_r24, "fontSize", 16); _ = ssWidgetProp(_r24, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r24, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r24 }()); _ = ssWidgetAdd(_r20, { () -> Any? in let _r25: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r25, "text", "• Banana not included"); _ = ssWidgetProp(_r25, "margin", "0,4"); _ = ssWidgetProp(_r25, "fontSize", 16); _ = ssWidgetProp(_r25, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r25, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r25 }()); return _r20 }()); return _r18 }()); return _r17 }()); _ = ssWidgetAdd(_r6, { () -> Any? in let _r26: Any? = TalkDSLWidget("Card"); _ = ssWidgetProp(_r26, "padding", 16); _ = ssWidgetProp(_r26, "margin", 8); _ = ssWidgetProp(_r26, "cornerRadius", 20); _ = ssWidgetProp(_r26, "width", 300); _ = ssWidgetProp(_r26, "height", 530); _ = ssWidgetProp(_r26, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); _ = ssWidgetProp(_r26, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); _ = ssWidgetProp(_r26, "borderThickness", 1); _ = ssWidgetAdd(_r26, { () -> Any? in let _r27: Any? = TalkDSLWidget("DockPanel"); _ = ssSend(_r27, "fillHeight"); _ = ssWidgetAdd(_r27, { () -> Any? in let _r28: Any? = TalkDSLWidget("Button"); _ = ssWidgetProp(_r28, "dock", TalkDSLSymbol("bottom")); _ = ssWidgetProp(_r28, "text", "Learn more"); _ = ssWidgetProp(_r28, "padding", "20,12"); _ = ssWidgetProp(_r28, "cornerRadius", 14); _ = ssWidgetProp(_r28, "backgroundColor", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _ = ssWidgetProp(_r28, "fontSize", 16); _ = ssWidgetProp(_r28, "fontFamily", "InterSemiBold"); _ = ssWidgetProp(_r28, "foregroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1B0C52}"); _ = ssWidgetProp(_r28, "alignment", TalkDSLSymbol("stretch")); _ = ssWidgetProp(_r28, "height", 48); return _r28 }()); _ = ssWidgetAdd(_r27, { () -> Any? in let _r29: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r29, "spacing", 0); _ = ssWidgetAdd(_r29, { () -> Any? in let _r30: Any? = TalkDSLWidget("Image"); _ = ssWidgetProp(_r30, "source", "facepalm.jpg"); _ = ssWidgetProp(_r30, "width", 180); _ = ssWidgetProp(_r30, "height", 180); _ = ssWidgetProp(_r30, "alignment", TalkDSLSymbol("center")); return _r30 }()); _ = ssWidgetAdd(_r29, { () -> Any? in let _r31: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r31, "text", "Face-Palm Monkey"); _ = ssWidgetProp(_r31, "margin", "0,8"); _ = ssWidgetProp(_r31, "fontSize", 22); _ = ssWidgetProp(_r31, "fontFamily", "InterSemiBold"); _ = ssWidgetProp(_r31, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); return _r31 }()); _ = ssWidgetAdd(_r29, { () -> Any? in let _r32: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r32, "text", "This monkey reacts appropriately to ridiculous assertions and actions."); _ = ssWidgetProp(_r32, "margin", "0,4"); _ = ssWidgetProp(_r32, "fontSize", 16); _ = ssWidgetProp(_r32, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r32, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r32 }()); _ = ssWidgetAdd(_r29, { () -> Any? in let _r33: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r33, "text", "• Cynical but not unfriendly"); _ = ssWidgetProp(_r33, "margin", "0,4"); _ = ssWidgetProp(_r33, "fontSize", 16); _ = ssWidgetProp(_r33, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r33, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r33 }()); _ = ssWidgetAdd(_r29, { () -> Any? in let _r34: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r34, "text", "• Seven varieties of grimaces"); _ = ssWidgetProp(_r34, "margin", "0,4"); _ = ssWidgetProp(_r34, "fontSize", 16); _ = ssWidgetProp(_r34, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r34, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r34 }()); _ = ssWidgetAdd(_r29, { () -> Any? in let _r35: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r35, "text", "• Doesn't laugh at your jokes"); _ = ssWidgetProp(_r35, "margin", "0,4"); _ = ssWidgetProp(_r35, "fontSize", 16); _ = ssWidgetProp(_r35, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r35, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r35 }()); return _r29 }()); return _r27 }()); return _r26 }()); return _r6 }()); return _r1 }()
@@ -2920,16 +3061,16 @@ open class FlexLayoutDemoPageApp: TalkDSLMVUApp {
 }
 #sourceLocation()
 
-#sourceLocation(file: "ControlGallery.st", line: 1533)
+#sourceLocation(file: "ControlGallery.st", line: 1545)
 open class MigratedFlyoutApp: TalkDSLMVUApp {
 
-    #sourceLocation(file: "ControlGallery.st", line: 1537)
+    #sourceLocation(file: "ControlGallery.st", line: 1549)
     open override func initModel() -> Any? {
         // Smalltalk: init
         return ssDict([(TalkDSLSymbol("red"), ""), (TalkDSLSymbol("green"), ""), (TalkDSLSymbol("blue"), ""), (TalkDSLSymbol("hue"), ""), (TalkDSLSymbol("saturation"), ""), (TalkDSLSymbol("luminosity"), ""), (TalkDSLSymbol("isDarkTheme"), false), (TalkDSLSymbol("status"), "Light theme"), (TalkDSLSymbol("isFlyoutOpen"), false)])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 1552)
+    #sourceLocation(file: "ControlGallery.st", line: 1564)
     open override func update(_ msg: Any?, model: Any?) -> Any? {
         // Smalltalk: update:model:
         var rawType: Any? = nil
@@ -2939,19 +3080,19 @@ open class MigratedFlyoutApp: TalkDSLMVUApp {
         return ssMatch(msgType, [(TalkDSLSymbol("closeFlyout"), { () -> Any? in return ssAtPutImmutable(model, TalkDSLSymbol("isFlyoutOpen"), false) }), (TalkDSLSymbol("toggleFlyout"), { () -> Any? in return ssAtPutImmutable(model, TalkDSLSymbol("isFlyoutOpen"), (ssBool(ssAt(model, TalkDSLSymbol("isFlyoutOpen"))) ? ssCallBlock({ () -> Any? in return false }) : ssCallBlock({ () -> Any? in return true }))) }), (TalkDSLSymbol("selectMenuItem"), { () -> Any? in return ssAtPutImmutable(model, TalkDSLSymbol("isFlyoutOpen"), false) }), (TalkDSLSymbol("switch_Toggled"), { () -> Any? in var next: Any? = nil; var dark: Any? = nil; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); return ssAtPutImmutable(next, TalkDSLSymbol("status"), (ssBool(dark) ? ssCallBlock({ () -> Any? in return "Dark theme" }) : ssCallBlock({ () -> Any? in return "Light theme" }))) }), (TalkDSLSymbol("_"), { () -> Any? in return model })])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 1577)
+    #sourceLocation(file: "ControlGallery.st", line: 1589)
     open override func view(_ model: Any?, dispatch: Any?) -> Any? {
         // Smalltalk: view:dispatch:
         return { () -> Any? in let _r1: Any? = TalkDSLWidget("Flyout"); _ = ssWidgetProp(_r1, "isOpen", ssAt(model, TalkDSLSymbol("isFlyoutOpen"))); _ = ssWidgetProp(_r1, "paneWidth", 280); _ = ssWidgetProp(_r1, "onDismiss", { () -> Any? in return ssCallBlock(dispatch, TalkDSLSymbol("closeFlyout")) }); _ = ssWidgetSetChild(_r1, 0, { () -> Any? in let _r2: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r2, "equalChildren", true); _ = ssWidgetProp(_r2, "spacing", 12); _ = ssWidgetProp(_r2, "padding", "12,16,12,0"); _ = ssWidgetProp(_r2, "backgroundColor", "#FFFFFF"); _ = ssWidgetAdd(_r2, { () -> Any? in let _r3: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r3, "padding", "8,0"); _ = ssWidgetProp(_r3, "spacing", 6); _ = ssWidgetProp(_r3, "rowWeight", 0); _ = ssWidgetAdd(_r3, { () -> Any? in let _r4: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r4, "text", "PAGES"); _ = ssWidgetProp(_r4, "margin", "0,4"); _ = ssWidgetProp(_r4, "fontSize", 12); _ = ssWidgetProp(_r4, "fontFamily", "InterSemiBold"); _ = ssWidgetProp(_r4, "characterSpacing", 1.2); _ = ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); return _r4 }()); _ = ssWidgetAdd(_r3, { () -> Any? in let _r5: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r5, "text", "FlyoutPage"); _ = ssWidgetProp(_r5, "margin", "0,4"); _ = ssWidgetProp(_r5, "fontSize", 28); _ = ssWidgetProp(_r5, "fontFamily", "InterBold"); _ = ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r5 }()); _ = ssWidgetAdd(_r3, { () -> Any? in let _r6: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r6, "text", "Pick a color to show it in the detail page."); _ = ssWidgetProp(_r6, "margin", "0,4"); _ = ssWidgetProp(_r6, "fontSize", 13); _ = ssWidgetProp(_r6, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r6, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r6 }()); return _r3 }()); _ = ssWidgetAdd(_r2, { () -> Any? in let _r7: Any? = TalkDSLWidget("ScrollView"); _ = ssWidgetProp(_r7, "rowWeight", 1); _ = ssWidgetAdd(_r7, { () -> Any? in let _r8: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r8, "spacing", 0); _ = ssWidgetAdd(_r8, self.itemRows(ssAt(model, TalkDSLSymbol("items")), dispatch: dispatch)); return _r8 }()); return _r7 }()); return _r2 }()); _ = ssWidgetSetChild(_r1, 1, { () -> Any? in let _r9: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r9, "spacing", 0); _ = ssWidgetProp(_r9, "backgroundColor", "#FFFFFF"); _ = ssWidgetAdd(_r9, { () -> Any? in let _r10: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r10, "spacing", 0); _ = ssWidgetProp(_r10, "backgroundColor", "#FFFFFF"); _ = ssWidgetAdd(_r10, { () -> Any? in let _r11: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r11, "text", "{Binding Name}"); _ = ssWidgetProp(_r11, "fontSize", 17); _ = ssWidgetFlag(_r11, "bold"); _ = ssWidgetProp(_r11, "color", "#1C1C1E"); _ = ssWidgetProp(_r11, "padding", 12); return _r11 }()); return _r10 }()); _ = ssWidgetAdd(_r9, { () -> Any? in let _r12: Any? = TalkDSLWidget("ScrollView"); _ = ssWidgetProp(_r12, "backgroundColor", "#FFFFFF"); _ = ssWidgetAdd(_r12, { () -> Any? in let _r13: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r13, "spacing", 24); _ = ssWidgetProp(_r13, "padding", "20,24"); _ = ssWidgetAdd(_r13, { () -> Any? in let _r14: Any? = TalkDSLWidget("Card"); _ = ssWidgetProp(_r14, "padding", 16); _ = ssWidgetProp(_r14, "margin", 8); _ = ssWidgetProp(_r14, "cornerRadius", 32); _ = ssWidgetProp(_r14, "width", 160); _ = ssWidgetProp(_r14, "height", 160); _ = ssWidgetProp(_r14, "alignment", TalkDSLSymbol("center")); _ = ssWidgetProp(_r14, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); _ = ssWidgetProp(_r14, "borderThickness", 0); return _r14 }()); _ = ssWidgetAdd(_r13, { () -> Any? in let _r15: Any? = TalkDSLWidget("Card"); _ = ssWidgetProp(_r15, "padding", 20); _ = ssWidgetProp(_r15, "margin", 8); _ = ssWidgetProp(_r15, "cornerRadius", 24); _ = ssWidgetProp(_r15, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); _ = ssWidgetProp(_r15, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); _ = ssWidgetProp(_r15, "borderThickness", 1); _ = ssWidgetAdd(_r15, { () -> Any? in let _r16: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r16, "spacing", 8); _ = ssWidgetAdd(_r16, { () -> Any? in let _r17: Any? = TalkDSLWidget("DockPanel"); _ = ssWidgetProp(_r17, "equalChildren", true); _ = ssWidgetProp(_r17, "spacing", 16); _ = ssWidgetAdd(_r17, { () -> Any? in let _r18: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r18, "spacing", 6); _ = ssWidgetAdd(_r18, { () -> Any? in let _r19: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r19, "text", "RGB"); _ = ssWidgetProp(_r19, "margin", "0,4"); _ = ssWidgetProp(_r19, "fontSize", 12); _ = ssWidgetProp(_r19, "fontFamily", "InterSemiBold"); _ = ssWidgetProp(_r19, "characterSpacing", 1.2); _ = ssWidgetProp(_r19, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); return _r19 }()); _ = ssWidgetAdd(_r18, { () -> Any? in let _r20: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r20, "text", ssConcat("R = ", ssAsString(ssAt(model, TalkDSLSymbol("red"))))); _ = ssWidgetProp(_r20, "margin", "0,4"); _ = ssWidgetProp(_r20, "fontSize", 16); _ = ssWidgetProp(_r20, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r20, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r20 }()); _ = ssWidgetAdd(_r18, { () -> Any? in let _r21: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r21, "text", ssConcat("G = ", ssAsString(ssAt(model, TalkDSLSymbol("green"))))); _ = ssWidgetProp(_r21, "margin", "0,4"); _ = ssWidgetProp(_r21, "fontSize", 16); _ = ssWidgetProp(_r21, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r21, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r21 }()); _ = ssWidgetAdd(_r18, { () -> Any? in let _r22: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r22, "text", ssConcat("B = ", ssAsString(ssAt(model, TalkDSLSymbol("blue"))))); _ = ssWidgetProp(_r22, "margin", "0,4"); _ = ssWidgetProp(_r22, "fontSize", 16); _ = ssWidgetProp(_r22, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r22, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r22 }()); return _r18 }()); _ = ssWidgetAdd(_r17, { () -> Any? in let _r23: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r23, "spacing", 6); _ = ssWidgetAdd(_r23, { () -> Any? in let _r24: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r24, "text", "HSL"); _ = ssWidgetProp(_r24, "margin", "0,4"); _ = ssWidgetProp(_r24, "fontSize", 12); _ = ssWidgetProp(_r24, "fontFamily", "InterSemiBold"); _ = ssWidgetProp(_r24, "characterSpacing", 1.2); _ = ssWidgetProp(_r24, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); return _r24 }()); _ = ssWidgetAdd(_r23, { () -> Any? in let _r25: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r25, "text", ssConcat("Hue = ", ssAsString(ssAt(model, TalkDSLSymbol("hue"))))); _ = ssWidgetProp(_r25, "margin", "0,4"); _ = ssWidgetProp(_r25, "fontSize", 16); _ = ssWidgetProp(_r25, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r25, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r25 }()); _ = ssWidgetAdd(_r23, { () -> Any? in let _r26: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r26, "text", ssConcat("Saturation = ", ssAsString(ssAt(model, TalkDSLSymbol("saturation"))))); _ = ssWidgetProp(_r26, "margin", "0,4"); _ = ssWidgetProp(_r26, "fontSize", 16); _ = ssWidgetProp(_r26, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r26, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r26 }()); _ = ssWidgetAdd(_r23, { () -> Any? in let _r27: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r27, "text", ssConcat("Luminosity = ", ssAsString(ssAt(model, TalkDSLSymbol("luminosity"))))); _ = ssWidgetProp(_r27, "margin", "0,4"); _ = ssWidgetProp(_r27, "fontSize", 16); _ = ssWidgetProp(_r27, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r27, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r27 }()); return _r23 }()); return _r17 }()); return _r16 }()); return _r15 }()); _ = ssWidgetAdd(_r13, { () -> Any? in let _r28: Any? = TalkDSLWidget("Button"); _ = ssWidgetProp(_r28, "text", "Choose a color"); _ = ssWidgetProp(_r28, "padding", "20,12"); _ = ssWidgetProp(_r28, "cornerRadius", 14); _ = ssWidgetProp(_r28, "backgroundColor", "{AppThemeBinding Light=#ECE7FF, Dark=#2D2363}"); _ = ssWidgetProp(_r28, "fontSize", 16); _ = ssWidgetProp(_r28, "fontFamily", "InterSemiBold"); _ = ssWidgetProp(_r28, "foregroundColor", "{AppThemeBinding Light=#2A1077, Dark=#E5DEFF}"); _ = ssWidgetProp(_r28, "alignment", TalkDSLSymbol("stretch")); _ = ssWidgetProp(_r28, "minimumWidth", 48); _ = ssWidgetProp(_r28, "onTap", { () -> Any? in return ssCallBlock(dispatch, TalkDSLSymbol("showFlyoutClicked")) }); return _r28 }()); return _r13 }()); return _r12 }()); return _r9 }()); return _r1 }()
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 1743)
+    #sourceLocation(file: "ControlGallery.st", line: 1755)
     open func itemRows(_ items: Any?, dispatch: Any?) -> Any? {
         // Smalltalk: itemRows:dispatch:
         return ssInject(items, { () -> Any? in let _r1: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r1, "spacing", 0); return _r1 }(), { (col: Any?, item: Any?) -> Any? in return ssWidgetAdd(col, self.itemRow(item, dispatch: dispatch)) })
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 1750)
+    #sourceLocation(file: "ControlGallery.st", line: 1762)
     open func itemRow(_ item: Any?, dispatch: Any?) -> Any? {
         // Smalltalk: itemRow:dispatch:
         return { () -> Any? in let _r1: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r1, "spacing", 8); _ = ssWidgetProp(_r1, "padding", "8,10"); _ = ssWidgetAdd(_r1, { () -> Any? in let _r2: Any? = TalkDSLWidget("DockPanel"); _ = ssWidgetProp(_r2, "spacing", 12); _ = ssWidgetAdd(_r2, { () -> Any? in let _r3: Any? = TalkDSLWidget("Card"); _ = ssWidgetProp(_r3, "dock", TalkDSLSymbol("left")); _ = ssWidgetProp(_r3, "cornerRadius", 8); _ = ssWidgetProp(_r3, "width", 24); _ = ssWidgetProp(_r3, "height", 24); _ = ssWidgetProp(_r3, "borderColor", "{AppThemeBinding Light={StaticResource OutlineStrongLight}, Dark={StaticResource OutlineStrongDark}}"); _ = ssWidgetProp(_r3, "padding", 0); return _r3 }()); _ = ssWidgetAdd(_r2, { () -> Any? in let _r4: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r4, "text", ssAsString(ssAt(item, TalkDSLSymbol("name")))); _ = ssWidgetProp(_r4, "verticalAlignment", TalkDSLSymbol("center")); _ = ssWidgetProp(_r4, "color", "#17151F"); return _r4 }()); return _r2 }()); return _r1 }()
@@ -2959,16 +3100,16 @@ open class MigratedFlyoutApp: TalkDSLMVUApp {
 }
 #sourceLocation()
 
-#sourceLocation(file: "ControlGallery.st", line: 1770)
+#sourceLocation(file: "ControlGallery.st", line: 1782)
 open class GraphicsViewDemoPageApp: TalkDSLMVUApp {
 
-    #sourceLocation(file: "ControlGallery.st", line: 1774)
+    #sourceLocation(file: "ControlGallery.st", line: 1786)
     open override func initModel() -> Any? {
         // Smalltalk: init
         return ssDict([(TalkDSLSymbol("isDarkTheme"), false), (TalkDSLSymbol("status"), "Light theme")])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 1782)
+    #sourceLocation(file: "ControlGallery.st", line: 1794)
     open override func update(_ msg: Any?, model: Any?) -> Any? {
         // Smalltalk: update:model:
         var rawType: Any? = nil
@@ -2978,24 +3119,24 @@ open class GraphicsViewDemoPageApp: TalkDSLMVUApp {
         return ssMatch(msgType, [(TalkDSLSymbol("switch_Toggled"), { () -> Any? in var next: Any? = nil; var dark: Any? = nil; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); return ssAtPutImmutable(next, TalkDSLSymbol("status"), (ssBool(dark) ? ssCallBlock({ () -> Any? in return "Dark theme" }) : ssCallBlock({ () -> Any? in return "Light theme" }))) }), (TalkDSLSymbol("_"), { () -> Any? in return model })])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 1798)
+    #sourceLocation(file: "ControlGallery.st", line: 1810)
     open override func view(_ model: Any?, dispatch: Any?) -> Any? {
         // Smalltalk: view:dispatch:
-        return { () -> Any? in let _r1: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("graphicsViewDemo")); _ = ssWidgetProp(_r1, "spacing", 16); _ = ssWidgetProp(_r1, "padding", "20,8,20,24"); _ = ssWidgetProp(_r1, "userAppTheme", (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true)) ? ssCallBlock({ () -> Any? in return TalkDSLSymbol("dark") }) : ssCallBlock({ () -> Any? in return TalkDSLSymbol("light") }))); _ = ssWidgetAdd(_r1, { () -> Any? in let _r2: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r2, "spacing", 6); _ = ssWidgetAdd(_r2, { () -> Any? in let _r3: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r3, "text", "SHAPES & GRAPHICS"); _ = ssWidgetProp(_r3, "margin", "0,4"); _ = ssWidgetProp(_r3, "fontSize", 12); _ = ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); _ = ssWidgetProp(_r3, "characterSpacing", 1.2); _ = ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); return _r3 }()); _ = ssWidgetAdd(_r2, { () -> Any? in let _r4: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r4, "text", "GraphicsView"); _ = ssWidgetProp(_r4, "margin", "0,4"); _ = ssWidgetProp(_r4, "fontSize", 28); _ = ssWidgetProp(_r4, "fontFamily", "InterBold"); _ = ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r4 }()); _ = ssWidgetAdd(_r2, { () -> Any? in let _r5: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r5, "text", "Draw 2D graphics on a canvas. This clock is drawn by an IDrawable."); _ = ssWidgetProp(_r5, "margin", "0,4"); _ = ssWidgetProp(_r5, "fontSize", 16); _ = ssWidgetProp(_r5, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r5 }()); return _r2 }()); _ = ssWidgetAdd(_r1, { () -> Any? in let _r6: Any? = TalkDSLWidget("Card"); _ = ssWidgetProp(_r6, "padding", 20); _ = ssWidgetProp(_r6, "margin", 8); _ = ssWidgetProp(_r6, "cornerRadius", 24); _ = ssWidgetProp(_r6, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); _ = ssWidgetProp(_r6, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); _ = ssWidgetProp(_r6, "borderThickness", 1); _ = ssWidgetAdd(_r6, { () -> Any? in let _r7: Any? = TalkDSLWidget("Card"); _ = ssWidgetProp(_r7, "width", 200); _ = ssWidgetProp(_r7, "height", 200); _ = ssWidgetProp(_r7, "cornerRadius", 100); _ = ssWidgetProp(_r7, "padding", 0); _ = ssWidgetProp(_r7, "borderThickness", 8); _ = ssWidgetProp(_r7, "borderColor", "#512BD4"); _ = ssWidgetProp(_r7, "backgroundColor", "#ECE7FF"); _ = ssWidgetProp(_r7, "alignment", TalkDSLSymbol("center")); _ = ssWidgetAdd(_r7, { () -> Any? in let _r8: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r8, "text", "12:00"); _ = ssWidgetProp(_r8, "fontSize", 28); _ = ssWidgetProp(_r8, "fontFamily", "InterBold"); _ = ssWidgetProp(_r8, "color", "#512BD4"); _ = ssWidgetProp(_r8, "alignment", TalkDSLSymbol("center")); _ = ssWidgetProp(_r8, "verticalAlignment", TalkDSLSymbol("center")); return _r8 }()); return _r7 }()); return _r6 }()); return _r1 }()
+        return { () -> Any? in let _r1: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("graphicsViewDemo")); _ = ssWidgetProp(_r1, "spacing", 16); _ = ssWidgetProp(_r1, "padding", "20,8,20,24"); _ = ssWidgetProp(_r1, "userAppTheme", (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true)) ? ssCallBlock({ () -> Any? in return TalkDSLSymbol("dark") }) : ssCallBlock({ () -> Any? in return TalkDSLSymbol("light") }))); _ = ssWidgetAdd(_r1, { () -> Any? in let _r2: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r2, "spacing", 6); _ = ssWidgetAdd(_r2, { () -> Any? in let _r3: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r3, "text", "SHAPES & GRAPHICS"); _ = ssWidgetProp(_r3, "margin", "0,4"); _ = ssWidgetProp(_r3, "fontSize", 12); _ = ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); _ = ssWidgetProp(_r3, "characterSpacing", 1.2); _ = ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); return _r3 }()); _ = ssWidgetAdd(_r2, { () -> Any? in let _r4: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r4, "text", "GraphicsView"); _ = ssWidgetProp(_r4, "margin", "0,4"); _ = ssWidgetProp(_r4, "fontSize", 28); _ = ssWidgetProp(_r4, "fontFamily", "InterBold"); _ = ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); return _r4 }()); _ = ssWidgetAdd(_r2, { () -> Any? in let _r5: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r5, "text", "Draw 2D graphics on a canvas. This clock is drawn by an IDrawable."); _ = ssWidgetProp(_r5, "margin", "0,4"); _ = ssWidgetProp(_r5, "fontSize", 16); _ = ssWidgetProp(_r5, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r5 }()); return _r2 }()); _ = ssWidgetAdd(_r1, { () -> Any? in let _r6: Any? = TalkDSLWidget("Card"); _ = ssWidgetProp(_r6, "padding", 20); _ = ssWidgetProp(_r6, "cornerRadius", 24); _ = ssWidgetProp(_r6, "minHeight", 180); _ = ssWidgetProp(_r6, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); _ = ssWidgetProp(_r6, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); _ = ssWidgetProp(_r6, "borderThickness", 1); _ = ssWidgetAdd(_r6, { () -> Any? in let _r7: Any? = TalkDSLWidget("GraphicsView"); _ = ssWidgetProp(_r7, "width", 300); _ = ssWidgetProp(_r7, "height", 300); _ = ssWidgetProp(_r7, "drawable", TalkDSLSymbol("clock")); _ = ssWidgetProp(_r7, "alignment", TalkDSLSymbol("center")); _ = ssWidgetProp(_r7, "verticalAlignment", TalkDSLSymbol("center")); return _r7 }()); return _r6 }()); return _r1 }()
     }
 }
 #sourceLocation()
 
-#sourceLocation(file: "ControlGallery.st", line: 1852)
+#sourceLocation(file: "ControlGallery.st", line: 1863)
 open class GridDemoPageApp: TalkDSLMVUApp {
 
-    #sourceLocation(file: "ControlGallery.st", line: 1856)
+    #sourceLocation(file: "ControlGallery.st", line: 1867)
     open override func initModel() -> Any? {
         // Smalltalk: init
         return ssDict([(TalkDSLSymbol("isDarkTheme"), false), (TalkDSLSymbol("status"), "Light theme")])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 1864)
+    #sourceLocation(file: "ControlGallery.st", line: 1875)
     open override func update(_ msg: Any?, model: Any?) -> Any? {
         // Smalltalk: update:model:
         var rawType: Any? = nil
@@ -3005,7 +3146,7 @@ open class GridDemoPageApp: TalkDSLMVUApp {
         return ssMatch(msgType, [(TalkDSLSymbol("switch_Toggled"), { () -> Any? in var next: Any? = nil; var dark: Any? = nil; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); return ssAtPutImmutable(next, TalkDSLSymbol("status"), (ssBool(dark) ? ssCallBlock({ () -> Any? in return "Dark theme" }) : ssCallBlock({ () -> Any? in return "Light theme" }))) }), (TalkDSLSymbol("_"), { () -> Any? in return model })])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 1880)
+    #sourceLocation(file: "ControlGallery.st", line: 1891)
     open override func view(_ model: Any?, dispatch: Any?) -> Any? {
         // Smalltalk: view:dispatch:
         return { () -> Any? in let _r1: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("gridDemo")); _ = ssWidgetProp(_r1, "equalChildren", true); _ = ssWidgetProp(_r1, "spacing", 16); _ = ssWidgetProp(_r1, "padding", "20,8,20,24"); _ = ssWidgetProp(_r1, "userAppTheme", (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true)) ? ssCallBlock({ () -> Any? in return TalkDSLSymbol("dark") }) : ssCallBlock({ () -> Any? in return TalkDSLSymbol("light") }))); _ = ssWidgetAdd(_r1, { () -> Any? in let _r2: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r2, "spacing", 6); _ = ssWidgetProp(_r2, "rowWeight", 0); _ = ssWidgetAdd(_r2, { () -> Any? in let _r3: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r3, "text", "LAYOUTS"); _ = ssWidgetProp(_r3, "margin", "0,4"); _ = ssWidgetProp(_r3, "fontSize", 12); _ = ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); _ = ssWidgetProp(_r3, "characterSpacing", 1.2); _ = ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); return _r3 }()); _ = ssWidgetAdd(_r2, { () -> Any? in let _r4: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r4, "text", "Grid"); _ = ssWidgetProp(_r4, "margin", "0,4"); _ = ssWidgetProp(_r4, "fontSize", 28); _ = ssWidgetProp(_r4, "fontFamily", "InterBold"); _ = ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); return _r4 }()); _ = ssWidgetAdd(_r2, { () -> Any? in let _r5: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r5, "text", "Arrange children in rows and columns with auto, star, and fixed sizes."); _ = ssWidgetProp(_r5, "margin", "0,4"); _ = ssWidgetProp(_r5, "fontSize", 16); _ = ssWidgetProp(_r5, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r5 }()); return _r2 }()); _ = ssWidgetAdd(_r1, { () -> Any? in let _r6: Any? = TalkDSLWidget("Card"); _ = ssWidgetProp(_r6, "padding", 12); _ = ssWidgetProp(_r6, "cornerRadius", 24); _ = ssWidgetProp(_r6, "minHeight", 180); _ = ssWidgetProp(_r6, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); _ = ssWidgetProp(_r6, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); _ = ssWidgetProp(_r6, "borderThickness", 1); _ = ssWidgetProp(_r6, "rowWeight", 1); _ = ssWidgetAdd(_r6, { () -> Any? in let _r7: Any? = TalkDSLWidget("Grid"); _ = ssWidgetProp(_r7, "columns", 3); _ = ssWidgetProp(_r7, "rows", 3); _ = ssWidgetProp(_r7, "columnWidths", "auto,*,100"); _ = ssWidgetProp(_r7, "rowHeights", "auto,*,100"); _ = ssWidgetProp(_r7, "spacing", 8); _ = ssWidgetAdd(_r7, { () -> Any? in let _r8: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r8, "text", "Autosized cell"); _ = ssWidgetProp(_r8, "padding", 8); _ = ssWidgetProp(_r8, "backgroundColor", "#1D4ED8"); _ = ssWidgetProp(_r8, "fontSize", 16); _ = ssWidgetProp(_r8, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r8, "color", "#FFFFFF"); _ = ssWidgetProp(_r8, "row", 0); _ = ssWidgetProp(_r8, "column", 0); return _r8 }()); _ = ssWidgetAdd(_r7, { () -> Any? in let _r9: Any? = TalkDSLWidget("Spacer"); _ = ssWidgetProp(_r9, "height", 0); _ = ssWidgetProp(_r9, "minLength", 0); _ = ssWidgetProp(_r9, "row", 0); _ = ssWidgetProp(_r9, "column", 1); return _r9 }()); _ = ssWidgetAdd(_r7, { () -> Any? in let _r10: Any? = TalkDSLWidget("Card"); _ = ssWidgetProp(_r10, "backgroundColor", "#7C5CFF"); _ = ssWidgetProp(_r10, "borderThickness", 0); _ = ssWidgetProp(_r10, "padding", 0); _ = ssWidgetProp(_r10, "cornerRadius", 0); _ = ssWidgetProp(_r10, "row", 1); _ = ssWidgetProp(_r10, "column", 0); return _r10 }()); _ = ssWidgetAdd(_r7, { () -> Any? in let _r11: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r11, "text", "Leftover space"); _ = ssWidgetProp(_r11, "backgroundColor", "#5B21B6"); _ = ssWidgetProp(_r11, "alignment", TalkDSLSymbol("center")); _ = ssWidgetProp(_r11, "verticalAlignment", TalkDSLSymbol("center")); _ = ssWidgetProp(_r11, "fontSize", 16); _ = ssWidgetProp(_r11, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r11, "color", "#FFFFFF"); _ = ssWidgetProp(_r11, "row", 1); _ = ssWidgetProp(_r11, "column", 1); return _r11 }()); _ = ssWidgetAdd(_r7, { () -> Any? in let _r12: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r12, "text", "Span two rows (or more if you want)"); _ = ssWidgetProp(_r12, "padding", 8); _ = ssWidgetProp(_r12, "backgroundColor", "#0F766E"); _ = ssWidgetProp(_r12, "alignment", TalkDSLSymbol("center")); _ = ssWidgetProp(_r12, "verticalAlignment", TalkDSLSymbol("center")); _ = ssWidgetProp(_r12, "fontSize", 16); _ = ssWidgetProp(_r12, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r12, "color", "#FFFFFF"); _ = ssWidgetProp(_r12, "row", 0); _ = ssWidgetProp(_r12, "column", 2); _ = ssWidgetProp(_r12, "rowSpan", 2); return _r12 }()); _ = ssWidgetAdd(_r7, { () -> Any? in let _r13: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r13, "text", "Span 2 columns"); _ = ssWidgetProp(_r13, "backgroundColor", "#BE123C"); _ = ssWidgetProp(_r13, "alignment", TalkDSLSymbol("center")); _ = ssWidgetProp(_r13, "verticalAlignment", TalkDSLSymbol("center")); _ = ssWidgetProp(_r13, "fontSize", 16); _ = ssWidgetProp(_r13, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r13, "color", "#FFFFFF"); _ = ssWidgetProp(_r13, "row", 2); _ = ssWidgetProp(_r13, "column", 0); _ = ssWidgetProp(_r13, "columnSpan", 2); return _r13 }()); _ = ssWidgetAdd(_r7, { () -> Any? in let _r14: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r14, "text", "Fixed 100x100"); _ = ssWidgetProp(_r14, "backgroundColor", "#BE185D"); _ = ssWidgetProp(_r14, "alignment", TalkDSLSymbol("center")); _ = ssWidgetProp(_r14, "verticalAlignment", TalkDSLSymbol("center")); _ = ssWidgetProp(_r14, "fontSize", 16); _ = ssWidgetProp(_r14, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r14, "color", "#FFFFFF"); _ = ssWidgetProp(_r14, "row", 2); _ = ssWidgetProp(_r14, "column", 2); return _r14 }()); return _r7 }()); return _r6 }()); return _r1 }()
@@ -3013,16 +3154,16 @@ open class GridDemoPageApp: TalkDSLMVUApp {
 }
 #sourceLocation()
 
-#sourceLocation(file: "ControlGallery.st", line: 2006)
+#sourceLocation(file: "ControlGallery.st", line: 2017)
 open class HorizontalStackLayoutDemoPageApp: TalkDSLMVUApp {
 
-    #sourceLocation(file: "ControlGallery.st", line: 2010)
+    #sourceLocation(file: "ControlGallery.st", line: 2021)
     open override func initModel() -> Any? {
         // Smalltalk: init
         return ssDict([(TalkDSLSymbol("isDarkTheme"), false), (TalkDSLSymbol("status"), "Light theme")])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 2018)
+    #sourceLocation(file: "ControlGallery.st", line: 2029)
     open override func update(_ msg: Any?, model: Any?) -> Any? {
         // Smalltalk: update:model:
         var rawType: Any? = nil
@@ -3032,7 +3173,7 @@ open class HorizontalStackLayoutDemoPageApp: TalkDSLMVUApp {
         return ssMatch(msgType, [(TalkDSLSymbol("switch_Toggled"), { () -> Any? in var next: Any? = nil; var dark: Any? = nil; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); return ssAtPutImmutable(next, TalkDSLSymbol("status"), (ssBool(dark) ? ssCallBlock({ () -> Any? in return "Dark theme" }) : ssCallBlock({ () -> Any? in return "Light theme" }))) }), (TalkDSLSymbol("_"), { () -> Any? in return model })])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 2034)
+    #sourceLocation(file: "ControlGallery.st", line: 2045)
     open override func view(_ model: Any?, dispatch: Any?) -> Any? {
         // Smalltalk: view:dispatch:
         return { () -> Any? in let _r1: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("horizontalStackLayoutDemo")); _ = ssWidgetProp(_r1, "spacing", 16); _ = ssWidgetProp(_r1, "padding", "20,8,20,24"); _ = ssWidgetProp(_r1, "userAppTheme", (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true)) ? ssCallBlock({ () -> Any? in return TalkDSLSymbol("dark") }) : ssCallBlock({ () -> Any? in return TalkDSLSymbol("light") }))); _ = ssWidgetAdd(_r1, { () -> Any? in let _r2: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r2, "spacing", 6); _ = ssWidgetAdd(_r2, { () -> Any? in let _r3: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r3, "text", "LAYOUTS"); _ = ssWidgetProp(_r3, "margin", "0,4"); _ = ssWidgetProp(_r3, "fontSize", 12); _ = ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); _ = ssWidgetProp(_r3, "characterSpacing", 1.2); _ = ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); return _r3 }()); _ = ssWidgetAdd(_r2, { () -> Any? in let _r4: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r4, "text", "HorizontalStackLayout"); _ = ssWidgetProp(_r4, "margin", "0,4"); _ = ssWidgetProp(_r4, "fontSize", 28); _ = ssWidgetProp(_r4, "fontFamily", "InterBold"); _ = ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r4 }()); _ = ssWidgetAdd(_r2, { () -> Any? in let _r5: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r5, "text", "Arrange children in a single horizontal row."); _ = ssWidgetProp(_r5, "margin", "0,4"); _ = ssWidgetProp(_r5, "fontSize", 16); _ = ssWidgetProp(_r5, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r5 }()); return _r2 }()); _ = ssWidgetAdd(_r1, { () -> Any? in let _r6: Any? = TalkDSLWidget("Card"); _ = ssWidgetProp(_r6, "padding", 20); _ = ssWidgetProp(_r6, "margin", 8); _ = ssWidgetProp(_r6, "cornerRadius", 24); _ = ssWidgetProp(_r6, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); _ = ssWidgetProp(_r6, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); _ = ssWidgetProp(_r6, "borderThickness", 1); _ = ssWidgetAdd(_r6, { () -> Any? in let _r7: Any? = TalkDSLWidget("HorizontalStack"); _ = ssWidgetProp(_r7, "spacing", 10); _ = ssWidgetProp(_r7, "alignment", TalkDSLSymbol("center")); _ = ssWidgetProp(_r7, "verticalAlignment", TalkDSLSymbol("center")); _ = ssWidgetAdd(_r7, { () -> Any? in let _r8: Any? = TalkDSLWidget("Card"); _ = ssWidgetProp(_r8, "width", 30); _ = ssWidgetProp(_r8, "height", 30); _ = ssWidgetProp(_r8, "cornerRadius", 4); _ = ssWidgetProp(_r8, "padding", 0); _ = ssWidgetProp(_r8, "borderThickness", 0); _ = ssWidgetProp(_r8, "backgroundColor", "#F43F5E"); return _r8 }()); _ = ssWidgetAdd(_r7, { () -> Any? in let _r9: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r9, "text", "Red"); _ = ssWidgetProp(_r9, "margin", "0,4"); _ = ssWidgetProp(_r9, "verticalAlignment", TalkDSLSymbol("center")); _ = ssWidgetProp(_r9, "fontSize", 20); _ = ssWidgetProp(_r9, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r9, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r9 }()); _ = ssWidgetAdd(_r7, { () -> Any? in let _r10: Any? = TalkDSLWidget("Card"); _ = ssWidgetProp(_r10, "width", 30); _ = ssWidgetProp(_r10, "height", 30); _ = ssWidgetProp(_r10, "cornerRadius", 4); _ = ssWidgetProp(_r10, "padding", 0); _ = ssWidgetProp(_r10, "borderThickness", 0); _ = ssWidgetProp(_r10, "backgroundColor", "#16A34A"); return _r10 }()); _ = ssWidgetAdd(_r7, { () -> Any? in let _r11: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r11, "text", "Green"); _ = ssWidgetProp(_r11, "margin", "0,4"); _ = ssWidgetProp(_r11, "verticalAlignment", TalkDSLSymbol("center")); _ = ssWidgetProp(_r11, "fontSize", 20); _ = ssWidgetProp(_r11, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r11, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r11 }()); _ = ssWidgetAdd(_r7, { () -> Any? in let _r12: Any? = TalkDSLWidget("Card"); _ = ssWidgetProp(_r12, "width", 30); _ = ssWidgetProp(_r12, "height", 30); _ = ssWidgetProp(_r12, "cornerRadius", 4); _ = ssWidgetProp(_r12, "padding", 0); _ = ssWidgetProp(_r12, "borderThickness", 0); _ = ssWidgetProp(_r12, "backgroundColor", "#3B82F6"); return _r12 }()); _ = ssWidgetAdd(_r7, { () -> Any? in let _r13: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r13, "text", "Blue"); _ = ssWidgetProp(_r13, "margin", "0,4"); _ = ssWidgetProp(_r13, "verticalAlignment", TalkDSLSymbol("center")); _ = ssWidgetProp(_r13, "fontSize", 20); _ = ssWidgetProp(_r13, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r13, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r13 }()); return _r7 }()); return _r6 }()); return _r1 }()
@@ -3040,16 +3181,16 @@ open class HorizontalStackLayoutDemoPageApp: TalkDSLMVUApp {
 }
 #sourceLocation()
 
-#sourceLocation(file: "ControlGallery.st", line: 2110)
+#sourceLocation(file: "ControlGallery.st", line: 2121)
 open class ImageButtonDemoPageApp: TalkDSLMVUApp {
 
-    #sourceLocation(file: "ControlGallery.st", line: 2114)
+    #sourceLocation(file: "ControlGallery.st", line: 2125)
     open override func initModel() -> Any? {
         // Smalltalk: init
         return ssDict([(TalkDSLSymbol("isDarkTheme"), false), (TalkDSLSymbol("status"), "Light theme"), (TalkDSLSymbol("imageButtonClickCount"), 0), (TalkDSLSymbol("imageButtonClickStatus"), "0 ImageButton clicks")])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 2124)
+    #sourceLocation(file: "ControlGallery.st", line: 2135)
     open override func update(_ msg: Any?, model: Any?) -> Any? {
         // Smalltalk: update:model:
         var rawType: Any? = nil
@@ -3059,7 +3200,7 @@ open class ImageButtonDemoPageApp: TalkDSLMVUApp {
         return ssMatch(msgType, [(TalkDSLSymbol("imageButtonClicked"), { () -> Any? in var next: Any? = nil; var count: Any? = nil; var status: Any? = nil; count = ssAt(model, TalkDSLSymbol("imageButtonClickCount")); _ = (ssBool(ssEq(count, nil)) ? ssCallBlock({ () -> Any? in count = 0; return count }) : nil); count = ssAdd(ssInt(count), 1); status = ssConcat(ssAsString(count), ssConcat(" ImageButton click", (ssBool(ssEq(count, 1)) ? ssCallBlock({ () -> Any? in return "" }) : ssCallBlock({ () -> Any? in return "s" })))); next = ssAtPutImmutable(model, TalkDSLSymbol("imageButtonClickCount"), count); return ssAtPutImmutable(next, TalkDSLSymbol("imageButtonClickStatus"), status) }), (TalkDSLSymbol("switch_Toggled"), { () -> Any? in var next: Any? = nil; var dark: Any? = nil; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); return ssAtPutImmutable(next, TalkDSLSymbol("status"), (ssBool(dark) ? ssCallBlock({ () -> Any? in return "Dark theme" }) : ssCallBlock({ () -> Any? in return "Light theme" }))) }), (TalkDSLSymbol("_"), { () -> Any? in return model })])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 2149)
+    #sourceLocation(file: "ControlGallery.st", line: 2160)
     open override func view(_ model: Any?, dispatch: Any?) -> Any? {
         // Smalltalk: view:dispatch:
         var clickText: Any? = nil
@@ -3072,16 +3213,16 @@ open class ImageButtonDemoPageApp: TalkDSLMVUApp {
 }
 #sourceLocation()
 
-#sourceLocation(file: "ControlGallery.st", line: 2199)
+#sourceLocation(file: "ControlGallery.st", line: 2210)
 open class ImageDemoPageApp: TalkDSLMVUApp {
 
-    #sourceLocation(file: "ControlGallery.st", line: 2203)
+    #sourceLocation(file: "ControlGallery.st", line: 2214)
     open override func initModel() -> Any? {
         // Smalltalk: init
         return ssDict([(TalkDSLSymbol("isDarkTheme"), false), (TalkDSLSymbol("status"), "Light theme")])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 2211)
+    #sourceLocation(file: "ControlGallery.st", line: 2222)
     open override func update(_ msg: Any?, model: Any?) -> Any? {
         // Smalltalk: update:model:
         var rawType: Any? = nil
@@ -3091,7 +3232,7 @@ open class ImageDemoPageApp: TalkDSLMVUApp {
         return ssMatch(msgType, [(TalkDSLSymbol("switch_Toggled"), { () -> Any? in var next: Any? = nil; var dark: Any? = nil; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); return ssAtPutImmutable(next, TalkDSLSymbol("status"), (ssBool(dark) ? ssCallBlock({ () -> Any? in return "Dark theme" }) : ssCallBlock({ () -> Any? in return "Light theme" }))) }), (TalkDSLSymbol("_"), { () -> Any? in return model })])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 2227)
+    #sourceLocation(file: "ControlGallery.st", line: 2238)
     open override func view(_ model: Any?, dispatch: Any?) -> Any? {
         // Smalltalk: view:dispatch:
         return { () -> Any? in let _r1: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("imageDemo")); _ = ssWidgetProp(_r1, "spacing", 16); _ = ssWidgetProp(_r1, "padding", "20,8,20,24"); _ = ssWidgetProp(_r1, "userAppTheme", (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true)) ? ssCallBlock({ () -> Any? in return TalkDSLSymbol("dark") }) : ssCallBlock({ () -> Any? in return TalkDSLSymbol("light") }))); _ = ssWidgetAdd(_r1, { () -> Any? in let _r2: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r2, "spacing", 6); _ = ssWidgetAdd(_r2, { () -> Any? in let _r3: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r3, "text", "DISPLAY"); _ = ssWidgetProp(_r3, "margin", "0,4"); _ = ssWidgetProp(_r3, "fontSize", 12); _ = ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); _ = ssWidgetProp(_r3, "characterSpacing", 1.2); _ = ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); return _r3 }()); _ = ssWidgetAdd(_r2, { () -> Any? in let _r4: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r4, "text", "Image"); _ = ssWidgetProp(_r4, "margin", "0,4"); _ = ssWidgetProp(_r4, "fontSize", 28); _ = ssWidgetProp(_r4, "fontFamily", "InterBold"); _ = ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); return _r4 }()); _ = ssWidgetAdd(_r2, { () -> Any? in let _r5: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r5, "text", "Display an image from a file, a URI, a stream, or an embedded resource."); _ = ssWidgetProp(_r5, "margin", "0,4"); _ = ssWidgetProp(_r5, "fontSize", 16); _ = ssWidgetProp(_r5, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r5 }()); return _r2 }()); _ = ssWidgetAdd(_r1, { () -> Any? in let _r6: Any? = TalkDSLWidget("Card"); _ = ssWidgetProp(_r6, "padding", 0); _ = ssWidgetProp(_r6, "margin", 8); _ = ssWidgetProp(_r6, "cornerRadius", 24); _ = ssWidgetProp(_r6, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); _ = ssWidgetProp(_r6, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); _ = ssWidgetProp(_r6, "borderThickness", 1); _ = ssWidgetAdd(_r6, { () -> Any? in let _r7: Any? = TalkDSLWidget("Image"); _ = ssWidgetProp(_r7, "source", "https://aka.ms/campus.jpg"); _ = ssWidgetProp(_r7, "height", 260); _ = ssWidgetProp(_r7, "aspect", TalkDSLSymbol("fill")); return _r7 }()); return _r6 }()); return _r1 }()
@@ -3099,16 +3240,16 @@ open class ImageDemoPageApp: TalkDSLMVUApp {
 }
 #sourceLocation()
 
-#sourceLocation(file: "ControlGallery.st", line: 2276)
+#sourceLocation(file: "ControlGallery.st", line: 2287)
 open class IndicatorViewDemoPageApp: TalkDSLMVUApp {
 
-    #sourceLocation(file: "ControlGallery.st", line: 2280)
+    #sourceLocation(file: "ControlGallery.st", line: 2291)
     open override func initModel() -> Any? {
         // Smalltalk: init
         return ssDict([(TalkDSLSymbol("animals"), ssMauiAnimals()), (TalkDSLSymbol("selectedItem"), ""), (TalkDSLSymbol("indicatorIndex"), 0), (TalkDSLSymbol("status"), "Light theme"), (TalkDSLSymbol("isDarkTheme"), false)])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 2291)
+    #sourceLocation(file: "ControlGallery.st", line: 2302)
     open override func update(_ msg: Any?, model: Any?) -> Any? {
         // Smalltalk: update:model:
         var rawType: Any? = nil
@@ -3118,13 +3259,13 @@ open class IndicatorViewDemoPageApp: TalkDSLMVUApp {
         return ssMatch(msgType, [(TalkDSLSymbol("selectCarouselItem"), { () -> Any? in var name: Any? = nil; var animals: Any? = nil; var names: Any? = nil; var page: Any? = nil; var next: Any? = nil; var dot: Any? = nil; name = ssAsString(ssAt(msg, TalkDSLSymbol("value"))); animals = ssSend(ssAt(model, TalkDSLSymbol("animals")), "ifNil", { () -> Any? in return [Any?]([]) }); names = ssCollect(animals, { (a: Any?) -> Any? in return ssAsString(ssAt(a, TalkDSLSymbol("name"))) }); page = ssIndexOf(names, name); _ = (ssBool(ssLt(page, 1)) ? ssCallBlock({ () -> Any? in page = 1; return page }) : nil); page = ssSub(page, 1); dot = self.dotForPage(page, animals: animals); next = ssAtPutImmutable(model, TalkDSLSymbol("selectedItem"), name); next = ssAtPutImmutable(next, TalkDSLSymbol("indicatorIndex"), dot); return ssAtPutImmutable(next, TalkDSLSymbol("status"), ssConcat("Selected ", name)) }), (TalkDSLSymbol("selectIndicator"), { () -> Any? in var idx: Any? = nil; var animals: Any? = nil; var page: Any? = nil; var animal: Any? = nil; var next: Any? = nil; idx = ssInt(ssAt(msg, TalkDSLSymbol("value"))); animals = ssSend(ssAt(model, TalkDSLSymbol("animals")), "ifNil", { () -> Any? in return [Any?]([]) }); _ = (ssBool(ssLt(idx, 0)) ? ssCallBlock({ () -> Any? in idx = 0; return idx }) : nil); _ = (ssBool(ssEq(ssSend(ssAt(model, TalkDSLSymbol("indicatorIndex")), "ifNil", { () -> Any? in return -1 }), idx)) ? ssCallBlock({ () -> Any? in return model }) : nil); page = self.pageForDot(idx, animals: animals); _ = (ssBool(ssLt(page, 0)) ? ssCallBlock({ () -> Any? in return model }) : nil); _ = (ssBool(ssGe(page, ssSize(animals))) ? ssCallBlock({ () -> Any? in return model }) : nil); animal = ssAt(animals, ssAdd(page, 1)); next = ssAtPutImmutable(model, TalkDSLSymbol("indicatorIndex"), idx); next = ssAtPutImmutable(next, TalkDSLSymbol("selectedItem"), ssAsString(ssAt(animal, TalkDSLSymbol("name")))); return ssAtPutImmutable(next, TalkDSLSymbol("status"), ssConcat("Selected ", ssAsString(ssAt(animal, TalkDSLSymbol("name"))))) }), (TalkDSLSymbol("swipeToIndicator"), { () -> Any? in var idx: Any? = nil; idx = ssInt(ssAt(msg, TalkDSLSymbol("value"))); _ = (ssBool(ssLt(idx, 0)) ? ssCallBlock({ () -> Any? in idx = 0; return idx }) : nil); _ = (ssBool(ssEq(ssSend(ssAt(model, TalkDSLSymbol("indicatorIndex")), "ifNil", { () -> Any? in return -1 }), idx)) ? ssCallBlock({ () -> Any? in return model }) : nil); return ssWithCmd(model, TalkDSLCmd.fromSwipe(TalkDSLSymbol("indicatorCarousel"), idx)) }), (TalkDSLSymbol("switch_Toggled"), { () -> Any? in var next: Any? = nil; var dark: Any? = nil; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); return ssAtPutImmutable(next, TalkDSLSymbol("status"), (ssBool(dark) ? ssCallBlock({ () -> Any? in return "Dark theme" }) : ssCallBlock({ () -> Any? in return "Light theme" }))) }), (TalkDSLSymbol("_"), { () -> Any? in return model })])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 2344)
+    #sourceLocation(file: "ControlGallery.st", line: 2355)
     open override func view(_ model: Any?, dispatch: Any?) -> Any? {
         // Smalltalk: view:dispatch:
         return { () -> Any? in let _r1: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("indicatorViewDemo")); _ = ssWidgetProp(_r1, "spacing", 16); _ = ssWidgetProp(_r1, "padding", "20,8,20,24"); _ = ssWidgetProp(_r1, "userAppTheme", (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true)) ? ssCallBlock({ () -> Any? in return TalkDSLSymbol("dark") }) : ssCallBlock({ () -> Any? in return TalkDSLSymbol("light") }))); _ = ssWidgetAdd(_r1, { () -> Any? in let _r2: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r2, "spacing", 6); _ = ssWidgetAdd(_r2, { () -> Any? in let _r3: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r3, "text", "COLLECTIONS"); _ = ssWidgetProp(_r3, "margin", "0,4"); _ = ssWidgetProp(_r3, "fontSize", 12); _ = ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); _ = ssWidgetProp(_r3, "characterSpacing", 1.2); _ = ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); return _r3 }()); _ = ssWidgetAdd(_r2, { () -> Any? in let _r4: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r4, "text", "IndicatorView"); _ = ssWidgetProp(_r4, "margin", "0,4"); _ = ssWidgetProp(_r4, "fontSize", 28); _ = ssWidgetProp(_r4, "fontFamily", "InterBold"); _ = ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); return _r4 }()); _ = ssWidgetAdd(_r2, { () -> Any? in let _r5: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r5, "text", "Show the number of items in a CarouselView, and the current position."); _ = ssWidgetProp(_r5, "margin", "0,4"); _ = ssWidgetProp(_r5, "fontSize", 16); _ = ssWidgetProp(_r5, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r5 }()); return _r2 }()); _ = ssWidgetAdd(_r1, self.indicatorCarousel(model, dispatch: dispatch)); _ = ssWidgetAdd(_r1, self.indicatorDots(model, dispatch: dispatch)); return _r1 }()
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 2382)
+    #sourceLocation(file: "ControlGallery.st", line: 2393)
     open func visibleDotCount(_ animals: Any?) -> Any? {
         // Smalltalk: visibleDotCount:
         var count: Any? = nil
@@ -3137,7 +3278,7 @@ open class IndicatorViewDemoPageApp: TalkDSLMVUApp {
         return (ssBool(ssGt(count, max)) ? ssCallBlock({ () -> Any? in return max }) : ssCallBlock({ () -> Any? in return count }))
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 2392)
+    #sourceLocation(file: "ControlGallery.st", line: 2403)
     open func dotForPage(_ page: Any?, animals: Any?) -> Any? {
         // Smalltalk: dotForPage:animals:
         var pages: Any? = nil
@@ -3159,7 +3300,7 @@ open class IndicatorViewDemoPageApp: TalkDSLMVUApp {
         return ssInt(ssAdd(ssMul(ssDouble(page), ssDiv(ssSub(dots, 1), ssSub(pages, 1))), 0.5))
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 2405)
+    #sourceLocation(file: "ControlGallery.st", line: 2416)
     open func pageForDot(_ dot: Any?, animals: Any?) -> Any? {
         // Smalltalk: pageForDot:animals:
         var pages: Any? = nil
@@ -3181,7 +3322,7 @@ open class IndicatorViewDemoPageApp: TalkDSLMVUApp {
         return ssInt(ssAdd(ssMul(ssDouble(dot), ssDiv(ssSub(pages, 1), ssSub(dots, 1))), 0.5))
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 2418)
+    #sourceLocation(file: "ControlGallery.st", line: 2429)
     open func indicatorCarousel(_ model: Any?, dispatch: Any?) -> Any? {
         // Smalltalk: indicatorCarousel:dispatch:
         var scroll: Any? = nil
@@ -3193,7 +3334,7 @@ open class IndicatorViewDemoPageApp: TalkDSLMVUApp {
         return ssInject(animals, scroll, { (sv: Any?, item: Any?) -> Any? in return ssWidgetAdd(sv, ssSend(CarouselViewDemoPageApp(), "animalCard", item, dispatch)) })
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 2440)
+    #sourceLocation(file: "ControlGallery.st", line: 2451)
     open func indicatorDots(_ model: Any?, dispatch: Any?) -> Any? {
         // Smalltalk: indicatorDots:dispatch:
         var animals: Any? = nil
@@ -3216,16 +3357,16 @@ open class IndicatorViewDemoPageApp: TalkDSLMVUApp {
 }
 #sourceLocation()
 
-#sourceLocation(file: "ControlGallery.st", line: 2469)
+#sourceLocation(file: "ControlGallery.st", line: 2480)
 open class LabelDemoPageApp: TalkDSLMVUApp {
 
-    #sourceLocation(file: "ControlGallery.st", line: 2473)
+    #sourceLocation(file: "ControlGallery.st", line: 2484)
     open override func initModel() -> Any? {
         // Smalltalk: init
         return ssDict([(TalkDSLSymbol("isDarkTheme"), false), (TalkDSLSymbol("status"), "Light theme")])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 2481)
+    #sourceLocation(file: "ControlGallery.st", line: 2492)
     open override func update(_ msg: Any?, model: Any?) -> Any? {
         // Smalltalk: update:model:
         var rawType: Any? = nil
@@ -3235,7 +3376,7 @@ open class LabelDemoPageApp: TalkDSLMVUApp {
         return ssMatch(msgType, [(TalkDSLSymbol("switch_Toggled"), { () -> Any? in var next: Any? = nil; var dark: Any? = nil; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); return ssAtPutImmutable(next, TalkDSLSymbol("status"), (ssBool(dark) ? ssCallBlock({ () -> Any? in return "Dark theme" }) : ssCallBlock({ () -> Any? in return "Light theme" }))) }), (TalkDSLSymbol("_"), { () -> Any? in return model })])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 2497)
+    #sourceLocation(file: "ControlGallery.st", line: 2508)
     open override func view(_ model: Any?, dispatch: Any?) -> Any? {
         // Smalltalk: view:dispatch:
         return { () -> Any? in let _r1: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("labelDemo")); _ = ssWidgetProp(_r1, "spacing", 16); _ = ssWidgetProp(_r1, "padding", "20,8,20,24"); _ = ssWidgetProp(_r1, "userAppTheme", (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true)) ? ssCallBlock({ () -> Any? in return TalkDSLSymbol("dark") }) : ssCallBlock({ () -> Any? in return TalkDSLSymbol("light") }))); _ = ssWidgetAdd(_r1, { () -> Any? in let _r2: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r2, "spacing", 6); _ = ssWidgetAdd(_r2, { () -> Any? in let _r3: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r3, "text", "DISPLAY"); _ = ssWidgetProp(_r3, "margin", "0,4"); _ = ssWidgetProp(_r3, "fontSize", 12); _ = ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); _ = ssWidgetProp(_r3, "characterSpacing", 1.2); _ = ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); return _r3 }()); _ = ssWidgetAdd(_r2, { () -> Any? in let _r4: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r4, "text", "Label"); _ = ssWidgetProp(_r4, "margin", "0,4"); _ = ssWidgetProp(_r4, "fontSize", 28); _ = ssWidgetProp(_r4, "fontFamily", "InterBold"); _ = ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r4 }()); _ = ssWidgetAdd(_r2, { () -> Any? in let _r5: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r5, "text", "Display single or multi-line text."); _ = ssWidgetProp(_r5, "margin", "0,4"); _ = ssWidgetProp(_r5, "fontSize", 16); _ = ssWidgetProp(_r5, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r5 }()); return _r2 }()); _ = ssWidgetAdd(_r1, { () -> Any? in let _r6: Any? = TalkDSLWidget("Card"); _ = ssWidgetProp(_r6, "padding", 20); _ = ssWidgetProp(_r6, "margin", 8); _ = ssWidgetProp(_r6, "cornerRadius", 24); _ = ssWidgetProp(_r6, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); _ = ssWidgetProp(_r6, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); _ = ssWidgetProp(_r6, "borderThickness", 1); _ = ssWidgetAdd(_r6, { () -> Any? in let _r7: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r7, "text", ".NET Multi-platform App UI (.NET MAUI) is a cross-platform, natively backed UI toolkit that allows developers to easily create user interfaces that can be shared across Android, iOS, macOS, and Windows."); _ = ssWidgetProp(_r7, "margin", "0,4"); _ = ssWidgetProp(_r7, "fontSize", 20); _ = ssWidgetProp(_r7, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r7, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r7 }()); return _r6 }()); return _r1 }()
@@ -3243,16 +3384,16 @@ open class LabelDemoPageApp: TalkDSLMVUApp {
 }
 #sourceLocation()
 
-#sourceLocation(file: "ControlGallery.st", line: 2548)
+#sourceLocation(file: "ControlGallery.st", line: 2559)
 open class LineDemoPageApp: TalkDSLMVUApp {
 
-    #sourceLocation(file: "ControlGallery.st", line: 2552)
+    #sourceLocation(file: "ControlGallery.st", line: 2563)
     open override func initModel() -> Any? {
         // Smalltalk: init
         return ssDict([(TalkDSLSymbol("isDarkTheme"), false), (TalkDSLSymbol("status"), "Light theme")])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 2560)
+    #sourceLocation(file: "ControlGallery.st", line: 2571)
     open override func update(_ msg: Any?, model: Any?) -> Any? {
         // Smalltalk: update:model:
         var rawType: Any? = nil
@@ -3262,24 +3403,24 @@ open class LineDemoPageApp: TalkDSLMVUApp {
         return ssMatch(msgType, [(TalkDSLSymbol("switch_Toggled"), { () -> Any? in var next: Any? = nil; var dark: Any? = nil; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); return ssAtPutImmutable(next, TalkDSLSymbol("status"), (ssBool(dark) ? ssCallBlock({ () -> Any? in return "Dark theme" }) : ssCallBlock({ () -> Any? in return "Light theme" }))) }), (TalkDSLSymbol("_"), { () -> Any? in return model })])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 2576)
+    #sourceLocation(file: "ControlGallery.st", line: 2587)
     open override func view(_ model: Any?, dispatch: Any?) -> Any? {
         // Smalltalk: view:dispatch:
-        return { () -> Any? in let _r1: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("lineDemo")); _ = ssWidgetProp(_r1, "spacing", 16); _ = ssWidgetProp(_r1, "padding", "20,8,20,24"); _ = ssWidgetProp(_r1, "userAppTheme", (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true)) ? ssCallBlock({ () -> Any? in return TalkDSLSymbol("dark") }) : ssCallBlock({ () -> Any? in return TalkDSLSymbol("light") }))); _ = ssWidgetAdd(_r1, { () -> Any? in let _r2: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r2, "spacing", 6); _ = ssWidgetAdd(_r2, { () -> Any? in let _r3: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r3, "text", "SHAPES & GRAPHICS"); _ = ssWidgetProp(_r3, "margin", "0,4"); _ = ssWidgetProp(_r3, "fontSize", 12); _ = ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); _ = ssWidgetProp(_r3, "characterSpacing", 1.2); _ = ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); return _r3 }()); _ = ssWidgetAdd(_r2, { () -> Any? in let _r4: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r4, "text", "Line"); _ = ssWidgetProp(_r4, "margin", "0,4"); _ = ssWidgetProp(_r4, "fontSize", 28); _ = ssWidgetProp(_r4, "fontFamily", "InterBold"); _ = ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r4 }()); _ = ssWidgetAdd(_r2, { () -> Any? in let _r5: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r5, "text", "Draw a line between two points."); _ = ssWidgetProp(_r5, "margin", "0,4"); _ = ssWidgetProp(_r5, "fontSize", 16); _ = ssWidgetProp(_r5, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r5 }()); return _r2 }()); _ = ssWidgetAdd(_r1, { () -> Any? in let _r6: Any? = TalkDSLWidget("Card"); _ = ssWidgetProp(_r6, "padding", 20); _ = ssWidgetProp(_r6, "margin", 8); _ = ssWidgetProp(_r6, "cornerRadius", 24); _ = ssWidgetProp(_r6, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); _ = ssWidgetProp(_r6, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); _ = ssWidgetProp(_r6, "borderThickness", 1); _ = ssWidgetAdd(_r6, { () -> Any? in let _r7: Any? = TalkDSLWidget("Spacer"); _ = ssWidgetProp(_r7, "alignment", TalkDSLSymbol("center")); _ = ssWidgetProp(_r7, "verticalAlignment", TalkDSLSymbol("center")); _ = ssWidgetProp(_r7, "minLength", 12); return _r7 }()); return _r6 }()); return _r1 }()
+        return { () -> Any? in let _r1: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("lineDemo")); _ = ssWidgetProp(_r1, "spacing", 16); _ = ssWidgetProp(_r1, "padding", "20,8,20,24"); _ = ssWidgetProp(_r1, "userAppTheme", (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true)) ? ssCallBlock({ () -> Any? in return TalkDSLSymbol("dark") }) : ssCallBlock({ () -> Any? in return TalkDSLSymbol("light") }))); _ = ssWidgetAdd(_r1, { () -> Any? in let _r2: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r2, "spacing", 6); _ = ssWidgetAdd(_r2, { () -> Any? in let _r3: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r3, "text", "SHAPES & GRAPHICS"); _ = ssWidgetProp(_r3, "fontSize", 12); _ = ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); _ = ssWidgetProp(_r3, "characterSpacing", 1.2); _ = ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); return _r3 }()); _ = ssWidgetAdd(_r2, { () -> Any? in let _r4: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r4, "text", "Line"); _ = ssWidgetProp(_r4, "fontSize", 28); _ = ssWidgetProp(_r4, "fontFamily", "InterBold"); _ = ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); return _r4 }()); _ = ssWidgetAdd(_r2, { () -> Any? in let _r5: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r5, "text", "Draw a line between two points."); _ = ssWidgetProp(_r5, "fontSize", 16); _ = ssWidgetProp(_r5, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r5 }()); return _r2 }()); _ = ssWidgetAdd(_r1, { () -> Any? in let _r6: Any? = TalkDSLWidget("Card"); _ = ssWidgetProp(_r6, "padding", 20); _ = ssWidgetProp(_r6, "cornerRadius", 24); _ = ssWidgetProp(_r6, "minHeight", 180); _ = ssWidgetProp(_r6, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); _ = ssWidgetProp(_r6, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); _ = ssWidgetProp(_r6, "borderThickness", 1); _ = ssWidgetAdd(_r6, { () -> Any? in let _r7: Any? = TalkDSLWidget("Line"); _ = ssWidgetProp(_r7, "x1", 40); _ = ssWidgetProp(_r7, "y1", 0); _ = ssWidgetProp(_r7, "x2", 0); _ = ssWidgetProp(_r7, "y2", 120); _ = ssWidgetProp(_r7, "stroke", "#F43F5E"); _ = ssWidgetProp(_r7, "strokeThickness", 4); _ = ssWidgetProp(_r7, "strokeLineCap", TalkDSLSymbol("round")); _ = ssWidgetProp(_r7, "alignment", TalkDSLSymbol("center")); _ = ssWidgetProp(_r7, "verticalAlignment", TalkDSLSymbol("center")); return _r7 }()); return _r6 }()); return _r1 }()
     }
 }
 #sourceLocation()
 
-#sourceLocation(file: "ControlGallery.st", line: 2621)
+#sourceLocation(file: "ControlGallery.st", line: 2640)
 open class MainPageApp: TalkDSLMVUApp {
 
-    #sourceLocation(file: "ControlGallery.st", line: 2625)
+    #sourceLocation(file: "ControlGallery.st", line: 2644)
     open override func initModel() -> Any? {
         // Smalltalk: init
         return ssDict([(TalkDSLSymbol("searchText"), ""), (TalkDSLSymbol("selectedFilter"), "All"), (TalkDSLSymbol("isDarkTheme"), false), (TalkDSLSymbol("status"), "Light theme")])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 2635)
+    #sourceLocation(file: "ControlGallery.st", line: 2654)
     open override func update(_ msg: Any?, model: Any?) -> Any? {
         // Smalltalk: update:model:
         var rawType: Any? = nil
@@ -3289,19 +3430,19 @@ open class MainPageApp: TalkDSLMVUApp {
         return ssMatch(msgType, [(TalkDSLSymbol("setSearch"), { () -> Any? in return ssAtPutImmutable(model, TalkDSLSymbol("searchText"), ssAsString(ssAt(msg, TalkDSLSymbol("value")))) }), (TalkDSLSymbol("selectFilter"), { () -> Any? in return ssAtPutImmutable(model, TalkDSLSymbol("selectedFilter"), ssAsString(ssAt(msg, TalkDSLSymbol("value")))) }), (TalkDSLSymbol("_"), { () -> Any? in return model })])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 2651)
+    #sourceLocation(file: "ControlGallery.st", line: 2670)
     open func catalog() -> Any? {
         // Smalltalk: catalog
         return [Any?]([ssDict([(TalkDSLSymbol("name"), "AbsoluteLayout"), (TalkDSLSymbol("desc"), "Arrange children by coordinate positions"), (TalkDSLSymbol("glyph"), ""), (TalkDSLSymbol("route"), TalkDSLSymbol("absoluteLayoutDemo")), (TalkDSLSymbol("category"), "Layouts"), (TalkDSLSymbol("accent"), "#3B82F6")]), ssDict([(TalkDSLSymbol("name"), "Border"), (TalkDSLSymbol("desc"), "Draw a border or background around a control"), (TalkDSLSymbol("glyph"), ""), (TalkDSLSymbol("route"), TalkDSLSymbol("borderDemo")), (TalkDSLSymbol("category"), "Layouts"), (TalkDSLSymbol("accent"), "#3B82F6")]), ssDict([(TalkDSLSymbol("name"), "ContentView"), (TalkDSLSymbol("desc"), "Host a single child"), (TalkDSLSymbol("glyph"), ""), (TalkDSLSymbol("route"), TalkDSLSymbol("contentViewDemo")), (TalkDSLSymbol("category"), "Layouts"), (TalkDSLSymbol("accent"), "#3B82F6")]), ssDict([(TalkDSLSymbol("name"), "FlexLayout"), (TalkDSLSymbol("desc"), "Arrange children in a stack or a wrapped stack"), (TalkDSLSymbol("glyph"), ""), (TalkDSLSymbol("route"), TalkDSLSymbol("flexLayoutDemo")), (TalkDSLSymbol("category"), "Layouts"), (TalkDSLSymbol("accent"), "#3B82F6")]), ssDict([(TalkDSLSymbol("name"), "Grid"), (TalkDSLSymbol("desc"), "Arrange children in rows and columns"), (TalkDSLSymbol("glyph"), ""), (TalkDSLSymbol("route"), TalkDSLSymbol("gridDemo")), (TalkDSLSymbol("category"), "Layouts"), (TalkDSLSymbol("accent"), "#3B82F6")]), ssDict([(TalkDSLSymbol("name"), "HorizontalStackLayout"), (TalkDSLSymbol("desc"), "Arrange children in a horizontal stack"), (TalkDSLSymbol("glyph"), ""), (TalkDSLSymbol("route"), TalkDSLSymbol("horizontalStackLayoutDemo")), (TalkDSLSymbol("category"), "Layouts"), (TalkDSLSymbol("accent"), "#3B82F6")]), ssDict([(TalkDSLSymbol("name"), "RelativeLayout"), (TalkDSLSymbol("desc"), "Arrange children relative to each other"), (TalkDSLSymbol("glyph"), ""), (TalkDSLSymbol("route"), TalkDSLSymbol("relativeLayoutDemo")), (TalkDSLSymbol("category"), "Layouts"), (TalkDSLSymbol("accent"), "#3B82F6")]), ssDict([(TalkDSLSymbol("name"), "ScrollView"), (TalkDSLSymbol("desc"), "Scroll content that is too large for the page"), (TalkDSLSymbol("glyph"), ""), (TalkDSLSymbol("route"), TalkDSLSymbol("scrollViewDemo")), (TalkDSLSymbol("category"), "Layouts"), (TalkDSLSymbol("accent"), "#3B82F6")]), ssDict([(TalkDSLSymbol("name"), "StackLayout"), (TalkDSLSymbol("desc"), "Arrange children in a stack"), (TalkDSLSymbol("glyph"), ""), (TalkDSLSymbol("route"), TalkDSLSymbol("stackLayoutDemo")), (TalkDSLSymbol("category"), "Layouts"), (TalkDSLSymbol("accent"), "#3B82F6")]), ssDict([(TalkDSLSymbol("name"), "VerticalStackLayout"), (TalkDSLSymbol("desc"), "Arrange children in a vertical stack"), (TalkDSLSymbol("glyph"), ""), (TalkDSLSymbol("route"), TalkDSLSymbol("verticalStackLayoutDemo")), (TalkDSLSymbol("category"), "Layouts"), (TalkDSLSymbol("accent"), "#3B82F6")]), ssDict([(TalkDSLSymbol("name"), "Button"), (TalkDSLSymbol("desc"), "Initiate a command"), (TalkDSLSymbol("glyph"), ""), (TalkDSLSymbol("route"), TalkDSLSymbol("buttonDemo")), (TalkDSLSymbol("category"), "Input"), (TalkDSLSymbol("accent"), "#7C5CFF")]), ssDict([(TalkDSLSymbol("name"), "CheckBox"), (TalkDSLSymbol("desc"), "Select a Boolean value"), (TalkDSLSymbol("glyph"), ""), (TalkDSLSymbol("route"), TalkDSLSymbol("checkBox")), (TalkDSLSymbol("category"), "Input"), (TalkDSLSymbol("accent"), "#7C5CFF")]), ssDict([(TalkDSLSymbol("name"), "DatePicker"), (TalkDSLSymbol("desc"), "Select a date"), (TalkDSLSymbol("glyph"), ""), (TalkDSLSymbol("route"), TalkDSLSymbol("datePickerDemo")), (TalkDSLSymbol("category"), "Input"), (TalkDSLSymbol("accent"), "#7C5CFF")]), ssDict([(TalkDSLSymbol("name"), "Editor"), (TalkDSLSymbol("desc"), "Edit multiple lines of text"), (TalkDSLSymbol("glyph"), ""), (TalkDSLSymbol("route"), TalkDSLSymbol("editorDemo")), (TalkDSLSymbol("category"), "Input"), (TalkDSLSymbol("accent"), "#7C5CFF")]), ssDict([(TalkDSLSymbol("name"), "Entry"), (TalkDSLSymbol("desc"), "Edit a single line of text"), (TalkDSLSymbol("glyph"), ""), (TalkDSLSymbol("route"), TalkDSLSymbol("entryDemo")), (TalkDSLSymbol("category"), "Input"), (TalkDSLSymbol("accent"), "#7C5CFF")]), ssDict([(TalkDSLSymbol("name"), "ImageButton"), (TalkDSLSymbol("desc"), "Initiate a command with an image"), (TalkDSLSymbol("glyph"), ""), (TalkDSLSymbol("route"), TalkDSLSymbol("imageButtonDemo")), (TalkDSLSymbol("category"), "Input"), (TalkDSLSymbol("accent"), "#7C5CFF")]), ssDict([(TalkDSLSymbol("name"), "Picker"), (TalkDSLSymbol("desc"), "Select an item from a list"), (TalkDSLSymbol("glyph"), ""), (TalkDSLSymbol("route"), TalkDSLSymbol("pickerDemo")), (TalkDSLSymbol("category"), "Input"), (TalkDSLSymbol("accent"), "#7C5CFF")]), ssDict([(TalkDSLSymbol("name"), "RadioButton"), (TalkDSLSymbol("desc"), "Select one option from a set"), (TalkDSLSymbol("glyph"), ""), (TalkDSLSymbol("route"), TalkDSLSymbol("radioButtonDemo")), (TalkDSLSymbol("category"), "Input"), (TalkDSLSymbol("accent"), "#7C5CFF")]), ssDict([(TalkDSLSymbol("name"), "SearchBar"), (TalkDSLSymbol("desc"), "Initiate a search"), (TalkDSLSymbol("glyph"), ""), (TalkDSLSymbol("route"), TalkDSLSymbol("searchBarDemo")), (TalkDSLSymbol("category"), "Input"), (TalkDSLSymbol("accent"), "#7C5CFF")]), ssDict([(TalkDSLSymbol("name"), "Slider"), (TalkDSLSymbol("desc"), "Select a number from a continuous range"), (TalkDSLSymbol("glyph"), ""), (TalkDSLSymbol("route"), TalkDSLSymbol("sliderDemo")), (TalkDSLSymbol("category"), "Input"), (TalkDSLSymbol("accent"), "#7C5CFF")]), ssDict([(TalkDSLSymbol("name"), "Stepper"), (TalkDSLSymbol("desc"), "Select a number from discrete increments"), (TalkDSLSymbol("glyph"), ""), (TalkDSLSymbol("route"), TalkDSLSymbol("stepperDemo")), (TalkDSLSymbol("category"), "Input"), (TalkDSLSymbol("accent"), "#7C5CFF")]), ssDict([(TalkDSLSymbol("name"), "Switch"), (TalkDSLSymbol("desc"), "Toggle a Boolean value"), (TalkDSLSymbol("glyph"), ""), (TalkDSLSymbol("route"), TalkDSLSymbol("switchDemo")), (TalkDSLSymbol("category"), "Input"), (TalkDSLSymbol("accent"), "#7C5CFF")]), ssDict([(TalkDSLSymbol("name"), "TimePicker"), (TalkDSLSymbol("desc"), "Select a time"), (TalkDSLSymbol("glyph"), ""), (TalkDSLSymbol("route"), TalkDSLSymbol("timePickerDemo")), (TalkDSLSymbol("category"), "Input"), (TalkDSLSymbol("accent"), "#7C5CFF")]), ssDict([(TalkDSLSymbol("name"), "ActivityIndicator"), (TalkDSLSymbol("desc"), "Show that the app is busy"), (TalkDSLSymbol("glyph"), ""), (TalkDSLSymbol("route"), TalkDSLSymbol("activityIndicatorDemo")), (TalkDSLSymbol("category"), "Display"), (TalkDSLSymbol("accent"), "#0D9488")]), ssDict([(TalkDSLSymbol("name"), "BoxView"), (TalkDSLSymbol("desc"), "Display a colored rectangle"), (TalkDSLSymbol("glyph"), ""), (TalkDSLSymbol("route"), TalkDSLSymbol("boxViewDemo")), (TalkDSLSymbol("category"), "Display"), (TalkDSLSymbol("accent"), "#0D9488")]), ssDict([(TalkDSLSymbol("name"), "Image"), (TalkDSLSymbol("desc"), "Display a bitmap"), (TalkDSLSymbol("glyph"), ""), (TalkDSLSymbol("route"), TalkDSLSymbol("imageDemo")), (TalkDSLSymbol("category"), "Display"), (TalkDSLSymbol("accent"), "#0D9488")]), ssDict([(TalkDSLSymbol("name"), "Label"), (TalkDSLSymbol("desc"), "Display a text string"), (TalkDSLSymbol("glyph"), ""), (TalkDSLSymbol("route"), TalkDSLSymbol("labelDemo")), (TalkDSLSymbol("category"), "Display"), (TalkDSLSymbol("accent"), "#0D9488")]), ssDict([(TalkDSLSymbol("name"), "ProgressBar"), (TalkDSLSymbol("desc"), "Show the progress of a task"), (TalkDSLSymbol("glyph"), ""), (TalkDSLSymbol("route"), TalkDSLSymbol("progressBarDemo")), (TalkDSLSymbol("category"), "Display"), (TalkDSLSymbol("accent"), "#0D9488")]), ssDict([(TalkDSLSymbol("name"), "CarouselView"), (TalkDSLSymbol("desc"), "Present data in a scrollable carousel"), (TalkDSLSymbol("glyph"), ""), (TalkDSLSymbol("route"), TalkDSLSymbol("carouselViewDemo")), (TalkDSLSymbol("category"), "Collections"), (TalkDSLSymbol("accent"), "#EA580C")]), ssDict([(TalkDSLSymbol("name"), "CollectionView"), (TalkDSLSymbol("desc"), "Present a list or grid of data items"), (TalkDSLSymbol("glyph"), ""), (TalkDSLSymbol("route"), TalkDSLSymbol("collectionViewDemo")), (TalkDSLSymbol("category"), "Collections"), (TalkDSLSymbol("accent"), "#EA580C")]), ssDict([(TalkDSLSymbol("name"), "IndicatorView"), (TalkDSLSymbol("desc"), "Show the position in a CarouselView"), (TalkDSLSymbol("glyph"), ""), (TalkDSLSymbol("route"), TalkDSLSymbol("indicatorViewDemo")), (TalkDSLSymbol("category"), "Collections"), (TalkDSLSymbol("accent"), "#EA580C")]), ssDict([(TalkDSLSymbol("name"), "RefreshView"), (TalkDSLSymbol("desc"), "Add pull-to-refresh to scrollable content"), (TalkDSLSymbol("glyph"), ""), (TalkDSLSymbol("route"), TalkDSLSymbol("refreshViewDemo")), (TalkDSLSymbol("category"), "Collections"), (TalkDSLSymbol("accent"), "#EA580C")]), ssDict([(TalkDSLSymbol("name"), "SwipeView"), (TalkDSLSymbol("desc"), "Reveal actions by swiping an item"), (TalkDSLSymbol("glyph"), ""), (TalkDSLSymbol("route"), TalkDSLSymbol("swipeViewDemo")), (TalkDSLSymbol("category"), "Collections"), (TalkDSLSymbol("accent"), "#EA580C")]), ssDict([(TalkDSLSymbol("name"), "Ellipse"), (TalkDSLSymbol("desc"), "Display an ellipse or circle"), (TalkDSLSymbol("glyph"), ""), (TalkDSLSymbol("route"), TalkDSLSymbol("ellipseDemo")), (TalkDSLSymbol("category"), "Shapes & graphics"), (TalkDSLSymbol("accent"), "#EC4899")]), ssDict([(TalkDSLSymbol("name"), "GraphicsView"), (TalkDSLSymbol("desc"), "Draw 2D graphics on a canvas"), (TalkDSLSymbol("glyph"), ""), (TalkDSLSymbol("route"), TalkDSLSymbol("graphicsViewDemo")), (TalkDSLSymbol("category"), "Shapes & graphics"), (TalkDSLSymbol("accent"), "#EC4899")]), ssDict([(TalkDSLSymbol("name"), "Line"), (TalkDSLSymbol("desc"), "Display a line"), (TalkDSLSymbol("glyph"), ""), (TalkDSLSymbol("route"), TalkDSLSymbol("lineDemo")), (TalkDSLSymbol("category"), "Shapes & graphics"), (TalkDSLSymbol("accent"), "#EC4899")]), ssDict([(TalkDSLSymbol("name"), "Path"), (TalkDSLSymbol("desc"), "Display curves and complex shapes"), (TalkDSLSymbol("glyph"), ""), (TalkDSLSymbol("route"), TalkDSLSymbol("pathDemo")), (TalkDSLSymbol("category"), "Shapes & graphics"), (TalkDSLSymbol("accent"), "#EC4899")]), ssDict([(TalkDSLSymbol("name"), "Polygon"), (TalkDSLSymbol("desc"), "Display a polygon"), (TalkDSLSymbol("glyph"), ""), (TalkDSLSymbol("route"), TalkDSLSymbol("polygonDemo")), (TalkDSLSymbol("category"), "Shapes & graphics"), (TalkDSLSymbol("accent"), "#EC4899")]), ssDict([(TalkDSLSymbol("name"), "Polyline"), (TalkDSLSymbol("desc"), "Display a series of connected lines"), (TalkDSLSymbol("glyph"), ""), (TalkDSLSymbol("route"), TalkDSLSymbol("polylineDemo")), (TalkDSLSymbol("category"), "Shapes & graphics"), (TalkDSLSymbol("accent"), "#EC4899")]), ssDict([(TalkDSLSymbol("name"), "Rectangle"), (TalkDSLSymbol("desc"), "Display a rectangle or square"), (TalkDSLSymbol("glyph"), ""), (TalkDSLSymbol("route"), TalkDSLSymbol("rectangleDemo")), (TalkDSLSymbol("category"), "Shapes & graphics"), (TalkDSLSymbol("accent"), "#EC4899")]), ssDict([(TalkDSLSymbol("name"), "ContentPage"), (TalkDSLSymbol("desc"), "Present a single view"), (TalkDSLSymbol("glyph"), ""), (TalkDSLSymbol("route"), TalkDSLSymbol("contentPageDemo")), (TalkDSLSymbol("category"), "Pages"), (TalkDSLSymbol("accent"), "#0284C7")]), ssDict([(TalkDSLSymbol("name"), "FlyoutPage"), (TalkDSLSymbol("desc"), "Present a list and a detail page"), (TalkDSLSymbol("glyph"), ""), (TalkDSLSymbol("route"), TalkDSLSymbol("flyoutPageDemo")), (TalkDSLSymbol("category"), "Pages"), (TalkDSLSymbol("accent"), "#0284C7")]), ssDict([(TalkDSLSymbol("name"), "NavigationPage"), (TalkDSLSymbol("desc"), "Navigate through a stack of pages"), (TalkDSLSymbol("glyph"), ""), (TalkDSLSymbol("route"), TalkDSLSymbol("navigationPageDemo")), (TalkDSLSymbol("category"), "Pages"), (TalkDSLSymbol("accent"), "#0284C7")]), ssDict([(TalkDSLSymbol("name"), "TabbedPage"), (TalkDSLSymbol("desc"), "Present pages with tabs"), (TalkDSLSymbol("glyph"), ""), (TalkDSLSymbol("route"), TalkDSLSymbol("tabbedPageDemo")), (TalkDSLSymbol("category"), "Pages"), (TalkDSLSymbol("accent"), "#0284C7")]), ssDict([(TalkDSLSymbol("name"), "BlazorWebView"), (TalkDSLSymbol("desc"), "Host a Blazor web app in your app"), (TalkDSLSymbol("glyph"), ""), (TalkDSLSymbol("route"), TalkDSLSymbol("blazorWebViewDemo")), (TalkDSLSymbol("category"), "Web"), (TalkDSLSymbol("accent"), "#16A34A")]), ssDict([(TalkDSLSymbol("name"), "WebView"), (TalkDSLSymbol("desc"), "Display a web page"), (TalkDSLSymbol("glyph"), ""), (TalkDSLSymbol("route"), TalkDSLSymbol("webViewDemo")), (TalkDSLSymbol("category"), "Web"), (TalkDSLSymbol("accent"), "#16A34A")])])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 2703)
+    #sourceLocation(file: "ControlGallery.st", line: 2722)
     open func filterNames() -> Any? {
         // Smalltalk: filterNames
         return [Any?](["All", "Layouts", "Input", "Display", "Collections", "Shapes & graphics", "Pages", "Web"])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 2708)
+    #sourceLocation(file: "ControlGallery.st", line: 2727)
     open func matches(_ item: Any?, search: Any?, filter: Any?) -> Any? {
         // Smalltalk: matches:search:filter:
         var name: Any? = nil
@@ -3321,7 +3462,7 @@ open class MainPageApp: TalkDSLMVUApp {
         return ssOr(ssIncludesSubstring(ssAsLowercase(name), q), { () -> Any? in return ssIncludesSubstring(ssAsLowercase(desc), q) })
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 2720)
+    #sourceLocation(file: "ControlGallery.st", line: 2739)
     open func filteredControls(_ model: Any?) -> Any? {
         // Smalltalk: filteredControls:
         var search: Any? = nil
@@ -3339,7 +3480,7 @@ open class MainPageApp: TalkDSLMVUApp {
         return ssSelect(self.catalog(), { (item: Any?) -> Any? in return self.matches(item, search: search, filter: filter) })
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 2732)
+    #sourceLocation(file: "ControlGallery.st", line: 2751)
     open override func view(_ model: Any?, dispatch: Any?) -> Any? {
         // Smalltalk: view:dispatch:
         var items: Any? = nil
@@ -3347,19 +3488,19 @@ open class MainPageApp: TalkDSLMVUApp {
         return { () -> Any? in let _r1: Any? = TalkDSLWidget("DockPanel"); _ = ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("main")); _ = ssSend(_r1, "fillHeight", true); _ = ssWidgetProp(_r1, "horizontalSpacing", 0); _ = ssWidgetProp(_r1, "verticalSpacing", 0); _ = ssWidgetProp(_r1, "backgroundColor", "#F6F5FA"); _ = ssWidgetProp(_r1, "userAppTheme", TalkDSLSymbol("light")); _ = ssWidgetAdd(_r1, self.hero(model, dock: TalkDSLSymbol("top"))); _ = ssWidgetAdd(_r1, self.searchChrome(model, dispatch: dispatch, dock: TalkDSLSymbol("top"))); _ = ssWidgetAdd(_r1, { () -> Any? in let _r2: Any? = TalkDSLWidget("ScrollView"); _ = ssWidgetAdd(_r2, { () -> Any? in let _r3: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r3, "spacing", 0); _ = ssWidgetAdd(_r3, self.groupRows(items, dispatch: dispatch)); _ = ssWidgetAdd(_r3, { () -> Any? in let _r4: Any? = TalkDSLWidget("Spacer"); _ = ssWidgetProp(_r4, "height", 24); _ = ssWidgetProp(_r4, "minLength", 24); return _r4 }()); return _r3 }()); return _r2 }()); return _r1 }()
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 2757)
+    #sourceLocation(file: "ControlGallery.st", line: 2776)
     open func hero(_ model: Any?, dock side: Any?) -> Any? {
         // Smalltalk: hero:dock:
         return { () -> Any? in let _r1: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r1, "dock", side); _ = ssWidgetProp(_r1, "padding", "20,12,20,0"); _ = ssWidgetAdd(_r1, { () -> Any? in let _r2: Any? = TalkDSLWidget("Card"); _ = ssWidgetProp(_r2, "padding", 0); _ = ssWidgetProp(_r2, "cornerRadius", 28); _ = ssWidgetProp(_r2, "backgroundBrushStart", "#4521C2"); _ = ssWidgetProp(_r2, "backgroundBrushEnd", "#2563EB"); _ = ssWidgetProp(_r2, "borderThickness", 0); _ = ssWidgetAdd(_r2, { () -> Any? in let _r3: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r3, "spacing", 4); _ = ssWidgetProp(_r3, "padding", "22,16,18,18"); _ = ssWidgetAdd(_r3, { () -> Any? in let _r4: Any? = TalkDSLWidget("DockPanel"); _ = ssWidgetProp(_r4, "spacing", 14); _ = ssWidgetAdd(_r4, { () -> Any? in let _r5: Any? = TalkDSLWidget("Image"); _ = ssWidgetProp(_r5, "source", "dotnet_bot.png"); _ = ssWidgetProp(_r5, "height", 64); _ = ssWidgetFlag(_r5, "aspectFit"); _ = ssWidgetProp(_r5, "dock", TalkDSLSymbol("right")); return _r5 }()); _ = ssWidgetAdd(_r4, { () -> Any? in let _r6: Any? = TalkDSLWidget("Card"); _ = ssWidgetProp(_r6, "padding", "10,4"); _ = ssWidgetProp(_r6, "cornerRadius", 10); _ = ssWidgetProp(_r6, "backgroundColor", "#26FFFFFF"); _ = ssWidgetProp(_r6, "borderThickness", 0); _ = ssWidgetProp(_r6, "alignment", TalkDSLSymbol("start")); _ = ssWidgetAdd(_r6, { () -> Any? in let _r7: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r7, "text", ".NET MAUI"); _ = ssWidgetProp(_r7, "fontSize", 12); _ = ssWidgetProp(_r7, "fontFamily", "InterSemiBold"); _ = ssWidgetProp(_r7, "characterSpacing", 0.6); _ = ssWidgetProp(_r7, "color", "#FFFFFF"); return _r7 }()); return _r6 }()); return _r4 }()); _ = ssWidgetAdd(_r3, { () -> Any? in let _r8: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r8, "text", "Control Gallery"); _ = ssWidgetProp(_r8, "fontSize", 28); _ = ssWidgetProp(_r8, "fontFamily", "InterBold"); _ = ssWidgetProp(_r8, "color", "#FFFFFF"); return _r8 }()); _ = ssWidgetAdd(_r3, { () -> Any? in let _r9: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r9, "text", ssConcat(ssAsString(ssSize(self.catalog())), " controls, one focused demo each.")); _ = ssWidgetProp(_r9, "fontSize", 16); _ = ssWidgetProp(_r9, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r9, "color", "#E6FFFFFF"); return _r9 }()); return _r3 }()); return _r2 }()); return _r1 }()
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 2806)
+    #sourceLocation(file: "ControlGallery.st", line: 2825)
     open func searchChrome(_ model: Any?, dispatch: Any?, dock side: Any?) -> Any? {
         // Smalltalk: searchChrome:dispatch:dock:
         return { () -> Any? in let _r1: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r1, "dock", side); _ = ssWidgetProp(_r1, "padding", "20,14,20,0"); _ = ssWidgetProp(_r1, "spacing", 10); _ = ssWidgetAdd(_r1, { () -> Any? in let _r2: Any? = TalkDSLWidget("TextField"); _ = ssWidgetFlag(_r2, "searchBar"); _ = ssWidgetProp(_r2, "text", (ssBool(ssEq(ssAt(model, TalkDSLSymbol("searchText")), nil)) ? ssCallBlock({ () -> Any? in return "" }) : ssCallBlock({ () -> Any? in return ssAsString(ssAt(model, TalkDSLSymbol("searchText"))) }))); _ = ssWidgetProp(_r2, "placeholder", "Search controls"); _ = ssWidgetProp(_r2, "fontSize", 16); _ = ssWidgetProp(_r2, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r2, "foregroundColor", "#17151F"); _ = ssWidgetProp(_r2, "placeholderColor", "#6B6682"); _ = ssWidgetProp(_r2, "onChange", { (val: Any?) -> Any? in return ssCallBlock(dispatch, ssDict([(TalkDSLSymbol("type"), TalkDSLSymbol("setSearch")), (TalkDSLSymbol("value"), val)])) }); return _r2 }()); _ = ssWidgetAdd(_r1, { () -> Any? in let _r3: Any? = TalkDSLWidget("ScrollView"); _ = ssWidgetProp(_r3, "orientation", TalkDSLSymbol("horizontal")); _ = ssWidgetProp(_r3, "height", 40); _ = ssWidgetAdd(_r3, { () -> Any? in let _r4: Any? = TalkDSLWidget("HorizontalStack"); _ = ssWidgetProp(_r4, "spacing", 8); _ = ssWidgetProp(_r4, "padding", "0,0,20,0"); _ = ssWidgetAdd(_r4, self.filterChips(model, dispatch: dispatch)); return _r4 }()); return _r3 }()); return _r1 }()
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 2834)
+    #sourceLocation(file: "ControlGallery.st", line: 2853)
     open func filterChips(_ model: Any?, dispatch: Any?) -> Any? {
         // Smalltalk: filterChips:dispatch:
         var selected: Any? = nil
@@ -3371,7 +3512,7 @@ open class MainPageApp: TalkDSLMVUApp {
         return ssInject(self.filterNames(), { () -> Any? in let _r1: Any? = TalkDSLWidget("HorizontalStack"); _ = ssWidgetProp(_r1, "spacing", 8); return _r1 }(), { (row: Any?, name: Any?) -> Any? in var on: Any? = nil; on = ssEq(selected, name); return ssWidgetAdd(row, { () -> Any? in let _r2: Any? = TalkDSLWidget("Card"); _ = ssWidgetProp(_r2, "padding", "16,0"); _ = ssWidgetProp(_r2, "height", 36); _ = ssWidgetProp(_r2, "cornerRadius", 18); _ = ssWidgetProp(_r2, "backgroundColor", (ssBool(on) ? ssCallBlock({ () -> Any? in return "#512BD4" }) : ssCallBlock({ () -> Any? in return "#FFFFFF" }))); _ = ssWidgetProp(_r2, "borderColor", (ssBool(on) ? ssCallBlock({ () -> Any? in return "#512BD4" }) : ssCallBlock({ () -> Any? in return "#E3E0EC" }))); _ = ssWidgetProp(_r2, "borderThickness", 1); _ = ssWidgetProp(_r2, "onTap", { () -> Any? in return ssCallBlock(dispatch, ssDict([(TalkDSLSymbol("type"), TalkDSLSymbol("selectFilter")), (TalkDSLSymbol("value"), name)])) }); _ = ssWidgetAdd(_r2, { () -> Any? in let _r3: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r3, "text", name); _ = ssWidgetProp(_r3, "fontSize", 14); _ = ssWidgetProp(_r3, "fontFamily", "InterMedium"); _ = ssWidgetProp(_r3, "color", (ssBool(on) ? ssCallBlock({ () -> Any? in return "#FFFFFF" }) : ssCallBlock({ () -> Any? in return "#17151F" }))); _ = ssWidgetProp(_r3, "verticalAlignment", TalkDSLSymbol("center")); return _r3 }()); return _r2 }()) })
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 2862)
+    #sourceLocation(file: "ControlGallery.st", line: 2881)
     open func groupRows(_ items: Any?, dispatch: Any?) -> Any? {
         // Smalltalk: groupRows:dispatch:
         var cats: Any? = nil
@@ -3382,13 +3523,13 @@ open class MainPageApp: TalkDSLMVUApp {
         return ssInject(cats, { () -> Any? in let _r1: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r1, "spacing", 0); return _r1 }(), { (col: Any?, cat: Any?) -> Any? in var group: Any? = nil; group = ssSelect(items, { (item: Any?) -> Any? in return ssEq(ssAsString(ssAt(item, TalkDSLSymbol("category"))), cat) }); _ = (ssBool(ssGt(ssSize(group), 0)) ? ssCallBlock({ () -> Any? in _ = ssWidgetAdd(col, self.groupHeader(cat, count: ssSize(group))); return ssInject(group, col, { (c: Any?, item: Any?) -> Any? in return ssWidgetAdd(c, self.controlRow(item, dispatch: dispatch)) }) }) : nil); return col })
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 2878)
+    #sourceLocation(file: "ControlGallery.st", line: 2897)
     open func emptyState() -> Any? {
         // Smalltalk: emptyState
         return { () -> Any? in let _r1: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r1, "padding", "24,48"); _ = ssWidgetProp(_r1, "spacing", 8); _ = ssWidgetAdd(_r1, { () -> Any? in let _r2: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r2, "text", ""); _ = ssWidgetProp(_r2, "fontSize", 40); _ = ssWidgetProp(_r2, "fontFamily", "MaterialIcons"); _ = ssWidgetProp(_r2, "color", "#6B6682"); _ = ssWidgetProp(_r2, "alignment", TalkDSLSymbol("center")); return _r2 }()); _ = ssWidgetAdd(_r1, { () -> Any? in let _r3: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r3, "text", "No controls found"); _ = ssWidgetProp(_r3, "fontSize", 17); _ = ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); _ = ssWidgetProp(_r3, "color", "#17151F"); _ = ssWidgetProp(_r3, "alignment", TalkDSLSymbol("center")); return _r3 }()); _ = ssWidgetAdd(_r1, { () -> Any? in let _r4: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r4, "text", "Try a different name or category."); _ = ssWidgetProp(_r4, "fontSize", 13); _ = ssWidgetProp(_r4, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r4, "color", "#5B5670"); _ = ssWidgetProp(_r4, "alignment", TalkDSLSymbol("center")); return _r4 }()); return _r1 }()
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 2907)
+    #sourceLocation(file: "ControlGallery.st", line: 2926)
     open func groupHeader(_ name: Any?, count: Any?) -> Any? {
         // Smalltalk: groupHeader:count:
         var accent: Any? = nil
@@ -3396,7 +3537,7 @@ open class MainPageApp: TalkDSLMVUApp {
         return { () -> Any? in let _r1: Any? = TalkDSLWidget("DockPanel"); _ = ssWidgetProp(_r1, "padding", "24,20,24,8"); _ = ssWidgetProp(_r1, "spacing", 10); _ = ssWidgetAdd(_r1, { () -> Any? in let _r2: Any? = TalkDSLWidget("Card"); _ = ssWidgetProp(_r2, "width", 8); _ = ssWidgetProp(_r2, "height", 8); _ = ssWidgetProp(_r2, "cornerRadius", 4); _ = ssWidgetProp(_r2, "padding", 0); _ = ssWidgetProp(_r2, "borderThickness", 0); _ = ssWidgetProp(_r2, "backgroundColor", accent); _ = ssWidgetProp(_r2, "dock", TalkDSLSymbol("left")); _ = ssWidgetProp(_r2, "verticalAlignment", TalkDSLSymbol("center")); return _r2 }()); _ = ssWidgetAdd(_r1, { () -> Any? in let _r3: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r3, "text", ssAsString(count)); _ = ssWidgetProp(_r3, "fontSize", 12); _ = ssWidgetProp(_r3, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r3, "color", "#6B6682"); _ = ssWidgetProp(_r3, "dock", TalkDSLSymbol("right")); _ = ssWidgetProp(_r3, "verticalAlignment", TalkDSLSymbol("center")); return _r3 }()); _ = ssWidgetAdd(_r1, { () -> Any? in let _r4: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r4, "text", name); _ = ssWidgetProp(_r4, "fontSize", 13); _ = ssWidgetProp(_r4, "fontFamily", "InterSemiBold"); _ = ssWidgetProp(_r4, "color", "#5B5670"); _ = ssWidgetProp(_r4, "verticalAlignment", TalkDSLSymbol("center")); return _r4 }()); return _r1 }()
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 2940)
+    #sourceLocation(file: "ControlGallery.st", line: 2959)
     open func controlRow(_ item: Any?, dispatch: Any?) -> Any? {
         // Smalltalk: controlRow:dispatch:
         var route: Any? = nil
@@ -3406,16 +3547,16 @@ open class MainPageApp: TalkDSLMVUApp {
 }
 #sourceLocation()
 
-#sourceLocation(file: "ControlGallery.st", line: 3001)
+#sourceLocation(file: "ControlGallery.st", line: 3020)
 open class NavigationPageDemoPageApp: TalkDSLMVUApp {
 
-    #sourceLocation(file: "ControlGallery.st", line: 3005)
+    #sourceLocation(file: "ControlGallery.st", line: 3024)
     open override func initModel() -> Any? {
         // Smalltalk: init
         return ssDict([(TalkDSLSymbol("isDarkTheme"), false), (TalkDSLSymbol("status"), "Light theme")])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 3013)
+    #sourceLocation(file: "ControlGallery.st", line: 3032)
     open override func update(_ msg: Any?, model: Any?) -> Any? {
         // Smalltalk: update:model:
         var rawType: Any? = nil
@@ -3425,7 +3566,7 @@ open class NavigationPageDemoPageApp: TalkDSLMVUApp {
         return ssMatch(msgType, [(TalkDSLSymbol("switch_Toggled"), { () -> Any? in var next: Any? = nil; var dark: Any? = nil; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); return ssAtPutImmutable(next, TalkDSLSymbol("status"), (ssBool(dark) ? ssCallBlock({ () -> Any? in return "Dark theme" }) : ssCallBlock({ () -> Any? in return "Light theme" }))) }), (TalkDSLSymbol("_"), { () -> Any? in return model })])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 3029)
+    #sourceLocation(file: "ControlGallery.st", line: 3048)
     open override func view(_ model: Any?, dispatch: Any?) -> Any? {
         // Smalltalk: view:dispatch:
         return { () -> Any? in let _r1: Any? = TalkDSLWidget("ScrollView"); _ = ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("navigationPageDemo")); _ = ssWidgetProp(_r1, "userAppTheme", (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true)) ? ssCallBlock({ () -> Any? in return TalkDSLSymbol("dark") }) : ssCallBlock({ () -> Any? in return TalkDSLSymbol("light") }))); _ = ssWidgetAdd(_r1, { () -> Any? in let _r2: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r2, "spacing", 16); _ = ssWidgetProp(_r2, "padding", "20,8,20,24"); _ = ssWidgetAdd(_r2, { () -> Any? in let _r3: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r3, "spacing", 6); _ = ssWidgetAdd(_r3, { () -> Any? in let _r4: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r4, "text", "PAGES"); _ = ssWidgetProp(_r4, "margin", "0,4"); _ = ssWidgetProp(_r4, "fontSize", 12); _ = ssWidgetProp(_r4, "fontFamily", "InterSemiBold"); _ = ssWidgetProp(_r4, "characterSpacing", 1.2); _ = ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); return _r4 }()); _ = ssWidgetAdd(_r3, { () -> Any? in let _r5: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r5, "text", "NavigationPage"); _ = ssWidgetProp(_r5, "margin", "0,4"); _ = ssWidgetProp(_r5, "fontSize", 28); _ = ssWidgetProp(_r5, "fontFamily", "InterBold"); _ = ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r5 }()); _ = ssWidgetAdd(_r3, { () -> Any? in let _r6: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r6, "text", "Navigate through a stack of pages. Push a page, then use the back button to return."); _ = ssWidgetProp(_r6, "margin", "0,4"); _ = ssWidgetProp(_r6, "fontSize", 16); _ = ssWidgetProp(_r6, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r6, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r6 }()); return _r3 }()); _ = ssWidgetAdd(_r2, { () -> Any? in let _r7: Any? = TalkDSLWidget("Card"); _ = ssWidgetProp(_r7, "padding", 20); _ = ssWidgetProp(_r7, "margin", 8); _ = ssWidgetProp(_r7, "cornerRadius", 24); _ = ssWidgetProp(_r7, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); _ = ssWidgetProp(_r7, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); _ = ssWidgetProp(_r7, "borderThickness", 1); _ = ssWidgetAdd(_r7, { () -> Any? in let _r8: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r8, "spacing", 12); _ = ssWidgetAdd(_r8, { () -> Any? in let _r9: Any? = TalkDSLWidget("Button"); _ = ssWidgetProp(_r9, "text", "Go to Label demo page"); _ = ssWidgetProp(_r9, "padding", "20,12"); _ = ssWidgetProp(_r9, "cornerRadius", 14); _ = ssWidgetProp(_r9, "backgroundColor", "{AppThemeBinding Light=#ECE7FF, Dark=#2D2363}"); _ = ssWidgetProp(_r9, "fontSize", 16); _ = ssWidgetProp(_r9, "fontFamily", "InterSemiBold"); _ = ssWidgetProp(_r9, "foregroundColor", "{AppThemeBinding Light=#2A1077, Dark=#E5DEFF}"); _ = ssWidgetProp(_r9, "alignment", TalkDSLSymbol("stretch")); _ = ssWidgetProp(_r9, "minimumWidth", 48); _ = ssWidgetProp(_r9, "onTap", { () -> Any? in return ssCallBlock(dispatch, TalkDSLSymbol("buttonClicked")) }); return _r9 }()); _ = ssWidgetAdd(_r8, { () -> Any? in let _r10: Any? = TalkDSLWidget("Button"); _ = ssWidgetProp(_r10, "text", "Go to Image demo page"); _ = ssWidgetProp(_r10, "padding", "20,12"); _ = ssWidgetProp(_r10, "cornerRadius", 14); _ = ssWidgetProp(_r10, "backgroundColor", "{AppThemeBinding Light=#ECE7FF, Dark=#2D2363}"); _ = ssWidgetProp(_r10, "fontSize", 16); _ = ssWidgetProp(_r10, "fontFamily", "InterSemiBold"); _ = ssWidgetProp(_r10, "foregroundColor", "{AppThemeBinding Light=#2A1077, Dark=#E5DEFF}"); _ = ssWidgetProp(_r10, "alignment", TalkDSLSymbol("stretch")); _ = ssWidgetProp(_r10, "minimumWidth", 48); _ = ssWidgetProp(_r10, "onTap", { () -> Any? in return ssCallBlock(dispatch, TalkDSLSymbol("buttonClicked")) }); return _r10 }()); _ = ssWidgetAdd(_r8, { () -> Any? in let _r11: Any? = TalkDSLWidget("Button"); _ = ssWidgetProp(_r11, "text", "Go to BoxView demo page"); _ = ssWidgetProp(_r11, "padding", "20,12"); _ = ssWidgetProp(_r11, "cornerRadius", 14); _ = ssWidgetProp(_r11, "backgroundColor", "{AppThemeBinding Light=#ECE7FF, Dark=#2D2363}"); _ = ssWidgetProp(_r11, "fontSize", 16); _ = ssWidgetProp(_r11, "fontFamily", "InterSemiBold"); _ = ssWidgetProp(_r11, "foregroundColor", "{AppThemeBinding Light=#2A1077, Dark=#E5DEFF}"); _ = ssWidgetProp(_r11, "alignment", TalkDSLSymbol("stretch")); _ = ssWidgetProp(_r11, "minimumWidth", 48); _ = ssWidgetProp(_r11, "onTap", { () -> Any? in return ssCallBlock(dispatch, TalkDSLSymbol("buttonClicked")) }); return _r11 }()); _ = ssWidgetAdd(_r8, { () -> Any? in let _r12: Any? = TalkDSLWidget("Button"); _ = ssWidgetProp(_r12, "text", "Go to WebView demo page"); _ = ssWidgetProp(_r12, "padding", "20,12"); _ = ssWidgetProp(_r12, "cornerRadius", 14); _ = ssWidgetProp(_r12, "backgroundColor", "{AppThemeBinding Light=#ECE7FF, Dark=#2D2363}"); _ = ssWidgetProp(_r12, "fontSize", 16); _ = ssWidgetProp(_r12, "fontFamily", "InterSemiBold"); _ = ssWidgetProp(_r12, "foregroundColor", "{AppThemeBinding Light=#2A1077, Dark=#E5DEFF}"); _ = ssWidgetProp(_r12, "alignment", TalkDSLSymbol("stretch")); _ = ssWidgetProp(_r12, "minimumWidth", 48); _ = ssWidgetProp(_r12, "onTap", { () -> Any? in return ssCallBlock(dispatch, TalkDSLSymbol("buttonClicked")) }); return _r12 }()); return _r8 }()); return _r7 }()); return _r2 }()); return _r1 }()
@@ -3433,16 +3574,16 @@ open class NavigationPageDemoPageApp: TalkDSLMVUApp {
 }
 #sourceLocation()
 
-#sourceLocation(file: "ControlGallery.st", line: 3126)
+#sourceLocation(file: "ControlGallery.st", line: 3145)
 open class PathDemoPageApp: TalkDSLMVUApp {
 
-    #sourceLocation(file: "ControlGallery.st", line: 3130)
+    #sourceLocation(file: "ControlGallery.st", line: 3149)
     open override func initModel() -> Any? {
         // Smalltalk: init
         return ssDict([(TalkDSLSymbol("isDarkTheme"), false), (TalkDSLSymbol("status"), "Light theme")])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 3138)
+    #sourceLocation(file: "ControlGallery.st", line: 3157)
     open override func update(_ msg: Any?, model: Any?) -> Any? {
         // Smalltalk: update:model:
         var rawType: Any? = nil
@@ -3452,7 +3593,7 @@ open class PathDemoPageApp: TalkDSLMVUApp {
         return ssMatch(msgType, [(TalkDSLSymbol("switch_Toggled"), { () -> Any? in var next: Any? = nil; var dark: Any? = nil; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); return ssAtPutImmutable(next, TalkDSLSymbol("status"), (ssBool(dark) ? ssCallBlock({ () -> Any? in return "Dark theme" }) : ssCallBlock({ () -> Any? in return "Light theme" }))) }), (TalkDSLSymbol("_"), { () -> Any? in return model })])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 3154)
+    #sourceLocation(file: "ControlGallery.st", line: 3173)
     open override func view(_ model: Any?, dispatch: Any?) -> Any? {
         // Smalltalk: view:dispatch:
         return { () -> Any? in let _r1: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("pathDemo")); _ = ssWidgetProp(_r1, "spacing", 16); _ = ssWidgetProp(_r1, "padding", "20,8,20,24"); _ = ssWidgetProp(_r1, "userAppTheme", (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true)) ? ssCallBlock({ () -> Any? in return TalkDSLSymbol("dark") }) : ssCallBlock({ () -> Any? in return TalkDSLSymbol("light") }))); _ = ssWidgetAdd(_r1, { () -> Any? in let _r2: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r2, "spacing", 6); _ = ssWidgetAdd(_r2, { () -> Any? in let _r3: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r3, "text", "SHAPES & GRAPHICS"); _ = ssWidgetProp(_r3, "margin", "0,4"); _ = ssWidgetProp(_r3, "fontSize", 12); _ = ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); _ = ssWidgetProp(_r3, "characterSpacing", 1.2); _ = ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); return _r3 }()); _ = ssWidgetAdd(_r2, { () -> Any? in let _r4: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r4, "text", "Path"); _ = ssWidgetProp(_r4, "margin", "0,4"); _ = ssWidgetProp(_r4, "fontSize", 28); _ = ssWidgetProp(_r4, "fontFamily", "InterBold"); _ = ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r4 }()); _ = ssWidgetAdd(_r2, { () -> Any? in let _r5: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r5, "text", "Draw curves and complex shapes from path geometry."); _ = ssWidgetProp(_r5, "margin", "0,4"); _ = ssWidgetProp(_r5, "fontSize", 16); _ = ssWidgetProp(_r5, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r5 }()); return _r2 }()); _ = ssWidgetAdd(_r1, { () -> Any? in let _r6: Any? = TalkDSLWidget("Card"); _ = ssWidgetProp(_r6, "padding", 20); _ = ssWidgetProp(_r6, "margin", 8); _ = ssWidgetProp(_r6, "cornerRadius", 24); _ = ssWidgetProp(_r6, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); _ = ssWidgetProp(_r6, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); _ = ssWidgetProp(_r6, "borderThickness", 1); _ = ssWidgetAdd(_r6, { () -> Any? in let _r7: Any? = TalkDSLWidget("Path"); _ = ssWidgetProp(_r7, "data", "M13.9,16.2                         L32,16.2 32,31.9 13.9,30.1Z                         M0,16.2                         L11.9,16.2 11.9,29.9 0,28.6Z                         M11.9,2                         L11.9,14.2 0,14.2 0,3.3Z                         M32,0                         L32,14.2 13.9,14.2 13.9,1.8Z"); _ = ssWidgetProp(_r7, "stroke", "#3B82F6"); _ = ssWidgetProp(_r7, "strokeThickness", 2); _ = ssWidgetProp(_r7, "width", 140); _ = ssWidgetProp(_r7, "height", 140); _ = ssWidgetProp(_r7, "width", 140); _ = ssWidgetProp(_r7, "height", 140); _ = ssWidgetProp(_r7, "alignment", TalkDSLSymbol("center")); _ = ssWidgetProp(_r7, "verticalAlignment", TalkDSLSymbol("center")); return _r7 }()); return _r6 }()); return _r1 }()
@@ -3460,16 +3601,16 @@ open class PathDemoPageApp: TalkDSLMVUApp {
 }
 #sourceLocation()
 
-#sourceLocation(file: "ControlGallery.st", line: 3199)
+#sourceLocation(file: "ControlGallery.st", line: 3218)
 open class PickerDemoPageApp: TalkDSLMVUApp {
 
-    #sourceLocation(file: "ControlGallery.st", line: 3203)
+    #sourceLocation(file: "ControlGallery.st", line: 3222)
     open override func initModel() -> Any? {
         // Smalltalk: init
         return ssDict([(TalkDSLSymbol("colorNames"), [Any?](["Aqua", "Black", "Blue", "Fuchsia", "Gray", "Green", "Lime", "Maroon", "Navy", "Olive", "Purple", "Red", "Silver", "Teal", "White", "Yellow"])), (TalkDSLSymbol("selectedColor"), ""), (TalkDSLSymbol("backgroundColor"), "#000000"), (TalkDSLSymbol("isDarkTheme"), false), (TalkDSLSymbol("status"), "Light theme")])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 3215)
+    #sourceLocation(file: "ControlGallery.st", line: 3234)
     open override func update(_ msg: Any?, model: Any?) -> Any? {
         // Smalltalk: update:model:
         var rawType: Any? = nil
@@ -3479,7 +3620,7 @@ open class PickerDemoPageApp: TalkDSLMVUApp {
         return ssMatch(msgType, [(TalkDSLSymbol("selectColor"), { () -> Any? in var next: Any? = nil; var name: Any? = nil; var hex: Any? = nil; name = ssAsString(ssAt(msg, TalkDSLSymbol("value"))); hex = ssAt(ssSend(name, "colorConverterMetrics"), TalkDSLSymbol("hex")); _ = (ssBool(ssEq(hex, nil)) ? ssCallBlock({ () -> Any? in hex = "#000000"; return hex }) : nil); next = ssAtPutImmutable(model, TalkDSLSymbol("selectedColor"), name); return ssAtPutImmutable(next, TalkDSLSymbol("backgroundColor"), hex) }), (TalkDSLSymbol("switch_Toggled"), { () -> Any? in var next: Any? = nil; var dark: Any? = nil; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); return ssAtPutImmutable(next, TalkDSLSymbol("status"), (ssBool(dark) ? ssCallBlock({ () -> Any? in return "Dark theme" }) : ssCallBlock({ () -> Any? in return "Light theme" }))) }), (TalkDSLSymbol("_"), { () -> Any? in return model })])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 3239)
+    #sourceLocation(file: "ControlGallery.st", line: 3258)
     open override func view(_ model: Any?, dispatch: Any?) -> Any? {
         // Smalltalk: view:dispatch:
         var colors: Any? = nil
@@ -3502,16 +3643,16 @@ open class PickerDemoPageApp: TalkDSLMVUApp {
 }
 #sourceLocation()
 
-#sourceLocation(file: "ControlGallery.st", line: 3294)
+#sourceLocation(file: "ControlGallery.st", line: 3313)
 open class PolygonDemoPageApp: TalkDSLMVUApp {
 
-    #sourceLocation(file: "ControlGallery.st", line: 3298)
+    #sourceLocation(file: "ControlGallery.st", line: 3317)
     open override func initModel() -> Any? {
         // Smalltalk: init
         return ssDict([(TalkDSLSymbol("isDarkTheme"), false), (TalkDSLSymbol("status"), "Light theme")])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 3306)
+    #sourceLocation(file: "ControlGallery.st", line: 3325)
     open override func update(_ msg: Any?, model: Any?) -> Any? {
         // Smalltalk: update:model:
         var rawType: Any? = nil
@@ -3521,24 +3662,24 @@ open class PolygonDemoPageApp: TalkDSLMVUApp {
         return ssMatch(msgType, [(TalkDSLSymbol("switch_Toggled"), { () -> Any? in var next: Any? = nil; var dark: Any? = nil; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); return ssAtPutImmutable(next, TalkDSLSymbol("status"), (ssBool(dark) ? ssCallBlock({ () -> Any? in return "Dark theme" }) : ssCallBlock({ () -> Any? in return "Light theme" }))) }), (TalkDSLSymbol("_"), { () -> Any? in return model })])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 3322)
+    #sourceLocation(file: "ControlGallery.st", line: 3341)
     open override func view(_ model: Any?, dispatch: Any?) -> Any? {
         // Smalltalk: view:dispatch:
-        return { () -> Any? in let _r1: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("polygonDemo")); _ = ssWidgetProp(_r1, "spacing", 16); _ = ssWidgetProp(_r1, "padding", "20,8,20,24"); _ = ssWidgetProp(_r1, "userAppTheme", (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true)) ? ssCallBlock({ () -> Any? in return TalkDSLSymbol("dark") }) : ssCallBlock({ () -> Any? in return TalkDSLSymbol("light") }))); _ = ssWidgetAdd(_r1, { () -> Any? in let _r2: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r2, "spacing", 6); _ = ssWidgetAdd(_r2, { () -> Any? in let _r3: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r3, "text", "SHAPES & GRAPHICS"); _ = ssWidgetProp(_r3, "margin", "0,4"); _ = ssWidgetProp(_r3, "fontSize", 12); _ = ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); _ = ssWidgetProp(_r3, "characterSpacing", 1.2); _ = ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); return _r3 }()); _ = ssWidgetAdd(_r2, { () -> Any? in let _r4: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r4, "text", "Polygon"); _ = ssWidgetProp(_r4, "margin", "0,4"); _ = ssWidgetProp(_r4, "fontSize", 28); _ = ssWidgetProp(_r4, "fontFamily", "InterBold"); _ = ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r4 }()); _ = ssWidgetAdd(_r2, { () -> Any? in let _r5: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r5, "text", "Draw a closed shape from a series of points."); _ = ssWidgetProp(_r5, "margin", "0,4"); _ = ssWidgetProp(_r5, "fontSize", 16); _ = ssWidgetProp(_r5, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r5 }()); return _r2 }()); _ = ssWidgetAdd(_r1, { () -> Any? in let _r6: Any? = TalkDSLWidget("Card"); _ = ssWidgetProp(_r6, "padding", 20); _ = ssWidgetProp(_r6, "margin", 8); _ = ssWidgetProp(_r6, "cornerRadius", 24); _ = ssWidgetProp(_r6, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); _ = ssWidgetProp(_r6, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); _ = ssWidgetProp(_r6, "borderThickness", 1); _ = ssWidgetAdd(_r6, { () -> Any? in let _r7: Any? = TalkDSLWidget("Path"); _ = ssWidgetProp(_r7, "data", "M 75,0 L 150,50 L 120,150 L 30,150 L 0,50 Z"); _ = ssWidgetProp(_r7, "fill", "#7C5CFF"); _ = ssWidgetProp(_r7, "stroke", "#5B21B6"); _ = ssWidgetProp(_r7, "strokeThickness", 2); _ = ssWidgetProp(_r7, "width", 150); _ = ssWidgetProp(_r7, "height", 150); return _r7 }()); return _r6 }()); return _r1 }()
+        return { () -> Any? in let _r1: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("polygonDemo")); _ = ssWidgetProp(_r1, "spacing", 16); _ = ssWidgetProp(_r1, "padding", "20,8,20,24"); _ = ssWidgetProp(_r1, "userAppTheme", (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true)) ? ssCallBlock({ () -> Any? in return TalkDSLSymbol("dark") }) : ssCallBlock({ () -> Any? in return TalkDSLSymbol("light") }))); _ = ssWidgetAdd(_r1, { () -> Any? in let _r2: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r2, "spacing", 6); _ = ssWidgetAdd(_r2, { () -> Any? in let _r3: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r3, "text", "SHAPES & GRAPHICS"); _ = ssWidgetProp(_r3, "fontSize", 12); _ = ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); _ = ssWidgetProp(_r3, "characterSpacing", 1.2); _ = ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); return _r3 }()); _ = ssWidgetAdd(_r2, { () -> Any? in let _r4: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r4, "text", "Polygon"); _ = ssWidgetProp(_r4, "fontSize", 28); _ = ssWidgetProp(_r4, "fontFamily", "InterBold"); _ = ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); return _r4 }()); _ = ssWidgetAdd(_r2, { () -> Any? in let _r5: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r5, "text", "Draw a closed shape from a series of points."); _ = ssWidgetProp(_r5, "fontSize", 16); _ = ssWidgetProp(_r5, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r5 }()); return _r2 }()); _ = ssWidgetAdd(_r1, { () -> Any? in let _r6: Any? = TalkDSLWidget("Card"); _ = ssWidgetProp(_r6, "padding", 20); _ = ssWidgetProp(_r6, "cornerRadius", 24); _ = ssWidgetProp(_r6, "minHeight", 180); _ = ssWidgetProp(_r6, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); _ = ssWidgetProp(_r6, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); _ = ssWidgetProp(_r6, "borderThickness", 1); _ = ssWidgetAdd(_r6, { () -> Any? in let _r7: Any? = TalkDSLWidget("Polygon"); _ = ssWidgetProp(_r7, "points", "0 48, 0 144, 96 150, 100 0, 192 0, 192 96, 50 96, 48 192, 150 200, 144 48"); _ = ssWidgetProp(_r7, "fill", "#7C5CFF"); _ = ssWidgetProp(_r7, "stroke", "#F59E0B"); _ = ssWidgetProp(_r7, "strokeThickness", 3); _ = ssWidgetProp(_r7, "alignment", TalkDSLSymbol("center")); _ = ssWidgetProp(_r7, "verticalAlignment", TalkDSLSymbol("center")); return _r7 }()); return _r6 }()); return _r1 }()
     }
 }
 #sourceLocation()
 
-#sourceLocation(file: "ControlGallery.st", line: 3373)
+#sourceLocation(file: "ControlGallery.st", line: 3391)
 open class PolylineDemoPageApp: TalkDSLMVUApp {
 
-    #sourceLocation(file: "ControlGallery.st", line: 3377)
+    #sourceLocation(file: "ControlGallery.st", line: 3395)
     open override func initModel() -> Any? {
         // Smalltalk: init
         return ssDict([(TalkDSLSymbol("isDarkTheme"), false), (TalkDSLSymbol("status"), "Light theme")])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 3385)
+    #sourceLocation(file: "ControlGallery.st", line: 3403)
     open override func update(_ msg: Any?, model: Any?) -> Any? {
         // Smalltalk: update:model:
         var rawType: Any? = nil
@@ -3548,7 +3689,7 @@ open class PolylineDemoPageApp: TalkDSLMVUApp {
         return ssMatch(msgType, [(TalkDSLSymbol("switch_Toggled"), { () -> Any? in var next: Any? = nil; var dark: Any? = nil; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); return ssAtPutImmutable(next, TalkDSLSymbol("status"), (ssBool(dark) ? ssCallBlock({ () -> Any? in return "Dark theme" }) : ssCallBlock({ () -> Any? in return "Light theme" }))) }), (TalkDSLSymbol("_"), { () -> Any? in return model })])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 3401)
+    #sourceLocation(file: "ControlGallery.st", line: 3419)
     open override func view(_ model: Any?, dispatch: Any?) -> Any? {
         // Smalltalk: view:dispatch:
         return { () -> Any? in let _r1: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("polylineDemo")); _ = ssWidgetProp(_r1, "spacing", 16); _ = ssWidgetProp(_r1, "padding", "20,8,20,24"); _ = ssWidgetProp(_r1, "userAppTheme", (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true)) ? ssCallBlock({ () -> Any? in return TalkDSLSymbol("dark") }) : ssCallBlock({ () -> Any? in return TalkDSLSymbol("light") }))); _ = ssWidgetAdd(_r1, { () -> Any? in let _r2: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r2, "spacing", 6); _ = ssWidgetAdd(_r2, { () -> Any? in let _r3: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r3, "text", "SHAPES & GRAPHICS"); _ = ssWidgetProp(_r3, "margin", "0,4"); _ = ssWidgetProp(_r3, "fontSize", 12); _ = ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); _ = ssWidgetProp(_r3, "characterSpacing", 1.2); _ = ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); return _r3 }()); _ = ssWidgetAdd(_r2, { () -> Any? in let _r4: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r4, "text", "Polyline"); _ = ssWidgetProp(_r4, "margin", "0,4"); _ = ssWidgetProp(_r4, "fontSize", 28); _ = ssWidgetProp(_r4, "fontFamily", "InterBold"); _ = ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r4 }()); _ = ssWidgetAdd(_r2, { () -> Any? in let _r5: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r5, "text", "Draw a series of connected straight lines. Aspect scales the points to fit."); _ = ssWidgetProp(_r5, "margin", "0,4"); _ = ssWidgetProp(_r5, "fontSize", 16); _ = ssWidgetProp(_r5, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r5 }()); return _r2 }()); _ = ssWidgetAdd(_r1, { () -> Any? in let _r6: Any? = TalkDSLWidget("Card"); _ = ssWidgetProp(_r6, "padding", 20); _ = ssWidgetProp(_r6, "margin", 8); _ = ssWidgetProp(_r6, "cornerRadius", 24); _ = ssWidgetProp(_r6, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); _ = ssWidgetProp(_r6, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); _ = ssWidgetProp(_r6, "borderThickness", 1); _ = ssWidgetAdd(_r6, { () -> Any? in let _r7: Any? = TalkDSLWidget("Path"); _ = ssWidgetProp(_r7, "data", "M 0,120 L 40,40 L 80,100 L 120,20 L 160,80"); _ = ssWidgetProp(_r7, "fill", "#00000000"); _ = ssWidgetProp(_r7, "stroke", "#EA580C"); _ = ssWidgetProp(_r7, "strokeThickness", 4); _ = ssWidgetProp(_r7, "width", 180); _ = ssWidgetProp(_r7, "height", 140); return _r7 }()); return _r6 }()); return _r1 }()
@@ -3556,16 +3697,16 @@ open class PolylineDemoPageApp: TalkDSLMVUApp {
 }
 #sourceLocation()
 
-#sourceLocation(file: "ControlGallery.st", line: 3452)
+#sourceLocation(file: "ControlGallery.st", line: 3470)
 open class ProgressBarDemoPageApp: TalkDSLMVUApp {
 
-    #sourceLocation(file: "ControlGallery.st", line: 3456)
+    #sourceLocation(file: "ControlGallery.st", line: 3474)
     open override func initModel() -> Any? {
         // Smalltalk: init
         return ssDict([(TalkDSLSymbol("progress"), 0), (TalkDSLSymbol("isDarkTheme"), false), (TalkDSLSymbol("status"), "Light theme")])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 3465)
+    #sourceLocation(file: "ControlGallery.st", line: 3483)
     open override func update(_ msg: Any?, model: Any?) -> Any? {
         // Smalltalk: update:model:
         var rawType: Any? = nil
@@ -3575,7 +3716,7 @@ open class ProgressBarDemoPageApp: TalkDSLMVUApp {
         return ssMatch(msgType, [(TalkDSLSymbol("progressTick"), { () -> Any? in var p: Any? = nil; var next: Any? = nil; p = ssSend(ssAt(model, TalkDSLSymbol("progress")), "ifNil", { () -> Any? in return 0 }); _ = (ssBool(ssGe(p, 1)) ? ssCallBlock({ () -> Any? in return model }) : nil); next = ssAdd(p, 0.01); _ = (ssBool(ssGt(next, 1)) ? ssCallBlock({ () -> Any? in next = 1; return next }) : nil); return ssAtPutImmutable(model, TalkDSLSymbol("progress"), next) }), (TalkDSLSymbol("switch_Toggled"), { () -> Any? in var next: Any? = nil; var dark: Any? = nil; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); return ssAtPutImmutable(next, TalkDSLSymbol("status"), (ssBool(dark) ? ssCallBlock({ () -> Any? in return "Dark theme" }) : ssCallBlock({ () -> Any? in return "Light theme" }))) }), (TalkDSLSymbol("_"), { () -> Any? in return model })])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 3490)
+    #sourceLocation(file: "ControlGallery.st", line: 3508)
     open override func view(_ model: Any?, dispatch: Any?) -> Any? {
         // Smalltalk: view:dispatch:
         return { () -> Any? in let _r1: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("progressBarDemo")); _ = ssWidgetProp(_r1, "spacing", 16); _ = ssWidgetProp(_r1, "padding", "20,8,20,24"); _ = ssWidgetProp(_r1, "userAppTheme", (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true)) ? ssCallBlock({ () -> Any? in return TalkDSLSymbol("dark") }) : ssCallBlock({ () -> Any? in return TalkDSLSymbol("light") }))); _ = ssWidgetAdd(_r1, { () -> Any? in let _r2: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r2, "spacing", 6); _ = ssWidgetAdd(_r2, { () -> Any? in let _r3: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r3, "text", "DISPLAY"); _ = ssWidgetProp(_r3, "margin", "0,4"); _ = ssWidgetProp(_r3, "fontSize", 12); _ = ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); _ = ssWidgetProp(_r3, "characterSpacing", 1.2); _ = ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); return _r3 }()); _ = ssWidgetAdd(_r2, { () -> Any? in let _r4: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r4, "text", "ProgressBar"); _ = ssWidgetProp(_r4, "margin", "0,4"); _ = ssWidgetProp(_r4, "fontSize", 28); _ = ssWidgetProp(_r4, "fontFamily", "InterBold"); _ = ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); return _r4 }()); _ = ssWidgetAdd(_r2, { () -> Any? in let _r5: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r5, "text", "Show the progress of a task. This one is advanced by a timer."); _ = ssWidgetProp(_r5, "margin", "0,4"); _ = ssWidgetProp(_r5, "fontSize", 16); _ = ssWidgetProp(_r5, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r5 }()); return _r2 }()); _ = ssWidgetAdd(_r1, { () -> Any? in let _r6: Any? = TalkDSLWidget("Card"); _ = ssWidgetProp(_r6, "padding", 20); _ = ssWidgetProp(_r6, "margin", 8); _ = ssWidgetProp(_r6, "cornerRadius", 24); _ = ssWidgetProp(_r6, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); _ = ssWidgetProp(_r6, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); _ = ssWidgetProp(_r6, "borderThickness", 1); _ = ssWidgetAdd(_r6, { () -> Any? in let _r7: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r7, "spacing", 16); _ = ssWidgetProp(_r7, "verticalAlignment", TalkDSLSymbol("center")); _ = ssWidgetAdd(_r7, { () -> Any? in let _r8: Any? = TalkDSLWidget("ProgressBar"); _ = ssWidgetProp(_r8, "progress", ssAt(model, TalkDSLSymbol("progress"))); _ = ssWidgetProp(_r8, "foregroundColor", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _ = ssWidgetProp(_r8, "height", 8); return _r8 }()); _ = ssWidgetAdd(_r7, { () -> Any? in let _r9: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r9, "text", ssConcat(ssAsPercent0(ssAt(model, TalkDSLSymbol("progress"))), " complete")); _ = ssWidgetProp(_r9, "margin", "0,4"); _ = ssWidgetProp(_r9, "alignment", TalkDSLSymbol("center")); _ = ssWidgetProp(_r9, "fontSize", 18); _ = ssWidgetProp(_r9, "fontFamily", "InterSemiBold"); _ = ssWidgetProp(_r9, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); return _r9 }()); return _r7 }()); return _r6 }()); return _r1 }()
@@ -3583,16 +3724,16 @@ open class ProgressBarDemoPageApp: TalkDSLMVUApp {
 }
 #sourceLocation()
 
-#sourceLocation(file: "ControlGallery.st", line: 3551)
+#sourceLocation(file: "ControlGallery.st", line: 3569)
 open class RadioButtonDemoPageApp: TalkDSLMVUApp {
 
-    #sourceLocation(file: "ControlGallery.st", line: 3555)
+    #sourceLocation(file: "ControlGallery.st", line: 3573)
     open override func initModel() -> Any? {
         // Smalltalk: init
         return ssDict([(TalkDSLSymbol("isDarkTheme"), false), (TalkDSLSymbol("status"), "Light theme"), (TalkDSLSymbol("colorChoice"), ""), (TalkDSLSymbol("fruitChoice"), ""), (TalkDSLSymbol("colorStatus"), "You have chosen:"), (TalkDSLSymbol("fruitStatus"), "You have chosen:")])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 3567)
+    #sourceLocation(file: "ControlGallery.st", line: 3585)
     open override func update(_ msg: Any?, model: Any?) -> Any? {
         // Smalltalk: update:model:
         var rawType: Any? = nil
@@ -3602,7 +3743,7 @@ open class RadioButtonDemoPageApp: TalkDSLMVUApp {
         return ssMatch(msgType, [(TalkDSLSymbol("selectColorChoice"), { () -> Any? in var next: Any? = nil; var choice: Any? = nil; choice = ssAsString(ssAt(msg, TalkDSLSymbol("value"))); next = ssAtPutImmutable(model, TalkDSLSymbol("colorChoice"), choice); return ssAtPutImmutable(next, TalkDSLSymbol("colorStatus"), ssConcat("You have chosen: ", choice)) }), (TalkDSLSymbol("selectFruitChoice"), { () -> Any? in var next: Any? = nil; var choice: Any? = nil; choice = ssAsString(ssAt(msg, TalkDSLSymbol("value"))); next = ssAtPutImmutable(model, TalkDSLSymbol("fruitChoice"), choice); return ssAtPutImmutable(next, TalkDSLSymbol("fruitStatus"), ssConcat("You have chosen: ", choice)) }), (TalkDSLSymbol("switch_Toggled"), { () -> Any? in var next: Any? = nil; var dark: Any? = nil; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); return ssAtPutImmutable(next, TalkDSLSymbol("status"), (ssBool(dark) ? ssCallBlock({ () -> Any? in return "Dark theme" }) : ssCallBlock({ () -> Any? in return "Light theme" }))) }), (TalkDSLSymbol("_"), { () -> Any? in return model })])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 3595)
+    #sourceLocation(file: "ControlGallery.st", line: 3613)
     open override func view(_ model: Any?, dispatch: Any?) -> Any? {
         // Smalltalk: view:dispatch:
         var colorChoice: Any? = nil
@@ -3630,16 +3771,16 @@ open class RadioButtonDemoPageApp: TalkDSLMVUApp {
 }
 #sourceLocation()
 
-#sourceLocation(file: "ControlGallery.st", line: 3725)
+#sourceLocation(file: "ControlGallery.st", line: 3743)
 open class RectangleDemoPageApp: TalkDSLMVUApp {
 
-    #sourceLocation(file: "ControlGallery.st", line: 3729)
+    #sourceLocation(file: "ControlGallery.st", line: 3747)
     open override func initModel() -> Any? {
         // Smalltalk: init
         return ssDict([(TalkDSLSymbol("isDarkTheme"), false), (TalkDSLSymbol("status"), "Light theme")])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 3737)
+    #sourceLocation(file: "ControlGallery.st", line: 3755)
     open override func update(_ msg: Any?, model: Any?) -> Any? {
         // Smalltalk: update:model:
         var rawType: Any? = nil
@@ -3649,7 +3790,7 @@ open class RectangleDemoPageApp: TalkDSLMVUApp {
         return ssMatch(msgType, [(TalkDSLSymbol("switch_Toggled"), { () -> Any? in var next: Any? = nil; var dark: Any? = nil; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); return ssAtPutImmutable(next, TalkDSLSymbol("status"), (ssBool(dark) ? ssCallBlock({ () -> Any? in return "Dark theme" }) : ssCallBlock({ () -> Any? in return "Light theme" }))) }), (TalkDSLSymbol("_"), { () -> Any? in return model })])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 3753)
+    #sourceLocation(file: "ControlGallery.st", line: 3771)
     open override func view(_ model: Any?, dispatch: Any?) -> Any? {
         // Smalltalk: view:dispatch:
         return { () -> Any? in let _r1: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("rectangleDemo")); _ = ssWidgetProp(_r1, "spacing", 16); _ = ssWidgetProp(_r1, "padding", "20,8,20,24"); _ = ssWidgetProp(_r1, "userAppTheme", (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true)) ? ssCallBlock({ () -> Any? in return TalkDSLSymbol("dark") }) : ssCallBlock({ () -> Any? in return TalkDSLSymbol("light") }))); _ = ssWidgetAdd(_r1, { () -> Any? in let _r2: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r2, "spacing", 6); _ = ssWidgetAdd(_r2, { () -> Any? in let _r3: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r3, "text", "SHAPES & GRAPHICS"); _ = ssWidgetProp(_r3, "margin", "0,4"); _ = ssWidgetProp(_r3, "fontSize", 12); _ = ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); _ = ssWidgetProp(_r3, "characterSpacing", 1.2); _ = ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); return _r3 }()); _ = ssWidgetAdd(_r2, { () -> Any? in let _r4: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r4, "text", "Rectangle"); _ = ssWidgetProp(_r4, "margin", "0,4"); _ = ssWidgetProp(_r4, "fontSize", 28); _ = ssWidgetProp(_r4, "fontFamily", "InterBold"); _ = ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r4 }()); _ = ssWidgetAdd(_r2, { () -> Any? in let _r5: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r5, "text", "Draw a rectangle or square, optionally with rounded corners."); _ = ssWidgetProp(_r5, "margin", "0,4"); _ = ssWidgetProp(_r5, "fontSize", 16); _ = ssWidgetProp(_r5, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r5 }()); return _r2 }()); _ = ssWidgetAdd(_r1, { () -> Any? in let _r6: Any? = TalkDSLWidget("Card"); _ = ssWidgetProp(_r6, "padding", 20); _ = ssWidgetProp(_r6, "margin", 8); _ = ssWidgetProp(_r6, "cornerRadius", 24); _ = ssWidgetProp(_r6, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); _ = ssWidgetProp(_r6, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); _ = ssWidgetProp(_r6, "borderThickness", 1); _ = ssWidgetAdd(_r6, { () -> Any? in let _r7: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r7, "spacing", 24); _ = ssWidgetProp(_r7, "verticalAlignment", TalkDSLSymbol("center")); _ = ssWidgetAdd(_r7, { () -> Any? in let _r8: Any? = TalkDSLWidget("Card"); _ = ssWidgetProp(_r8, "width", 150); _ = ssWidgetProp(_r8, "height", 50); _ = ssWidgetProp(_r8, "cornerRadius", 0); _ = ssWidgetProp(_r8, "padding", 0); _ = ssWidgetProp(_r8, "borderThickness", 0); _ = ssWidgetProp(_r8, "backgroundColor", "#7C5CFF"); _ = ssWidgetProp(_r8, "alignment", TalkDSLSymbol("center")); return _r8 }()); _ = ssWidgetAdd(_r7, { () -> Any? in let _r9: Any? = TalkDSLWidget("Card"); _ = ssWidgetProp(_r9, "width", 150); _ = ssWidgetProp(_r9, "height", 150); _ = ssWidgetProp(_r9, "cornerRadius", 24); _ = ssWidgetProp(_r9, "padding", 0); _ = ssWidgetProp(_r9, "borderThickness", 4); _ = ssWidgetProp(_r9, "borderColor", "#F59E0B"); _ = ssWidgetProp(_r9, "backgroundColor", "#00FFFFFF"); return _r9 }()); return _r7 }()); return _r6 }()); return _r1 }()
@@ -3657,16 +3798,16 @@ open class RectangleDemoPageApp: TalkDSLMVUApp {
 }
 #sourceLocation()
 
-#sourceLocation(file: "ControlGallery.st", line: 3803)
+#sourceLocation(file: "ControlGallery.st", line: 3821)
 open class RefreshViewDemoPageApp: TalkDSLMVUApp {
 
-    #sourceLocation(file: "ControlGallery.st", line: 3808)
+    #sourceLocation(file: "ControlGallery.st", line: 3826)
     open func palette() -> Any? {
         // Smalltalk: palette
         return [Any?](["#7C5CFF", "#3B82F6", "#0284C7", "#0D9488", "#16A34A", "#F59E0B", "#EA580C", "#F43F5E", "#EC4899"])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 3813)
+    #sourceLocation(file: "ControlGallery.st", line: 3831)
     open func makeItems(_ count: Any?, startingAt start: Any?) -> Any? {
         // Smalltalk: makeItems:startingAt:
         var palette: Any? = nil
@@ -3674,7 +3815,7 @@ open class RefreshViewDemoPageApp: TalkDSLMVUApp {
         return ssInject(ssSend(1, "to", count), [Any?]([]), { (items: Any?, i: Any?) -> Any? in return ssAddImmutable(items, ssDict([(TalkDSLSymbol("name"), ssConcat("Item ", ssAsString(ssAdd(start, ssSub(i, 1))))), (TalkDSLSymbol("color"), ssSend(palette, "atRandom"))])) })
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 3825)
+    #sourceLocation(file: "ControlGallery.st", line: 3843)
     open override func initModel() -> Any? {
         // Smalltalk: init
         var items: Any? = nil
@@ -3682,7 +3823,7 @@ open class RefreshViewDemoPageApp: TalkDSLMVUApp {
         return ssDict([(TalkDSLSymbol("isRefreshing"), false), (TalkDSLSymbol("items"), items), (TalkDSLSymbol("nextItemNumber"), 51), (TalkDSLSymbol("isDarkTheme"), false)])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 3837)
+    #sourceLocation(file: "ControlGallery.st", line: 3855)
     open override func update(_ msg: Any?, model: Any?) -> Any? {
         // Smalltalk: update:model:
         var rawType: Any? = nil
@@ -3692,13 +3833,13 @@ open class RefreshViewDemoPageApp: TalkDSLMVUApp {
         return ssMatch(msgType, [(TalkDSLSymbol("refresh"), { () -> Any? in var next: Any? = nil; _ = (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isRefreshing")), true)) ? ssCallBlock({ () -> Any? in return model }) : nil); next = ssAtPutImmutable(model, TalkDSLSymbol("isRefreshing"), true); return ssWithCmd(next, TalkDSLCmd.fromDelay(2000, msg: ssDict([(TalkDSLSymbol("type"), TalkDSLSymbol("refreshDone"))]))) }), (TalkDSLSymbol("refreshDone"), { () -> Any? in var items: Any? = nil; var start: Any? = nil; var added: Any? = nil; var next: Any? = nil; var n: Any? = nil; items = ssSend(ssAt(model, TalkDSLSymbol("items")), "ifNil", { () -> Any? in return [Any?]([]) }); start = ssSend(ssAt(model, TalkDSLSymbol("nextItemNumber")), "ifNil", { () -> Any? in return ssAdd(ssSize(items), 1) }); added = self.makeItems(50, startingAt: start); items = ssInject(added, items, { (acc: Any?, item: Any?) -> Any? in return ssAddImmutable(acc, item) }); n = ssAdd(start, 50); next = ssAtPutImmutable(model, TalkDSLSymbol("items"), items); next = ssAtPutImmutable(next, TalkDSLSymbol("nextItemNumber"), n); return ssAtPutImmutable(next, TalkDSLSymbol("isRefreshing"), false) }), (TalkDSLSymbol("switch_Toggled"), { () -> Any? in var next: Any? = nil; var dark: Any? = nil; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); return next }), (TalkDSLSymbol("_"), { () -> Any? in return model })])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 3871)
+    #sourceLocation(file: "ControlGallery.st", line: 3889)
     open func refreshItemCard(_ item: Any?) -> Any? {
         // Smalltalk: refreshItemCard:
         return { () -> Any? in let _r1: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r1, "width", 96); _ = ssWidgetProp(_r1, "spacing", 6); _ = ssWidgetProp(_r1, "margin", 6); _ = ssWidgetAdd(_r1, { () -> Any? in let _r2: Any? = TalkDSLWidget("Card"); _ = ssWidgetProp(_r2, "width", 96); _ = ssWidgetProp(_r2, "height", 96); _ = ssWidgetProp(_r2, "cornerRadius", 20); _ = ssWidgetProp(_r2, "padding", 0); _ = ssWidgetProp(_r2, "borderThickness", 0); _ = ssWidgetProp(_r2, "backgroundColor", ssSend(ssAt(item, TalkDSLSymbol("color")), "ifNil", { () -> Any? in return "#7C5CFF" })); return _r2 }()); _ = ssWidgetAdd(_r1, { () -> Any? in let _r3: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r3, "text", ssAsString(ssSend(ssAt(item, TalkDSLSymbol("name")), "ifNil", { () -> Any? in return "" }))); _ = ssWidgetProp(_r3, "fontSize", 13); _ = ssWidgetProp(_r3, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r3, "alignment", TalkDSLSymbol("center")); _ = ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r3 }()); return _r1 }()
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 3895)
+    #sourceLocation(file: "ControlGallery.st", line: 3913)
     open func refreshItemsWrap(_ model: Any?) -> Any? {
         // Smalltalk: refreshItemsWrap:
         var items: Any? = nil
@@ -3706,7 +3847,7 @@ open class RefreshViewDemoPageApp: TalkDSLMVUApp {
         return ssInject(items, { () -> Any? in let _r1: Any? = TalkDSLWidget("WrapStack"); _ = ssWidgetProp(_r1, "spacing", 0); return _r1 }(), { (row: Any?, item: Any?) -> Any? in return ssWidgetAdd(row, self.refreshItemCard(item)) })
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 3904)
+    #sourceLocation(file: "ControlGallery.st", line: 3922)
     open override func view(_ model: Any?, dispatch: Any?) -> Any? {
         // Smalltalk: view:dispatch:
         var items: Any? = nil
@@ -3718,16 +3859,16 @@ open class RefreshViewDemoPageApp: TalkDSLMVUApp {
 }
 #sourceLocation()
 
-#sourceLocation(file: "ControlGallery.st", line: 3968)
+#sourceLocation(file: "ControlGallery.st", line: 3986)
 open class RelativeLayoutDemoPageApp: TalkDSLMVUApp {
 
-    #sourceLocation(file: "ControlGallery.st", line: 3972)
+    #sourceLocation(file: "ControlGallery.st", line: 3990)
     open override func initModel() -> Any? {
         // Smalltalk: init
         return ssDict([(TalkDSLSymbol("isDarkTheme"), false), (TalkDSLSymbol("status"), "Light theme")])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 3980)
+    #sourceLocation(file: "ControlGallery.st", line: 3998)
     open override func update(_ msg: Any?, model: Any?) -> Any? {
         // Smalltalk: update:model:
         var rawType: Any? = nil
@@ -3737,7 +3878,7 @@ open class RelativeLayoutDemoPageApp: TalkDSLMVUApp {
         return ssMatch(msgType, [(TalkDSLSymbol("switch_Toggled"), { () -> Any? in var next: Any? = nil; var dark: Any? = nil; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); return ssAtPutImmutable(next, TalkDSLSymbol("status"), (ssBool(dark) ? ssCallBlock({ () -> Any? in return "Dark theme" }) : ssCallBlock({ () -> Any? in return "Light theme" }))) }), (TalkDSLSymbol("_"), { () -> Any? in return model })])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 3996)
+    #sourceLocation(file: "ControlGallery.st", line: 4014)
     open override func view(_ model: Any?, dispatch: Any?) -> Any? {
         // Smalltalk: view:dispatch:
         return { () -> Any? in let _r1: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("relativeLayoutDemo")); _ = ssWidgetProp(_r1, "spacing", 16); _ = ssWidgetProp(_r1, "padding", "20,8,20,24"); _ = ssWidgetProp(_r1, "userAppTheme", (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true)) ? ssCallBlock({ () -> Any? in return TalkDSLSymbol("dark") }) : ssCallBlock({ () -> Any? in return TalkDSLSymbol("light") }))); _ = ssWidgetAdd(_r1, { () -> Any? in let _r2: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r2, "spacing", 6); _ = ssWidgetAdd(_r2, { () -> Any? in let _r3: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r3, "text", "LAYOUTS"); _ = ssWidgetProp(_r3, "margin", "0,4"); _ = ssWidgetProp(_r3, "fontSize", 12); _ = ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); _ = ssWidgetProp(_r3, "characterSpacing", 1.2); _ = ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); return _r3 }()); _ = ssWidgetAdd(_r2, { () -> Any? in let _r4: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r4, "text", "RelativeLayout"); _ = ssWidgetProp(_r4, "margin", "0,4"); _ = ssWidgetProp(_r4, "fontSize", 28); _ = ssWidgetProp(_r4, "fontFamily", "InterBold"); _ = ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r4 }()); _ = ssWidgetAdd(_r2, { () -> Any? in let _r5: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r5, "text", "Arrange children relative to each other or to their parent."); _ = ssWidgetProp(_r5, "margin", "0,4"); _ = ssWidgetProp(_r5, "fontSize", 16); _ = ssWidgetProp(_r5, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r5 }()); return _r2 }()); _ = ssWidgetAdd(_r1, { () -> Any? in let _r6: Any? = TalkDSLWidget("Card"); _ = ssWidgetProp(_r6, "padding", "14,10"); _ = ssWidgetProp(_r6, "margin", 8); _ = ssWidgetProp(_r6, "cornerRadius", 12); _ = ssWidgetProp(_r6, "backgroundColor", "{AppThemeBinding Light=#EFEDF6, Dark=#24222F}"); _ = ssWidgetProp(_r6, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); _ = ssWidgetProp(_r6, "borderThickness", 1); _ = ssWidgetAdd(_r6, { () -> Any? in let _r7: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r7, "text", "RelativeLayout is a Xamarin.Forms compatibility layout and isn't recommended for .NET MAUI apps. Use a Grid instead. The original RelativeLayout markup is kept, commented out, in RelativeLayoutDemoPage.xaml."); _ = ssWidgetProp(_r7, "margin", "0,4"); _ = ssWidgetProp(_r7, "fontSize", 14); _ = ssWidgetProp(_r7, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r7, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r7 }()); return _r6 }()); return _r1 }()
@@ -3745,16 +3886,16 @@ open class RelativeLayoutDemoPageApp: TalkDSLMVUApp {
 }
 #sourceLocation()
 
-#sourceLocation(file: "ControlGallery.st", line: 4047)
+#sourceLocation(file: "ControlGallery.st", line: 4065)
 open class ScrollViewDemoPageApp: TalkDSLMVUApp {
 
-    #sourceLocation(file: "ControlGallery.st", line: 4051)
+    #sourceLocation(file: "ControlGallery.st", line: 4069)
     open override func initModel() -> Any? {
         // Smalltalk: init
         return ssDict([(TalkDSLSymbol("isDarkTheme"), false), (TalkDSLSymbol("status"), "Light theme")])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 4059)
+    #sourceLocation(file: "ControlGallery.st", line: 4077)
     open override func update(_ msg: Any?, model: Any?) -> Any? {
         // Smalltalk: update:model:
         var rawType: Any? = nil
@@ -3764,7 +3905,7 @@ open class ScrollViewDemoPageApp: TalkDSLMVUApp {
         return ssMatch(msgType, [(TalkDSLSymbol("switch_Toggled"), { () -> Any? in var next: Any? = nil; var dark: Any? = nil; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); return ssAtPutImmutable(next, TalkDSLSymbol("status"), (ssBool(dark) ? ssCallBlock({ () -> Any? in return "Dark theme" }) : ssCallBlock({ () -> Any? in return "Light theme" }))) }), (TalkDSLSymbol("_"), { () -> Any? in return model })])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 4075)
+    #sourceLocation(file: "ControlGallery.st", line: 4093)
     open override func view(_ model: Any?, dispatch: Any?) -> Any? {
         // Smalltalk: view:dispatch:
         return { () -> Any? in let _r1: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("scrollViewDemo")); _ = ssWidgetProp(_r1, "equalChildren", true); _ = ssWidgetProp(_r1, "spacing", 16); _ = ssWidgetProp(_r1, "padding", "20,8,20,24"); _ = ssWidgetProp(_r1, "userAppTheme", (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true)) ? ssCallBlock({ () -> Any? in return TalkDSLSymbol("dark") }) : ssCallBlock({ () -> Any? in return TalkDSLSymbol("light") }))); _ = ssWidgetAdd(_r1, { () -> Any? in let _r2: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r2, "spacing", 6); _ = ssWidgetProp(_r2, "rowWeight", 0); _ = ssWidgetAdd(_r2, { () -> Any? in let _r3: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r3, "text", "LAYOUTS"); _ = ssWidgetProp(_r3, "margin", "0,4"); _ = ssWidgetProp(_r3, "fontSize", 12); _ = ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); _ = ssWidgetProp(_r3, "characterSpacing", 1.2); _ = ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); return _r3 }()); _ = ssWidgetAdd(_r2, { () -> Any? in let _r4: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r4, "text", "ScrollView"); _ = ssWidgetProp(_r4, "margin", "0,4"); _ = ssWidgetProp(_r4, "fontSize", 28); _ = ssWidgetProp(_r4, "fontFamily", "InterBold"); _ = ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r4 }()); _ = ssWidgetAdd(_r2, { () -> Any? in let _r5: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r5, "text", "Scroll content that is too large to fit on the page."); _ = ssWidgetProp(_r5, "margin", "0,4"); _ = ssWidgetProp(_r5, "fontSize", 16); _ = ssWidgetProp(_r5, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r5 }()); return _r2 }()); _ = ssWidgetAdd(_r1, { () -> Any? in let _r6: Any? = TalkDSLWidget("Card"); _ = ssWidgetProp(_r6, "padding", "20,0"); _ = ssWidgetProp(_r6, "margin", 8); _ = ssWidgetProp(_r6, "cornerRadius", 24); _ = ssWidgetProp(_r6, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); _ = ssWidgetProp(_r6, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); _ = ssWidgetProp(_r6, "borderThickness", 1); _ = ssWidgetProp(_r6, "rowWeight", 1); _ = ssWidgetAdd(_r6, { () -> Any? in let _r7: Any? = TalkDSLWidget("ScrollView"); _ = ssWidgetAdd(_r7, { () -> Any? in let _r8: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r8, "text", "Sometimes page content fits entirely on the page. That's very convenient. But on many occasions, the content of the page is much too large for the page, or only becomes available at runtime. \n\nFor cases such as these, the ScrollView provides a solution. Simply set its Content property to your content — in this case a Label but in the general case very likely a Layout derivative with multiple children — and the ScrollView provides scrolling with the distinctive look and touch familiar to the user. \n\nThe ScrollView is also capable of horizontal scrolling, and while that's usually not as common as vertical scrolling, sometimes it comes in handy. \n\nMost often, the content of a ScrollView is a StackLayout. Whenever you're using a StackLayout with a number of items determined only at runtime, you should probably put it in a ScrollView just to be sure your stuff doesn't go running off the bottom of the screen."); _ = ssWidgetProp(_r8, "padding", "0,20"); _ = ssWidgetProp(_r8, "margin", "0,4"); _ = ssWidgetProp(_r8, "fontSize", 20); _ = ssWidgetProp(_r8, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r8, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r8 }()); return _r7 }()); return _r6 }()); return _r1 }()
@@ -3772,16 +3913,16 @@ open class ScrollViewDemoPageApp: TalkDSLMVUApp {
 }
 #sourceLocation()
 
-#sourceLocation(file: "ControlGallery.st", line: 4138)
+#sourceLocation(file: "ControlGallery.st", line: 4156)
 open class SearchBarDemoPageApp: TalkDSLMVUApp {
 
-    #sourceLocation(file: "ControlGallery.st", line: 4142)
+    #sourceLocation(file: "ControlGallery.st", line: 4160)
     open override func initModel() -> Any? {
         // Smalltalk: init
         return ssDict([(TalkDSLSymbol("searchQuery"), ""), (TalkDSLSymbol("searchResults"), "Results appear here. Try searching for Color or Margin."), (TalkDSLSymbol("isDarkTheme"), false), (TalkDSLSymbol("status"), "Light theme")])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 4152)
+    #sourceLocation(file: "ControlGallery.st", line: 4170)
     open override func update(_ msg: Any?, model: Any?) -> Any? {
         // Smalltalk: update:model:
         var rawType: Any? = nil
@@ -3791,7 +3932,7 @@ open class SearchBarDemoPageApp: TalkDSLMVUApp {
         return ssMatch(msgType, [(TalkDSLSymbol("setSearchQuery"), { () -> Any? in return ssAtPutImmutable(model, TalkDSLSymbol("searchQuery"), ssAsString(ssAt(msg, TalkDSLSymbol("value")))) }), (TalkDSLSymbol("search"), { () -> Any? in return ssAtPutImmutable(model, TalkDSLSymbol("searchResults"), ssSearchMauiProperties(ssAsString(ssAt(model, TalkDSLSymbol("searchQuery"))))) }), (TalkDSLSymbol("switch_Toggled"), { () -> Any? in var next: Any? = nil; var dark: Any? = nil; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); return ssAtPutImmutable(next, TalkDSLSymbol("status"), (ssBool(dark) ? ssCallBlock({ () -> Any? in return "Dark theme" }) : ssCallBlock({ () -> Any? in return "Light theme" }))) }), (TalkDSLSymbol("_"), { () -> Any? in return model })])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 4174)
+    #sourceLocation(file: "ControlGallery.st", line: 4192)
     open override func view(_ model: Any?, dispatch: Any?) -> Any? {
         // Smalltalk: view:dispatch:
         return { () -> Any? in let _r1: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("searchBarDemo")); _ = ssWidgetProp(_r1, "equalChildren", true); _ = ssWidgetProp(_r1, "spacing", 16); _ = ssWidgetProp(_r1, "padding", "20,8,20,24"); _ = ssWidgetProp(_r1, "userAppTheme", (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true)) ? ssCallBlock({ () -> Any? in return TalkDSLSymbol("dark") }) : ssCallBlock({ () -> Any? in return TalkDSLSymbol("light") }))); _ = ssWidgetAdd(_r1, { () -> Any? in let _r2: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r2, "spacing", 6); _ = ssWidgetProp(_r2, "rowWeight", 0); _ = ssWidgetAdd(_r2, { () -> Any? in let _r3: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r3, "text", "INPUT"); _ = ssWidgetProp(_r3, "margin", "0,4"); _ = ssWidgetProp(_r3, "fontSize", 12); _ = ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); _ = ssWidgetProp(_r3, "characterSpacing", 1.2); _ = ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); return _r3 }()); _ = ssWidgetAdd(_r2, { () -> Any? in let _r4: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r4, "text", "SearchBar"); _ = ssWidgetProp(_r4, "margin", "0,4"); _ = ssWidgetProp(_r4, "fontSize", 28); _ = ssWidgetProp(_r4, "fontFamily", "InterBold"); _ = ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r4 }()); _ = ssWidgetAdd(_r2, { () -> Any? in let _r5: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r5, "text", "Initiate a search. Type part of a .NET MAUI property name and press search."); _ = ssWidgetProp(_r5, "margin", "0,4"); _ = ssWidgetProp(_r5, "fontSize", 16); _ = ssWidgetProp(_r5, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r5 }()); return _r2 }()); _ = ssWidgetAdd(_r1, { () -> Any? in let _r6: Any? = TalkDSLWidget("TextField"); _ = ssWidgetProp(_r6, "backgroundColor", TalkDSLSymbol("transparent")); _ = ssWidgetFlag(_r6, "searchBar"); _ = ssWidgetProp(_r6, "placeholder", ".NET MAUI property"); _ = ssWidgetProp(_r6, "text", ssAsString(ssAt(model, TalkDSLSymbol("searchQuery")))); _ = ssWidgetProp(_r6, "onChange", { (val: Any?) -> Any? in return ssCallBlock(dispatch, ssDict([(TalkDSLSymbol("type"), TalkDSLSymbol("setSearchQuery")), (TalkDSLSymbol("value"), val)])) }); _ = ssWidgetProp(_r6, "onSubmit", { () -> Any? in return ssCallBlock(dispatch, TalkDSLSymbol("search")) }); _ = ssWidgetProp(_r6, "focusKey", TalkDSLSymbol("searchQuery")); _ = ssWidgetProp(_r6, "fontSize", 16); _ = ssWidgetProp(_r6, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r6, "foregroundColor", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _ = ssWidgetProp(_r6, "placeholderColor", "{AppThemeBinding Light=#6B6682, Dark=#8C879F}"); _ = ssWidgetProp(_r6, "rowWeight", 0); return _r6 }()); _ = ssWidgetAdd(_r1, { () -> Any? in let _r7: Any? = TalkDSLWidget("Card"); _ = ssWidgetProp(_r7, "padding", "20,0"); _ = ssWidgetProp(_r7, "margin", 8); _ = ssWidgetProp(_r7, "cornerRadius", 24); _ = ssWidgetProp(_r7, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); _ = ssWidgetProp(_r7, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); _ = ssWidgetProp(_r7, "borderThickness", 1); _ = ssWidgetProp(_r7, "rowWeight", 1); _ = ssWidgetAdd(_r7, { () -> Any? in let _r8: Any? = TalkDSLWidget("ScrollView"); _ = ssWidgetAdd(_r8, { () -> Any? in let _r9: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r9, "text", (ssBool(ssEq(ssAt(model, TalkDSLSymbol("searchResults")), nil)) ? ssCallBlock({ () -> Any? in return "Results appear here. Try searching for Color or Margin." }) : ssCallBlock({ () -> Any? in return ssAsString(ssAt(model, TalkDSLSymbol("searchResults"))) }))); _ = ssWidgetProp(_r9, "padding", "0,16"); _ = ssWidgetProp(_r9, "margin", "0,4"); _ = ssWidgetProp(_r9, "fontSize", 16); _ = ssWidgetProp(_r9, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r9, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r9 }()); return _r8 }()); return _r7 }()); return _r1 }()
@@ -3799,16 +3940,16 @@ open class SearchBarDemoPageApp: TalkDSLMVUApp {
 }
 #sourceLocation()
 
-#sourceLocation(file: "ControlGallery.st", line: 4245)
+#sourceLocation(file: "ControlGallery.st", line: 4263)
 open class SliderDemoPageApp: TalkDSLMVUApp {
 
-    #sourceLocation(file: "ControlGallery.st", line: 4249)
+    #sourceLocation(file: "ControlGallery.st", line: 4267)
     open override func initModel() -> Any? {
         // Smalltalk: init
         return ssDict([(TalkDSLSymbol("value"), 0), (TalkDSLSymbol("isDarkTheme"), false), (TalkDSLSymbol("status"), "Light theme")])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 4258)
+    #sourceLocation(file: "ControlGallery.st", line: 4276)
     open override func update(_ msg: Any?, model: Any?) -> Any? {
         // Smalltalk: update:model:
         var rawType: Any? = nil
@@ -3818,7 +3959,7 @@ open class SliderDemoPageApp: TalkDSLMVUApp {
         return ssMatch(msgType, [(TalkDSLSymbol("setValue"), { () -> Any? in return ssAtPutImmutable(model, TalkDSLSymbol("value"), ssAt(msg, TalkDSLSymbol("value"))) }), (TalkDSLSymbol("switch_Toggled"), { () -> Any? in var next: Any? = nil; var dark: Any? = nil; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); return ssAtPutImmutable(next, TalkDSLSymbol("status"), (ssBool(dark) ? ssCallBlock({ () -> Any? in return "Dark theme" }) : ssCallBlock({ () -> Any? in return "Light theme" }))) }), (TalkDSLSymbol("_"), { () -> Any? in return model })])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 4277)
+    #sourceLocation(file: "ControlGallery.st", line: 4295)
     open override func view(_ model: Any?, dispatch: Any?) -> Any? {
         // Smalltalk: view:dispatch:
         return { () -> Any? in let _r1: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("sliderDemo")); _ = ssWidgetProp(_r1, "spacing", 16); _ = ssWidgetProp(_r1, "padding", "20,8,20,24"); _ = ssWidgetProp(_r1, "userAppTheme", (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true)) ? ssCallBlock({ () -> Any? in return TalkDSLSymbol("dark") }) : ssCallBlock({ () -> Any? in return TalkDSLSymbol("light") }))); _ = ssWidgetAdd(_r1, { () -> Any? in let _r2: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r2, "spacing", 6); _ = ssWidgetAdd(_r2, { () -> Any? in let _r3: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r3, "text", "INPUT"); _ = ssWidgetProp(_r3, "margin", "0,4"); _ = ssWidgetProp(_r3, "fontSize", 12); _ = ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); _ = ssWidgetProp(_r3, "characterSpacing", 1.2); _ = ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); return _r3 }()); _ = ssWidgetAdd(_r2, { () -> Any? in let _r4: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r4, "text", "Slider"); _ = ssWidgetProp(_r4, "margin", "0,4"); _ = ssWidgetProp(_r4, "fontSize", 28); _ = ssWidgetProp(_r4, "fontFamily", "InterBold"); _ = ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r4 }()); _ = ssWidgetAdd(_r2, { () -> Any? in let _r5: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r5, "text", "Select a number from a continuous range."); _ = ssWidgetProp(_r5, "margin", "0,4"); _ = ssWidgetProp(_r5, "fontSize", 16); _ = ssWidgetProp(_r5, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r5 }()); return _r2 }()); _ = ssWidgetAdd(_r1, { () -> Any? in let _r6: Any? = TalkDSLWidget("Card"); _ = ssWidgetProp(_r6, "padding", 20); _ = ssWidgetProp(_r6, "margin", 8); _ = ssWidgetProp(_r6, "cornerRadius", 24); _ = ssWidgetProp(_r6, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); _ = ssWidgetProp(_r6, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); _ = ssWidgetProp(_r6, "borderThickness", 1); _ = ssWidgetAdd(_r6, { () -> Any? in let _r7: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r7, "spacing", 16); _ = ssWidgetProp(_r7, "verticalAlignment", TalkDSLSymbol("center")); _ = ssWidgetAdd(_r7, { () -> Any? in let _r8: Any? = TalkDSLWidget("Slider"); _ = ssWidgetProp(_r8, "value", ssAt(model, TalkDSLSymbol("value"))); _ = ssWidgetProp(_r8, "min", 0); _ = ssWidgetProp(_r8, "max", 100); _ = ssWidgetProp(_r8, "sliderKey", TalkDSLSymbol("value")); _ = ssWidgetProp(_r8, "onChange", { (val: Any?) -> Any? in return ssCallBlock(dispatch, ssDict([(TalkDSLSymbol("type"), TalkDSLSymbol("setValue")), (TalkDSLSymbol("value"), val)])) }); _ = ssWidgetProp(_r8, "foregroundColor", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); return _r8 }()); _ = ssWidgetAdd(_r7, { () -> Any? in let _r9: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r9, "text", ssConcat("Slider value is ", ssAsFixed1(ssAt(model, TalkDSLSymbol("value"))))); _ = ssWidgetProp(_r9, "margin", "0,4"); _ = ssWidgetProp(_r9, "alignment", TalkDSLSymbol("center")); _ = ssWidgetProp(_r9, "fontSize", 18); _ = ssWidgetProp(_r9, "fontFamily", "InterSemiBold"); _ = ssWidgetProp(_r9, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r9 }()); return _r7 }()); return _r6 }()); return _r1 }()
@@ -3826,16 +3967,16 @@ open class SliderDemoPageApp: TalkDSLMVUApp {
 }
 #sourceLocation()
 
-#sourceLocation(file: "ControlGallery.st", line: 4341)
+#sourceLocation(file: "ControlGallery.st", line: 4359)
 open class StackLayoutDemoPageApp: TalkDSLMVUApp {
 
-    #sourceLocation(file: "ControlGallery.st", line: 4345)
+    #sourceLocation(file: "ControlGallery.st", line: 4363)
     open override func initModel() -> Any? {
         // Smalltalk: init
         return ssDict([(TalkDSLSymbol("isDarkTheme"), false), (TalkDSLSymbol("status"), "Light theme")])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 4353)
+    #sourceLocation(file: "ControlGallery.st", line: 4371)
     open override func update(_ msg: Any?, model: Any?) -> Any? {
         // Smalltalk: update:model:
         var rawType: Any? = nil
@@ -3845,7 +3986,7 @@ open class StackLayoutDemoPageApp: TalkDSLMVUApp {
         return ssMatch(msgType, [(TalkDSLSymbol("switch_Toggled"), { () -> Any? in var next: Any? = nil; var dark: Any? = nil; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); return ssAtPutImmutable(next, TalkDSLSymbol("status"), (ssBool(dark) ? ssCallBlock({ () -> Any? in return "Dark theme" }) : ssCallBlock({ () -> Any? in return "Light theme" }))) }), (TalkDSLSymbol("_"), { () -> Any? in return model })])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 4369)
+    #sourceLocation(file: "ControlGallery.st", line: 4387)
     open override func view(_ model: Any?, dispatch: Any?) -> Any? {
         // Smalltalk: view:dispatch:
         return { () -> Any? in let _r1: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("stackLayoutDemo")); _ = ssWidgetProp(_r1, "equalChildren", true); _ = ssWidgetProp(_r1, "spacing", 16); _ = ssWidgetProp(_r1, "padding", "20,8,20,24"); _ = ssWidgetProp(_r1, "userAppTheme", (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true)) ? ssCallBlock({ () -> Any? in return TalkDSLSymbol("dark") }) : ssCallBlock({ () -> Any? in return TalkDSLSymbol("light") }))); _ = ssWidgetAdd(_r1, { () -> Any? in let _r2: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r2, "spacing", 6); _ = ssWidgetProp(_r2, "rowWeight", 0); _ = ssWidgetAdd(_r2, { () -> Any? in let _r3: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r3, "text", "LAYOUTS"); _ = ssWidgetProp(_r3, "margin", "0,4"); _ = ssWidgetProp(_r3, "fontSize", 12); _ = ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); _ = ssWidgetProp(_r3, "characterSpacing", 1.2); _ = ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); return _r3 }()); _ = ssWidgetAdd(_r2, { () -> Any? in let _r4: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r4, "text", "StackLayout"); _ = ssWidgetProp(_r4, "margin", "0,4"); _ = ssWidgetProp(_r4, "fontSize", 28); _ = ssWidgetProp(_r4, "fontFamily", "InterBold"); _ = ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r4 }()); _ = ssWidgetAdd(_r2, { () -> Any? in let _r5: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r5, "text", "Arrange children sequentially, vertically or horizontally."); _ = ssWidgetProp(_r5, "margin", "0,4"); _ = ssWidgetProp(_r5, "fontSize", 16); _ = ssWidgetProp(_r5, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r5 }()); return _r2 }()); _ = ssWidgetAdd(_r1, { () -> Any? in let _r6: Any? = TalkDSLWidget("Card"); _ = ssWidgetProp(_r6, "padding", 20); _ = ssWidgetProp(_r6, "margin", 8); _ = ssWidgetProp(_r6, "cornerRadius", 24); _ = ssWidgetProp(_r6, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); _ = ssWidgetProp(_r6, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); _ = ssWidgetProp(_r6, "borderThickness", 1); _ = ssWidgetProp(_r6, "rowWeight", 1); _ = ssWidgetAdd(_r6, { () -> Any? in let _r7: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r7, "equalChildren", true); _ = ssWidgetProp(_r7, "spacing", 8); _ = ssWidgetAdd(_r7, { () -> Any? in let _r8: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r8, "spacing", 6); _ = ssWidgetProp(_r8, "rowWeight", 0); _ = ssWidgetAdd(_r8, { () -> Any? in let _r9: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r9, "text", "VerticalStackLayout"); _ = ssWidgetProp(_r9, "margin", "0,4"); _ = ssWidgetProp(_r9, "alignment", TalkDSLSymbol("start")); _ = ssWidgetProp(_r9, "fontSize", 16); _ = ssWidgetProp(_r9, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r9, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r9 }()); _ = ssWidgetAdd(_r8, { () -> Any? in let _r10: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r10, "text", "stacks its children"); _ = ssWidgetProp(_r10, "margin", "0,4"); _ = ssWidgetProp(_r10, "alignment", TalkDSLSymbol("center")); _ = ssWidgetProp(_r10, "fontSize", 16); _ = ssWidgetProp(_r10, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r10, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r10 }()); _ = ssWidgetAdd(_r8, { () -> Any? in let _r11: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r11, "text", "vertically."); _ = ssWidgetProp(_r11, "margin", "0,4"); _ = ssWidgetProp(_r11, "alignment", TalkDSLSymbol("end")); _ = ssWidgetProp(_r11, "fontSize", 16); _ = ssWidgetProp(_r11, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r11, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r11 }()); _ = ssWidgetAdd(_r8, { () -> Any? in let _r12: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r12, "text", "HorizontalOptions controls"); _ = ssWidgetProp(_r12, "margin", "0,4"); _ = ssWidgetProp(_r12, "alignment", TalkDSLSymbol("start")); _ = ssWidgetProp(_r12, "fontSize", 16); _ = ssWidgetProp(_r12, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r12, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r12 }()); _ = ssWidgetAdd(_r8, { () -> Any? in let _r13: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r13, "text", "their cross-axis alignment."); _ = ssWidgetProp(_r13, "margin", "0,4"); _ = ssWidgetProp(_r13, "alignment", TalkDSLSymbol("end")); _ = ssWidgetProp(_r13, "fontSize", 16); _ = ssWidgetProp(_r13, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r13, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r13 }()); return _r8 }()); _ = ssWidgetAdd(_r7, { () -> Any? in let _r14: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r14, "text", "A Grid star row fills the remaining space. Stack layouts arrange children sequentially without expansion options."); _ = ssWidgetProp(_r14, "margin", "0,4"); _ = ssWidgetProp(_r14, "verticalAlignment", TalkDSLSymbol("center")); _ = ssWidgetProp(_r14, "fontSize", 16); _ = ssWidgetProp(_r14, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r14, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _ = ssSend(_r14, ""); _ = ssWidgetProp(_r14, "rowWeight", 1); return _r14 }()); _ = ssWidgetAdd(_r7, { () -> Any? in let _r15: Any? = TalkDSLWidget("HorizontalStack"); _ = ssWidgetProp(_r15, "spacing", 6); _ = ssWidgetProp(_r15, "rowWeight", 0); _ = ssWidgetAdd(_r15, { () -> Any? in let _r16: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r16, "text", "Stacking"); _ = ssWidgetProp(_r16, "margin", "0,4"); _ = ssWidgetProp(_r16, "fontSize", 16); _ = ssWidgetProp(_r16, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r16, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r16 }()); _ = ssWidgetAdd(_r15, { () -> Any? in let _r17: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r17, "text", "can also be"); _ = ssWidgetProp(_r17, "margin", "0,4"); _ = ssWidgetProp(_r17, "fontSize", 16); _ = ssWidgetProp(_r17, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r17, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r17 }()); _ = ssWidgetAdd(_r15, { () -> Any? in let _r18: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r18, "text", "horizontal."); _ = ssWidgetProp(_r18, "margin", "0,4"); _ = ssWidgetProp(_r18, "fontSize", 16); _ = ssWidgetProp(_r18, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r18, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r18 }()); return _r15 }()); return _r7 }()); return _r6 }()); return _r1 }()
@@ -3853,16 +3994,16 @@ open class StackLayoutDemoPageApp: TalkDSLMVUApp {
 }
 #sourceLocation()
 
-#sourceLocation(file: "ControlGallery.st", line: 4497)
+#sourceLocation(file: "ControlGallery.st", line: 4515)
 open class StepperDemoPageApp: TalkDSLMVUApp {
 
-    #sourceLocation(file: "ControlGallery.st", line: 4501)
+    #sourceLocation(file: "ControlGallery.st", line: 4519)
     open override func initModel() -> Any? {
         // Smalltalk: init
         return ssDict([(TalkDSLSymbol("value"), 0), (TalkDSLSymbol("isDarkTheme"), false), (TalkDSLSymbol("status"), "Light theme")])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 4510)
+    #sourceLocation(file: "ControlGallery.st", line: 4528)
     open override func update(_ msg: Any?, model: Any?) -> Any? {
         // Smalltalk: update:model:
         var rawType: Any? = nil
@@ -3872,7 +4013,7 @@ open class StepperDemoPageApp: TalkDSLMVUApp {
         return ssMatch(msgType, [(TalkDSLSymbol("setValue"), { () -> Any? in return ssAtPutImmutable(model, TalkDSLSymbol("value"), ssAt(msg, TalkDSLSymbol("value"))) }), (TalkDSLSymbol("switch_Toggled"), { () -> Any? in var next: Any? = nil; var dark: Any? = nil; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); return ssAtPutImmutable(next, TalkDSLSymbol("status"), (ssBool(dark) ? ssCallBlock({ () -> Any? in return "Dark theme" }) : ssCallBlock({ () -> Any? in return "Light theme" }))) }), (TalkDSLSymbol("_"), { () -> Any? in return model })])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 4529)
+    #sourceLocation(file: "ControlGallery.st", line: 4547)
     open override func view(_ model: Any?, dispatch: Any?) -> Any? {
         // Smalltalk: view:dispatch:
         return { () -> Any? in let _r1: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("stepperDemo")); _ = ssWidgetProp(_r1, "spacing", 16); _ = ssWidgetProp(_r1, "padding", "20,8,20,24"); _ = ssWidgetProp(_r1, "userAppTheme", (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true)) ? ssCallBlock({ () -> Any? in return TalkDSLSymbol("dark") }) : ssCallBlock({ () -> Any? in return TalkDSLSymbol("light") }))); _ = ssWidgetAdd(_r1, { () -> Any? in let _r2: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r2, "spacing", 6); _ = ssWidgetAdd(_r2, { () -> Any? in let _r3: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r3, "text", "INPUT"); _ = ssWidgetProp(_r3, "margin", "0,4"); _ = ssWidgetProp(_r3, "fontSize", 12); _ = ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); _ = ssWidgetProp(_r3, "characterSpacing", 1.2); _ = ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); return _r3 }()); _ = ssWidgetAdd(_r2, { () -> Any? in let _r4: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r4, "text", "Stepper"); _ = ssWidgetProp(_r4, "margin", "0,4"); _ = ssWidgetProp(_r4, "fontSize", 28); _ = ssWidgetProp(_r4, "fontFamily", "InterBold"); _ = ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r4 }()); _ = ssWidgetAdd(_r2, { () -> Any? in let _r5: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r5, "text", "Select a number from discrete increments."); _ = ssWidgetProp(_r5, "margin", "0,4"); _ = ssWidgetProp(_r5, "fontSize", 16); _ = ssWidgetProp(_r5, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r5 }()); return _r2 }()); _ = ssWidgetAdd(_r1, { () -> Any? in let _r6: Any? = TalkDSLWidget("Card"); _ = ssWidgetProp(_r6, "padding", 20); _ = ssWidgetProp(_r6, "margin", 8); _ = ssWidgetProp(_r6, "cornerRadius", 24); _ = ssWidgetProp(_r6, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); _ = ssWidgetProp(_r6, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); _ = ssWidgetProp(_r6, "borderThickness", 1); _ = ssWidgetAdd(_r6, { () -> Any? in let _r7: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r7, "spacing", 16); _ = ssWidgetProp(_r7, "verticalAlignment", TalkDSLSymbol("center")); _ = ssWidgetAdd(_r7, { () -> Any? in let _r8: Any? = TalkDSLWidget("Stepper"); _ = ssWidgetProp(_r8, "value", ssAt(model, TalkDSLSymbol("value"))); _ = ssWidgetProp(_r8, "alignment", TalkDSLSymbol("center")); _ = ssWidgetProp(_r8, "min", 0); _ = ssWidgetProp(_r8, "max", 10); _ = ssWidgetProp(_r8, "increment", 0.1); _ = ssWidgetProp(_r8, "onChange", { (val: Any?) -> Any? in return ssCallBlock(dispatch, ssDict([(TalkDSLSymbol("type"), TalkDSLSymbol("setValue")), (TalkDSLSymbol("value"), val)])) }); return _r8 }()); _ = ssWidgetAdd(_r7, { () -> Any? in let _r9: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r9, "text", ssConcat("Stepper value is ", ssAsFixed1(ssAt(model, TalkDSLSymbol("value"))))); _ = ssWidgetProp(_r9, "margin", "0,4"); _ = ssWidgetProp(_r9, "alignment", TalkDSLSymbol("center")); _ = ssWidgetProp(_r9, "fontSize", 18); _ = ssWidgetProp(_r9, "fontFamily", "InterSemiBold"); _ = ssWidgetProp(_r9, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r9 }()); return _r7 }()); return _r6 }()); return _r1 }()
@@ -3880,16 +4021,16 @@ open class StepperDemoPageApp: TalkDSLMVUApp {
 }
 #sourceLocation()
 
-#sourceLocation(file: "ControlGallery.st", line: 4593)
+#sourceLocation(file: "ControlGallery.st", line: 4611)
 open class SwipeViewDemoPageApp: TalkDSLMVUApp {
 
-    #sourceLocation(file: "ControlGallery.st", line: 4597)
+    #sourceLocation(file: "ControlGallery.st", line: 4615)
     open override func initModel() -> Any? {
         // Smalltalk: init
         return ssDict([(TalkDSLSymbol("isDarkTheme"), false), (TalkDSLSymbol("status"), "Light theme"), (TalkDSLSymbol("items"), ssMauiAnimals())])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 4606)
+    #sourceLocation(file: "ControlGallery.st", line: 4624)
     open override func update(_ msg: Any?, model: Any?) -> Any? {
         // Smalltalk: update:model:
         var rawType: Any? = nil
@@ -3899,7 +4040,7 @@ open class SwipeViewDemoPageApp: TalkDSLMVUApp {
         return ssMatch(msgType, [(TalkDSLSymbol("deleteAnimal"), { () -> Any? in var name: Any? = nil; var items: Any? = nil; var next: Any? = nil; name = ssAsString(ssAt(msg, TalkDSLSymbol("value"))); items = ssSend(ssAt(model, TalkDSLSymbol("items")), "ifNil", { () -> Any? in return [Any?]([]) }); next = ssSelect(items, { (a: Any?) -> Any? in return ssNot(ssEq(ssAsString(ssAt(a, TalkDSLSymbol("name"))), name)) }); return ssAtPutImmutable(model, TalkDSLSymbol("items"), next) }), (TalkDSLSymbol("switch_Toggled"), { () -> Any? in var next: Any? = nil; var dark: Any? = nil; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); return ssAtPutImmutable(next, TalkDSLSymbol("status"), (ssBool(dark) ? ssCallBlock({ () -> Any? in return "Dark theme" }) : ssCallBlock({ () -> Any? in return "Light theme" }))) }), (TalkDSLSymbol("_"), { () -> Any? in return model })])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 4630)
+    #sourceLocation(file: "ControlGallery.st", line: 4648)
     open override func view(_ model: Any?, dispatch: Any?) -> Any? {
         // Smalltalk: view:dispatch:
         var items: Any? = nil
@@ -3907,13 +4048,13 @@ open class SwipeViewDemoPageApp: TalkDSLMVUApp {
         return { () -> Any? in let _r1: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("swipeViewDemo")); _ = ssWidgetProp(_r1, "equalChildren", true); _ = ssWidgetProp(_r1, "spacing", 16); _ = ssWidgetProp(_r1, "padding", "20,8,20,0"); _ = ssWidgetProp(_r1, "userAppTheme", (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true)) ? ssCallBlock({ () -> Any? in return TalkDSLSymbol("dark") }) : ssCallBlock({ () -> Any? in return TalkDSLSymbol("light") }))); _ = ssWidgetAdd(_r1, { () -> Any? in let _r2: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r2, "spacing", 6); _ = ssWidgetProp(_r2, "rowWeight", 0); _ = ssWidgetAdd(_r2, { () -> Any? in let _r3: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r3, "text", "COLLECTIONS"); _ = ssWidgetProp(_r3, "margin", "0,4"); _ = ssWidgetProp(_r3, "fontSize", 12); _ = ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); _ = ssWidgetProp(_r3, "characterSpacing", 1.2); _ = ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); return _r3 }()); _ = ssWidgetAdd(_r2, { () -> Any? in let _r4: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r4, "text", "SwipeView"); _ = ssWidgetProp(_r4, "margin", "0,4"); _ = ssWidgetProp(_r4, "fontSize", 28); _ = ssWidgetProp(_r4, "fontFamily", "InterBold"); _ = ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); return _r4 }()); _ = ssWidgetAdd(_r2, { () -> Any? in let _r5: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r5, "text", "Reveal context actions by swiping an item."); _ = ssWidgetProp(_r5, "margin", "0,4"); _ = ssWidgetProp(_r5, "fontSize", 16); _ = ssWidgetProp(_r5, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r5 }()); return _r2 }()); _ = ssWidgetAdd(_r1, { () -> Any? in let _r6: Any? = TalkDSLWidget("Card"); _ = ssWidgetProp(_r6, "padding", "14,10"); _ = ssWidgetProp(_r6, "cornerRadius", 12); _ = ssWidgetProp(_r6, "backgroundColor", "{AppThemeBinding Light=#EFEDF6, Dark=#24222F}"); _ = ssWidgetProp(_r6, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); _ = ssWidgetProp(_r6, "borderThickness", 1); _ = ssWidgetProp(_r6, "rowWeight", 0); _ = ssWidgetAdd(_r6, { () -> Any? in let _r7: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r7, "text", "Swipe an item to the left to delete it."); _ = ssWidgetProp(_r7, "fontSize", 14); _ = ssWidgetProp(_r7, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r7, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r7 }()); return _r6 }()); _ = ssWidgetAdd(_r1, { () -> Any? in let _r8: Any? = TalkDSLWidget("ScrollView"); _ = ssWidgetProp(_r8, "rowWeight", 1); _ = ssWidgetAdd(_r8, { () -> Any? in let _r9: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r9, "spacing", 10); _ = ssWidgetAdd(_r9, self.itemRows(items, dispatch: dispatch)); _ = ssWidgetAdd(_r9, { () -> Any? in let _r10: Any? = TalkDSLWidget("Spacer"); _ = ssWidgetProp(_r10, "height", 24); _ = ssWidgetProp(_r10, "minLength", 24); return _r10 }()); return _r9 }()); return _r8 }()); return _r1 }()
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 4691)
+    #sourceLocation(file: "ControlGallery.st", line: 4709)
     open func itemRows(_ items: Any?, dispatch: Any?) -> Any? {
         // Smalltalk: itemRows:dispatch:
         return ssInject(items, { () -> Any? in let _r1: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r1, "spacing", 10); return _r1 }(), { (col: Any?, item: Any?) -> Any? in return ssWidgetAdd(col, self.itemRow(item, dispatch: dispatch)) })
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 4699)
+    #sourceLocation(file: "ControlGallery.st", line: 4717)
     open func itemRow(_ item: Any?, dispatch: Any?) -> Any? {
         // Smalltalk: itemRow:dispatch:
         var name: Any? = nil
@@ -3923,16 +4064,16 @@ open class SwipeViewDemoPageApp: TalkDSLMVUApp {
 }
 #sourceLocation()
 
-#sourceLocation(file: "ControlGallery.st", line: 4759)
+#sourceLocation(file: "ControlGallery.st", line: 4777)
 open class SwitchDemoPageApp: TalkDSLMVUApp {
 
-    #sourceLocation(file: "ControlGallery.st", line: 4763)
+    #sourceLocation(file: "ControlGallery.st", line: 4781)
     open override func initModel() -> Any? {
         // Smalltalk: init
         return ssDict([(TalkDSLSymbol("isToggled"), false), (TalkDSLSymbol("isDarkTheme"), false), (TalkDSLSymbol("status"), "Light theme")])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 4772)
+    #sourceLocation(file: "ControlGallery.st", line: 4790)
     open override func update(_ msg: Any?, model: Any?) -> Any? {
         // Smalltalk: update:model:
         var rawType: Any? = nil
@@ -3942,7 +4083,7 @@ open class SwitchDemoPageApp: TalkDSLMVUApp {
         return ssMatch(msgType, [(TalkDSLSymbol("setIsToggled"), { () -> Any? in return ssAtPutImmutable(model, TalkDSLSymbol("isToggled"), ssEq(ssAt(msg, TalkDSLSymbol("value")), true)) }), (TalkDSLSymbol("switch_Toggled"), { () -> Any? in var next: Any? = nil; var dark: Any? = nil; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); return ssAtPutImmutable(next, TalkDSLSymbol("status"), (ssBool(dark) ? ssCallBlock({ () -> Any? in return "Dark theme" }) : ssCallBlock({ () -> Any? in return "Light theme" }))) }), (TalkDSLSymbol("_"), { () -> Any? in return model })])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 4791)
+    #sourceLocation(file: "ControlGallery.st", line: 4809)
     open override func view(_ model: Any?, dispatch: Any?) -> Any? {
         // Smalltalk: view:dispatch:
         return { () -> Any? in let _r1: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("switchDemo")); _ = ssWidgetProp(_r1, "spacing", 16); _ = ssWidgetProp(_r1, "padding", "20,8,20,24"); _ = ssWidgetProp(_r1, "userAppTheme", (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true)) ? ssCallBlock({ () -> Any? in return TalkDSLSymbol("dark") }) : ssCallBlock({ () -> Any? in return TalkDSLSymbol("light") }))); _ = ssWidgetAdd(_r1, { () -> Any? in let _r2: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r2, "spacing", 6); _ = ssWidgetAdd(_r2, { () -> Any? in let _r3: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r3, "text", "INPUT"); _ = ssWidgetProp(_r3, "margin", "0,4"); _ = ssWidgetProp(_r3, "fontSize", 12); _ = ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); _ = ssWidgetProp(_r3, "characterSpacing", 1.2); _ = ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); return _r3 }()); _ = ssWidgetAdd(_r2, { () -> Any? in let _r4: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r4, "text", "Switch"); _ = ssWidgetProp(_r4, "margin", "0,4"); _ = ssWidgetProp(_r4, "fontSize", 28); _ = ssWidgetProp(_r4, "fontFamily", "InterBold"); _ = ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r4 }()); _ = ssWidgetAdd(_r2, { () -> Any? in let _r5: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r5, "text", "Toggle a Boolean value on or off."); _ = ssWidgetProp(_r5, "margin", "0,4"); _ = ssWidgetProp(_r5, "fontSize", 16); _ = ssWidgetProp(_r5, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r5 }()); return _r2 }()); _ = ssWidgetAdd(_r1, { () -> Any? in let _r6: Any? = TalkDSLWidget("Card"); _ = ssWidgetProp(_r6, "padding", 20); _ = ssWidgetProp(_r6, "margin", 8); _ = ssWidgetProp(_r6, "cornerRadius", 24); _ = ssWidgetProp(_r6, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); _ = ssWidgetProp(_r6, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); _ = ssWidgetProp(_r6, "borderThickness", 1); _ = ssWidgetAdd(_r6, { () -> Any? in let _r7: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r7, "spacing", 12); _ = ssWidgetProp(_r7, "verticalAlignment", TalkDSLSymbol("center")); _ = ssWidgetAdd(_r7, { () -> Any? in let _r8: Any? = TalkDSLWidget("Switch"); _ = ssWidgetProp(_r8, "isOn", ssAt(model, TalkDSLSymbol("isToggled"))); _ = ssWidgetProp(_r8, "alignment", TalkDSLSymbol("center")); _ = ssWidgetProp(_r8, "onChange", { (val: Any?) -> Any? in return ssCallBlock(dispatch, ssDict([(TalkDSLSymbol("type"), TalkDSLSymbol("setIsToggled")), (TalkDSLSymbol("value"), val)])) }); _ = ssWidgetProp(_r8, "foregroundColor", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); return _r8 }()); _ = ssWidgetAdd(_r7, { () -> Any? in let _r9: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r9, "text", (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isToggled")), true)) ? ssCallBlock({ () -> Any? in return "Switch is now True" }) : ssCallBlock({ () -> Any? in return "Switch is now False" }))); _ = ssWidgetProp(_r9, "margin", "0,4"); _ = ssWidgetProp(_r9, "alignment", TalkDSLSymbol("center")); _ = ssWidgetProp(_r9, "fontSize", 18); _ = ssWidgetProp(_r9, "fontFamily", "InterSemiBold"); _ = ssWidgetProp(_r9, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r9 }()); return _r7 }()); return _r6 }()); return _r1 }()
@@ -3950,16 +4091,16 @@ open class SwitchDemoPageApp: TalkDSLMVUApp {
 }
 #sourceLocation()
 
-#sourceLocation(file: "ControlGallery.st", line: 4853)
+#sourceLocation(file: "ControlGallery.st", line: 4871)
 open class TabbedPageDemoPageApp: TalkDSLMVUApp {
 
-    #sourceLocation(file: "ControlGallery.st", line: 4857)
+    #sourceLocation(file: "ControlGallery.st", line: 4875)
     open override func initModel() -> Any? {
         // Smalltalk: init
         return ssDict([])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 4862)
+    #sourceLocation(file: "ControlGallery.st", line: 4880)
     open override func update(_ msg: Any?, model: Any?) -> Any? {
         // Smalltalk: update:model:
         var rawType: Any? = nil
@@ -3969,7 +4110,7 @@ open class TabbedPageDemoPageApp: TalkDSLMVUApp {
         return ssMatch(msgType, [(TalkDSLSymbol("_"), { () -> Any? in return model })])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 4872)
+    #sourceLocation(file: "ControlGallery.st", line: 4890)
     open override func view(_ model: Any?, dispatch: Any?) -> Any? {
         // Smalltalk: view:dispatch:
         return { () -> Any? in let _r1: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r1, "spacing", 12); _ = ssWidgetProp(_r1, "padding", 20); return _r1 }()
@@ -3977,16 +4118,16 @@ open class TabbedPageDemoPageApp: TalkDSLMVUApp {
 }
 #sourceLocation()
 
-#sourceLocation(file: "ControlGallery.st", line: 4881)
+#sourceLocation(file: "ControlGallery.st", line: 4899)
 open class TimePickerDemoPageApp: TalkDSLMVUApp {
 
-    #sourceLocation(file: "ControlGallery.st", line: 4885)
+    #sourceLocation(file: "ControlGallery.st", line: 4903)
     open override func initModel() -> Any? {
         // Smalltalk: init
         return ssDict([(TalkDSLSymbol("isDarkTheme"), false), (TalkDSLSymbol("status"), "Light theme")])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 4893)
+    #sourceLocation(file: "ControlGallery.st", line: 4911)
     open override func update(_ msg: Any?, model: Any?) -> Any? {
         // Smalltalk: update:model:
         var rawType: Any? = nil
@@ -3996,7 +4137,7 @@ open class TimePickerDemoPageApp: TalkDSLMVUApp {
         return ssMatch(msgType, [(TalkDSLSymbol("switch_Toggled"), { () -> Any? in var next: Any? = nil; var dark: Any? = nil; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); return ssAtPutImmutable(next, TalkDSLSymbol("status"), (ssBool(dark) ? ssCallBlock({ () -> Any? in return "Dark theme" }) : ssCallBlock({ () -> Any? in return "Light theme" }))) }), (TalkDSLSymbol("_"), { () -> Any? in return model })])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 4909)
+    #sourceLocation(file: "ControlGallery.st", line: 4927)
     open override func view(_ model: Any?, dispatch: Any?) -> Any? {
         // Smalltalk: view:dispatch:
         return { () -> Any? in let _r1: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("timePickerDemo")); _ = ssWidgetProp(_r1, "spacing", 16); _ = ssWidgetProp(_r1, "padding", "20,8,20,24"); _ = ssWidgetProp(_r1, "userAppTheme", (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true)) ? ssCallBlock({ () -> Any? in return TalkDSLSymbol("dark") }) : ssCallBlock({ () -> Any? in return TalkDSLSymbol("light") }))); _ = ssWidgetAdd(_r1, { () -> Any? in let _r2: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r2, "spacing", 6); _ = ssWidgetAdd(_r2, { () -> Any? in let _r3: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r3, "text", "INPUT"); _ = ssWidgetProp(_r3, "margin", "0,4"); _ = ssWidgetProp(_r3, "fontSize", 12); _ = ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); _ = ssWidgetProp(_r3, "characterSpacing", 1.2); _ = ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); return _r3 }()); _ = ssWidgetAdd(_r2, { () -> Any? in let _r4: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r4, "text", "TimePicker"); _ = ssWidgetProp(_r4, "margin", "0,4"); _ = ssWidgetProp(_r4, "fontSize", 28); _ = ssWidgetProp(_r4, "fontFamily", "InterBold"); _ = ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r4 }()); _ = ssWidgetAdd(_r2, { () -> Any? in let _r5: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r5, "text", "Select a time."); _ = ssWidgetProp(_r5, "margin", "0,4"); _ = ssWidgetProp(_r5, "fontSize", 16); _ = ssWidgetProp(_r5, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r5 }()); return _r2 }()); _ = ssWidgetAdd(_r1, { () -> Any? in let _r6: Any? = TalkDSLWidget("Card"); _ = ssWidgetProp(_r6, "padding", 20); _ = ssWidgetProp(_r6, "margin", 8); _ = ssWidgetProp(_r6, "cornerRadius", 24); _ = ssWidgetProp(_r6, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); _ = ssWidgetProp(_r6, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); _ = ssWidgetProp(_r6, "borderThickness", 1); _ = ssWidgetAdd(_r6, { () -> Any? in let _r7: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r7, "spacing", 4); _ = ssWidgetProp(_r7, "verticalAlignment", TalkDSLSymbol("center")); _ = ssWidgetAdd(_r7, { () -> Any? in let _r8: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r8, "text", "Time"); _ = ssWidgetProp(_r8, "margin", "0,4"); _ = ssWidgetProp(_r8, "fontSize", 13); _ = ssWidgetProp(_r8, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r8, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r8 }()); _ = ssWidgetAdd(_r7, { () -> Any? in let _r9: Any? = TalkDSLWidget("Picker"); _ = ssWidgetProp(_r9, "items", [Any?](["9:00:00 AM", "12:00:00 PM", "3:30:00 PM", "6:45:00 PM", "11:59:00 PM"])); _ = ssWidgetProp(_r9, "selectedItem", (ssBool(ssEq(ssAt(model, TalkDSLSymbol("selectedTime")), nil)) ? ssCallBlock({ () -> Any? in return "9:00:00 AM" }) : ssCallBlock({ () -> Any? in return ssAsString(ssAt(model, TalkDSLSymbol("selectedTime"))) }))); _ = ssWidgetProp(_r9, "onSelect", { (item: Any?) -> Any? in return ssCallBlock(dispatch, ssDict([(TalkDSLSymbol("type"), TalkDSLSymbol("setSelectedTime")), (TalkDSLSymbol("value"), ssAsString(item))])) }); return _r9 }()); return _r7 }()); return _r6 }()); return _r1 }()
@@ -4004,16 +4145,16 @@ open class TimePickerDemoPageApp: TalkDSLMVUApp {
 }
 #sourceLocation()
 
-#sourceLocation(file: "ControlGallery.st", line: 4969)
+#sourceLocation(file: "ControlGallery.st", line: 4987)
 open class VerticalStackLayoutDemoPageApp: TalkDSLMVUApp {
 
-    #sourceLocation(file: "ControlGallery.st", line: 4973)
+    #sourceLocation(file: "ControlGallery.st", line: 4991)
     open override func initModel() -> Any? {
         // Smalltalk: init
         return ssDict([(TalkDSLSymbol("isDarkTheme"), false), (TalkDSLSymbol("status"), "Light theme")])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 4981)
+    #sourceLocation(file: "ControlGallery.st", line: 4999)
     open override func update(_ msg: Any?, model: Any?) -> Any? {
         // Smalltalk: update:model:
         var rawType: Any? = nil
@@ -4023,7 +4164,7 @@ open class VerticalStackLayoutDemoPageApp: TalkDSLMVUApp {
         return ssMatch(msgType, [(TalkDSLSymbol("switch_Toggled"), { () -> Any? in var next: Any? = nil; var dark: Any? = nil; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); return ssAtPutImmutable(next, TalkDSLSymbol("status"), (ssBool(dark) ? ssCallBlock({ () -> Any? in return "Dark theme" }) : ssCallBlock({ () -> Any? in return "Light theme" }))) }), (TalkDSLSymbol("_"), { () -> Any? in return model })])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 4997)
+    #sourceLocation(file: "ControlGallery.st", line: 5015)
     open override func view(_ model: Any?, dispatch: Any?) -> Any? {
         // Smalltalk: view:dispatch:
         return { () -> Any? in let _r1: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("verticalStackLayoutDemo")); _ = ssWidgetProp(_r1, "spacing", 16); _ = ssWidgetProp(_r1, "padding", "20,8,20,24"); _ = ssWidgetProp(_r1, "userAppTheme", (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true)) ? ssCallBlock({ () -> Any? in return TalkDSLSymbol("dark") }) : ssCallBlock({ () -> Any? in return TalkDSLSymbol("light") }))); _ = ssWidgetAdd(_r1, { () -> Any? in let _r2: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r2, "spacing", 6); _ = ssWidgetAdd(_r2, { () -> Any? in let _r3: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r3, "text", "LAYOUTS"); _ = ssWidgetProp(_r3, "margin", "0,4"); _ = ssWidgetProp(_r3, "fontSize", 12); _ = ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); _ = ssWidgetProp(_r3, "characterSpacing", 1.2); _ = ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); return _r3 }()); _ = ssWidgetAdd(_r2, { () -> Any? in let _r4: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r4, "text", "VerticalStackLayout"); _ = ssWidgetProp(_r4, "margin", "0,4"); _ = ssWidgetProp(_r4, "fontSize", 28); _ = ssWidgetProp(_r4, "fontFamily", "InterBold"); _ = ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r4 }()); _ = ssWidgetAdd(_r2, { () -> Any? in let _r5: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r5, "text", "Arrange children in a single vertical column."); _ = ssWidgetProp(_r5, "margin", "0,4"); _ = ssWidgetProp(_r5, "fontSize", 16); _ = ssWidgetProp(_r5, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r5 }()); return _r2 }()); _ = ssWidgetAdd(_r1, { () -> Any? in let _r6: Any? = TalkDSLWidget("Card"); _ = ssWidgetProp(_r6, "padding", 20); _ = ssWidgetProp(_r6, "margin", 8); _ = ssWidgetProp(_r6, "cornerRadius", 24); _ = ssWidgetProp(_r6, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); _ = ssWidgetProp(_r6, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); _ = ssWidgetProp(_r6, "borderThickness", 1); _ = ssWidgetAdd(_r6, { () -> Any? in let _r7: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r7, "spacing", 10); _ = ssWidgetAdd(_r7, { () -> Any? in let _r8: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r8, "text", "PRIMARY COLORS"); _ = ssWidgetProp(_r8, "margin", "0,4"); _ = ssWidgetProp(_r8, "fontSize", 13); _ = ssWidgetProp(_r8, "fontFamily", "InterSemiBold"); _ = ssWidgetProp(_r8, "characterSpacing", 1); _ = ssWidgetProp(_r8, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r8 }()); _ = ssWidgetAdd(_r7, { () -> Any? in let _r9: Any? = TalkDSLWidget("Card"); _ = ssWidgetProp(_r9, "height", 30); _ = ssWidgetProp(_r9, "cornerRadius", 0); _ = ssWidgetProp(_r9, "padding", 0); _ = ssWidgetProp(_r9, "borderThickness", 0); _ = ssWidgetProp(_r9, "backgroundColor", "#F43F5E"); return _r9 }()); _ = ssWidgetAdd(_r7, { () -> Any? in let _r10: Any? = TalkDSLWidget("Card"); _ = ssWidgetProp(_r10, "height", 30); _ = ssWidgetProp(_r10, "cornerRadius", 0); _ = ssWidgetProp(_r10, "padding", 0); _ = ssWidgetProp(_r10, "borderThickness", 0); _ = ssWidgetProp(_r10, "backgroundColor", "#F59E0B"); return _r10 }()); _ = ssWidgetAdd(_r7, { () -> Any? in let _r11: Any? = TalkDSLWidget("Card"); _ = ssWidgetProp(_r11, "height", 30); _ = ssWidgetProp(_r11, "cornerRadius", 0); _ = ssWidgetProp(_r11, "padding", 0); _ = ssWidgetProp(_r11, "borderThickness", 0); _ = ssWidgetProp(_r11, "backgroundColor", "#3B82F6"); return _r11 }()); _ = ssWidgetAdd(_r7, { () -> Any? in let _r12: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r12, "text", "SECONDARY COLORS"); _ = ssWidgetProp(_r12, "margin", "0,10,0,0"); _ = ssWidgetProp(_r12, "fontSize", 13); _ = ssWidgetProp(_r12, "fontFamily", "InterSemiBold"); _ = ssWidgetProp(_r12, "characterSpacing", 1); _ = ssWidgetProp(_r12, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r12 }()); _ = ssWidgetAdd(_r7, { () -> Any? in let _r13: Any? = TalkDSLWidget("Card"); _ = ssWidgetProp(_r13, "height", 30); _ = ssWidgetProp(_r13, "cornerRadius", 0); _ = ssWidgetProp(_r13, "padding", 0); _ = ssWidgetProp(_r13, "borderThickness", 0); _ = ssWidgetProp(_r13, "backgroundColor", "#16A34A"); return _r13 }()); _ = ssWidgetAdd(_r7, { () -> Any? in let _r14: Any? = TalkDSLWidget("Card"); _ = ssWidgetProp(_r14, "height", 30); _ = ssWidgetProp(_r14, "cornerRadius", 0); _ = ssWidgetProp(_r14, "padding", 0); _ = ssWidgetProp(_r14, "borderThickness", 0); _ = ssWidgetProp(_r14, "backgroundColor", "#EA580C"); return _r14 }()); _ = ssWidgetAdd(_r7, { () -> Any? in let _r15: Any? = TalkDSLWidget("Card"); _ = ssWidgetProp(_r15, "height", 30); _ = ssWidgetProp(_r15, "cornerRadius", 0); _ = ssWidgetProp(_r15, "padding", 0); _ = ssWidgetProp(_r15, "borderThickness", 0); _ = ssWidgetProp(_r15, "backgroundColor", "#7C5CFF"); return _r15 }()); return _r7 }()); return _r6 }()); return _r1 }()
@@ -4031,16 +4172,16 @@ open class VerticalStackLayoutDemoPageApp: TalkDSLMVUApp {
 }
 #sourceLocation()
 
-#sourceLocation(file: "ControlGallery.st", line: 5066)
+#sourceLocation(file: "ControlGallery.st", line: 5084)
 open class WebViewDemoPageApp: TalkDSLMVUApp {
 
-    #sourceLocation(file: "ControlGallery.st", line: 5070)
+    #sourceLocation(file: "ControlGallery.st", line: 5088)
     open override func initModel() -> Any? {
         // Smalltalk: init
         return ssDict([(TalkDSLSymbol("isDarkTheme"), false), (TalkDSLSymbol("status"), "Light theme")])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 5078)
+    #sourceLocation(file: "ControlGallery.st", line: 5096)
     open override func update(_ msg: Any?, model: Any?) -> Any? {
         // Smalltalk: update:model:
         var rawType: Any? = nil
@@ -4050,7 +4191,7 @@ open class WebViewDemoPageApp: TalkDSLMVUApp {
         return ssMatch(msgType, [(TalkDSLSymbol("switch_Toggled"), { () -> Any? in var next: Any? = nil; var dark: Any? = nil; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); return ssAtPutImmutable(next, TalkDSLSymbol("status"), (ssBool(dark) ? ssCallBlock({ () -> Any? in return "Dark theme" }) : ssCallBlock({ () -> Any? in return "Light theme" }))) }), (TalkDSLSymbol("_"), { () -> Any? in return model })])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 5094)
+    #sourceLocation(file: "ControlGallery.st", line: 5112)
     open override func view(_ model: Any?, dispatch: Any?) -> Any? {
         // Smalltalk: view:dispatch:
         return { () -> Any? in let _r1: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("webViewDemo")); _ = ssWidgetProp(_r1, "equalChildren", true); _ = ssWidgetProp(_r1, "spacing", 16); _ = ssWidgetProp(_r1, "padding", "20,8,20,24"); _ = ssWidgetProp(_r1, "userAppTheme", (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true)) ? ssCallBlock({ () -> Any? in return TalkDSLSymbol("dark") }) : ssCallBlock({ () -> Any? in return TalkDSLSymbol("light") }))); _ = ssWidgetAdd(_r1, { () -> Any? in let _r2: Any? = TalkDSLWidget("VerticalStack"); _ = ssWidgetProp(_r2, "spacing", 6); _ = ssWidgetProp(_r2, "rowWeight", 0); _ = ssWidgetAdd(_r2, { () -> Any? in let _r3: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r3, "text", "WEB"); _ = ssWidgetProp(_r3, "margin", "0,4"); _ = ssWidgetProp(_r3, "fontSize", 12); _ = ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); _ = ssWidgetProp(_r3, "characterSpacing", 1.2); _ = ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); return _r3 }()); _ = ssWidgetAdd(_r2, { () -> Any? in let _r4: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r4, "text", "WebView"); _ = ssWidgetProp(_r4, "margin", "0,4"); _ = ssWidgetProp(_r4, "fontSize", 28); _ = ssWidgetProp(_r4, "fontFamily", "InterBold"); _ = ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r4 }()); _ = ssWidgetAdd(_r2, { () -> Any? in let _r5: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r5, "text", "Display web pages and HTML content."); _ = ssWidgetProp(_r5, "margin", "0,4"); _ = ssWidgetProp(_r5, "fontSize", 16); _ = ssWidgetProp(_r5, "fontFamily", "InterRegular"); _ = ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); return _r5 }()); return _r2 }()); _ = ssWidgetAdd(_r1, { () -> Any? in let _r6: Any? = TalkDSLWidget("Card"); _ = ssWidgetProp(_r6, "padding", 0); _ = ssWidgetProp(_r6, "margin", 8); _ = ssWidgetProp(_r6, "cornerRadius", 24); _ = ssWidgetProp(_r6, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); _ = ssWidgetProp(_r6, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); _ = ssWidgetProp(_r6, "borderThickness", 1); _ = ssWidgetProp(_r6, "rowWeight", 1); _ = ssWidgetAdd(_r6, { () -> Any? in let _r7: Any? = TalkDSLWidget("Card"); _ = ssWidgetProp(_r7, "height", 200); _ = ssWidgetProp(_r7, "cornerRadius", 8); _ = ssWidgetProp(_r7, "padding", 12); _ = ssWidgetAdd(_r7, { () -> Any? in let _r8: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r8, "text", "WebView"); _ = ssWidgetProp(_r8, "alignment", TalkDSLSymbol("center")); return _r8 }()); return _r7 }()); return _r6 }()); return _r1 }()
@@ -4058,16 +4199,16 @@ open class WebViewDemoPageApp: TalkDSLMVUApp {
 }
 #sourceLocation()
 
-#sourceLocation(file: "ControlGallery.st", line: 5142)
+#sourceLocation(file: "ControlGallery.st", line: 5160)
 open class ControlGalleryApp: TalkDSLMVUApp {
 
-    #sourceLocation(file: "ControlGallery.st", line: 5146)
+    #sourceLocation(file: "ControlGallery.st", line: 5164)
     open override func initModel() -> Any? {
         // Smalltalk: init
         return ssDict([(TalkDSLSymbol("stack"), ssAddImmutable([Any?]([]), TalkDSLSymbol("main"))), (TalkDSLSymbol("navTransition"), TalkDSLSymbol("none")), (TalkDSLSymbol("searchText"), ""), (TalkDSLSymbol("selectedFilter"), "All"), (TalkDSLSymbol("isDarkTheme"), false), (TalkDSLSymbol("status"), "Light theme"), (TalkDSLSymbol("isChecked"), false), (TalkDSLSymbol("selectedTime"), "9:00:00 AM"), (TalkDSLSymbol("indicatorIndex"), 0), (TalkDSLSymbol("absTicks"), 0), (TalkDSLSymbol("absOffset"), 0), (TalkDSLSymbol("clickCount"), 0), (TalkDSLSymbol("clickStatus"), "0 button clicks"), (TalkDSLSymbol("imageButtonClickCount"), 0), (TalkDSLSymbol("imageButtonClickStatus"), "0 ImageButton clicks"), (TalkDSLSymbol("colorNames"), [Any?](["Aqua", "Black", "Blue", "Fuchsia", "Gray", "Green", "Lime", "Maroon", "Navy", "Olive", "Purple", "Red", "Silver", "Teal", "White", "Yellow"])), (TalkDSLSymbol("selectedColor"), ""), (TalkDSLSymbol("backgroundColor"), "#000000"), (TalkDSLSymbol("colorChoice"), ""), (TalkDSLSymbol("fruitChoice"), ""), (TalkDSLSymbol("colorStatus"), "You have chosen:"), (TalkDSLSymbol("fruitStatus"), "You have chosen:"), (TalkDSLSymbol("value"), 0), (TalkDSLSymbol("isToggled"), false), (TalkDSLSymbol("isRunning"), true), (TalkDSLSymbol("progress"), 0), (TalkDSLSymbol("animals"), ssMauiAnimals()), (TalkDSLSymbol("items"), ssMauiAnimals()), (TalkDSLSymbol("selectedItem"), ""), (TalkDSLSymbol("searchQuery"), ""), (TalkDSLSymbol("searchResults"), "Results appear here. Try searching for Color or Margin.")])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 5183)
+    #sourceLocation(file: "ControlGallery.st", line: 5201)
     open override func subscriptions(_ model: Any?) -> Any? {
         // Smalltalk: subscriptions:
         var stack: Any? = nil
@@ -4083,7 +4224,7 @@ open class ControlGalleryApp: TalkDSLMVUApp {
         return TalkDSLSub.none
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 5197)
+    #sourceLocation(file: "ControlGallery.st", line: 5215)
     open override func update(_ msg: Any?, model: Any?) -> Any? {
         // Smalltalk: update:model:
         var rawType: Any? = nil
@@ -4100,13 +4241,13 @@ open class ControlGalleryApp: TalkDSLMVUApp {
         return ssMatch(msgType, [(TalkDSLSymbol("openControl"), { () -> Any? in route = ssAt(msg, TalkDSLSymbol("route")); _ = (ssBool(ssEq(route, nil)) ? ssCallBlock({ () -> Any? in return model }) : nil); next = ssAtPutImmutable(model, TalkDSLSymbol("stack"), ssAddImmutable(stack, route)); _ = (ssBool(ssEq(ssAsString(route), "progressBarDemo")) ? ssCallBlock({ () -> Any? in next = ssAtPutImmutable(next, TalkDSLSymbol("progress"), 0); return next }) : nil); next = (ssBool(ssEq(ssAsString(route), "refreshViewDemo")) ? ssCallBlock({ () -> Any? in var seeded: Any? = nil; seeded = ssAtPutImmutable(next, TalkDSLSymbol("isRefreshing"), false); seeded = ssAtPutImmutable(seeded, TalkDSLSymbol("items"), ssSend(RefreshViewDemoPageApp(), "makeItems", 50, 1)); return ssAtPutImmutable(seeded, TalkDSLSymbol("nextItemNumber"), 51) }) : ssCallBlock({ () -> Any? in return next })); next = (ssBool(ssEq(ssAsString(route), "swipeViewDemo")) ? ssCallBlock({ () -> Any? in return ssAtPutImmutable(next, TalkDSLSymbol("items"), ssMauiAnimals()) }) : ssCallBlock({ () -> Any? in return next })); return TalkDSLClassRef("NavStackChrome") { NavStackChrome() }.withNav(TalkDSLSymbol("push"), model: next) }), (TalkDSLSymbol("setSearch"), { () -> Any? in return ssAtPutImmutable(model, TalkDSLSymbol("searchText"), ssAsString(ssAt(msg, TalkDSLSymbol("value")))) }), (TalkDSLSymbol("selectFilter"), { () -> Any? in return ssAtPutImmutable(model, TalkDSLSymbol("selectedFilter"), ssAsString(ssAt(msg, TalkDSLSymbol("value")))) }), (TalkDSLSymbol("pop"), { () -> Any? in return (ssBool(ssGt(ssSize(stack), 1)) ? ssCallBlock({ () -> Any? in return TalkDSLClassRef("NavStackChrome") { NavStackChrome() }.withNav(TalkDSLSymbol("pop"), model: ssAtPutImmutable(model, TalkDSLSymbol("stack"), ssRemoveAtImmutable(stack, ssSize(stack)))) }) : ssCallBlock({ () -> Any? in return model })) }), (TalkDSLSymbol("setSelectedTime"), { () -> Any? in return ssAtPutImmutable(model, TalkDSLSymbol("selectedTime"), ssAsString(ssAt(msg, TalkDSLSymbol("value")))) }), (TalkDSLSymbol("_"), { () -> Any? in app = self.pageAppFor(page); _ = (ssBool(ssEq(app, nil)) ? ssCallBlock({ () -> Any? in return model }) : nil); return ssSend(app, "update", msg, model) })])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 5252)
+    #sourceLocation(file: "ControlGallery.st", line: 5270)
     open func pageAppFor(_ page: Any?) -> Any? {
         // Smalltalk: pageAppFor:
         return ssMatch(ssAsString(page), [(TalkDSLSymbol("absoluteLayoutDemo"), { () -> Any? in return AbsoluteLayoutDemoPageApp() }), (TalkDSLSymbol("activityIndicatorDemo"), { () -> Any? in return ActivityIndicatorDemoPageApp() }), (TalkDSLSymbol("blazorWebViewDemo"), { () -> Any? in return BlazorWebViewDemoPageApp() }), (TalkDSLSymbol("borderDemo"), { () -> Any? in return BorderDemoPageApp() }), (TalkDSLSymbol("boxViewDemo"), { () -> Any? in return BoxViewDemoPageApp() }), (TalkDSLSymbol("buttonDemo"), { () -> Any? in return ButtonDemoPageApp() }), (TalkDSLSymbol("carouselViewDemo"), { () -> Any? in return CarouselViewDemoPageApp() }), (TalkDSLSymbol("checkBox"), { () -> Any? in return CheckBoxPageApp() }), (TalkDSLSymbol("collectionViewDemo"), { () -> Any? in return CollectionViewDemoPageApp() }), (TalkDSLSymbol("contentPageDemo"), { () -> Any? in return ContentPageDemoPageApp() }), (TalkDSLSymbol("contentViewDemo"), { () -> Any? in return ContentViewDemoPageApp() }), (TalkDSLSymbol("datePickerDemo"), { () -> Any? in return DatePickerDemoPageApp() }), (TalkDSLSymbol("editorDemo"), { () -> Any? in return EditorDemoPageApp() }), (TalkDSLSymbol("ellipseDemo"), { () -> Any? in return EllipseDemoPageApp() }), (TalkDSLSymbol("entryDemo"), { () -> Any? in return EntryDemoPageApp() }), (TalkDSLSymbol("flexLayoutDemo"), { () -> Any? in return FlexLayoutDemoPageApp() }), (TalkDSLSymbol("flyoutPageDemo"), { () -> Any? in return MigratedFlyoutApp() }), (TalkDSLSymbol("graphicsViewDemo"), { () -> Any? in return GraphicsViewDemoPageApp() }), (TalkDSLSymbol("gridDemo"), { () -> Any? in return GridDemoPageApp() }), (TalkDSLSymbol("horizontalStackLayoutDemo"), { () -> Any? in return HorizontalStackLayoutDemoPageApp() }), (TalkDSLSymbol("imageButtonDemo"), { () -> Any? in return ImageButtonDemoPageApp() }), (TalkDSLSymbol("imageDemo"), { () -> Any? in return ImageDemoPageApp() }), (TalkDSLSymbol("indicatorViewDemo"), { () -> Any? in return IndicatorViewDemoPageApp() }), (TalkDSLSymbol("labelDemo"), { () -> Any? in return LabelDemoPageApp() }), (TalkDSLSymbol("lineDemo"), { () -> Any? in return LineDemoPageApp() }), (TalkDSLSymbol("main"), { () -> Any? in return MainPageApp() }), (TalkDSLSymbol("navigationPageDemo"), { () -> Any? in return NavigationPageDemoPageApp() }), (TalkDSLSymbol("pathDemo"), { () -> Any? in return PathDemoPageApp() }), (TalkDSLSymbol("pickerDemo"), { () -> Any? in return PickerDemoPageApp() }), (TalkDSLSymbol("polygonDemo"), { () -> Any? in return PolygonDemoPageApp() }), (TalkDSLSymbol("polylineDemo"), { () -> Any? in return PolylineDemoPageApp() }), (TalkDSLSymbol("progressBarDemo"), { () -> Any? in return ProgressBarDemoPageApp() }), (TalkDSLSymbol("radioButtonDemo"), { () -> Any? in return RadioButtonDemoPageApp() }), (TalkDSLSymbol("rectangleDemo"), { () -> Any? in return RectangleDemoPageApp() }), (TalkDSLSymbol("refreshViewDemo"), { () -> Any? in return RefreshViewDemoPageApp() }), (TalkDSLSymbol("relativeLayoutDemo"), { () -> Any? in return RelativeLayoutDemoPageApp() }), (TalkDSLSymbol("scrollViewDemo"), { () -> Any? in return ScrollViewDemoPageApp() }), (TalkDSLSymbol("searchBarDemo"), { () -> Any? in return SearchBarDemoPageApp() }), (TalkDSLSymbol("sliderDemo"), { () -> Any? in return SliderDemoPageApp() }), (TalkDSLSymbol("stackLayoutDemo"), { () -> Any? in return StackLayoutDemoPageApp() }), (TalkDSLSymbol("stepperDemo"), { () -> Any? in return StepperDemoPageApp() }), (TalkDSLSymbol("swipeViewDemo"), { () -> Any? in return SwipeViewDemoPageApp() }), (TalkDSLSymbol("switchDemo"), { () -> Any? in return SwitchDemoPageApp() }), (TalkDSLSymbol("tabbedPageDemo"), { () -> Any? in return TabbedPageDemoPageApp() }), (TalkDSLSymbol("timePickerDemo"), { () -> Any? in return TimePickerDemoPageApp() }), (TalkDSLSymbol("verticalStackLayoutDemo"), { () -> Any? in return VerticalStackLayoutDemoPageApp() }), (TalkDSLSymbol("webViewDemo"), { () -> Any? in return WebViewDemoPageApp() }), (TalkDSLSymbol("_"), { () -> Any? in return nil })])
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 5306)
+    #sourceLocation(file: "ControlGallery.st", line: 5324)
     open override func view(_ model: Any?, dispatch: Any?) -> Any? {
         // Smalltalk: view:dispatch:
         var stack: Any? = nil
@@ -4123,7 +4264,7 @@ open class ControlGalleryApp: TalkDSLMVUApp {
         return { () -> Any? in let _r3: Any? = TalkDSLWidget("DockPanel"); _ = ssWidgetProp(_r3, "pageKey", page); _ = ssSend(_r3, "fillHeight", true); _ = ssWidgetProp(_r3, "horizontalSpacing", 0); _ = ssWidgetProp(_r3, "verticalSpacing", 0); _ = ssWidgetProp(_r3, "backgroundColor", "#F6F5FA"); _ = ssWidgetProp(_r3, "userAppTheme", TalkDSLSymbol("light")); _ = ssWidgetAdd(_r3, { () -> Any? in let _r4: Any? = self.navBar(model, dispatch: dispatch); _ = ssWidgetProp(_r4, "dock", TalkDSLSymbol("top")); return _r4 }()); _ = ssWidgetAdd(_r3, TalkDSLClassRef("NavStackChrome") { NavStackChrome() }.applyToScroll(body, model: model)); return _r3 }()
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 5341)
+    #sourceLocation(file: "ControlGallery.st", line: 5359)
     open func navBar(_ model: Any?, dispatch: Any?) -> Any? {
         // Smalltalk: navBar:dispatch:
         var stack: Any? = nil
@@ -4135,7 +4276,7 @@ open class ControlGalleryApp: TalkDSLMVUApp {
         return { () -> Any? in let _r2: Any? = TalkDSLWidget("DockPanel"); _ = ssWidgetProp(_r2, "horizontalSpacing", 0); _ = ssWidgetProp(_r2, "verticalSpacing", 0); _ = ssWidgetProp(_r2, "padding", "8,4,8,4"); _ = ssWidgetProp(_r2, "backgroundColor", "#F6F5FA"); _ = ssWidgetAdd(_r2, { () -> Any? in let _r3: Any? = TalkDSLWidget("Card"); _ = ssWidgetProp(_r3, "dock", TalkDSLSymbol("left")); _ = ssWidgetProp(_r3, "width", 36); _ = ssWidgetProp(_r3, "height", 36); _ = ssWidgetProp(_r3, "cornerRadius", 18); _ = ssWidgetProp(_r3, "padding", 0); _ = ssWidgetProp(_r3, "borderThickness", 0); _ = ssWidgetProp(_r3, "backgroundColor", "#EFEDF6"); _ = ssWidgetProp(_r3, "onTap", { () -> Any? in return ssCallBlock(dispatch, TalkDSLSymbol("pop")) }); _ = ssWidgetAdd(_r3, { () -> Any? in let _r4: Any? = TalkDSLWidget("Label"); _ = ssWidgetProp(_r4, "text", "‹"); _ = ssWidgetProp(_r4, "fontSize", 28); _ = ssWidgetProp(_r4, "color", "#17151F"); _ = ssWidgetProp(_r4, "alignment", TalkDSLSymbol("center")); _ = ssWidgetProp(_r4, "verticalAlignment", TalkDSLSymbol("center")); return _r4 }()); return _r3 }()); _ = ssWidgetAdd(_r2, { () -> Any? in let _r5: Any? = TalkDSLWidget("Card"); _ = ssWidgetProp(_r5, "width", 36); _ = ssWidgetProp(_r5, "height", 36); _ = ssWidgetProp(_r5, "padding", 0); _ = ssWidgetProp(_r5, "borderThickness", 0); _ = ssWidgetProp(_r5, "backgroundColor", "#F6F5FA"); _ = ssWidgetProp(_r5, "dock", TalkDSLSymbol("right")); return _r5 }()); _ = ssWidgetAdd(_r2, title); return _r2 }()
     }
 
-    #sourceLocation(file: "ControlGallery.st", line: 5380)
+    #sourceLocation(file: "ControlGallery.st", line: 5398)
     open func pageTitle(_ page: Any?) -> Any? {
         // Smalltalk: pageTitle:
         var name: Any? = nil

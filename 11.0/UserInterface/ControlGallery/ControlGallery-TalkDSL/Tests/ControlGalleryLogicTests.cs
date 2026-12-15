@@ -500,6 +500,32 @@ public class ControlGalleryLogicTests
         Assert.Contains($"carouselPosition={dot}", dump, StringComparison.Ordinal);
     }
 
+
+
+
+    [OptionalSiblingAppFact("ControlGallery")]
+    public void EntryClass_is_ControlGalleryApp()
+    {
+        var root = SiblingAppCheckout.App("ControlGallery");
+        var ws = new SmalltalkWorkspace(root);
+        Assert.NotNull(ws.LastResolvedSpec);
+        Assert.Equal("ControlGalleryApp", ws.LastResolvedSpec!.Definition.EntryClass);
+        Assert.Contains(ws.Classes, c => c.Name == "ControlGalleryApp");
+    }
+
+    [OptionalSiblingAppFact("ControlGallery")]
+    public void Open_graphics_view_demo_shows_GraphicsView_not_ActivityIndicator()
+    {
+        var (interp, app, model) = Boot();
+        model = Send(interp, app, model, Dict(("type", Sym("openControl")), ("route", Sym("graphicsViewDemo"))));
+        Assert.Equal("graphicsViewDemo", Top(model));
+        var dump = Dump(View(interp, app, model));
+        Assert.Contains("GraphicsView", dump, StringComparison.Ordinal);
+        Assert.Contains("SHAPES", dump, StringComparison.Ordinal);
+        Assert.DoesNotContain("ActivityIndicator", dump, StringComparison.Ordinal);
+        Assert.DoesNotContain("DISPLAY", dump, StringComparison.Ordinal); // ActivityIndicator eyebrow
+    }
+
     private static object? Dict(Dictionary<object, object?> d, string key)
     {
         foreach (var kv in d)

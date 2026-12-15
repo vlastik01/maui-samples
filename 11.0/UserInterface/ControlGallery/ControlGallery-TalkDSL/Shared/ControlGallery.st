@@ -1126,6 +1126,7 @@ EllipseDemoPageApp >> update: msg model: model [
 
 EllipseDemoPageApp >> view: model dispatch: dispatch [
     <protocol: 'ui-views'>
+    "MAUI EllipseDemoPage: Violet fill 150×50; Rose stroke 4 on 150×150 circle."
     ^ VerticalStack new
         pageKey: #ellipseDemo;
         spacing: 16;
@@ -1152,8 +1153,19 @@ EllipseDemoPageApp >> view: model dispatch: dispatch [
             add: (VerticalStack new
                 spacing: 24;
                 verticalAlignment: #center;
-                add: (Card new width: 150; height: 50; cornerRadius: 25; borderThickness: 0; backgroundColor: '#7C5CFF'; alignment: #center; yourself);
-                add: (Card new width: 150; height: 150; cornerRadius: 75; borderThickness: 0; backgroundColor: '#90CAF9'; alignment: #center; yourself);
+                add: (Ellipse new
+                    width: 150;
+                    height: 50;
+                    fill: '#7C5CFF';
+                    alignment: #center;
+                    yourself);
+                add: (Ellipse new
+                    width: 150;
+                    height: 150;
+                    stroke: '#F43F5E';
+                    strokeThickness: 4;
+                    alignment: #center;
+                    yourself);
                 yourself);
             yourself);
         yourself
@@ -1797,6 +1809,7 @@ GraphicsViewDemoPageApp >> update: msg model: model [
 
 GraphicsViewDemoPageApp >> view: model dispatch: dispatch [
     <protocol: 'ui-views'>
+    "MAUI GraphicsView + GraphicsDrawable analog clock (live DateTime.Now)."
     ^ VerticalStack new
         pageKey: #graphicsViewDemo;
         spacing: 16;
@@ -1817,7 +1830,7 @@ GraphicsViewDemoPageApp >> view: model dispatch: dispatch [
                 margin: '0,4';
                 fontSize: 28;
                 fontFamily: 'InterBold';
-                color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+                color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
                 yourself);
             add: (Label new
                 text: 'Draw 2D graphics on a canvas. This clock is drawn by an IDrawable.';
@@ -1829,20 +1842,18 @@ GraphicsViewDemoPageApp >> view: model dispatch: dispatch [
             yourself);
         add: (Card new
             padding: 20;
-            margin: 8;
             cornerRadius: 24;
+            minHeight: 180;
             backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
             borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
             borderThickness: 1;
-            add: (Card new
-                width: 200; height: 200;
-                cornerRadius: 100;
-                padding: 0;
-                borderThickness: 8;
-                borderColor: '#512BD4';
-                backgroundColor: '#ECE7FF';
+            "MAUI DemoSurface: GraphicsView HorizontalOptions=Center (Live Grid host packs mid-card)."
+            add: (GraphicsView new
+                width: 300;
+                height: 300;
+                drawable: #clock;
                 alignment: #center;
-                add: (Label new text: '12:00'; fontSize: 28; fontFamily: 'InterBold'; color: '#512BD4'; alignment: #center; verticalAlignment: #center; yourself);
+                verticalAlignment: #center;
                 yourself);
             yourself);
         yourself
@@ -2575,6 +2586,7 @@ LineDemoPageApp >> update: msg model: model [
 
 LineDemoPageApp >> view: model dispatch: dispatch [
     <protocol: 'ui-views'>
+    "MAUI LineDemoPage: Rose stroke Line X1=40 Y1=0 X2=0 Y2=120, Center in DemoSurface (minHeight 180)."
     ^ VerticalStack new
         pageKey: #lineDemo;
         spacing: 16;
@@ -2584,7 +2596,6 @@ LineDemoPageApp >> view: model dispatch: dispatch [
             spacing: 6;
             add: (Label new
                 text: 'SHAPES & GRAPHICS';
-                margin: '0,4';
                 fontSize: 12;
                 fontFamily: 'InterSemiBold';
                 characterSpacing: 1.2;
@@ -2592,14 +2603,12 @@ LineDemoPageApp >> view: model dispatch: dispatch [
                 yourself);
             add: (Label new
                 text: 'Line';
-                margin: '0,4';
                 fontSize: 28;
                 fontFamily: 'InterBold';
-                color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+                color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
                 yourself);
             add: (Label new
                 text: 'Draw a line between two points.';
-                margin: '0,4';
                 fontSize: 16;
                 fontFamily: 'InterRegular';
                 color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
@@ -2607,12 +2616,22 @@ LineDemoPageApp >> view: model dispatch: dispatch [
             yourself);
         add: (Card new
             padding: 20;
-            margin: 8;
             cornerRadius: 24;
+            minHeight: 180;
             backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
             borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
             borderThickness: 1;
-            add: (Spacer new alignment: #center; verticalAlignment: #center; minLength: 12; yourself);
+            add: (Line new
+                x1: 40;
+                y1: 0;
+                x2: 0;
+                y2: 120;
+                stroke: '#F43F5E';
+                strokeThickness: 4;
+                strokeLineCap: #round;
+                alignment: #center;
+                verticalAlignment: #center;
+                yourself);
             yourself);
         yourself
 ]
@@ -3321,6 +3340,7 @@ PolygonDemoPageApp >> update: msg model: model [
 
 PolygonDemoPageApp >> view: model dispatch: dispatch [
     <protocol: 'ui-views'>
+    "MAUI PolygonDemoPage: Violet fill + Amber stroke 3; Points from XAML; Center in DemoSurface."
     ^ VerticalStack new
         pageKey: #polygonDemo;
         spacing: 16;
@@ -3330,7 +3350,6 @@ PolygonDemoPageApp >> view: model dispatch: dispatch [
             spacing: 6;
             add: (Label new
                 text: 'SHAPES & GRAPHICS';
-                margin: '0,4';
                 fontSize: 12;
                 fontFamily: 'InterSemiBold';
                 characterSpacing: 1.2;
@@ -3338,14 +3357,12 @@ PolygonDemoPageApp >> view: model dispatch: dispatch [
                 yourself);
             add: (Label new
                 text: 'Polygon';
-                margin: '0,4';
                 fontSize: 28;
                 fontFamily: 'InterBold';
-                color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+                color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
                 yourself);
             add: (Label new
                 text: 'Draw a closed shape from a series of points.';
-                margin: '0,4';
                 fontSize: 16;
                 fontFamily: 'InterRegular';
                 color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
@@ -3353,17 +3370,18 @@ PolygonDemoPageApp >> view: model dispatch: dispatch [
             yourself);
         add: (Card new
             padding: 20;
-            margin: 8;
             cornerRadius: 24;
+            minHeight: 180;
             backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
             borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
             borderThickness: 1;
-            add: (Path new
-                data: 'M 75,0 L 150,50 L 120,150 L 30,150 L 0,50 Z';
+            add: (Polygon new
+                points: '0 48, 0 144, 96 150, 100 0, 192 0, 192 96, 50 96, 48 192, 150 200, 144 48';
                 fill: '#7C5CFF';
-                stroke: '#5B21B6';
-                strokeThickness: 2;
-                width: 150; height: 150;
+                stroke: '#F59E0B';
+                strokeThickness: 3;
+                alignment: #center;
+                verticalAlignment: #center;
                 yourself);
             yourself);
         yourself

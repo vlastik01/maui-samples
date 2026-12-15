@@ -1,17 +1,20 @@
 # Migration gap — GraphicsView
 
 - **Status:** Resolved
-- **Category:** `Other`
-- **Summary:** GraphicsView clock approximated with a circular Card + time Label.
+- **Category:** `Shapes`
+- **Summary:** MAUI GraphicsView + GraphicsDrawable analog clock → `GraphicsView drawable: #clock` (live DateTime).
 
 ## Implemented Smalltalk
 
 ```smalltalk
-"Resolved: Card clock"
-"See Shared/ControlGallery.st — GraphicsView clock approximated with a circular Card + time Label."
-^ model
+GraphicsView new
+  width: 300;
+  height: 300;
+  drawable: #clock;
+  alignment: #center;
+  yourself.
 ```
 
 ## Host / emitter notes
 
-GraphicsView clock approximated with a circular Card + time Label.
+Live `AnalogClockControl` invalidates every 100ms. See BundledResolvedGaps/GraphicsView.md and HOST_PARITY: GraphicsViewAnalogClock.
