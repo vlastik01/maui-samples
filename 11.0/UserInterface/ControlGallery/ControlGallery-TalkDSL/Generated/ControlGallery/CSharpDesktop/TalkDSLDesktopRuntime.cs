@@ -548,6 +548,31 @@ public static class TalkDSLRuntime
         return Double(lhs) / r;
     }
 
+    public static object IntDiv(object? lhs, object? rhs)
+    {
+        var r = Double(rhs);
+        if (r == 0.0) return 0;
+        if (lhs is int a && rhs is int b) return a / b;
+        return (int)Math.Floor(Double(lhs) / r);
+    }
+
+    public static object Mod(object? lhs, object? rhs)
+    {
+        var r = Double(rhs);
+        if (r == 0.0) return 0;
+        if (lhs is int a && rhs is int b) return a % b;
+        return Double(lhs) % r;
+    }
+
+    public static object? IfNil(object? value, object? nilBlock)
+        => value is null ? CallBlock(nilBlock) : value;
+
+    public static object? IfNotNil(object? value, object? notNilBlock)
+        => value is null ? null : CallBlock(notNilBlock, value);
+
+    public static object? IfNilIfNotNil(object? value, object? nilBlock, object? notNilBlock)
+        => value is null ? CallBlock(nilBlock) : CallBlock(notNilBlock, value);
+
     public static bool Eq(object? lhs, object? rhs)
     {
         if (lhs is null && rhs is null) return true;
@@ -2757,12 +2782,16 @@ public sealed class TalkDSLMvuWindow : Window, IDisposable
                 {
                     HorizontalAlignment = HorizontalAlignment.Stretch,
                     VerticalAlignment = VerticalAlignment.Stretch,
-                    HorizontalScrollBarVisibility = isHoriz
-                        ? Avalonia.Controls.Primitives.ScrollBarVisibility.Auto
-                        : Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled,
-                    VerticalScrollBarVisibility = isHoriz && !isBoth
-                        ? Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled
-                        : Avalonia.Controls.Primitives.ScrollBarVisibility.Auto,
+                    HorizontalScrollBarVisibility = ResolveDesktopScrollBarVisibility(
+                        node.GetProp("horizontalScrollBarVisibility"),
+                        isHoriz
+                            ? Avalonia.Controls.Primitives.ScrollBarVisibility.Auto
+                            : Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled),
+                    VerticalScrollBarVisibility = ResolveDesktopScrollBarVisibility(
+                        node.GetProp("verticalScrollBarVisibility"),
+                        isHoriz && !isBoth
+                            ? Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled
+                            : Avalonia.Controls.Primitives.ScrollBarVisibility.Auto),
                     Content = sp
                 };
                 var useCarouselPager = isHoriz &&
@@ -3423,6 +3452,39 @@ public sealed class TalkDSLMvuWindow : Window, IDisposable
                 handlesOwnBoxStyles = true;
                 break;
             }
+            case "TimePicker":
+            {
+                var rawTime = node.StringProp("value", "");
+                if (string.IsNullOrWhiteSpace(rawTime)) rawTime = node.StringProp("time", "9:00:00 AM");
+                var timeFmt = node.StringProp("format", "").Trim();
+                var enUsTime = System.Globalization.CultureInfo.GetCultureInfo("en-US");
+                var initialSpan = DateTime.TryParse(rawTime.Trim(), enUsTime, System.Globalization.DateTimeStyles.None, out var parsedDt)
+                    ? parsedDt.TimeOfDay
+                    : (TimeSpan.TryParse(rawTime.Trim(), System.Globalization.CultureInfo.InvariantCulture, out var parsedTs)
+                        ? parsedTs
+                        : new TimeSpan(9, 0, 0));
+                var tp = new TimePicker
+                {
+                    SelectedTime = initialSpan,
+                    HorizontalAlignment = ResolveDesktopHorizontalAlignment(node, HorizontalAlignment.Stretch),
+                    MinHeight = 40,
+                    Margin = new Thickness(0, 4)
+                };
+                var onTimeChange = node.GetProp("onChange");
+                if (onTimeChange is not null)
+                {
+                    tp.SelectedTimeChanged += (_, e) =>
+                    {
+                        if (e.NewTime is not { } next) return;
+                        var dt = DateTime.Today.Add(next);
+                        var formatted = dt.ToString(string.IsNullOrEmpty(timeFmt) ? "t" : timeFmt, enUsTime);
+                        TalkDSLRuntime.CallBlock(onTimeChange, formatted);
+                    };
+                }
+                control = tp;
+                handlesOwnBoxStyles = true;
+                break;
+            }
             case "DatePicker":
             {
                 // Composed field + Calendar popup (CalendarDatePicker collapses under StackPanel).
@@ -3440,9 +3502,11 @@ public sealed class TalkDSLMvuWindow : Window, IDisposable
                         System.Globalization.DateTimeStyles.None, out parsed))
                     selected = parsed.Date;
                 var enUs = System.Globalization.CultureInfo.GetCultureInfo("en-US");
+                var dpFmt = node.StringProp("format", "").Trim();
+                var displayFmt = string.IsNullOrEmpty(dpFmt) ? "M/d/yyyy" : dpFmt;
                 var display = new TextBlock
                 {
-                    Text = selected is { } d ? d.ToString("M/d/yyyy", enUs) : "",
+                    Text = selected is { } d ? d.ToString(displayFmt, enUs) : "",
                     VerticalAlignment = VerticalAlignment.Center,
                     FontSize = 14,
                     Foreground = new SolidColorBrush(Color.Parse("#1C1C1E")),
@@ -3523,7 +3587,7 @@ public sealed class TalkDSLMvuWindow : Window, IDisposable
                         return;
                     }
                     last = now;
-                    display.Text = nowDate is { } nd ? nd.ToString("M/d/yyyy", enUs) : "";
+                    display.Text = nowDate is { } nd ? nd.ToString(displayFmt, enUs) : "";
                     popup.IsOpen = false;
                     if (onChange is not null)
                         TalkDSLRuntime.CallBlock(onChange, now);
@@ -3923,7 +3987,12 @@ public sealed class TalkDSLMvuWindow : Window, IDisposable
                     VerticalAlignment = VerticalAlignment.Center,
                     HorizontalAlignment = HorizontalAlignment.Center
                 };
-                var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+                var row = new StackPanel
+                {
+                    Orientation = Orientation.Horizontal,
+                    Spacing = 8,
+                    HorizontalAlignment = ResolveDesktopHorizontalAlignment(node, HorizontalAlignment.Left)
+                };
                 Button MakeStep(string caption) => new() { Content = caption, MinWidth = 36, MinHeight = 32, Padding = new Thickness(8, 4) };
                 var minus = MakeStep("−");
                 var plus = MakeStep("+");
@@ -4013,7 +4082,9 @@ public sealed class TalkDSLMvuWindow : Window, IDisposable
                 var cb = new CheckBox
                 {
                     IsChecked = isChecked,
-                    Content = node.StringProp("text", "")
+                    Content = node.StringProp("text", ""),
+                    VerticalAlignment = VerticalAlignment.Center,
+                    HorizontalAlignment = ResolveDesktopHorizontalAlignment(node, HorizontalAlignment.Left)
                 };
                 var cbFg = ParseBrush(node.GetProp("foregroundColor") ?? node.GetProp("color"));
                 if (cbFg is not null) cb.Foreground = cbFg;
@@ -4031,7 +4102,8 @@ public sealed class TalkDSLMvuWindow : Window, IDisposable
                 {
                     IsChecked = isChecked,
                     Content = node.StringProp("text", ""),
-                    VerticalAlignment = VerticalAlignment.Center
+                    VerticalAlignment = VerticalAlignment.Center,
+                    HorizontalAlignment = ResolveDesktopHorizontalAlignment(node, HorizontalAlignment.Left)
                 };
                 var group = node.StringProp("group", "");
                 if (string.IsNullOrWhiteSpace(group))
@@ -4273,8 +4345,8 @@ public sealed class TalkDSLMvuWindow : Window, IDisposable
                     }
                     else
                     {
-                        child.HorizontalAlignment = HorizontalAlignment.Stretch;
-                        child.VerticalAlignment = VerticalAlignment.Stretch;
+                        child.HorizontalAlignment = ResolveDesktopHorizontalAlignment(c, HorizontalAlignment.Stretch);
+                        child.VerticalAlignment = ResolveDesktopVerticalAlignment(c, VerticalAlignment.Stretch);
                     }
 
                     child.Margin = edge switch
@@ -4629,15 +4701,16 @@ public sealed class TalkDSLMvuWindow : Window, IDisposable
                 };
             }
 
+            var stops = new GradientStops { new GradientStop(startBrush.Color, 0) };
+            var mid = node.StringProp("backgroundBrushMid", node.StringProp("fillMid", ""));
+            if (!string.IsNullOrWhiteSpace(mid) && ParseBrush(mid) is SolidColorBrush midBrush)
+                stops.Add(new GradientStop(midBrush.Color, 0.55));
+            stops.Add(new GradientStop(endBrush.Color, 1.0));
             return new LinearGradientBrush
             {
                 StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
                 EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
-                GradientStops =
-                {
-                    new GradientStop(startBrush.Color, 0),
-                    new GradientStop(endBrush.Color, 1.0)
-                }
+                GradientStops = stops
             };
         }
 
@@ -5849,6 +5922,22 @@ public sealed class TalkDSLMvuWindow : Window, IDisposable
             "center" or "middle" => VerticalAlignment.Center,
             "bottom" or "end" or "trailing" => VerticalAlignment.Bottom,
             "stretch" or "fill" => VerticalAlignment.Stretch,
+            _ => fallback
+        };
+    }
+
+    private static Avalonia.Controls.Primitives.ScrollBarVisibility ResolveDesktopScrollBarVisibility(
+        object? raw,
+        Avalonia.Controls.Primitives.ScrollBarVisibility fallback)
+    {
+        var text = raw is TalkDSLSymbol sym ? sym.Name : raw?.ToString()?.TrimStart('#');
+        if (string.IsNullOrWhiteSpace(text)) return fallback;
+        return text.Trim().ToLowerInvariant() switch
+        {
+            "never" or "hidden" => Avalonia.Controls.Primitives.ScrollBarVisibility.Hidden,
+            "disabled" => Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled,
+            "always" or "visible" => Avalonia.Controls.Primitives.ScrollBarVisibility.Visible,
+            "auto" or "default" => Avalonia.Controls.Primitives.ScrollBarVisibility.Auto,
             _ => fallback
         };
     }

@@ -16,6 +16,9 @@ public class ControlGalleryLogicTests
         Assert.Contains("Control Gallery", dump, StringComparison.Ordinal);
         Assert.Contains("46 controls", dump, StringComparison.Ordinal);
         Assert.Contains("dotnet_bot.png", dump, StringComparison.Ordinal);
+        Assert.Contains("backgroundBrushMid=#6E3FF3", dump, StringComparison.Ordinal);
+        Assert.Contains("horizontalScrollBarVisibility=#never", dump, StringComparison.Ordinal);
+        Assert.Contains("LAYOUTS", dump, StringComparison.Ordinal);
         Assert.Contains("AbsoluteLayout", dump, StringComparison.Ordinal);
         Assert.Contains("Button", dump, StringComparison.Ordinal);
         Assert.Contains("WebView", dump, StringComparison.Ordinal);
@@ -66,6 +69,62 @@ public class ControlGalleryLogicTests
 
         model = Send(interp, app, model, Sym("pop"));
         Assert.Equal("main", Top(model));
+    }
+
+    [OptionalSiblingAppFact("ControlGallery")]
+    public void Open_checkbox_demo_renders_checkbox_and_toggles_label()
+    {
+        var (interp, app, model) = Boot();
+        model = Send(interp, app, model, Dict(("type", Sym("openControl")), ("route", Sym("checkBox"))));
+        Assert.Equal("checkBox", Top(model));
+        var tree = View(interp, app, model);
+        Assert.NotNull(FindKind(tree, "CheckBox"));
+        var dump = Dump(tree);
+        Assert.Contains("CheckBox is now False", dump, StringComparison.Ordinal);
+        Assert.DoesNotContain("CheckBox is now True", dump, StringComparison.Ordinal);
+
+        model = Send(interp, app, model, Dict(("type", Sym("setIsChecked")), ("value", true)));
+        dump = Dump(View(interp, app, model));
+        Assert.Contains("CheckBox is now True", dump, StringComparison.Ordinal);
+        Assert.DoesNotContain("CheckBox is now False", dump, StringComparison.Ordinal);
+
+        model = Send(interp, app, model, Dict(("type", Sym("setIsChecked")), ("value", false)));
+        dump = Dump(View(interp, app, model));
+        Assert.Contains("CheckBox is now False", dump, StringComparison.Ordinal);
+    }
+
+    [OptionalSiblingAppFact("ControlGallery")]
+    public void Open_date_picker_demo_displays_and_updates_date()
+    {
+        var (interp, app, model) = Boot();
+        model = Send(interp, app, model, Dict(("type", Sym("openControl")), ("route", Sym("datePickerDemo"))));
+        Assert.Equal("datePickerDemo", Top(model));
+        var tree = View(interp, app, model);
+        var picker = FindKind(tree, "DatePicker");
+        Assert.NotNull(picker);
+        Assert.Equal("D", Prop(picker!, "format")?.ToString());
+        Assert.False(string.IsNullOrWhiteSpace(Prop(picker!, "value")?.ToString()));
+
+        model = Send(interp, app, model, Dict(("type", Sym("setSelectedDate")), ("value", "2026-12-25")));
+        picker = FindKind(View(interp, app, model), "DatePicker");
+        Assert.Equal("2026-12-25", Prop(picker!, "value")?.ToString());
+    }
+
+    [OptionalSiblingAppFact("ControlGallery")]
+    public void Open_time_picker_demo_displays_and_updates_time()
+    {
+        var (interp, app, model) = Boot();
+        model = Send(interp, app, model, Dict(("type", Sym("openControl")), ("route", Sym("timePickerDemo"))));
+        Assert.Equal("timePickerDemo", Top(model));
+        var tree = View(interp, app, model);
+        var tp = FindKind(tree, "TimePicker");
+        Assert.NotNull(tp);
+        Assert.Equal("T", Prop(tp!, "format")?.ToString());
+        Assert.Equal("12:00:00 AM", Prop(tp!, "value")?.ToString());
+
+        model = Send(interp, app, model, Dict(("type", Sym("setSelectedTime")), ("value", "2:30:00 PM")));
+        tp = FindKind(View(interp, app, model), "TimePicker");
+        Assert.Equal("2:30:00 PM", Prop(tp!, "value")?.ToString());
     }
 
     [OptionalSiblingAppFact("ControlGallery")]

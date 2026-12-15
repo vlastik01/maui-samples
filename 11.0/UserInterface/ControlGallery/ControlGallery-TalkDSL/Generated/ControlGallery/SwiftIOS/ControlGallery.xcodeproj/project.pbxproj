@@ -14,6 +14,7 @@
 		F10000000000000000000003 /* Inter-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000003 /* Inter-Regular.ttf */; };
 		F10000000000000000000004 /* Inter-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000004 /* Inter-SemiBold.ttf */; };
 		F10000000000000000000005 /* MaterialIconsRound-Regular.otf in Resources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000005 /* MaterialIconsRound-Regular.otf */; };
+		E10000000000000000000001 /* WebAssets in Resources */ = {isa = PBXBuildFile; fileRef = E20000000000000000000001 /* WebAssets */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -24,6 +25,7 @@
 		F20000000000000000000003 /* Inter-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Inter-Regular.ttf"; sourceTree = "<group>"; };
 		F20000000000000000000004 /* Inter-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Inter-SemiBold.ttf"; sourceTree = "<group>"; };
 		F20000000000000000000005 /* MaterialIconsRound-Regular.otf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "MaterialIconsRound-Regular.otf"; sourceTree = "<group>"; };
+		E20000000000000000000001 /* WebAssets */ = {isa = PBXFileReference; lastKnownFileType = folder; path = WebAssets; sourceTree = "<group>"; };
 
 		A30000000000000000000001 /* ControlGallery.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "ControlGallery.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		A30000000000000000000002 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -45,6 +47,7 @@
 			children = (
 				A50000000000000000000002 /* Sources */,
 				F50000000000000000000001 /* Fonts */,
+				E20000000000000000000001 /* WebAssets */,
 				A30000000000000000000002 /* Info.plist */,
 				A50000000000000000000003 /* Products */,
 			);
@@ -149,6 +152,7 @@
 				F10000000000000000000003 /* Inter-Regular.ttf in Resources */,
 				F10000000000000000000004 /* Inter-SemiBold.ttf in Resources */,
 				F10000000000000000000005 /* MaterialIconsRound-Regular.otf in Resources */,
+				E10000000000000000000001 /* WebAssets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

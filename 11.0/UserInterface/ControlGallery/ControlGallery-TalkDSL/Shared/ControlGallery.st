@@ -160,6 +160,7 @@ ActivityIndicatorDemoPageApp >> view: model dispatch: dispatch [
                 verticalAlignment: #center;
                 add: (Spinner new
                     isRunning: (model at: #isRunning);
+                    alignment: #center;
                     foregroundColor: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
                     yourself);
                 add: (HorizontalStack new
@@ -240,12 +241,8 @@ BlazorWebViewDemoPageApp >> view: model dispatch: dispatch [
             borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
             borderThickness: 1;
             rowWeight: 1;
-            add: (VerticalStack new
-                spacing: 12;
-                padding: 20;
-                add: (Label new text: 'BlazorWebView hosts Razor components in MAUI.'; fontSize: 15; fontFamily: 'InterRegular'; color: '#5B5670'; yourself);
-                add: (Label new text: 'Live shows a WebView stand-in for the hosted Blazor app.'; fontSize: 13; fontFamily: 'InterRegular'; color: '#6B6682'; yourself);
-                add: (WebView new source: 'https://dotnet.microsoft.com/apps/maui'; height: 280; yourself);
+            add: (WebView new
+                source: 'asset://blazor/index.html';
                 yourself);
             yourself);
         yourself
@@ -593,7 +590,7 @@ CarouselViewDemoPageApp >> animalCard: item dispatch: dispatch [
                     color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
                     yourself);
                 add: (Label new
-                    text: (item at: #location) asString;
+                    text: ((item at: #location) asString asUppercase);
                     fontSize: 12;
                     fontFamily: 'InterSemiBold';
                     characterSpacing: 1.2;
@@ -619,7 +616,6 @@ CheckBoxPageApp >> init [
     <protocol: 'mvu-lifecycle'>
     ^ #{
         #isChecked -> false.
-        #isCheckedTrigger -> false.
         #isDarkTheme -> false.
         #status -> 'Light theme'
     }
@@ -632,7 +628,7 @@ CheckBoxPageApp >> update: msg model: model [
     msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
     ^ msgType match: #{
         #setIsChecked -> [
-            model at: #isChecked putImmutable: (msg at: #value)
+            model at: #isChecked putImmutable: ((msg at: #value) == true)
         ].
         #switch_Toggled -> [
             | next dark |
@@ -672,36 +668,19 @@ CheckBoxPageApp >> view: model dispatch: dispatch [
             add: (VerticalStack new
                 spacing: 12;
                 verticalAlignment: #center;
-                add: (Switch new isOn: (model at: #isChecked); alignment: #center; onChange: [ :val | dispatch value: #{ #type -> #setIsChecked. #value -> val } ]; foregroundColor: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}'; yourself);
-                add: ((model at: #isCheckedTrigger) match: #{
-                        #Normal -> [
-                            Label new
-                                text: 'CheckBox is now False';
-                                alignment: #center;
-                                fontSize: 18;
-                                fontFamily: 'InterSemiBold';
-                                color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
-                                yourself
-                        ].
-                        #Triggered -> [
-                            Label new
-                                text: 'CheckBox is now False';
-                                alignment: #center;
-                                fontSize: 18;
-                                fontFamily: 'InterSemiBold';
-                                color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
-                                yourself
-                        ].
-                        #_ -> [
-                            Label new
-                                text: 'CheckBox is now False';
-                                alignment: #center;
-                                fontSize: 18;
-                                fontFamily: 'InterSemiBold';
-                                color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
-                                yourself
-                        ]
-                    });
+                add: (CheckBox new
+                    isChecked: (model at: #isChecked);
+                    alignment: #center;
+                    onChange: [ :val | dispatch value: #{ #type -> #setIsChecked. #value -> val } ];
+                    foregroundColor: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+                    yourself);
+                add: (Label new
+                    text: (((model at: #isChecked) == true) ifTrue: [ 'CheckBox is now True' ] ifFalse: [ 'CheckBox is now False' ]);
+                    alignment: #center;
+                    fontSize: 18;
+                    fontFamily: 'InterSemiBold';
+                    color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
+                    yourself);
                 yourself);
             yourself);
         yourself
@@ -969,6 +948,7 @@ SmalltalkMVUApp subclass: #DatePickerDemoPageApp
 DatePickerDemoPageApp >> init [
     <protocol: 'mvu-lifecycle'>
     ^ #{
+        #selectedDate -> ('' todayDateString).
         #isDarkTheme -> false.
         #status -> 'Light theme'
     }
@@ -980,6 +960,9 @@ DatePickerDemoPageApp >> update: msg model: model [
     rawType := msg at: #type.
     msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
     ^ msgType match: #{
+        #setSelectedDate -> [
+            model at: #selectedDate putImmutable: ((msg at: #value) asString)
+        ].
         #switch_Toggled -> [
             | next dark |
             dark := (msg at: #value) == true.
@@ -1016,10 +999,14 @@ DatePickerDemoPageApp >> view: model dispatch: dispatch [
             borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
             borderThickness: 1;
             add: (VerticalStack new
-                spacing: 4;
+                spacing: 8;
                 verticalAlignment: #center;
                 add: (Label new text: 'Date'; fontSize: 13; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
-                add: (DatePicker new value: ('' todayDateString); backgroundColor: #transparent; yourself);
+                add: (DatePicker new
+                    value: (((model at: #selectedDate) == nil) ifTrue: [ '' todayDateString ] ifFalse: [ (model at: #selectedDate) asString ]);
+                    format: 'D';
+                    onChange: [ :val | dispatch value: #{ #type -> #setSelectedDate. #value -> val } ];
+                    yourself);
                 yourself);
             yourself);
         yourself
@@ -2085,7 +2072,7 @@ HorizontalStackLayoutDemoPageApp >> view: model dispatch: dispatch [
                 margin: '0,4';
                 fontSize: 28;
                 fontFamily: 'InterBold';
-                color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+                color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
                 yourself);
             add: (Label new
                 text: 'Arrange children in a single horizontal row.';
@@ -2548,7 +2535,7 @@ LabelDemoPageApp >> view: model dispatch: dispatch [
                 margin: '0,4';
                 fontSize: 28;
                 fontFamily: 'InterBold';
-                color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+                color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
                 yourself);
             add: (Label new
                 text: 'Display single or multi-line text.';
@@ -2570,7 +2557,7 @@ LabelDemoPageApp >> view: model dispatch: dispatch [
                 margin: '0,4';
                 fontSize: 20;
                 fontFamily: 'InterRegular';
-                color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+                color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
                 yourself);
             yourself);
         yourself
@@ -2803,40 +2790,66 @@ MainPageApp >> hero: model dock: side [
             padding: 0;
             cornerRadius: 28;
             backgroundBrushStart: '#4521C2';
+            backgroundBrushMid: '#6E3FF3';
             backgroundBrushEnd: '#2563EB';
             borderThickness: 0;
-            add: (VerticalStack new
-                spacing: 4;
-                padding: '22,16,18,18';
-                add: (DockPanel new
-                    spacing: 14;
-                    add: (Image new source: 'dotnet_bot.png'; height: 64; aspectFit; dock: #right; yourself);
-                    add: (Card new
-                        padding: '10,4';
-                        cornerRadius: 10;
-                        backgroundColor: '#26FFFFFF';
-                        borderThickness: 0;
-                        alignment: #start;
-                        add: (Label new
-                            text: '.NET MAUI';
-                            fontSize: 12;
-                            fontFamily: 'InterSemiBold';
-                            characterSpacing: 0.6;
-                            color: '#FFFFFF';
+            add: (Overlay new
+                add: (Card new
+                    width: 240;
+                    height: 240;
+                    cornerRadius: 120;
+                    padding: 0;
+                    borderThickness: 0;
+                    backgroundColor: '#1AFFFFFF';
+                    alignment: #end;
+                    verticalAlignment: #top;
+                    margin: '0,-110,-80,0';
+                    yourself);
+                add: (Card new
+                    width: 160;
+                    height: 160;
+                    cornerRadius: 80;
+                    padding: 0;
+                    borderThickness: 0;
+                    backgroundColor: '#12FFFFFF';
+                    alignment: #start;
+                    verticalAlignment: #bottom;
+                    margin: '-60,0,0,-90';
+                    yourself);
+                add: (VerticalStack new
+                    spacing: 4;
+                    padding: '22,16,18,18';
+                    add: (DockPanel new
+                        spacing: 14;
+                        add: (Image new source: 'dotnet_bot.png'; height: 64; aspectFit; dock: #right; yourself);
+                        add: (Card new
+                            padding: '10,4';
+                            cornerRadius: 10;
+                            backgroundColor: '#26FFFFFF';
+                            borderThickness: 0;
+                            alignment: #start;
+                            verticalAlignment: #center;
+                            add: (Label new
+                                text: '.NET MAUI';
+                                fontSize: 12;
+                                fontFamily: 'InterSemiBold';
+                                characterSpacing: 0.6;
+                                color: '#FFFFFF';
+                                yourself);
                             yourself);
                         yourself);
-                    yourself);
-                add: (Label new
-                    text: 'Control Gallery';
-                    fontSize: 28;
-                    fontFamily: 'InterBold';
-                    color: '#FFFFFF';
-                    yourself);
-                add: (Label new
-                    text: ((self catalog size) asString, ' controls, one focused demo each.');
-                    fontSize: 16;
-                    fontFamily: 'InterRegular';
-                    color: '#E6FFFFFF';
+                    add: (Label new
+                        text: 'Control Gallery';
+                        fontSize: 28;
+                        fontFamily: 'InterBold';
+                        color: '#FFFFFF';
+                        yourself);
+                    add: (Label new
+                        text: ((self catalog size) asString, ' controls, one focused demo each.');
+                        fontSize: 16;
+                        fontFamily: 'InterRegular';
+                        color: '#E6FFFFFF';
+                        yourself);
                     yourself);
                 yourself);
             yourself);
@@ -2847,24 +2860,31 @@ MainPageApp >> searchChrome: model dispatch: dispatch dock: side [
     <protocol: 'ui-views'>
     ^ VerticalStack new
         dock: side;
-        padding: '20,14,20,0';
+        padding: '0,14,0,0';
         spacing: 10;
-        add: (TextField new
-            searchBar;
-            text: (((model at: #searchText) == nil) ifTrue: [ '' ] ifFalse: [ (model at: #searchText) asString ]);
-            placeholder: 'Search controls';
-            fontSize: 16;
-            fontFamily: 'InterRegular';
-            foregroundColor: '#17151F';
-            placeholderColor: '#6B6682';
-            onChange: [ :val | dispatch value: #{ #type -> #setSearch. #value -> val } ];
+        add: (VerticalStack new
+            padding: '20,0,20,0';
+            add: (TextField new
+                searchBar;
+                cornerRadius: 20;
+                borderColor: '#E3E0EC';
+                borderThickness: 1;
+                text: (((model at: #searchText) == nil) ifTrue: [ '' ] ifFalse: [ (model at: #searchText) asString ]);
+                placeholder: 'Search controls';
+                fontSize: 16;
+                fontFamily: 'InterRegular';
+                foregroundColor: '#17151F';
+                placeholderColor: '#6B6682';
+                onChange: [ :val | dispatch value: #{ #type -> #setSearch. #value -> val } ];
+                yourself);
             yourself);
         add: (ScrollView new
             orientation: #horizontal;
+            horizontalScrollBarVisibility: #never;
             height: 40;
             add: (HorizontalStack new
                 spacing: 8;
-                padding: '0,0,20,0';
+                padding: '20,0,20,0';
                 add: (self filterChips: model dispatch: dispatch);
                 yourself);
             yourself);
@@ -2961,16 +2981,17 @@ MainPageApp >> groupHeader: name count: count [
             backgroundColor: accent; dock: #left; verticalAlignment: #center; yourself);
         add: (Label new
             text: (count asString);
-            fontSize: 12;
+            fontSize: 13;
             fontFamily: 'InterRegular';
-            color: '#6B6682';
+            color: '#5B5670';
             dock: #right;
             verticalAlignment: #center;
             yourself);
         add: (Label new
-            text: name;
+            text: (name asUppercase);
             fontSize: 13;
             fontFamily: 'InterSemiBold';
+            characterSpacing: 1;
             color: '#5B5670';
             verticalAlignment: #center;
             yourself);
@@ -3210,7 +3231,7 @@ PathDemoPageApp >> view: model dispatch: dispatch [
                 margin: '0,4';
                 fontSize: 28;
                 fontFamily: 'InterBold';
-                color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+                color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
                 yourself);
             add: (Label new
                 text: 'Draw curves and complex shapes from path geometry.';
@@ -3243,7 +3264,7 @@ PickerDemoPageApp >> init [
         "MAUI PickerDemoPage.Items — paint BoxView via Colors field name."
         #colorNames -> #('Aqua' 'Black' 'Blue' 'Fuchsia' 'Gray' 'Green' 'Lime' 'Maroon' 'Navy' 'Olive' 'Purple' 'Red' 'Silver' 'Teal' 'White' 'Yellow').
         #selectedColor -> ''.
-        #backgroundColor -> '#000000'.
+        #backgroundColor -> '#948EA8'.
         #isDarkTheme -> false.
         #status -> 'Light theme'
     }
@@ -3282,7 +3303,7 @@ PickerDemoPageApp >> view: model dispatch: dispatch [
     selected := model at: #selectedColor.
     (selected == nil) ifTrue: [ selected := '' ].
     paint := model at: #backgroundColor.
-    (paint == nil) ifTrue: [ paint := '#000000' ].
+    (paint == nil) ifTrue: [ paint := '#948EA8' ].
     ^ VerticalStack new
         pageKey: #pickerDemo;
         spacing: 16;
@@ -3810,7 +3831,7 @@ RectangleDemoPageApp >> view: model dispatch: dispatch [
                 margin: '0,4';
                 fontSize: 28;
                 fontFamily: 'InterBold';
-                color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+                color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
                 yourself);
             add: (Label new
                 text: 'Draw a rectangle or square, optionally with rounded corners.';
@@ -3831,7 +3852,7 @@ RectangleDemoPageApp >> view: model dispatch: dispatch [
                 spacing: 24;
                 verticalAlignment: #center;
                 add: (Card new width: 150; height: 50; cornerRadius: 0; padding: 0; borderThickness: 0; backgroundColor: '#7C5CFF'; alignment: #center; yourself);
-                add: (Card new width: 150; height: 150; cornerRadius: 24; padding: 0; borderThickness: 4; borderColor: '#F59E0B'; backgroundColor: '#00FFFFFF'; yourself);
+                add: (Card new width: 150; height: 150; cornerRadius: 24; padding: 0; borderThickness: 4; borderColor: '#F59E0B'; backgroundColor: '#00FFFFFF'; alignment: #center; yourself);
                 yourself);
             yourself);
         yourself
@@ -4053,7 +4074,7 @@ RelativeLayoutDemoPageApp >> view: model dispatch: dispatch [
                 margin: '0,4';
                 fontSize: 28;
                 fontFamily: 'InterBold';
-                color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+                color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
                 yourself);
             add: (Label new
                 text: 'Arrange children relative to each other or to their parent.';
@@ -4134,7 +4155,7 @@ ScrollViewDemoPageApp >> view: model dispatch: dispatch [
                 margin: '0,4';
                 fontSize: 28;
                 fontFamily: 'InterBold';
-                color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+                color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
                 yourself);
             add: (Label new
                 text: 'Scroll content that is too large to fit on the page.';
@@ -4165,7 +4186,7 @@ Most often, the content of a ScrollView is a StackLayout. Whenever you''re using
                     margin: '0,4';
                     fontSize: 20;
                     fontFamily: 'InterRegular';
-                    color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+                    color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
                     yourself);
                 yourself);
             yourself);
@@ -4233,7 +4254,7 @@ SearchBarDemoPageApp >> view: model dispatch: dispatch [
                 margin: '0,4';
                 fontSize: 28;
                 fontFamily: 'InterBold';
-                color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+                color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
                 yourself);
             add: (Label new
                 text: 'Initiate a search. Type part of a .NET MAUI property name and press search.';
@@ -4334,7 +4355,7 @@ SliderDemoPageApp >> view: model dispatch: dispatch [
                 margin: '0,4';
                 fontSize: 28;
                 fontFamily: 'InterBold';
-                color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+                color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
                 yourself);
             add: (Label new
                 text: 'Select a number from a continuous range.';
@@ -4428,7 +4449,7 @@ StackLayoutDemoPageApp >> view: model dispatch: dispatch [
                 margin: '0,4';
                 fontSize: 28;
                 fontFamily: 'InterBold';
-                color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+                color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
                 yourself);
             add: (Label new
                 text: 'Arrange children sequentially, vertically or horizontally.';
@@ -4586,7 +4607,7 @@ StepperDemoPageApp >> view: model dispatch: dispatch [
                 margin: '0,4';
                 fontSize: 28;
                 fontFamily: 'InterBold';
-                color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+                color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
                 yourself);
             add: (Label new
                 text: 'Select a number from discrete increments.';
@@ -4848,7 +4869,7 @@ SwitchDemoPageApp >> view: model dispatch: dispatch [
                 margin: '0,4';
                 fontSize: 28;
                 fontFamily: 'InterBold';
-                color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+                color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
                 yourself);
             add: (Label new
                 text: 'Toggle a Boolean value on or off.';
@@ -5080,6 +5101,7 @@ SmalltalkMVUApp subclass: #TimePickerDemoPageApp
 TimePickerDemoPageApp >> init [
     <protocol: 'mvu-lifecycle'>
     ^ #{
+        #selectedTime -> '12:00:00 AM'.
         #isDarkTheme -> false.
         #status -> 'Light theme'
     }
@@ -5091,6 +5113,9 @@ TimePickerDemoPageApp >> update: msg model: model [
     rawType := msg at: #type.
     msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
     ^ msgType match: #{
+        #setSelectedTime -> [
+            model at: #selectedTime putImmutable: ((msg at: #value) asString)
+        ].
         #switch_Toggled -> [
             | next dark |
             dark := (msg at: #value) == true.
@@ -5123,7 +5148,7 @@ TimePickerDemoPageApp >> view: model dispatch: dispatch [
                 margin: '0,4';
                 fontSize: 28;
                 fontFamily: 'InterBold';
-                color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+                color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
                 yourself);
             add: (Label new
                 text: 'Select a time.';
@@ -5141,7 +5166,7 @@ TimePickerDemoPageApp >> view: model dispatch: dispatch [
             borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
             borderThickness: 1;
             add: (VerticalStack new
-                spacing: 4;
+                spacing: 8;
                 verticalAlignment: #center;
                 add: (Label new
                     text: 'Time';
@@ -5150,10 +5175,10 @@ TimePickerDemoPageApp >> view: model dispatch: dispatch [
                     fontFamily: 'InterRegular';
                     color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
                     yourself);
-                add: (Picker new
-                    items: #('9:00:00 AM' '12:00:00 PM' '3:30:00 PM' '6:45:00 PM' '11:59:00 PM');
-                    selectedItem: (((model at: #selectedTime) == nil) ifTrue: [ '9:00:00 AM' ] ifFalse: [ (model at: #selectedTime) asString ]);
-                    onSelect: [ :item | dispatch value: #{ #type -> #setSelectedTime. #value -> item asString } ];
+                add: (TimePicker new
+                    value: (((model at: #selectedTime) == nil) ifTrue: [ '12:00:00 AM' ] ifFalse: [ (model at: #selectedTime) asString ]);
+                    format: 'T';
+                    onChange: [ :val | dispatch value: #{ #type -> #setSelectedTime. #value -> val asString } ];
                     yourself);
                 yourself);
             yourself);
@@ -5211,7 +5236,7 @@ VerticalStackLayoutDemoPageApp >> view: model dispatch: dispatch [
                 margin: '0,4';
                 fontSize: 28;
                 fontFamily: 'InterBold';
-                color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+                color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
                 yourself);
             add: (Label new
                 text: 'Arrange children in a single vertical column.';
@@ -5342,17 +5367,16 @@ SmalltalkMVUApp subclass: #ControlGalleryApp
 
 ControlGalleryApp >> init [
     <protocol: 'mvu-lifecycle'>
-    | model |
-    "Open TabbedPage under NavigationPage chrome so Live has a wired back (#pop → main)."
-    model := #{
-        #stack -> ((#( ) addImmutable: #main) addImmutable: #tabbedPageDemo).
+    ^ #{
+        #stack -> (#( ) addImmutable: #main).
         #navTransition -> #none.
         #searchText -> ''.
         #selectedFilter -> 'All'.
         #isDarkTheme -> false.
         #status -> 'Light theme'.
         #isChecked -> false.
-        #selectedTime -> '9:00:00 AM'.
+        #selectedDate -> ('' todayDateString).
+        #selectedTime -> '12:00:00 AM'.
         #indicatorIndex -> 0.
         #absTicks -> 0.
         #absOffset -> 0.0.
@@ -5362,7 +5386,7 @@ ControlGalleryApp >> init [
         #imageButtonClickStatus -> '0 ImageButton clicks'.
         #colorNames -> #('Aqua' 'Black' 'Blue' 'Fuchsia' 'Gray' 'Green' 'Lime' 'Maroon' 'Navy' 'Olive' 'Purple' 'Red' 'Silver' 'Teal' 'White' 'Yellow').
         #selectedColor -> ''.
-        #backgroundColor -> '#000000'.
+        #backgroundColor -> '#948EA8'.
         #colorChoice -> ''.
         #fruitChoice -> ''.
         #colorStatus -> 'You have chosen:'.
@@ -5376,8 +5400,7 @@ ControlGalleryApp >> init [
         #selectedItem -> ''.
         #searchQuery -> ''.
         #searchResults -> 'Results appear here. Try searching for Color or Margin.'
-    }.
-    ^ TabbedPageDemoPageApp new seedTabbedModel: model
+    }
 ]
 
 ControlGalleryApp >> subscriptions: model [

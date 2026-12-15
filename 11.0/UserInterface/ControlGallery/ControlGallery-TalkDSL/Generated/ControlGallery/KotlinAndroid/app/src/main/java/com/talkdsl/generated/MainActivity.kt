@@ -41,7 +41,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            statusBarStyle = SystemBarStyle.light(
+                android.graphics.Color.TRANSPARENT,
+                android.graphics.Color.TRANSPARENT
+            ),
             navigationBarStyle = SystemBarStyle.light(
                 android.graphics.Color.TRANSPARENT,
                 android.graphics.Color.TRANSPARENT
@@ -77,6 +80,7 @@ fun TalkDSLRoot(entryApp: String) {
     fun refresh() {
         model = store.model
         tree = store.render()
+        TalkDSLAnimationBus.flush()
     }
 
     // Cmd delay: / OfMsg / Task complete on worker threads — subscribe so Compose refreshes.
@@ -110,7 +114,7 @@ fun TalkDSLRoot(entryApp: String) {
             val root = tree
             if (root != null) {
                 CompositionLocalProvider(LocalTalkDSLStatusInset provides true) {
-                    RenderWidget(root) { refresh() }
+                    TalkDSLNavPageHost(root) { refresh() }
                 }
             }
         }
