@@ -81,21 +81,28 @@ fun TalkDSLRoot(entryApp: String) {
         model = store.model
         tree = store.render()
         TalkDSLAnimationBus.flush()
+        TalkDSLSwipeBus.flush()
     }
 
     // Cmd delay: / OfMsg / Task complete on worker threads — subscribe so Compose refreshes.
-    // Cmd animate: queues animationKey targets; flush after the tree posts so chrome can play.
+    // Cmd animate: queues animationKey targets; Cmd swipe:to: scrubs keyed horizontal carousels.
     DisposableEffect(store) {
         TalkDSLAnimateHook.handler = { key -> TalkDSLAnimationBus.request(key) }
+        TalkDSLSwipeHook.handler = { key, pos ->
+            TalkDSLSwipeBus.request(key, pos)
+            mainHandler.post { TalkDSLSwipeBus.flush() }
+        }
         val unsubscribe = store.subscribe { nextModel, nextTree ->
             mainHandler.post {
                 model = nextModel
                 tree = nextTree ?: store.render()
                 TalkDSLAnimationBus.flush()
+                TalkDSLSwipeBus.flush()
             }
         }
         onDispose {
             TalkDSLAnimateHook.handler = null
+            TalkDSLSwipeHook.handler = null
             unsubscribe()
             store.dispose()
         }
