@@ -6,6 +6,8 @@ SmalltalkMVUApp subclass: #LocalizedPageApp
 LocalizedPageApp >> init [
     <protocol: 'mvu-lifecycle'>
     ^ #{
+        #noteText -> ''.
+        #notes -> #( ).
         #isDarkTheme -> false.
         #status -> 'Light theme'
     }
@@ -17,11 +19,26 @@ LocalizedPageApp >> update: msg model: model [
     rawType := msg at: #type.
     msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
     ^ msgType match: #{
+        #setNoteText -> [
+            model at: #noteText putImmutable: (msg at: #value)
+        ].
         #switch_Toggled -> [
             | next dark |
             dark := (msg at: #value) == true.
             next := model at: #isDarkTheme putImmutable: dark.
             next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
+        ].
+        #addNote -> [
+            | text notes next |
+            text := ((model at: #noteText) asString) trim.
+            (text isEmpty)
+                ifTrue: [ model ]
+                ifFalse: [
+                    notes := model at: #notes.
+                    (notes == nil) ifTrue: [ notes := #( ) ].
+                    next := model at: #notes putImmutable: (notes addImmutable: text).
+                    next at: #noteText putImmutable: ''
+                ]
         ].
         #_ -> [ model ]
     }
@@ -40,7 +57,7 @@ LocalizedPageApp >> view: model dispatch: dispatch [
                 add: (HorizontalStack new
                     spacing: 6;
                     add: (Label new
-                        text: '•';
+                        text: '';
                         alignment: #center;
                         verticalAlignment: #center;
                         fontSize: 16;
@@ -48,7 +65,7 @@ LocalizedPageApp >> view: model dispatch: dispatch [
                         color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
                         yourself);
                     add: (Label new
-                        text: '';
+                        text: (('' currentUiCultureNativeName)) asUppercase;
                         verticalAlignment: #center;
                         fontSize: 12;
                         fontFamily: 'InterSemiBold';
@@ -56,8 +73,8 @@ LocalizedPageApp >> view: model dispatch: dispatch [
                         color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
                         yourself);
                     yourself);
-                add: (Label new text: '{x:Static strings:AppResources.NotesTitle}'; fontSize: 28; fontFamily: 'InterBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
-                add: (Label new text: '{x:Static strings:AppResources.NotesLead}'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
+                add: (Label new text: 'Notes'; fontSize: 28; fontFamily: 'InterBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
+                add: (Label new text: 'Text comes from AppResources.resx and the flag from platform resources. Change the device language to translate this page.'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
                 yourself);
             add: (Card new
                 padding: 20;
@@ -75,24 +92,29 @@ LocalizedPageApp >> view: model dispatch: dispatch [
                         alignment: #center;
                         borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
                         borderThickness: 1;
+                        padding: 0;
                         add: (Image new source: 'flag.png'; width: 100; yourself);
                         yourself);
-                    add: (Label new text: '{x:Static strings:AppResources.NotesLabel}'; fontSize: 17; fontFamily: 'InterSemiBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
+                    add: (Label new text: 'Notes:'; fontSize: 17; fontFamily: 'InterSemiBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
                     add: (TextField new
+                        text: (model at: #noteText) asString;
                         minHeight: 44;
                         backgroundColor: '{AppThemeBinding Light=#EAE7F3, Dark=#2A2737}';
-                        placeholder: '{x:Static strings:AppResources.NotesPlaceholder}';
+                        onChange: [ :val | dispatch value: #{ #type -> #setNoteText. #value -> val } ];
+                        focusKey: #noteText;
+                        placeholder: 'e.g. Get Milk';
                         fontSize: 16;
                         fontFamily: 'InterRegular';
                         foregroundColor: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
                         placeholderColor: '{AppThemeBinding Light=#6B6682, Dark=#8C879F}';
                         yourself);
                     add: (Button new
-                        text: '{x:Static strings:AppResources.AddButton}';
+                        text: 'Add Note';
                         padding: '20,12';
                         cornerRadius: 14;
                         minHeight: 48;
                         backgroundColor: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+                        pressedBackgroundColor: '{AppThemeBinding Light=#3E1DB0, Dark=#C2B3FF}';
                         fontSize: 16;
                         fontFamily: 'InterSemiBold';
                         foregroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1B0C52}';
@@ -100,15 +122,18 @@ LocalizedPageApp >> view: model dispatch: dispatch [
                         disabledBackgroundColor: '{AppThemeBinding Light=#EFEDF6, Dark=#2A2737}';
                         disabledForegroundColor: '{AppThemeBinding Light=#B3AEC2, Dark=#5A566B}';
                         minimumWidth: 48;
+                        onTap: [ dispatch value: #addNote ];
                         yourself);
+                    add: ((((model at: #notes) == nil) ifTrue: [ #( ) ] ifFalse: [ model at: #notes ]) inject: (VerticalStack new spacing: 8; yourself) into: [ :col :note | col add: (Label new text: (note asString); fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself) ]);
                     yourself);
                 yourself);
             add: (Button new
-                text: '{x:Static strings:AppResources.SettingsTitle}';
+                text: 'Settings';
                 padding: '20,12';
                 cornerRadius: 14;
                 minHeight: 48;
                 backgroundColor: '{AppThemeBinding Light=#ECE7FF, Dark=#2D2363}';
+                pressedOpacity: 0.7;
                 row: 2;
                 column: 0;
                 fontSize: 16;
@@ -117,8 +142,11 @@ LocalizedPageApp >> view: model dispatch: dispatch [
                 alignment: #stretch;
                 disabledBackgroundColor: '{AppThemeBinding Light=#EFEDF6, Dark=#2A2737}';
                 disabledForegroundColor: '{AppThemeBinding Light=#B3AEC2, Dark=#5A566B}';
+                imageSource: 'fonticon:|{AppThemeBinding Light={StaticResource OnPrimaryContainerLight}, Dark={StaticResource OnPrimaryContainerDark}}';
+                imageWidth: 20;
+                imageHeight: 20;
                 minimumWidth: 48;
-                onTap: [ dispatch value: #settingsClicked ];
+                onTap: [ dispatch value: #{ #type -> #pushPage. #value -> #settings } ];
                 yourself);
             yourself);
         yourself
@@ -132,6 +160,7 @@ SmalltalkMVUApp subclass: #SettingsPageApp
 SettingsPageApp >> init [
     <protocol: 'mvu-lifecycle'>
     ^ #{
+        #rtlFlow -> false.
         #isDarkTheme -> false.
         #status -> 'Light theme'
     }
@@ -143,6 +172,9 @@ SettingsPageApp >> update: msg model: model [
     rawType := msg at: #type.
     msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
     ^ msgType match: #{
+        #setRtlFlow -> [
+            model at: #rtlFlow putImmutable: (msg at: #value)
+        ].
         #switch_Toggled -> [
             | next dark |
             dark := (msg at: #value) == true.
@@ -158,6 +190,7 @@ SettingsPageApp >> view: model dispatch: dispatch [
     ^ ScrollView new
         pageKey: #settings;
         userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
+        flowDirection: (((model at: #rtlFlow) == true) ifTrue: [ #rtl ] ifFalse: [ #ltr ]);
         add: (VerticalStack new
             spacing: 16;
             padding: '20,8,20,24';
@@ -170,8 +203,8 @@ SettingsPageApp >> view: model dispatch: dispatch [
                     characterSpacing: 1.2;
                     color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
                     yourself);
-                add: (Label new text: '{x:Static strings:AppResources.SettingsTitle}'; fontSize: 28; fontFamily: 'InterBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
-                add: (Label new text: '{x:Static strings:AppResources.SettingsLead}'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
+                add: (Label new text: 'Settings'; fontSize: 28; fontFamily: 'InterBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
+                add: (Label new text: 'Turn on the switch to set the page''s FlowDirection to RightToLeft and mirror its layout.'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
                 yourself);
             add: (Card new
                 padding: 14;
@@ -195,7 +228,7 @@ SettingsPageApp >> view: model dispatch: dispatch [
                             borderThickness: 0;
                             padding: 0;
                             add: (Label new
-                                text: '•';
+                                text: '';
                                 alignment: #center;
                                 verticalAlignment: #center;
                                 fontSize: 22;
@@ -205,14 +238,15 @@ SettingsPageApp >> view: model dispatch: dispatch [
                             yourself);
                         add: (Switch new
                             dock: #right;
-                            isOn: (model at: #isDarkTheme);
+                            isOn: (model at: #rtlFlow);
                             verticalAlignment: #center;
                             row: 0;
                             column: 2;
+                            onChange: [ :val | dispatch value: #{ #type -> #setRtlFlow. #value -> val } ];
                             foregroundColor: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
                             yourself);
                         add: (Label new
-                            text: '{x:Static strings:AppResources.RightToLeftLabel}';
+                            text: 'Right to left';
                             verticalAlignment: #center;
                             row: 0;
                             column: 1;
@@ -257,7 +291,10 @@ LocalizationDemoApp >> init [
         #name -> ''.
         #occupation -> ''.
         #isDarkTheme -> false.
+        #noteText -> ''.
+        #notes -> #( ).
         #status -> 'Light theme'.
+        #rtlFlow -> false.
         #navReady -> true
     }
 ]
@@ -385,8 +422,8 @@ LocalizationDemoApp >> pageTitle: page [
     <protocol: 'mvu-helpers'>
     | name |
     name := page asString.
-    (name = 'localized') ifTrue: [ ^ '{x:Static strings:AppResources.NotesTitle}' ].
-    (name = 'settings') ifTrue: [ ^ '{x:Static strings:AppResources.SettingsTitle}' ].
+    (name = 'localized') ifTrue: [ ^ 'Notes' ].
+    (name = 'settings') ifTrue: [ ^ 'Settings' ].
     ^ name
 ]
 LocalizationDemoApp >> forwardPage: page msg: msg model: model [

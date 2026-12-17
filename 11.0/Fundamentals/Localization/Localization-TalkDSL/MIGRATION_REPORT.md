@@ -1,6 +1,6 @@
 # TalkDSL MAUI Migration Report — LocalizationDemo
 
-- **Source MAUI directory:** `/Users/vlastik01/FabulousProjects/maui-samples/11.0/Fundamentals/Localization/`
+- **Source MAUI directory:** `/Users/vlastik01/FabulousProjects/maui-samples/11.0/Fundamentals/Localization/LocalizationDemo`
 - **Generated TalkDSL workspace:** `/Users/vlastik01/FabulousProjects/maui-samples/11.0/Fundamentals/Localization/Localization-TalkDSL`
 - **Entry MVU class:** `LocalizationDemoApp`
 - **Project manifest:** `LocalizationDemoProject`
@@ -9,10 +9,10 @@
 ## Summary
 
 - Pages migrated: **2**
-- State properties migrated: **4**
+- State properties migrated: **7**
 - Commands migrated: **0**
 - Widgets mapped: **33**
-- Diagnostics: **0** gap(s), **5** warning(s), **2** info
+- Diagnostics: **0** gap(s), **5** warning(s), **3** info
 - Style catalog: **52** resource value(s), **52** style(s)
 - Resources resolved: **14**, unresolved: **0**
 - Interactions hoisted: **0**
@@ -40,15 +40,16 @@ _None._
 
 ## Warnings (Simplified / Best-Effort Mappings)
 
-- **[LocalizedPage]** (`LocalizationDemo/LocalizedPage.xaml`): No matching ViewModel found for 'LocalizedPage'. Synthesizing MVU model keys from XAML bindings.
-- **[SettingsPage]** (`LocalizationDemo/SettingsPage.xaml`): No matching ViewModel found for 'SettingsPage'. Synthesizing MVU model keys from XAML bindings.
-- **[Grid]** (`LocalizationDemo/LocalizedPage.xaml:11`): MAUI <Grid> was flattened into nested VerticalStack/HorizontalStack rows for MVP. _Suggestion: Refine spacing/alignment in view:dispatch: if exact proportional columns are required._
-- **[Grid]** (`LocalizationDemo/SettingsPage.xaml:10`): MAUI <Grid> was flattened into nested VerticalStack/HorizontalStack rows for MVP. _Suggestion: Refine spacing/alignment in view:dispatch: if exact proportional columns are required._
-- **[Grid]** (`LocalizationDemo/SettingsPage.xaml:24`): MAUI <Grid> was flattened into nested VerticalStack/HorizontalStack rows for MVP. _Suggestion: Refine spacing/alignment in view:dispatch: if exact proportional columns are required._
+- **[LocalizedPage]** (`LocalizedPage.xaml`): No matching ViewModel found for 'LocalizedPage'. Synthesizing MVU model keys from XAML bindings.
+- **[SettingsPage]** (`SettingsPage.xaml`): No matching ViewModel found for 'SettingsPage'. Synthesizing MVU model keys from XAML bindings.
+- **[Grid]** (`LocalizedPage.xaml:11`): MAUI <Grid> was flattened into nested VerticalStack/HorizontalStack rows for MVP. _Suggestion: Refine spacing/alignment in view:dispatch: if exact proportional columns are required._
+- **[Grid]** (`SettingsPage.xaml:10`): MAUI <Grid> was flattened into nested VerticalStack/HorizontalStack rows for MVP. _Suggestion: Refine spacing/alignment in view:dispatch: if exact proportional columns are required._
+- **[Grid]** (`SettingsPage.xaml:24`): MAUI <Grid> was flattened into nested VerticalStack/HorizontalStack rows for MVP. _Suggestion: Refine spacing/alignment in view:dispatch: if exact proportional columns are required._
 
 ## Info
 
-- **[MauiStyleCatalog]** (`/Users/vlastik01/FabulousProjects/maui-samples/11.0/Fundamentals/Localization/`): Loaded 52 resource value(s) and 52 style(s) for MAUI visual parity.
+- **[PlatformFiles]** (`Platforms/`): Found 93 platform-specific file(s) under Platforms/. TalkDSL generates native Swift/Kotlin/C# targets directly; port any custom native code into .ios.st/.android.st or talkdsl.interop.json.
+- **[MauiStyleCatalog]** (`/Users/vlastik01/FabulousProjects/maui-samples/11.0/Fundamentals/Localization/LocalizationDemo`): Loaded 52 resource value(s) and 52 style(s) for MAUI visual parity.
 - **[Validation]** (`/Users/vlastik01/FabulousProjects/maui-samples/11.0/Fundamentals/Localization/Localization-TalkDSL`): Verified LocalizationDemoApp parses cleanly and evaluates init + view:dispatch: (a DockPanel(children: 2)).
 
 ## Next Steps

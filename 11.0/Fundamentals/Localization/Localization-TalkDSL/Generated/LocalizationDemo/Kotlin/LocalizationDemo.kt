@@ -912,6 +912,9 @@ fun ssAsTimeSpanC(value: Any?): String {
 
 fun ssAsIntToBool(value: Any?): Boolean = ssInt(value) != 0
 
+fun ssCurrentUiCultureNativeName(value: Any?): String =
+    java.util.Locale.getDefault().getDisplayName(java.util.Locale.getDefault())
+
 fun ssNowDateTimeDisplay(value: Any?): String =
     java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("M/d/yyyy h:mm:ss a", java.util.Locale.US))
 
@@ -2124,322 +2127,359 @@ open class LocalizedPageApp : TalkDSLMVUApp() {
     // Source: LocalizationDemo.st:6
     override fun init(): Any? {
         // ST (LocalizationDemo.st:7): ^ #{
-        // ST (LocalizationDemo.st:8): #isDarkTheme -> false.
-        // ST (LocalizationDemo.st:9): #status -> 'Light theme'
-        // ST (LocalizationDemo.st:10): }
+        // ST (LocalizationDemo.st:8): #noteText -> ''.
+        // ST (LocalizationDemo.st:9): #notes -> #( ).
+        // ST (LocalizationDemo.st:10): #isDarkTheme -> false.
+        // ST (LocalizationDemo.st:11): #status -> 'Light theme'
+        // ST (LocalizationDemo.st:12): }
         // Smalltalk: init
-        return ssDict(listOf(TalkDSLSymbol("isDarkTheme") to false, TalkDSLSymbol("status") to "Light theme"))
+        return ssDict(listOf(TalkDSLSymbol("noteText") to "", TalkDSLSymbol("notes") to emptyList<Any?>(), TalkDSLSymbol("isDarkTheme") to false, TalkDSLSymbol("status") to "Light theme"))
     }
 
-    // Source: LocalizationDemo.st:14
+    // Source: LocalizationDemo.st:16
     override fun updateModel(msg: Any?, model: Any?): Any? {
-        // ST (LocalizationDemo.st:15): rawType := msg at: #type.
-        // ST (LocalizationDemo.st:16): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
-        // ST (LocalizationDemo.st:17): ^ msgType match: #{
-        // ST (LocalizationDemo.st:18): #switch_Toggled -> [
-        // ST (LocalizationDemo.st:19): | next dark |
-        // ST (LocalizationDemo.st:20): dark := (msg at: #value) == true.
-        // ST (LocalizationDemo.st:21): next := model at: #isDarkTheme putImmutable: dark.
-        // ST (LocalizationDemo.st:22): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
-        // ST (LocalizationDemo.st:23): ].
-        // ST (LocalizationDemo.st:24): #_ -> [ model ]
-        // ST (LocalizationDemo.st:25): }
+        // ST (LocalizationDemo.st:17): rawType := msg at: #type.
+        // ST (LocalizationDemo.st:18): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
+        // ST (LocalizationDemo.st:19): ^ msgType match: #{
+        // ST (LocalizationDemo.st:20): #setNoteText -> [
+        // ST (LocalizationDemo.st:21): model at: #noteText putImmutable: (msg at: #value)
+        // ST (LocalizationDemo.st:22): ].
+        // ST (LocalizationDemo.st:23): #switch_Toggled -> [
+        // ST (LocalizationDemo.st:24): | next dark |
+        // ST (LocalizationDemo.st:25): dark := (msg at: #value) == true.
+        // ST (LocalizationDemo.st:26): next := model at: #isDarkTheme putImmutable: dark.
+        // ST (LocalizationDemo.st:27): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
+        // ST (LocalizationDemo.st:28): ].
+        // ST (LocalizationDemo.st:29): #addNote -> [
+        // ST (LocalizationDemo.st:30): | text notes next |
+        // ST (LocalizationDemo.st:31): text := ((model at: #noteText) asString) trim.
+        // ST (LocalizationDemo.st:32): (text isEmpty)
+        // ST (LocalizationDemo.st:33): ifTrue: [ model ]
+        // ST (LocalizationDemo.st:34): ifFalse: [
+        // ST (LocalizationDemo.st:35): notes := model at: #notes.
+        // ST (LocalizationDemo.st:36): (notes == nil) ifTrue: [ notes := #( ) ].
+        // ST (LocalizationDemo.st:37): next := model at: #notes putImmutable: (notes addImmutable: text).
+        // ST (LocalizationDemo.st:38): next at: #noteText putImmutable: ''
+        // ST (LocalizationDemo.st:39): ]
+        // ST (LocalizationDemo.st:40): ].
+        // ST (LocalizationDemo.st:41): #_ -> [ model ]
+        // ST (LocalizationDemo.st:42): }
         // Smalltalk: update:model:
         var rawType: Any? = null
         var msgType: Any? = null
         rawType = ssAt(msg, TalkDSLSymbol("type"))
         msgType = (if (ssBool(ssEq(rawType, null))) ssCallBlock({ msg }) else ssCallBlock({ rawType }))
-        return ssMatch(msgType, listOf(TalkDSLSymbol("switch_Toggled") to { var next: Any? = null; var dark: Any? = null; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); ssAtPutImmutable(next, TalkDSLSymbol("status"), (if (ssBool(dark)) ssCallBlock({ "Dark theme" }) else ssCallBlock({ "Light theme" }))) }, TalkDSLSymbol("_") to { model }))
+        return ssMatch(msgType, listOf(TalkDSLSymbol("setNoteText") to { ssAtPutImmutable(model, TalkDSLSymbol("noteText"), ssAt(msg, TalkDSLSymbol("value"))) }, TalkDSLSymbol("switch_Toggled") to { var next: Any? = null; var dark: Any? = null; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); ssAtPutImmutable(next, TalkDSLSymbol("status"), (if (ssBool(dark)) ssCallBlock({ "Dark theme" }) else ssCallBlock({ "Light theme" }))) }, TalkDSLSymbol("addNote") to { var text: Any? = null; var notes: Any? = null; var next: Any? = null; text = ssTrim(ssAsString(ssAt(model, TalkDSLSymbol("noteText")))); if (ssBool(ssIsEmpty(text))) {;     model; } else {;     notes = ssAt(model, TalkDSLSymbol("notes"));     if (ssBool(ssEq(notes, null))) {;         notes = emptyList<Any?>();     };     next = ssAtPutImmutable(model, TalkDSLSymbol("notes"), ssAddImmutable(notes, text));     ssAtPutImmutable(next, TalkDSLSymbol("noteText"), ""); } }, TalkDSLSymbol("_") to { model }))
     }
 
-    // Source: LocalizationDemo.st:30
+    // Source: LocalizationDemo.st:47
     override fun viewDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (LocalizationDemo.st:31): ^ ScrollView new
-        // ST (LocalizationDemo.st:32): pageKey: #localized;
-        // ST (LocalizationDemo.st:33): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
-        // ST (LocalizationDemo.st:34): add: (VerticalStack new
-        // ST (LocalizationDemo.st:35): spacing: 16;
-        // ST (LocalizationDemo.st:36): padding: '20,20,20,24';
-        // ST (LocalizationDemo.st:37): add: (VerticalStack new
-        // ST (LocalizationDemo.st:38): spacing: 6;
-        // ST (LocalizationDemo.st:39): add: (HorizontalStack new
-        // ST (LocalizationDemo.st:40): spacing: 6;
-        // ST (LocalizationDemo.st:41): add: (Label new
-        // ST (LocalizationDemo.st:42): text: '•';
-        // ST (LocalizationDemo.st:43): alignment: #center;
-        // ST (LocalizationDemo.st:44): verticalAlignment: #center;
-        // ST (LocalizationDemo.st:45): fontSize: 16;
-        // ST (LocalizationDemo.st:46): fontFamily: 'MaterialIcons';
-        // ST (LocalizationDemo.st:47): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-        // ST (LocalizationDemo.st:48): yourself);
-        // ST (LocalizationDemo.st:49): add: (Label new
-        // ST (LocalizationDemo.st:50): text: '';
-        // ST (LocalizationDemo.st:51): verticalAlignment: #center;
-        // ST (LocalizationDemo.st:52): fontSize: 12;
-        // ST (LocalizationDemo.st:53): fontFamily: 'InterSemiBold';
-        // ST (LocalizationDemo.st:54): characterSpacing: 1.2;
-        // ST (LocalizationDemo.st:55): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-        // ST (LocalizationDemo.st:56): yourself);
-        // ST (LocalizationDemo.st:57): yourself);
-        // ST (LocalizationDemo.st:58): add: (Label new text: '{x:Static strings:AppResources.NotesTitle}'; fontSize: 28; fontFamily: 'InterBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
-        // ST (LocalizationDemo.st:59): add: (Label new text: '{x:Static strings:AppResources.NotesLead}'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
-        // ST (LocalizationDemo.st:60): yourself);
-        // ST (LocalizationDemo.st:61): add: (Card new
-        // ST (LocalizationDemo.st:62): padding: 20;
-        // ST (LocalizationDemo.st:63): cornerRadius: 24;
-        // ST (LocalizationDemo.st:64): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
-        // ST (LocalizationDemo.st:65): row: 1;
-        // ST (LocalizationDemo.st:66): column: 0;
-        // ST (LocalizationDemo.st:67): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-        // ST (LocalizationDemo.st:68): borderThickness: 1;
-        // ST (LocalizationDemo.st:69): add: (VerticalStack new
-        // ST (LocalizationDemo.st:70): spacing: 12;
-        // ST (LocalizationDemo.st:71): add: (Card new
-        // ST (LocalizationDemo.st:72): margin: '0,0,0,8';
-        // ST (LocalizationDemo.st:73): cornerRadius: 8;
-        // ST (LocalizationDemo.st:74): alignment: #center;
-        // ST (LocalizationDemo.st:75): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-        // ST (LocalizationDemo.st:76): borderThickness: 1;
-        // ST (LocalizationDemo.st:77): add: (Image new source: 'flag.png'; width: 100; yourself);
-        // ST (LocalizationDemo.st:78): yourself);
-        // ST (LocalizationDemo.st:79): add: (Label new text: '{x:Static strings:AppResources.NotesLabel}'; fontSize: 17; fontFamily: 'InterSemiBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
-        // ST (LocalizationDemo.st:80): add: (TextField new
-        // ST (LocalizationDemo.st:81): minHeight: 44;
-        // ST (LocalizationDemo.st:82): backgroundColor: '{AppThemeBinding Light=#EAE7F3, Dark=#2A2737}';
-        // ST (LocalizationDemo.st:83): placeholder: '{x:Static strings:AppResources.NotesPlaceholder}';
-        // ST (LocalizationDemo.st:84): fontSize: 16;
-        // ST (LocalizationDemo.st:85): fontFamily: 'InterRegular';
-        // ST (LocalizationDemo.st:86): foregroundColor: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
-        // ST (LocalizationDemo.st:87): placeholderColor: '{AppThemeBinding Light=#6B6682, Dark=#8C879F}';
-        // ST (LocalizationDemo.st:88): yourself);
-        // ST (LocalizationDemo.st:89): add: (Button new
-        // ST (LocalizationDemo.st:90): text: '{x:Static strings:AppResources.AddButton}';
-        // ST (LocalizationDemo.st:91): padding: '20,12';
-        // ST (LocalizationDemo.st:92): cornerRadius: 14;
-        // ST (LocalizationDemo.st:93): minHeight: 48;
-        // ST (LocalizationDemo.st:94): backgroundColor: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-        // ST (LocalizationDemo.st:95): fontSize: 16;
-        // ST (LocalizationDemo.st:96): fontFamily: 'InterSemiBold';
-        // ST (LocalizationDemo.st:97): foregroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1B0C52}';
-        // ST (LocalizationDemo.st:98): alignment: #stretch;
-        // ST (LocalizationDemo.st:99): disabledBackgroundColor: '{AppThemeBinding Light=#EFEDF6, Dark=#2A2737}';
-        // ST (LocalizationDemo.st:100): disabledForegroundColor: '{AppThemeBinding Light=#B3AEC2, Dark=#5A566B}';
-        // ST (LocalizationDemo.st:101): minimumWidth: 48;
-        // ST (LocalizationDemo.st:102): yourself);
-        // ST (LocalizationDemo.st:103): yourself);
-        // ST (LocalizationDemo.st:104): yourself);
-        // ST (LocalizationDemo.st:105): add: (Button new
-        // ST (LocalizationDemo.st:106): text: '{x:Static strings:AppResources.SettingsTitle}';
-        // ST (LocalizationDemo.st:107): padding: '20,12';
-        // ST (LocalizationDemo.st:108): cornerRadius: 14;
-        // ST (LocalizationDemo.st:109): minHeight: 48;
-        // ST (LocalizationDemo.st:110): backgroundColor: '{AppThemeBinding Light=#ECE7FF, Dark=#2D2363}';
-        // ST (LocalizationDemo.st:111): row: 2;
-        // ST (LocalizationDemo.st:112): column: 0;
-        // ST (LocalizationDemo.st:113): fontSize: 16;
-        // ST (LocalizationDemo.st:114): fontFamily: 'InterSemiBold';
-        // ST (LocalizationDemo.st:115): foregroundColor: '{AppThemeBinding Light=#2A1077, Dark=#E5DEFF}';
-        // ST (LocalizationDemo.st:116): alignment: #stretch;
-        // ST (LocalizationDemo.st:117): disabledBackgroundColor: '{AppThemeBinding Light=#EFEDF6, Dark=#2A2737}';
-        // ST (LocalizationDemo.st:118): disabledForegroundColor: '{AppThemeBinding Light=#B3AEC2, Dark=#5A566B}';
-        // ST (LocalizationDemo.st:119): minimumWidth: 48;
-        // ST (LocalizationDemo.st:120): onTap: [ dispatch value: #settingsClicked ];
-        // ST (LocalizationDemo.st:121): yourself);
-        // ST (LocalizationDemo.st:122): yourself);
-        // ST (LocalizationDemo.st:123): yourself
+        // ST (LocalizationDemo.st:48): ^ ScrollView new
+        // ST (LocalizationDemo.st:49): pageKey: #localized;
+        // ST (LocalizationDemo.st:50): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
+        // ST (LocalizationDemo.st:51): add: (VerticalStack new
+        // ST (LocalizationDemo.st:52): spacing: 16;
+        // ST (LocalizationDemo.st:53): padding: '20,20,20,24';
+        // ST (LocalizationDemo.st:54): add: (VerticalStack new
+        // ST (LocalizationDemo.st:55): spacing: 6;
+        // ST (LocalizationDemo.st:56): add: (HorizontalStack new
+        // ST (LocalizationDemo.st:57): spacing: 6;
+        // ST (LocalizationDemo.st:58): add: (Label new
+        // ST (LocalizationDemo.st:59): text: '';
+        // ST (LocalizationDemo.st:60): alignment: #center;
+        // ST (LocalizationDemo.st:61): verticalAlignment: #center;
+        // ST (LocalizationDemo.st:62): fontSize: 16;
+        // ST (LocalizationDemo.st:63): fontFamily: 'MaterialIcons';
+        // ST (LocalizationDemo.st:64): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (LocalizationDemo.st:65): yourself);
+        // ST (LocalizationDemo.st:66): add: (Label new
+        // ST (LocalizationDemo.st:67): text: (('' currentUiCultureNativeName)) asUppercase;
+        // ST (LocalizationDemo.st:68): verticalAlignment: #center;
+        // ST (LocalizationDemo.st:69): fontSize: 12;
+        // ST (LocalizationDemo.st:70): fontFamily: 'InterSemiBold';
+        // ST (LocalizationDemo.st:71): characterSpacing: 1.2;
+        // ST (LocalizationDemo.st:72): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (LocalizationDemo.st:73): yourself);
+        // ST (LocalizationDemo.st:74): yourself);
+        // ST (LocalizationDemo.st:75): add: (Label new text: 'Notes'; fontSize: 28; fontFamily: 'InterBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
+        // ST (LocalizationDemo.st:76): add: (Label new text: 'Text comes from AppResources.resx and the flag from platform resources. Change the device language to translate this page.'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
+        // ST (LocalizationDemo.st:77): yourself);
+        // ST (LocalizationDemo.st:78): add: (Card new
+        // ST (LocalizationDemo.st:79): padding: 20;
+        // ST (LocalizationDemo.st:80): cornerRadius: 24;
+        // ST (LocalizationDemo.st:81): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
+        // ST (LocalizationDemo.st:82): row: 1;
+        // ST (LocalizationDemo.st:83): column: 0;
+        // ST (LocalizationDemo.st:84): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (LocalizationDemo.st:85): borderThickness: 1;
+        // ST (LocalizationDemo.st:86): add: (VerticalStack new
+        // ST (LocalizationDemo.st:87): spacing: 12;
+        // ST (LocalizationDemo.st:88): add: (Card new
+        // ST (LocalizationDemo.st:89): margin: '0,0,0,8';
+        // ST (LocalizationDemo.st:90): cornerRadius: 8;
+        // ST (LocalizationDemo.st:91): alignment: #center;
+        // ST (LocalizationDemo.st:92): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (LocalizationDemo.st:93): borderThickness: 1;
+        // ST (LocalizationDemo.st:94): padding: 0;
+        // ST (LocalizationDemo.st:95): add: (Image new source: 'flag.png'; width: 100; yourself);
+        // ST (LocalizationDemo.st:96): yourself);
+        // ST (LocalizationDemo.st:97): add: (Label new text: 'Notes:'; fontSize: 17; fontFamily: 'InterSemiBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
+        // ST (LocalizationDemo.st:98): add: (TextField new
+        // ST (LocalizationDemo.st:99): text: (model at: #noteText) asString;
+        // ST (LocalizationDemo.st:100): minHeight: 44;
+        // ST (LocalizationDemo.st:101): backgroundColor: '{AppThemeBinding Light=#EAE7F3, Dark=#2A2737}';
+        // ST (LocalizationDemo.st:102): onChange: [ :val | dispatch value: #{ #type -> #setNoteText. #value -> val } ];
+        // ST (LocalizationDemo.st:103): focusKey: #noteText;
+        // ST (LocalizationDemo.st:104): placeholder: 'e.g. Get Milk';
+        // ST (LocalizationDemo.st:105): fontSize: 16;
+        // ST (LocalizationDemo.st:106): fontFamily: 'InterRegular';
+        // ST (LocalizationDemo.st:107): foregroundColor: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
+        // ST (LocalizationDemo.st:108): placeholderColor: '{AppThemeBinding Light=#6B6682, Dark=#8C879F}';
+        // ST (LocalizationDemo.st:109): yourself);
+        // ST (LocalizationDemo.st:110): add: (Button new
+        // ST (LocalizationDemo.st:111): text: 'Add Note';
+        // ST (LocalizationDemo.st:112): padding: '20,12';
+        // ST (LocalizationDemo.st:113): cornerRadius: 14;
+        // ST (LocalizationDemo.st:114): minHeight: 48;
+        // ST (LocalizationDemo.st:115): backgroundColor: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (LocalizationDemo.st:116): pressedBackgroundColor: '{AppThemeBinding Light=#3E1DB0, Dark=#C2B3FF}';
+        // ST (LocalizationDemo.st:117): fontSize: 16;
+        // ST (LocalizationDemo.st:118): fontFamily: 'InterSemiBold';
+        // ST (LocalizationDemo.st:119): foregroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1B0C52}';
+        // ST (LocalizationDemo.st:120): alignment: #stretch;
+        // ST (LocalizationDemo.st:121): disabledBackgroundColor: '{AppThemeBinding Light=#EFEDF6, Dark=#2A2737}';
+        // ST (LocalizationDemo.st:122): disabledForegroundColor: '{AppThemeBinding Light=#B3AEC2, Dark=#5A566B}';
+        // ST (LocalizationDemo.st:123): minimumWidth: 48;
+        // ST (LocalizationDemo.st:124): onTap: [ dispatch value: #addNote ];
+        // ST (LocalizationDemo.st:125): yourself);
+        // ST (LocalizationDemo.st:126): add: ((((model at: #notes) == nil) ifTrue: [ #( ) ] ifFalse: [ model at: #notes ]) inject: (VerticalStack new spacing: 8; yourself) into: [ :col :note | col add: (Label new text: (note asString); fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself) ]);
+        // ST (LocalizationDemo.st:127): yourself);
+        // ST (LocalizationDemo.st:128): yourself);
+        // ST (LocalizationDemo.st:129): add: (Button new
+        // ST (LocalizationDemo.st:130): text: 'Settings';
+        // ST (LocalizationDemo.st:131): padding: '20,12';
+        // ST (LocalizationDemo.st:132): cornerRadius: 14;
+        // ST (LocalizationDemo.st:133): minHeight: 48;
+        // ST (LocalizationDemo.st:134): backgroundColor: '{AppThemeBinding Light=#ECE7FF, Dark=#2D2363}';
+        // ST (LocalizationDemo.st:135): pressedOpacity: 0.7;
+        // ST (LocalizationDemo.st:136): row: 2;
+        // ST (LocalizationDemo.st:137): column: 0;
+        // ST (LocalizationDemo.st:138): fontSize: 16;
+        // ST (LocalizationDemo.st:139): fontFamily: 'InterSemiBold';
+        // ST (LocalizationDemo.st:140): foregroundColor: '{AppThemeBinding Light=#2A1077, Dark=#E5DEFF}';
+        // ST (LocalizationDemo.st:141): alignment: #stretch;
+        // ST (LocalizationDemo.st:142): disabledBackgroundColor: '{AppThemeBinding Light=#EFEDF6, Dark=#2A2737}';
+        // ST (LocalizationDemo.st:143): disabledForegroundColor: '{AppThemeBinding Light=#B3AEC2, Dark=#5A566B}';
+        // ST (LocalizationDemo.st:144): imageSource: 'fonticon:|{AppThemeBinding Light={StaticResource OnPrimaryContainerLight}, Dark={StaticResource OnPrimaryContainerDark}}';
+        // ST (LocalizationDemo.st:145): imageWidth: 20;
+        // ST (LocalizationDemo.st:146): imageHeight: 20;
+        // ST (LocalizationDemo.st:147): minimumWidth: 48;
+        // ST (LocalizationDemo.st:148): onTap: [ dispatch value: #{ #type -> #pushPage. #value -> #settings } ];
+        // ST (LocalizationDemo.st:149): yourself);
+        // ST (LocalizationDemo.st:150): yourself);
+        // ST (LocalizationDemo.st:151): yourself
         // Smalltalk: view:dispatch:
-        return run { val _r1: Any? = TalkDSLWidget("ScrollView"); ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("localized")); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 16); ssWidgetProp(_r2, "padding", "20,20,20,24"); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r3, "spacing", 6); ssWidgetAdd(_r3, run { val _r4: Any? = TalkDSLWidget("HorizontalStack"); ssWidgetProp(_r4, "spacing", 6); ssWidgetAdd(_r4, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "•"); ssWidgetProp(_r5, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r5, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetProp(_r5, "fontSize", 16); ssWidgetProp(_r5, "fontFamily", "MaterialIcons"); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r5 }); ssWidgetAdd(_r4, run { val _r6: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r6, "text", ""); ssWidgetProp(_r6, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetProp(_r6, "fontSize", 12); ssWidgetProp(_r6, "fontFamily", "InterSemiBold"); ssWidgetProp(_r6, "characterSpacing", 1.2); ssWidgetProp(_r6, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r6 }); _r4 }); ssWidgetAdd(_r3, run { val _r7: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r7, "text", "{x:Static strings:AppResources.NotesTitle}"); ssWidgetProp(_r7, "fontSize", 28); ssWidgetProp(_r7, "fontFamily", "InterBold"); ssWidgetProp(_r7, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r7 }); ssWidgetAdd(_r3, run { val _r8: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r8, "text", "{x:Static strings:AppResources.NotesLead}"); ssWidgetProp(_r8, "fontSize", 16); ssWidgetProp(_r8, "fontFamily", "InterRegular"); ssWidgetProp(_r8, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r8 }); _r3 }); ssWidgetAdd(_r2, run { val _r9: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r9, "padding", 20); ssWidgetProp(_r9, "cornerRadius", 24); ssWidgetProp(_r9, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); ssWidgetProp(_r9, "row", 1); ssWidgetProp(_r9, "column", 0); ssWidgetProp(_r9, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r9, "borderThickness", 1); ssWidgetAdd(_r9, run { val _r10: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r10, "spacing", 12); ssWidgetAdd(_r10, run { val _r11: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r11, "margin", "0,0,0,8"); ssWidgetProp(_r11, "cornerRadius", 8); ssWidgetProp(_r11, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r11, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r11, "borderThickness", 1); ssWidgetAdd(_r11, run { val _r12: Any? = TalkDSLWidget("Image"); ssWidgetProp(_r12, "source", "flag.png"); ssWidgetProp(_r12, "width", 100); _r12 }); _r11 }); ssWidgetAdd(_r10, run { val _r13: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r13, "text", "{x:Static strings:AppResources.NotesLabel}"); ssWidgetProp(_r13, "fontSize", 17); ssWidgetProp(_r13, "fontFamily", "InterSemiBold"); ssWidgetProp(_r13, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r13 }); ssWidgetAdd(_r10, run { val _r14: Any? = TalkDSLWidget("TextField"); ssWidgetProp(_r14, "minHeight", 44); ssWidgetProp(_r14, "backgroundColor", "{AppThemeBinding Light=#EAE7F3, Dark=#2A2737}"); ssWidgetProp(_r14, "placeholder", "{x:Static strings:AppResources.NotesPlaceholder}"); ssWidgetProp(_r14, "fontSize", 16); ssWidgetProp(_r14, "fontFamily", "InterRegular"); ssWidgetProp(_r14, "foregroundColor", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); ssWidgetProp(_r14, "placeholderColor", "{AppThemeBinding Light=#6B6682, Dark=#8C879F}"); _r14 }); ssWidgetAdd(_r10, run { val _r15: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r15, "text", "{x:Static strings:AppResources.AddButton}"); ssWidgetProp(_r15, "padding", "20,12"); ssWidgetProp(_r15, "cornerRadius", 14); ssWidgetProp(_r15, "minHeight", 48); ssWidgetProp(_r15, "backgroundColor", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); ssWidgetProp(_r15, "fontSize", 16); ssWidgetProp(_r15, "fontFamily", "InterSemiBold"); ssWidgetProp(_r15, "foregroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1B0C52}"); ssWidgetProp(_r15, "alignment", TalkDSLSymbol("stretch")); ssWidgetProp(_r15, "disabledBackgroundColor", "{AppThemeBinding Light=#EFEDF6, Dark=#2A2737}"); ssWidgetProp(_r15, "disabledForegroundColor", "{AppThemeBinding Light=#B3AEC2, Dark=#5A566B}"); ssWidgetProp(_r15, "minimumWidth", 48); _r15 }); _r10 }); _r9 }); ssWidgetAdd(_r2, run { val _r16: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r16, "text", "{x:Static strings:AppResources.SettingsTitle}"); ssWidgetProp(_r16, "padding", "20,12"); ssWidgetProp(_r16, "cornerRadius", 14); ssWidgetProp(_r16, "minHeight", 48); ssWidgetProp(_r16, "backgroundColor", "{AppThemeBinding Light=#ECE7FF, Dark=#2D2363}"); ssWidgetProp(_r16, "row", 2); ssWidgetProp(_r16, "column", 0); ssWidgetProp(_r16, "fontSize", 16); ssWidgetProp(_r16, "fontFamily", "InterSemiBold"); ssWidgetProp(_r16, "foregroundColor", "{AppThemeBinding Light=#2A1077, Dark=#E5DEFF}"); ssWidgetProp(_r16, "alignment", TalkDSLSymbol("stretch")); ssWidgetProp(_r16, "disabledBackgroundColor", "{AppThemeBinding Light=#EFEDF6, Dark=#2A2737}"); ssWidgetProp(_r16, "disabledForegroundColor", "{AppThemeBinding Light=#B3AEC2, Dark=#5A566B}"); ssWidgetProp(_r16, "minimumWidth", 48); ssWidgetProp(_r16, "onTap", { ssCallBlock(dispatch, TalkDSLSymbol("settingsClicked")) }); _r16 }); _r2 }); _r1 }
+        return run { val _r1: Any? = TalkDSLWidget("ScrollView"); ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("localized")); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 16); ssWidgetProp(_r2, "padding", "20,20,20,24"); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r3, "spacing", 6); ssWidgetAdd(_r3, run { val _r4: Any? = TalkDSLWidget("HorizontalStack"); ssWidgetProp(_r4, "spacing", 6); ssWidgetAdd(_r4, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", ""); ssWidgetProp(_r5, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r5, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetProp(_r5, "fontSize", 16); ssWidgetProp(_r5, "fontFamily", "MaterialIcons"); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r5 }); ssWidgetAdd(_r4, run { val _r6: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r6, "text", ssAsUppercase(ssCurrentUiCultureNativeName(""))); ssWidgetProp(_r6, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetProp(_r6, "fontSize", 12); ssWidgetProp(_r6, "fontFamily", "InterSemiBold"); ssWidgetProp(_r6, "characterSpacing", 1.2); ssWidgetProp(_r6, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r6 }); _r4 }); ssWidgetAdd(_r3, run { val _r7: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r7, "text", "Notes"); ssWidgetProp(_r7, "fontSize", 28); ssWidgetProp(_r7, "fontFamily", "InterBold"); ssWidgetProp(_r7, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r7 }); ssWidgetAdd(_r3, run { val _r8: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r8, "text", "Text comes from AppResources.resx and the flag from platform resources. Change the device language to translate this page."); ssWidgetProp(_r8, "fontSize", 16); ssWidgetProp(_r8, "fontFamily", "InterRegular"); ssWidgetProp(_r8, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r8 }); _r3 }); ssWidgetAdd(_r2, run { val _r9: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r9, "padding", 20); ssWidgetProp(_r9, "cornerRadius", 24); ssWidgetProp(_r9, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); ssWidgetProp(_r9, "row", 1); ssWidgetProp(_r9, "column", 0); ssWidgetProp(_r9, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r9, "borderThickness", 1); ssWidgetAdd(_r9, run { val _r10: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r10, "spacing", 12); ssWidgetAdd(_r10, run { val _r11: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r11, "margin", "0,0,0,8"); ssWidgetProp(_r11, "cornerRadius", 8); ssWidgetProp(_r11, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r11, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r11, "borderThickness", 1); ssWidgetProp(_r11, "padding", 0); ssWidgetAdd(_r11, run { val _r12: Any? = TalkDSLWidget("Image"); ssWidgetProp(_r12, "source", "flag.png"); ssWidgetProp(_r12, "width", 100); _r12 }); _r11 }); ssWidgetAdd(_r10, run { val _r13: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r13, "text", "Notes:"); ssWidgetProp(_r13, "fontSize", 17); ssWidgetProp(_r13, "fontFamily", "InterSemiBold"); ssWidgetProp(_r13, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r13 }); ssWidgetAdd(_r10, run { val _r14: Any? = TalkDSLWidget("TextField"); ssWidgetProp(_r14, "text", ssAsString(ssAt(model, TalkDSLSymbol("noteText")))); ssWidgetProp(_r14, "minHeight", 44); ssWidgetProp(_r14, "backgroundColor", "{AppThemeBinding Light=#EAE7F3, Dark=#2A2737}"); ssWidgetProp(_r14, "onChange", { `val`: Any? -> ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("setNoteText"), TalkDSLSymbol("value") to `val`))) }); ssWidgetProp(_r14, "focusKey", TalkDSLSymbol("noteText")); ssWidgetProp(_r14, "placeholder", "e.g. Get Milk"); ssWidgetProp(_r14, "fontSize", 16); ssWidgetProp(_r14, "fontFamily", "InterRegular"); ssWidgetProp(_r14, "foregroundColor", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); ssWidgetProp(_r14, "placeholderColor", "{AppThemeBinding Light=#6B6682, Dark=#8C879F}"); _r14 }); ssWidgetAdd(_r10, run { val _r15: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r15, "text", "Add Note"); ssWidgetProp(_r15, "padding", "20,12"); ssWidgetProp(_r15, "cornerRadius", 14); ssWidgetProp(_r15, "minHeight", 48); ssWidgetProp(_r15, "backgroundColor", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); ssWidgetProp(_r15, "pressedBackgroundColor", "{AppThemeBinding Light=#3E1DB0, Dark=#C2B3FF}"); ssWidgetProp(_r15, "fontSize", 16); ssWidgetProp(_r15, "fontFamily", "InterSemiBold"); ssWidgetProp(_r15, "foregroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1B0C52}"); ssWidgetProp(_r15, "alignment", TalkDSLSymbol("stretch")); ssWidgetProp(_r15, "disabledBackgroundColor", "{AppThemeBinding Light=#EFEDF6, Dark=#2A2737}"); ssWidgetProp(_r15, "disabledForegroundColor", "{AppThemeBinding Light=#B3AEC2, Dark=#5A566B}"); ssWidgetProp(_r15, "minimumWidth", 48); ssWidgetProp(_r15, "onTap", { ssCallBlock(dispatch, TalkDSLSymbol("addNote")) }); _r15 }); ssWidgetAdd(_r10, ssInject((if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("notes")), null))) ssCallBlock({ emptyList<Any?>() }) else ssCallBlock({ ssAt(model, TalkDSLSymbol("notes")) })), run { val _r16: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r16, "spacing", 8); _r16 }, { col: Any?, note: Any? -> ssWidgetAdd(col, run { val _r17: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r17, "text", ssAsString(note)); ssWidgetProp(_r17, "fontSize", 16); ssWidgetProp(_r17, "fontFamily", "InterRegular"); ssWidgetProp(_r17, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r17 }) })); _r10 }); _r9 }); ssWidgetAdd(_r2, run { val _r18: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r18, "text", "Settings"); ssWidgetProp(_r18, "padding", "20,12"); ssWidgetProp(_r18, "cornerRadius", 14); ssWidgetProp(_r18, "minHeight", 48); ssWidgetProp(_r18, "backgroundColor", "{AppThemeBinding Light=#ECE7FF, Dark=#2D2363}"); ssWidgetProp(_r18, "pressedOpacity", 0.7); ssWidgetProp(_r18, "row", 2); ssWidgetProp(_r18, "column", 0); ssWidgetProp(_r18, "fontSize", 16); ssWidgetProp(_r18, "fontFamily", "InterSemiBold"); ssWidgetProp(_r18, "foregroundColor", "{AppThemeBinding Light=#2A1077, Dark=#E5DEFF}"); ssWidgetProp(_r18, "alignment", TalkDSLSymbol("stretch")); ssWidgetProp(_r18, "disabledBackgroundColor", "{AppThemeBinding Light=#EFEDF6, Dark=#2A2737}"); ssWidgetProp(_r18, "disabledForegroundColor", "{AppThemeBinding Light=#B3AEC2, Dark=#5A566B}"); ssWidgetProp(_r18, "imageSource", "fonticon:|{AppThemeBinding Light={StaticResource OnPrimaryContainerLight}, Dark={StaticResource OnPrimaryContainerDark}}"); ssWidgetProp(_r18, "imageWidth", 20); ssWidgetProp(_r18, "imageHeight", 20); ssWidgetProp(_r18, "minimumWidth", 48); ssWidgetProp(_r18, "onTap", { ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("pushPage"), TalkDSLSymbol("value") to TalkDSLSymbol("settings")))) }); _r18 }); _r2 }); _r1 }
     }
 }
 
-// Source: LocalizationDemo.st:128
+// Source: LocalizationDemo.st:156
 open class SettingsPageApp : TalkDSLMVUApp() {
 
-    // Source: LocalizationDemo.st:132
+    // Source: LocalizationDemo.st:160
     override fun init(): Any? {
-        // ST (LocalizationDemo.st:133): ^ #{
-        // ST (LocalizationDemo.st:134): #isDarkTheme -> false.
-        // ST (LocalizationDemo.st:135): #status -> 'Light theme'
-        // ST (LocalizationDemo.st:136): }
+        // ST (LocalizationDemo.st:161): ^ #{
+        // ST (LocalizationDemo.st:162): #rtlFlow -> false.
+        // ST (LocalizationDemo.st:163): #isDarkTheme -> false.
+        // ST (LocalizationDemo.st:164): #status -> 'Light theme'
+        // ST (LocalizationDemo.st:165): }
         // Smalltalk: init
-        return ssDict(listOf(TalkDSLSymbol("isDarkTheme") to false, TalkDSLSymbol("status") to "Light theme"))
+        return ssDict(listOf(TalkDSLSymbol("rtlFlow") to false, TalkDSLSymbol("isDarkTheme") to false, TalkDSLSymbol("status") to "Light theme"))
     }
 
-    // Source: LocalizationDemo.st:140
+    // Source: LocalizationDemo.st:169
     override fun updateModel(msg: Any?, model: Any?): Any? {
-        // ST (LocalizationDemo.st:141): rawType := msg at: #type.
-        // ST (LocalizationDemo.st:142): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
-        // ST (LocalizationDemo.st:143): ^ msgType match: #{
-        // ST (LocalizationDemo.st:144): #switch_Toggled -> [
-        // ST (LocalizationDemo.st:145): | next dark |
-        // ST (LocalizationDemo.st:146): dark := (msg at: #value) == true.
-        // ST (LocalizationDemo.st:147): next := model at: #isDarkTheme putImmutable: dark.
-        // ST (LocalizationDemo.st:148): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
-        // ST (LocalizationDemo.st:149): ].
-        // ST (LocalizationDemo.st:150): #_ -> [ model ]
-        // ST (LocalizationDemo.st:151): }
+        // ST (LocalizationDemo.st:170): rawType := msg at: #type.
+        // ST (LocalizationDemo.st:171): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
+        // ST (LocalizationDemo.st:172): ^ msgType match: #{
+        // ST (LocalizationDemo.st:173): #setRtlFlow -> [
+        // ST (LocalizationDemo.st:174): model at: #rtlFlow putImmutable: (msg at: #value)
+        // ST (LocalizationDemo.st:175): ].
+        // ST (LocalizationDemo.st:176): #switch_Toggled -> [
+        // ST (LocalizationDemo.st:177): | next dark |
+        // ST (LocalizationDemo.st:178): dark := (msg at: #value) == true.
+        // ST (LocalizationDemo.st:179): next := model at: #isDarkTheme putImmutable: dark.
+        // ST (LocalizationDemo.st:180): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
+        // ST (LocalizationDemo.st:181): ].
+        // ST (LocalizationDemo.st:182): #_ -> [ model ]
+        // ST (LocalizationDemo.st:183): }
         // Smalltalk: update:model:
         var rawType: Any? = null
         var msgType: Any? = null
         rawType = ssAt(msg, TalkDSLSymbol("type"))
         msgType = (if (ssBool(ssEq(rawType, null))) ssCallBlock({ msg }) else ssCallBlock({ rawType }))
-        return ssMatch(msgType, listOf(TalkDSLSymbol("switch_Toggled") to { var next: Any? = null; var dark: Any? = null; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); ssAtPutImmutable(next, TalkDSLSymbol("status"), (if (ssBool(dark)) ssCallBlock({ "Dark theme" }) else ssCallBlock({ "Light theme" }))) }, TalkDSLSymbol("_") to { model }))
+        return ssMatch(msgType, listOf(TalkDSLSymbol("setRtlFlow") to { ssAtPutImmutable(model, TalkDSLSymbol("rtlFlow"), ssAt(msg, TalkDSLSymbol("value"))) }, TalkDSLSymbol("switch_Toggled") to { var next: Any? = null; var dark: Any? = null; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); ssAtPutImmutable(next, TalkDSLSymbol("status"), (if (ssBool(dark)) ssCallBlock({ "Dark theme" }) else ssCallBlock({ "Light theme" }))) }, TalkDSLSymbol("_") to { model }))
     }
 
-    // Source: LocalizationDemo.st:156
+    // Source: LocalizationDemo.st:188
     override fun viewDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (LocalizationDemo.st:157): ^ ScrollView new
-        // ST (LocalizationDemo.st:158): pageKey: #settings;
-        // ST (LocalizationDemo.st:159): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
-        // ST (LocalizationDemo.st:160): add: (VerticalStack new
-        // ST (LocalizationDemo.st:161): spacing: 16;
-        // ST (LocalizationDemo.st:162): padding: '20,8,20,24';
-        // ST (LocalizationDemo.st:163): add: (VerticalStack new
-        // ST (LocalizationDemo.st:164): spacing: 6;
-        // ST (LocalizationDemo.st:165): add: (Label new
-        // ST (LocalizationDemo.st:166): text: 'FLOWDIRECTION';
-        // ST (LocalizationDemo.st:167): fontSize: 12;
-        // ST (LocalizationDemo.st:168): fontFamily: 'InterSemiBold';
-        // ST (LocalizationDemo.st:169): characterSpacing: 1.2;
-        // ST (LocalizationDemo.st:170): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-        // ST (LocalizationDemo.st:171): yourself);
-        // ST (LocalizationDemo.st:172): add: (Label new text: '{x:Static strings:AppResources.SettingsTitle}'; fontSize: 28; fontFamily: 'InterBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
-        // ST (LocalizationDemo.st:173): add: (Label new text: '{x:Static strings:AppResources.SettingsLead}'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
-        // ST (LocalizationDemo.st:174): yourself);
-        // ST (LocalizationDemo.st:175): add: (Card new
-        // ST (LocalizationDemo.st:176): padding: 14;
-        // ST (LocalizationDemo.st:177): cornerRadius: 18;
-        // ST (LocalizationDemo.st:178): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
-        // ST (LocalizationDemo.st:179): row: 1;
-        // ST (LocalizationDemo.st:180): column: 0;
-        // ST (LocalizationDemo.st:181): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-        // ST (LocalizationDemo.st:182): borderThickness: 1;
-        // ST (LocalizationDemo.st:183): add: (VerticalStack new
-        // ST (LocalizationDemo.st:184): spacing: 8;
-        // ST (LocalizationDemo.st:185): add: (DockPanel new
-        // ST (LocalizationDemo.st:186): spacing: 14;
-        // ST (LocalizationDemo.st:187): add: (Card new
-        // ST (LocalizationDemo.st:188): dock: #left;
-        // ST (LocalizationDemo.st:189): cornerRadius: 12;
-        // ST (LocalizationDemo.st:190): width: 44;
-        // ST (LocalizationDemo.st:191): height: 44;
-        // ST (LocalizationDemo.st:192): backgroundColor: '#7C5CFF';
-        // ST (LocalizationDemo.st:193): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-        // ST (LocalizationDemo.st:194): borderThickness: 0;
-        // ST (LocalizationDemo.st:195): padding: 0;
-        // ST (LocalizationDemo.st:196): add: (Label new
-        // ST (LocalizationDemo.st:197): text: '•';
-        // ST (LocalizationDemo.st:198): alignment: #center;
-        // ST (LocalizationDemo.st:199): verticalAlignment: #center;
-        // ST (LocalizationDemo.st:200): fontSize: 22;
-        // ST (LocalizationDemo.st:201): fontFamily: 'MaterialIcons';
-        // ST (LocalizationDemo.st:202): color: '#FFFFFF';
-        // ST (LocalizationDemo.st:203): yourself);
+        // ST (LocalizationDemo.st:189): ^ ScrollView new
+        // ST (LocalizationDemo.st:190): pageKey: #settings;
+        // ST (LocalizationDemo.st:191): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
+        // ST (LocalizationDemo.st:192): flowDirection: (((model at: #rtlFlow) == true) ifTrue: [ #rtl ] ifFalse: [ #ltr ]);
+        // ST (LocalizationDemo.st:193): add: (VerticalStack new
+        // ST (LocalizationDemo.st:194): spacing: 16;
+        // ST (LocalizationDemo.st:195): padding: '20,8,20,24';
+        // ST (LocalizationDemo.st:196): add: (VerticalStack new
+        // ST (LocalizationDemo.st:197): spacing: 6;
+        // ST (LocalizationDemo.st:198): add: (Label new
+        // ST (LocalizationDemo.st:199): text: 'FLOWDIRECTION';
+        // ST (LocalizationDemo.st:200): fontSize: 12;
+        // ST (LocalizationDemo.st:201): fontFamily: 'InterSemiBold';
+        // ST (LocalizationDemo.st:202): characterSpacing: 1.2;
+        // ST (LocalizationDemo.st:203): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
         // ST (LocalizationDemo.st:204): yourself);
-        // ST (LocalizationDemo.st:205): add: (Switch new
-        // ST (LocalizationDemo.st:206): dock: #right;
-        // ST (LocalizationDemo.st:207): isOn: (model at: #isDarkTheme);
-        // ST (LocalizationDemo.st:208): verticalAlignment: #center;
-        // ST (LocalizationDemo.st:209): row: 0;
-        // ST (LocalizationDemo.st:210): column: 2;
-        // ST (LocalizationDemo.st:211): foregroundColor: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-        // ST (LocalizationDemo.st:212): yourself);
-        // ST (LocalizationDemo.st:213): add: (Label new
-        // ST (LocalizationDemo.st:214): text: '{x:Static strings:AppResources.RightToLeftLabel}';
-        // ST (LocalizationDemo.st:215): verticalAlignment: #center;
-        // ST (LocalizationDemo.st:216): row: 0;
-        // ST (LocalizationDemo.st:217): column: 1;
-        // ST (LocalizationDemo.st:218): fontSize: 17;
-        // ST (LocalizationDemo.st:219): fontFamily: 'InterSemiBold';
-        // ST (LocalizationDemo.st:220): color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
-        // ST (LocalizationDemo.st:221): yourself);                        yourself);
-        // ST (LocalizationDemo.st:222): yourself);
-        // ST (LocalizationDemo.st:223): yourself);
-        // ST (LocalizationDemo.st:224): add: (Card new
-        // ST (LocalizationDemo.st:225): padding: 20;
-        // ST (LocalizationDemo.st:226): cornerRadius: 24;
-        // ST (LocalizationDemo.st:227): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
-        // ST (LocalizationDemo.st:228): row: 2;
-        // ST (LocalizationDemo.st:229): column: 0;
-        // ST (LocalizationDemo.st:230): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-        // ST (LocalizationDemo.st:231): borderThickness: 1;
-        // ST (LocalizationDemo.st:232): add: (VerticalStack new
-        // ST (LocalizationDemo.st:233): spacing: 16;
-        // ST (LocalizationDemo.st:234): add: (Label new text: 'Lorem ipsum dolor sit amet. Id pariatur nisi sit pariatur nesciunt aut veritatis sint ea odit molestiae est provident sequi aut esse nemo. Et molestiae omnis qui debitis quia et nulla fugiat id rerum voluptate.'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
-        // ST (LocalizationDemo.st:235): add: (Label new text: 'Ad dignissimos itaque qui voluptatibus adipisci cum voluptatum aliquam. Non exercitationem ipsum eos quidem nemo non rerum molestiae ut veritatis aperiam eum quia laudantium. Eum voluptatibus reprehenderit ut quam quia id reprehenderit praesentium.'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
-        // ST (LocalizationDemo.st:236): add: (Label new text: 'Sed earum quisquam hic adipisci rerum et dolore assumenda ut autem voluptatum et nihil sint. Sed maxime quis qui distinctio tenetur aut provident cupiditate hic reprehenderit similique et Quis dolorum. Ut sunt vitae aut iste velit eos distinctio explicabo ea nihil aperiam.'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
+        // ST (LocalizationDemo.st:205): add: (Label new text: 'Settings'; fontSize: 28; fontFamily: 'InterBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
+        // ST (LocalizationDemo.st:206): add: (Label new text: 'Turn on the switch to set the page''s FlowDirection to RightToLeft and mirror its layout.'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
+        // ST (LocalizationDemo.st:207): yourself);
+        // ST (LocalizationDemo.st:208): add: (Card new
+        // ST (LocalizationDemo.st:209): padding: 14;
+        // ST (LocalizationDemo.st:210): cornerRadius: 18;
+        // ST (LocalizationDemo.st:211): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
+        // ST (LocalizationDemo.st:212): row: 1;
+        // ST (LocalizationDemo.st:213): column: 0;
+        // ST (LocalizationDemo.st:214): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (LocalizationDemo.st:215): borderThickness: 1;
+        // ST (LocalizationDemo.st:216): add: (VerticalStack new
+        // ST (LocalizationDemo.st:217): spacing: 8;
+        // ST (LocalizationDemo.st:218): add: (DockPanel new
+        // ST (LocalizationDemo.st:219): spacing: 14;
+        // ST (LocalizationDemo.st:220): add: (Card new
+        // ST (LocalizationDemo.st:221): dock: #left;
+        // ST (LocalizationDemo.st:222): cornerRadius: 12;
+        // ST (LocalizationDemo.st:223): width: 44;
+        // ST (LocalizationDemo.st:224): height: 44;
+        // ST (LocalizationDemo.st:225): backgroundColor: '#7C5CFF';
+        // ST (LocalizationDemo.st:226): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (LocalizationDemo.st:227): borderThickness: 0;
+        // ST (LocalizationDemo.st:228): padding: 0;
+        // ST (LocalizationDemo.st:229): add: (Label new
+        // ST (LocalizationDemo.st:230): text: '';
+        // ST (LocalizationDemo.st:231): alignment: #center;
+        // ST (LocalizationDemo.st:232): verticalAlignment: #center;
+        // ST (LocalizationDemo.st:233): fontSize: 22;
+        // ST (LocalizationDemo.st:234): fontFamily: 'MaterialIcons';
+        // ST (LocalizationDemo.st:235): color: '#FFFFFF';
+        // ST (LocalizationDemo.st:236): yourself);
         // ST (LocalizationDemo.st:237): yourself);
-        // ST (LocalizationDemo.st:238): yourself);
-        // ST (LocalizationDemo.st:239): yourself);
-        // ST (LocalizationDemo.st:240): yourself
+        // ST (LocalizationDemo.st:238): add: (Switch new
+        // ST (LocalizationDemo.st:239): dock: #right;
+        // ST (LocalizationDemo.st:240): isOn: (model at: #rtlFlow);
+        // ST (LocalizationDemo.st:241): verticalAlignment: #center;
+        // ST (LocalizationDemo.st:242): row: 0;
+        // ST (LocalizationDemo.st:243): column: 2;
+        // ST (LocalizationDemo.st:244): onChange: [ :val | dispatch value: #{ #type -> #setRtlFlow. #value -> val } ];
+        // ST (LocalizationDemo.st:245): foregroundColor: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (LocalizationDemo.st:246): yourself);
+        // ST (LocalizationDemo.st:247): add: (Label new
+        // ST (LocalizationDemo.st:248): text: 'Right to left';
+        // ST (LocalizationDemo.st:249): verticalAlignment: #center;
+        // ST (LocalizationDemo.st:250): row: 0;
+        // ST (LocalizationDemo.st:251): column: 1;
+        // ST (LocalizationDemo.st:252): fontSize: 17;
+        // ST (LocalizationDemo.st:253): fontFamily: 'InterSemiBold';
+        // ST (LocalizationDemo.st:254): color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
+        // ST (LocalizationDemo.st:255): yourself);                        yourself);
+        // ST (LocalizationDemo.st:256): yourself);
+        // ST (LocalizationDemo.st:257): yourself);
+        // ST (LocalizationDemo.st:258): add: (Card new
+        // ST (LocalizationDemo.st:259): padding: 20;
+        // ST (LocalizationDemo.st:260): cornerRadius: 24;
+        // ST (LocalizationDemo.st:261): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
+        // ST (LocalizationDemo.st:262): row: 2;
+        // ST (LocalizationDemo.st:263): column: 0;
+        // ST (LocalizationDemo.st:264): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (LocalizationDemo.st:265): borderThickness: 1;
+        // ST (LocalizationDemo.st:266): add: (VerticalStack new
+        // ST (LocalizationDemo.st:267): spacing: 16;
+        // ST (LocalizationDemo.st:268): add: (Label new text: 'Lorem ipsum dolor sit amet. Id pariatur nisi sit pariatur nesciunt aut veritatis sint ea odit molestiae est provident sequi aut esse nemo. Et molestiae omnis qui debitis quia et nulla fugiat id rerum voluptate.'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
+        // ST (LocalizationDemo.st:269): add: (Label new text: 'Ad dignissimos itaque qui voluptatibus adipisci cum voluptatum aliquam. Non exercitationem ipsum eos quidem nemo non rerum molestiae ut veritatis aperiam eum quia laudantium. Eum voluptatibus reprehenderit ut quam quia id reprehenderit praesentium.'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
+        // ST (LocalizationDemo.st:270): add: (Label new text: 'Sed earum quisquam hic adipisci rerum et dolore assumenda ut autem voluptatum et nihil sint. Sed maxime quis qui distinctio tenetur aut provident cupiditate hic reprehenderit similique et Quis dolorum. Ut sunt vitae aut iste velit eos distinctio explicabo ea nihil aperiam.'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
+        // ST (LocalizationDemo.st:271): yourself);
+        // ST (LocalizationDemo.st:272): yourself);
+        // ST (LocalizationDemo.st:273): yourself);
+        // ST (LocalizationDemo.st:274): yourself
         // Smalltalk: view:dispatch:
-        return run { val _r1: Any? = TalkDSLWidget("ScrollView"); ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("settings")); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 16); ssWidgetProp(_r2, "padding", "20,8,20,24"); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r3, "spacing", 6); ssWidgetAdd(_r3, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", "FLOWDIRECTION"); ssWidgetProp(_r4, "fontSize", 12); ssWidgetProp(_r4, "fontFamily", "InterSemiBold"); ssWidgetProp(_r4, "characterSpacing", 1.2); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r4 }); ssWidgetAdd(_r3, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "{x:Static strings:AppResources.SettingsTitle}"); ssWidgetProp(_r5, "fontSize", 28); ssWidgetProp(_r5, "fontFamily", "InterBold"); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r5 }); ssWidgetAdd(_r3, run { val _r6: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r6, "text", "{x:Static strings:AppResources.SettingsLead}"); ssWidgetProp(_r6, "fontSize", 16); ssWidgetProp(_r6, "fontFamily", "InterRegular"); ssWidgetProp(_r6, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r6 }); _r3 }); ssWidgetAdd(_r2, run { val _r7: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r7, "padding", 14); ssWidgetProp(_r7, "cornerRadius", 18); ssWidgetProp(_r7, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); ssWidgetProp(_r7, "row", 1); ssWidgetProp(_r7, "column", 0); ssWidgetProp(_r7, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r7, "borderThickness", 1); ssWidgetAdd(_r7, run { val _r8: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r8, "spacing", 8); ssWidgetAdd(_r8, run { val _r9: Any? = TalkDSLWidget("DockPanel"); ssWidgetProp(_r9, "spacing", 14); ssWidgetAdd(_r9, run { val _r10: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r10, "dock", TalkDSLSymbol("left")); ssWidgetProp(_r10, "cornerRadius", 12); ssWidgetProp(_r10, "width", 44); ssWidgetProp(_r10, "height", 44); ssWidgetProp(_r10, "backgroundColor", "#7C5CFF"); ssWidgetProp(_r10, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r10, "borderThickness", 0); ssWidgetProp(_r10, "padding", 0); ssWidgetAdd(_r10, run { val _r11: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r11, "text", "•"); ssWidgetProp(_r11, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r11, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetProp(_r11, "fontSize", 22); ssWidgetProp(_r11, "fontFamily", "MaterialIcons"); ssWidgetProp(_r11, "color", "#FFFFFF"); _r11 }); _r10 }); ssWidgetAdd(_r9, run { val _r12: Any? = TalkDSLWidget("Switch"); ssWidgetProp(_r12, "dock", TalkDSLSymbol("right")); ssWidgetProp(_r12, "isOn", ssAt(model, TalkDSLSymbol("isDarkTheme"))); ssWidgetProp(_r12, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetProp(_r12, "row", 0); ssWidgetProp(_r12, "column", 2); ssWidgetProp(_r12, "foregroundColor", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r12 }); ssWidgetAdd(_r9, run { val _r13: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r13, "text", "{x:Static strings:AppResources.RightToLeftLabel}"); ssWidgetProp(_r13, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetProp(_r13, "row", 0); ssWidgetProp(_r13, "column", 1); ssWidgetProp(_r13, "fontSize", 17); ssWidgetProp(_r13, "fontFamily", "InterSemiBold"); ssWidgetProp(_r13, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r13 }); _r9 }); _r8 }); _r7 }); ssWidgetAdd(_r2, run { val _r14: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r14, "padding", 20); ssWidgetProp(_r14, "cornerRadius", 24); ssWidgetProp(_r14, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); ssWidgetProp(_r14, "row", 2); ssWidgetProp(_r14, "column", 0); ssWidgetProp(_r14, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r14, "borderThickness", 1); ssWidgetAdd(_r14, run { val _r15: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r15, "spacing", 16); ssWidgetAdd(_r15, run { val _r16: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r16, "text", "Lorem ipsum dolor sit amet. Id pariatur nisi sit pariatur nesciunt aut veritatis sint ea odit molestiae est provident sequi aut esse nemo. Et molestiae omnis qui debitis quia et nulla fugiat id rerum voluptate."); ssWidgetProp(_r16, "fontSize", 16); ssWidgetProp(_r16, "fontFamily", "InterRegular"); ssWidgetProp(_r16, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r16 }); ssWidgetAdd(_r15, run { val _r17: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r17, "text", "Ad dignissimos itaque qui voluptatibus adipisci cum voluptatum aliquam. Non exercitationem ipsum eos quidem nemo non rerum molestiae ut veritatis aperiam eum quia laudantium. Eum voluptatibus reprehenderit ut quam quia id reprehenderit praesentium."); ssWidgetProp(_r17, "fontSize", 16); ssWidgetProp(_r17, "fontFamily", "InterRegular"); ssWidgetProp(_r17, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r17 }); ssWidgetAdd(_r15, run { val _r18: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r18, "text", "Sed earum quisquam hic adipisci rerum et dolore assumenda ut autem voluptatum et nihil sint. Sed maxime quis qui distinctio tenetur aut provident cupiditate hic reprehenderit similique et Quis dolorum. Ut sunt vitae aut iste velit eos distinctio explicabo ea nihil aperiam."); ssWidgetProp(_r18, "fontSize", 16); ssWidgetProp(_r18, "fontFamily", "InterRegular"); ssWidgetProp(_r18, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r18 }); _r15 }); _r14 }); _r2 }); _r1 }
+        return run { val _r1: Any? = TalkDSLWidget("ScrollView"); ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("settings")); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetProp(_r1, "flowDirection", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("rtlFlow")), true))) ssCallBlock({ TalkDSLSymbol("rtl") }) else ssCallBlock({ TalkDSLSymbol("ltr") }))); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 16); ssWidgetProp(_r2, "padding", "20,8,20,24"); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r3, "spacing", 6); ssWidgetAdd(_r3, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", "FLOWDIRECTION"); ssWidgetProp(_r4, "fontSize", 12); ssWidgetProp(_r4, "fontFamily", "InterSemiBold"); ssWidgetProp(_r4, "characterSpacing", 1.2); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r4 }); ssWidgetAdd(_r3, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "Settings"); ssWidgetProp(_r5, "fontSize", 28); ssWidgetProp(_r5, "fontFamily", "InterBold"); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r5 }); ssWidgetAdd(_r3, run { val _r6: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r6, "text", "Turn on the switch to set the page's FlowDirection to RightToLeft and mirror its layout."); ssWidgetProp(_r6, "fontSize", 16); ssWidgetProp(_r6, "fontFamily", "InterRegular"); ssWidgetProp(_r6, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r6 }); _r3 }); ssWidgetAdd(_r2, run { val _r7: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r7, "padding", 14); ssWidgetProp(_r7, "cornerRadius", 18); ssWidgetProp(_r7, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); ssWidgetProp(_r7, "row", 1); ssWidgetProp(_r7, "column", 0); ssWidgetProp(_r7, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r7, "borderThickness", 1); ssWidgetAdd(_r7, run { val _r8: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r8, "spacing", 8); ssWidgetAdd(_r8, run { val _r9: Any? = TalkDSLWidget("DockPanel"); ssWidgetProp(_r9, "spacing", 14); ssWidgetAdd(_r9, run { val _r10: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r10, "dock", TalkDSLSymbol("left")); ssWidgetProp(_r10, "cornerRadius", 12); ssWidgetProp(_r10, "width", 44); ssWidgetProp(_r10, "height", 44); ssWidgetProp(_r10, "backgroundColor", "#7C5CFF"); ssWidgetProp(_r10, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r10, "borderThickness", 0); ssWidgetProp(_r10, "padding", 0); ssWidgetAdd(_r10, run { val _r11: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r11, "text", ""); ssWidgetProp(_r11, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r11, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetProp(_r11, "fontSize", 22); ssWidgetProp(_r11, "fontFamily", "MaterialIcons"); ssWidgetProp(_r11, "color", "#FFFFFF"); _r11 }); _r10 }); ssWidgetAdd(_r9, run { val _r12: Any? = TalkDSLWidget("Switch"); ssWidgetProp(_r12, "dock", TalkDSLSymbol("right")); ssWidgetProp(_r12, "isOn", ssAt(model, TalkDSLSymbol("rtlFlow"))); ssWidgetProp(_r12, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetProp(_r12, "row", 0); ssWidgetProp(_r12, "column", 2); ssWidgetProp(_r12, "onChange", { `val`: Any? -> ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("setRtlFlow"), TalkDSLSymbol("value") to `val`))) }); ssWidgetProp(_r12, "foregroundColor", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r12 }); ssWidgetAdd(_r9, run { val _r13: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r13, "text", "Right to left"); ssWidgetProp(_r13, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetProp(_r13, "row", 0); ssWidgetProp(_r13, "column", 1); ssWidgetProp(_r13, "fontSize", 17); ssWidgetProp(_r13, "fontFamily", "InterSemiBold"); ssWidgetProp(_r13, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r13 }); _r9 }); _r8 }); _r7 }); ssWidgetAdd(_r2, run { val _r14: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r14, "padding", 20); ssWidgetProp(_r14, "cornerRadius", 24); ssWidgetProp(_r14, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); ssWidgetProp(_r14, "row", 2); ssWidgetProp(_r14, "column", 0); ssWidgetProp(_r14, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r14, "borderThickness", 1); ssWidgetAdd(_r14, run { val _r15: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r15, "spacing", 16); ssWidgetAdd(_r15, run { val _r16: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r16, "text", "Lorem ipsum dolor sit amet. Id pariatur nisi sit pariatur nesciunt aut veritatis sint ea odit molestiae est provident sequi aut esse nemo. Et molestiae omnis qui debitis quia et nulla fugiat id rerum voluptate."); ssWidgetProp(_r16, "fontSize", 16); ssWidgetProp(_r16, "fontFamily", "InterRegular"); ssWidgetProp(_r16, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r16 }); ssWidgetAdd(_r15, run { val _r17: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r17, "text", "Ad dignissimos itaque qui voluptatibus adipisci cum voluptatum aliquam. Non exercitationem ipsum eos quidem nemo non rerum molestiae ut veritatis aperiam eum quia laudantium. Eum voluptatibus reprehenderit ut quam quia id reprehenderit praesentium."); ssWidgetProp(_r17, "fontSize", 16); ssWidgetProp(_r17, "fontFamily", "InterRegular"); ssWidgetProp(_r17, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r17 }); ssWidgetAdd(_r15, run { val _r18: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r18, "text", "Sed earum quisquam hic adipisci rerum et dolore assumenda ut autem voluptatum et nihil sint. Sed maxime quis qui distinctio tenetur aut provident cupiditate hic reprehenderit similique et Quis dolorum. Ut sunt vitae aut iste velit eos distinctio explicabo ea nihil aperiam."); ssWidgetProp(_r18, "fontSize", 16); ssWidgetProp(_r18, "fontFamily", "InterRegular"); ssWidgetProp(_r18, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r18 }); _r15 }); _r14 }); _r2 }); _r1 }
     }
 }
 
-// Source: LocalizationDemo.st:245
+// Source: LocalizationDemo.st:279
 open class LocalizationDemoApp : TalkDSLMVUApp() {
 
-    // Source: LocalizationDemo.st:249
+    // Source: LocalizationDemo.st:283
     override fun init(): Any? {
-        // ST (LocalizationDemo.st:250): ^ #{
-        // ST (LocalizationDemo.st:251): #stack -> (#( ) addImmutable: #localized).
-        // ST (LocalizationDemo.st:252): #navTransition -> #none.
-        // ST (LocalizationDemo.st:253): #age -> ''.
-        // ST (LocalizationDemo.st:254): #country -> ''.
-        // ST (LocalizationDemo.st:255): #initials -> ''.
-        // ST (LocalizationDemo.st:256): #name -> ''.
-        // ST (LocalizationDemo.st:257): #occupation -> ''.
-        // ST (LocalizationDemo.st:258): #isDarkTheme -> false.
-        // ST (LocalizationDemo.st:259): #status -> 'Light theme'.
-        // ST (LocalizationDemo.st:260): #navReady -> true
-        // ST (LocalizationDemo.st:261): }
+        // ST (LocalizationDemo.st:284): ^ #{
+        // ST (LocalizationDemo.st:285): #stack -> (#( ) addImmutable: #localized).
+        // ST (LocalizationDemo.st:286): #navTransition -> #none.
+        // ST (LocalizationDemo.st:287): #age -> ''.
+        // ST (LocalizationDemo.st:288): #country -> ''.
+        // ST (LocalizationDemo.st:289): #initials -> ''.
+        // ST (LocalizationDemo.st:290): #name -> ''.
+        // ST (LocalizationDemo.st:291): #occupation -> ''.
+        // ST (LocalizationDemo.st:292): #isDarkTheme -> false.
+        // ST (LocalizationDemo.st:293): #noteText -> ''.
+        // ST (LocalizationDemo.st:294): #notes -> #( ).
+        // ST (LocalizationDemo.st:295): #status -> 'Light theme'.
+        // ST (LocalizationDemo.st:296): #rtlFlow -> false.
+        // ST (LocalizationDemo.st:297): #navReady -> true
+        // ST (LocalizationDemo.st:298): }
         // Smalltalk: init
-        return ssDict(listOf(TalkDSLSymbol("stack") to ssAddImmutable(emptyList<Any?>(), TalkDSLSymbol("localized")), TalkDSLSymbol("navTransition") to TalkDSLSymbol("none"), TalkDSLSymbol("age") to "", TalkDSLSymbol("country") to "", TalkDSLSymbol("initials") to "", TalkDSLSymbol("name") to "", TalkDSLSymbol("occupation") to "", TalkDSLSymbol("isDarkTheme") to false, TalkDSLSymbol("status") to "Light theme", TalkDSLSymbol("navReady") to true))
+        return ssDict(listOf(TalkDSLSymbol("stack") to ssAddImmutable(emptyList<Any?>(), TalkDSLSymbol("localized")), TalkDSLSymbol("navTransition") to TalkDSLSymbol("none"), TalkDSLSymbol("age") to "", TalkDSLSymbol("country") to "", TalkDSLSymbol("initials") to "", TalkDSLSymbol("name") to "", TalkDSLSymbol("occupation") to "", TalkDSLSymbol("isDarkTheme") to false, TalkDSLSymbol("noteText") to "", TalkDSLSymbol("notes") to emptyList<Any?>(), TalkDSLSymbol("status") to "Light theme", TalkDSLSymbol("rtlFlow") to false, TalkDSLSymbol("navReady") to true))
     }
 
-    // Source: LocalizationDemo.st:265
+    // Source: LocalizationDemo.st:302
     override fun updateModel(msg: Any?, model: Any?): Any? {
-        // ST (LocalizationDemo.st:266): rawType := msg at: #type.
-        // ST (LocalizationDemo.st:267): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
-        // ST (LocalizationDemo.st:268): stack := model at: #stack.
-        // ST (LocalizationDemo.st:269): page := stack at: (stack size).
-        // ST (LocalizationDemo.st:270): ^ msgType match: #{
-        // ST (LocalizationDemo.st:271): #navigateButtonClicked -> [
-        // ST (LocalizationDemo.st:272): ((page asString) = 'localized')
-        // ST (LocalizationDemo.st:273): ifTrue: [
-        // ST (LocalizationDemo.st:274): next := model.
-        // ST (LocalizationDemo.st:275): next := next at: #age putImmutable: '30'.
-        // ST (LocalizationDemo.st:276): next := next at: #country putImmutable: 'USA'.
-        // ST (LocalizationDemo.st:277): next := next at: #initials putImmutable: 'JD'.
-        // ST (LocalizationDemo.st:278): next := next at: #name putImmutable: 'Jane Doe'.
-        // ST (LocalizationDemo.st:279): next := next at: #occupation putImmutable: 'Developer'.
-        // ST (LocalizationDemo.st:280): NavStackChrome withNav: #push model: (next at: #stack putImmutable: (stack addImmutable: #settings))
-        // ST (LocalizationDemo.st:281): ]
-        // ST (LocalizationDemo.st:282): ifFalse: [
-        // ST (LocalizationDemo.st:283): (stack size > 1)
-        // ST (LocalizationDemo.st:284): ifTrue: [
-        // ST (LocalizationDemo.st:285): NavStackChrome withNav: #pop model: (model at: #stack putImmutable: (stack removeAtImmutable: (stack size)))
-        // ST (LocalizationDemo.st:286): ]
-        // ST (LocalizationDemo.st:287): ifFalse: [ model ]
-        // ST (LocalizationDemo.st:288): ]
-        // ST (LocalizationDemo.st:289): ].
-        // ST (LocalizationDemo.st:290): #pop -> [
-        // ST (LocalizationDemo.st:291): (stack size > 1)
-        // ST (LocalizationDemo.st:292): ifTrue: [
-        // ST (LocalizationDemo.st:293): NavStackChrome withNav: #pop model: (model at: #stack putImmutable: (stack removeAtImmutable: (stack size)))
-        // ST (LocalizationDemo.st:294): ]
-        // ST (LocalizationDemo.st:295): ifFalse: [ model ]
-        // ST (LocalizationDemo.st:296): ].
-        // ST (LocalizationDemo.st:297): #pushPage -> [
-        // ST (LocalizationDemo.st:298): | dest next |
-        // ST (LocalizationDemo.st:299): dest := msg at: #value.
-        // ST (LocalizationDemo.st:300): next := model.
-        // ST (LocalizationDemo.st:301): next := next at: #stack putImmutable: (stack addImmutable: dest).
-        // ST (LocalizationDemo.st:302): NavStackChrome withNav: #push model: next
-        // ST (LocalizationDemo.st:303): ].
-        // ST (LocalizationDemo.st:304): #_ -> [ self forwardPage: page msg: msg model: model ]
-        // ST (LocalizationDemo.st:305): }
+        // ST (LocalizationDemo.st:303): rawType := msg at: #type.
+        // ST (LocalizationDemo.st:304): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
+        // ST (LocalizationDemo.st:305): stack := model at: #stack.
+        // ST (LocalizationDemo.st:306): page := stack at: (stack size).
+        // ST (LocalizationDemo.st:307): ^ msgType match: #{
+        // ST (LocalizationDemo.st:308): #navigateButtonClicked -> [
+        // ST (LocalizationDemo.st:309): ((page asString) = 'localized')
+        // ST (LocalizationDemo.st:310): ifTrue: [
+        // ST (LocalizationDemo.st:311): next := model.
+        // ST (LocalizationDemo.st:312): next := next at: #age putImmutable: '30'.
+        // ST (LocalizationDemo.st:313): next := next at: #country putImmutable: 'USA'.
+        // ST (LocalizationDemo.st:314): next := next at: #initials putImmutable: 'JD'.
+        // ST (LocalizationDemo.st:315): next := next at: #name putImmutable: 'Jane Doe'.
+        // ST (LocalizationDemo.st:316): next := next at: #occupation putImmutable: 'Developer'.
+        // ST (LocalizationDemo.st:317): NavStackChrome withNav: #push model: (next at: #stack putImmutable: (stack addImmutable: #settings))
+        // ST (LocalizationDemo.st:318): ]
+        // ST (LocalizationDemo.st:319): ifFalse: [
+        // ST (LocalizationDemo.st:320): (stack size > 1)
+        // ST (LocalizationDemo.st:321): ifTrue: [
+        // ST (LocalizationDemo.st:322): NavStackChrome withNav: #pop model: (model at: #stack putImmutable: (stack removeAtImmutable: (stack size)))
+        // ST (LocalizationDemo.st:323): ]
+        // ST (LocalizationDemo.st:324): ifFalse: [ model ]
+        // ST (LocalizationDemo.st:325): ]
+        // ST (LocalizationDemo.st:326): ].
+        // ST (LocalizationDemo.st:327): #pop -> [
+        // ST (LocalizationDemo.st:328): (stack size > 1)
+        // ST (LocalizationDemo.st:329): ifTrue: [
+        // ST (LocalizationDemo.st:330): NavStackChrome withNav: #pop model: (model at: #stack putImmutable: (stack removeAtImmutable: (stack size)))
+        // ST (LocalizationDemo.st:331): ]
+        // ST (LocalizationDemo.st:332): ifFalse: [ model ]
+        // ST (LocalizationDemo.st:333): ].
+        // ST (LocalizationDemo.st:334): #pushPage -> [
+        // ST (LocalizationDemo.st:335): | dest next |
+        // ST (LocalizationDemo.st:336): dest := msg at: #value.
+        // ST (LocalizationDemo.st:337): next := model.
+        // ST (LocalizationDemo.st:338): next := next at: #stack putImmutable: (stack addImmutable: dest).
+        // ST (LocalizationDemo.st:339): NavStackChrome withNav: #push model: next
+        // ST (LocalizationDemo.st:340): ].
+        // ST (LocalizationDemo.st:341): #_ -> [ self forwardPage: page msg: msg model: model ]
+        // ST (LocalizationDemo.st:342): }
         // Smalltalk: update:model:
         var rawType: Any? = null
         var msgType: Any? = null
@@ -2453,24 +2493,24 @@ open class LocalizationDemoApp : TalkDSLMVUApp() {
         return ssMatch(msgType, listOf(TalkDSLSymbol("navigateButtonClicked") to { if (ssBool(ssEq(ssAsString(page), "localized"))) {;     next = model;     next = ssAtPutImmutable(next, TalkDSLSymbol("age"), "30");     next = ssAtPutImmutable(next, TalkDSLSymbol("country"), "USA");     next = ssAtPutImmutable(next, TalkDSLSymbol("initials"), "JD");     next = ssAtPutImmutable(next, TalkDSLSymbol("name"), "Jane Doe");     next = ssAtPutImmutable(next, TalkDSLSymbol("occupation"), "Developer");     NavStackChrome.withNavModel(TalkDSLSymbol("push"), ssAtPutImmutable(next, TalkDSLSymbol("stack"), ssAddImmutable(stack, TalkDSLSymbol("settings")))); } else {;     if (ssBool(ssGt(ssSize(stack), 1))) {;         NavStackChrome.withNavModel(TalkDSLSymbol("pop"), ssAtPutImmutable(model, TalkDSLSymbol("stack"), ssRemoveAtImmutable(stack, ssSize(stack))));     } else {;         model;     }; } }, TalkDSLSymbol("pop") to { if (ssBool(ssGt(ssSize(stack), 1))) {;     NavStackChrome.withNavModel(TalkDSLSymbol("pop"), ssAtPutImmutable(model, TalkDSLSymbol("stack"), ssRemoveAtImmutable(stack, ssSize(stack)))); } else {;     model; } }, TalkDSLSymbol("pushPage") to { var dest: Any? = null; var next: Any? = null; dest = ssAt(msg, TalkDSLSymbol("value")); next = model; next = ssAtPutImmutable(next, TalkDSLSymbol("stack"), ssAddImmutable(stack, dest)); NavStackChrome.withNavModel(TalkDSLSymbol("push"), next) }, TalkDSLSymbol("_") to { this.forwardPageMsgModel(page, msg, model) }))
     }
 
-    // Source: LocalizationDemo.st:310
+    // Source: LocalizationDemo.st:347
     override fun viewDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (LocalizationDemo.st:311): stack := model at: #stack.
-        // ST (LocalizationDemo.st:312): page := stack at: (stack size).
-        // ST (LocalizationDemo.st:313): body := (page asString) match: #{
-        // ST (LocalizationDemo.st:314): #localized -> [ LocalizedPageApp new view: model dispatch: dispatch ].
-        // ST (LocalizationDemo.st:315): #settings -> [ SettingsPageApp new view: model dispatch: dispatch ].
-        // ST (LocalizationDemo.st:316): #_ -> [ LocalizedPageApp new view: model dispatch: dispatch ]
-        // ST (LocalizationDemo.st:317): }.
-        // ST (LocalizationDemo.st:318): ^ DockPanel new
-        // ST (LocalizationDemo.st:319): spacing: 0;
-        // ST (LocalizationDemo.st:320): fillHeight: true;
-        // ST (LocalizationDemo.st:321): pageKey: page;
-        // ST (LocalizationDemo.st:322): backgroundColor: '#F6F5FA';
-        // ST (LocalizationDemo.st:323): userAppTheme: #light;
-        // ST (LocalizationDemo.st:324): add: ((self navBar: model dispatch: dispatch) dock: #top; yourself);
-        // ST (LocalizationDemo.st:325): add: (NavStackChrome applyToScroll: body model: model);
-        // ST (LocalizationDemo.st:326): yourself
+        // ST (LocalizationDemo.st:348): stack := model at: #stack.
+        // ST (LocalizationDemo.st:349): page := stack at: (stack size).
+        // ST (LocalizationDemo.st:350): body := (page asString) match: #{
+        // ST (LocalizationDemo.st:351): #localized -> [ LocalizedPageApp new view: model dispatch: dispatch ].
+        // ST (LocalizationDemo.st:352): #settings -> [ SettingsPageApp new view: model dispatch: dispatch ].
+        // ST (LocalizationDemo.st:353): #_ -> [ LocalizedPageApp new view: model dispatch: dispatch ]
+        // ST (LocalizationDemo.st:354): }.
+        // ST (LocalizationDemo.st:355): ^ DockPanel new
+        // ST (LocalizationDemo.st:356): spacing: 0;
+        // ST (LocalizationDemo.st:357): fillHeight: true;
+        // ST (LocalizationDemo.st:358): pageKey: page;
+        // ST (LocalizationDemo.st:359): backgroundColor: '#F6F5FA';
+        // ST (LocalizationDemo.st:360): userAppTheme: #light;
+        // ST (LocalizationDemo.st:361): add: ((self navBar: model dispatch: dispatch) dock: #top; yourself);
+        // ST (LocalizationDemo.st:362): add: (NavStackChrome applyToScroll: body model: model);
+        // ST (LocalizationDemo.st:363): yourself
         // Smalltalk: view:dispatch:
         var stack: Any? = null
         var page: Any? = null
@@ -2481,48 +2521,48 @@ open class LocalizationDemoApp : TalkDSLMVUApp() {
         return run { val _r1: Any? = TalkDSLWidget("DockPanel"); ssWidgetProp(_r1, "spacing", 0); ssWidgetProp(_r1, "fillHeight", true); ssWidgetProp(_r1, "pageKey", page); ssWidgetProp(_r1, "backgroundColor", "#F6F5FA"); ssWidgetProp(_r1, "userAppTheme", TalkDSLSymbol("light")); ssWidgetAdd(_r1, run { val _r2: Any? = this.navBarDispatch(model, dispatch); ssWidgetProp(_r2, "dock", TalkDSLSymbol("top")); _r2 }); ssWidgetAdd(_r1, NavStackChrome.applyToScrollModel(body, model)); _r1 }
     }
 
-    // Source: LocalizationDemo.st:331
+    // Source: LocalizationDemo.st:368
     open fun navBarDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (LocalizationDemo.st:332): stack := model at: #stack.
-        // ST (LocalizationDemo.st:333): page := stack at: (stack size).
-        // ST (LocalizationDemo.st:334): (self hidesNavBar: page)
-        // ST (LocalizationDemo.st:335): ifTrue: [ ^ VerticalStack new spacing: 0; yourself ].
-        // ST (LocalizationDemo.st:336): title := Label new
-        // ST (LocalizationDemo.st:337): text: (self pageTitle: page);
-        // ST (LocalizationDemo.st:338): fontSize: 17;
-        // ST (LocalizationDemo.st:339): fontFamily: 'InterSemiBold';
-        // ST (LocalizationDemo.st:340): color: '#17151F';
-        // ST (LocalizationDemo.st:341): alignment: #center;
-        // ST (LocalizationDemo.st:342): yourself.
-        // ST (LocalizationDemo.st:343): (stack size > 1)
-        // ST (LocalizationDemo.st:344): ifTrue: [
-        // ST (LocalizationDemo.st:345): ^ DockPanel new
-        // ST (LocalizationDemo.st:346): horizontalSpacing: 0;
-        // ST (LocalizationDemo.st:347): verticalSpacing: 0;
-        // ST (LocalizationDemo.st:348): backgroundColor: '#F6F5FA';
-        // ST (LocalizationDemo.st:349): add: (Label new
-        // ST (LocalizationDemo.st:350): text: '‹';
-        // ST (LocalizationDemo.st:351): fontSize: 32;
-        // ST (LocalizationDemo.st:352): color: '#17151F';
-        // ST (LocalizationDemo.st:353): width: 44;
-        // ST (LocalizationDemo.st:354): alignment: #center;
-        // ST (LocalizationDemo.st:355): dock: #left;
-        // ST (LocalizationDemo.st:356): onTap: [ dispatch value: #pop ];
-        // ST (LocalizationDemo.st:357): yourself);
-        // ST (LocalizationDemo.st:358): add: (Card new width: 44; height: 44; padding: 0; borderThickness: 0; backgroundColor: '#F6F5FA'; dock: #right; yourself);
-        // ST (LocalizationDemo.st:359): add: title;
-        // ST (LocalizationDemo.st:360): yourself
-        // ST (LocalizationDemo.st:361): ]
-        // ST (LocalizationDemo.st:362): ifFalse: [
-        // ST (LocalizationDemo.st:363): ^ DockPanel new
-        // ST (LocalizationDemo.st:364): horizontalSpacing: 0;
-        // ST (LocalizationDemo.st:365): verticalSpacing: 0;
-        // ST (LocalizationDemo.st:366): backgroundColor: '#F6F5FA';
-        // ST (LocalizationDemo.st:367): add: (Card new width: 16; height: 44; padding: 0; borderThickness: 0; backgroundColor: '#F6F5FA'; dock: #left; yourself);
-        // ST (LocalizationDemo.st:368): add: (Card new width: 16; height: 44; padding: 0; borderThickness: 0; backgroundColor: '#F6F5FA'; dock: #right; yourself);
-        // ST (LocalizationDemo.st:369): add: title;
-        // ST (LocalizationDemo.st:370): yourself
-        // ST (LocalizationDemo.st:371): ]
+        // ST (LocalizationDemo.st:369): stack := model at: #stack.
+        // ST (LocalizationDemo.st:370): page := stack at: (stack size).
+        // ST (LocalizationDemo.st:371): (self hidesNavBar: page)
+        // ST (LocalizationDemo.st:372): ifTrue: [ ^ VerticalStack new spacing: 0; yourself ].
+        // ST (LocalizationDemo.st:373): title := Label new
+        // ST (LocalizationDemo.st:374): text: (self pageTitle: page);
+        // ST (LocalizationDemo.st:375): fontSize: 17;
+        // ST (LocalizationDemo.st:376): fontFamily: 'InterSemiBold';
+        // ST (LocalizationDemo.st:377): color: '#17151F';
+        // ST (LocalizationDemo.st:378): alignment: #center;
+        // ST (LocalizationDemo.st:379): yourself.
+        // ST (LocalizationDemo.st:380): (stack size > 1)
+        // ST (LocalizationDemo.st:381): ifTrue: [
+        // ST (LocalizationDemo.st:382): ^ DockPanel new
+        // ST (LocalizationDemo.st:383): horizontalSpacing: 0;
+        // ST (LocalizationDemo.st:384): verticalSpacing: 0;
+        // ST (LocalizationDemo.st:385): backgroundColor: '#F6F5FA';
+        // ST (LocalizationDemo.st:386): add: (Label new
+        // ST (LocalizationDemo.st:387): text: '‹';
+        // ST (LocalizationDemo.st:388): fontSize: 32;
+        // ST (LocalizationDemo.st:389): color: '#17151F';
+        // ST (LocalizationDemo.st:390): width: 44;
+        // ST (LocalizationDemo.st:391): alignment: #center;
+        // ST (LocalizationDemo.st:392): dock: #left;
+        // ST (LocalizationDemo.st:393): onTap: [ dispatch value: #pop ];
+        // ST (LocalizationDemo.st:394): yourself);
+        // ST (LocalizationDemo.st:395): add: (Card new width: 44; height: 44; padding: 0; borderThickness: 0; backgroundColor: '#F6F5FA'; dock: #right; yourself);
+        // ST (LocalizationDemo.st:396): add: title;
+        // ST (LocalizationDemo.st:397): yourself
+        // ST (LocalizationDemo.st:398): ]
+        // ST (LocalizationDemo.st:399): ifFalse: [
+        // ST (LocalizationDemo.st:400): ^ DockPanel new
+        // ST (LocalizationDemo.st:401): horizontalSpacing: 0;
+        // ST (LocalizationDemo.st:402): verticalSpacing: 0;
+        // ST (LocalizationDemo.st:403): backgroundColor: '#F6F5FA';
+        // ST (LocalizationDemo.st:404): add: (Card new width: 16; height: 44; padding: 0; borderThickness: 0; backgroundColor: '#F6F5FA'; dock: #left; yourself);
+        // ST (LocalizationDemo.st:405): add: (Card new width: 16; height: 44; padding: 0; borderThickness: 0; backgroundColor: '#F6F5FA'; dock: #right; yourself);
+        // ST (LocalizationDemo.st:406): add: title;
+        // ST (LocalizationDemo.st:407): yourself
+        // ST (LocalizationDemo.st:408): ]
         // Smalltalk: navBar:dispatch:
         var stack: Any? = null
         var page: Any? = null
@@ -2540,11 +2580,11 @@ open class LocalizationDemoApp : TalkDSLMVUApp() {
         }
     }
 
-    // Source: LocalizationDemo.st:376
+    // Source: LocalizationDemo.st:413
     open fun hidesNavBar(page: Any?): Any? {
-        // ST (LocalizationDemo.st:377): name := page asString.
-        // ST (LocalizationDemo.st:378): (name = 'localized') ifTrue: [ ^ true ].
-        // ST (LocalizationDemo.st:379): ^ false
+        // ST (LocalizationDemo.st:414): name := page asString.
+        // ST (LocalizationDemo.st:415): (name = 'localized') ifTrue: [ ^ true ].
+        // ST (LocalizationDemo.st:416): ^ false
         // Smalltalk: hidesNavBar:
         var name: Any? = null
         name = ssAsString(page)
@@ -2554,31 +2594,31 @@ open class LocalizationDemoApp : TalkDSLMVUApp() {
         return false
     }
 
-    // Source: LocalizationDemo.st:384
+    // Source: LocalizationDemo.st:421
     open fun pageTitle(page: Any?): Any? {
-        // ST (LocalizationDemo.st:385): name := page asString.
-        // ST (LocalizationDemo.st:386): (name = 'localized') ifTrue: [ ^ '{x:Static strings:AppResources.NotesTitle}' ].
-        // ST (LocalizationDemo.st:387): (name = 'settings') ifTrue: [ ^ '{x:Static strings:AppResources.SettingsTitle}' ].
-        // ST (LocalizationDemo.st:388): ^ name
+        // ST (LocalizationDemo.st:422): name := page asString.
+        // ST (LocalizationDemo.st:423): (name = 'localized') ifTrue: [ ^ 'Notes' ].
+        // ST (LocalizationDemo.st:424): (name = 'settings') ifTrue: [ ^ 'Settings' ].
+        // ST (LocalizationDemo.st:425): ^ name
         // Smalltalk: pageTitle:
         var name: Any? = null
         name = ssAsString(page)
         if (ssBool(ssEq(name, "localized"))) {
-            return "{x:Static strings:AppResources.NotesTitle}"
+            return "Notes"
         }
         if (ssBool(ssEq(name, "settings"))) {
-            return "{x:Static strings:AppResources.SettingsTitle}"
+            return "Settings"
         }
         return name
     }
 
-    // Source: LocalizationDemo.st:392
+    // Source: LocalizationDemo.st:429
     open fun forwardPageMsgModel(page: Any?, msg: Any?, model: Any?): Any? {
-        // ST (LocalizationDemo.st:393): ^ (page asString) match: #{
-        // ST (LocalizationDemo.st:394): #localized -> [ LocalizedPageApp new update: msg model: model ].
-        // ST (LocalizationDemo.st:395): #settings -> [ SettingsPageApp new update: msg model: model ].
-        // ST (LocalizationDemo.st:396): #_ -> [ model ]
-        // ST (LocalizationDemo.st:397): }
+        // ST (LocalizationDemo.st:430): ^ (page asString) match: #{
+        // ST (LocalizationDemo.st:431): #localized -> [ LocalizedPageApp new update: msg model: model ].
+        // ST (LocalizationDemo.st:432): #settings -> [ SettingsPageApp new update: msg model: model ].
+        // ST (LocalizationDemo.st:433): #_ -> [ model ]
+        // ST (LocalizationDemo.st:434): }
         // Smalltalk: forwardPage:msg:model:
         return ssMatch(ssAsString(page), listOf(TalkDSLSymbol("localized") to { (LocalizedPageApp() as TalkDSLMVUApp).updateModel(msg, model) }, TalkDSLSymbol("settings") to { (SettingsPageApp() as TalkDSLMVUApp).updateModel(msg, model) }, TalkDSLSymbol("_") to { model }))
     }

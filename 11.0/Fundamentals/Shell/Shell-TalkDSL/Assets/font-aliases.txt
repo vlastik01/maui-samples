@@ -1,0 +1,3 @@
+NunitoRegular=Nunito-Regular
+NunitoSemiBold=Nunito-SemiBold
+NunitoExtraBold=Nunito-ExtraBold
