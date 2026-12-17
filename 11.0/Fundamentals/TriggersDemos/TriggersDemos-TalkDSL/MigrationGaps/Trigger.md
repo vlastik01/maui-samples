@@ -1,17 +1,17 @@
 # Migration gap — Trigger
 
 - **Category:** `Behavior`
-- **Source:** `WorkingWithTriggers/Views/EnterExitActionXaml.xaml:62`
-- **Message:** Trigger on `<Entry>` — fade enter/exit.
-- **Summary:** FadeTriggerAction plays on focus enter and exit.
-- **Status:** Resolved in Shared/WorkingWithTriggers.st
+- **Source:** `WorkingWithTriggers/Views/PropertyTriggerXaml.xaml` (+ EnterExit fade sibling)
+- **Message:** Trigger on Entry.IsFocused.
+- **Status:** Resolved — host `focusBackgroundColor:` (Property); fade uses `animateOnFocus:` / `animateOnBlur:`.
 
 ## Implemented Smalltalk
 
 ```smalltalk
-#setJobTitle -> [
-    model at: #jobTitle putImmutable: (msg at: #value)
-].
+TextField new
+    backgroundColor: '{AppThemeBinding Light=#EAE7F3, Dark=#2A2737}';
+    focusBackgroundColor: '#F59E0B';
+    focusForegroundColor: '#17151F';
+    focusPlaceholderColor: '#3F3B4D';
+    yourself
 ```
-
-Fields use `animateOnFocus:` / `animateOnBlur:` colorTo pink `#FF00FF` and white over 1000ms Linear.

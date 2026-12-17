@@ -26,6 +26,7 @@ using Avalonia.Styling;
 using Avalonia.Themes.Fluent;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Avalonia.Platform;
 using System.IO;
 
 namespace TalkDSL.Desktop;
@@ -619,6 +620,30 @@ public static class TalkDSLRuntime
             : OperatingSystem.IsMacOS() ? "MacCatalyst"
             : OperatingSystem.IsIOS() ? "iOS"
             : "Android";
+
+    public static int ScreenMetricWidth = 1024;
+    public static int ScreenMetricHeight = 768;
+    public static string ScreenMetricOrientation = "landscape";
+    public static string ScreenMetricSizeClass = "expanded";
+    public static string ScreenMetricPlatform = MauiDefaultDevicePlatform();
+
+    public static void SetScreenMetrics(int width, int height, string? orientation, string? platform)
+    {
+        ScreenMetricWidth = Math.Max(1, width);
+        ScreenMetricHeight = Math.Max(1, height);
+        var raw = (orientation ?? "").Trim();
+        ScreenMetricOrientation = raw.Contains("portrait", StringComparison.OrdinalIgnoreCase)
+            ? "portrait"
+            : (raw.Length == 0 ? (ScreenMetricWidth >= ScreenMetricHeight ? "landscape" : "portrait") : "landscape");
+        ScreenMetricPlatform = string.IsNullOrWhiteSpace(platform) ? MauiDefaultDevicePlatform() : platform.Trim();
+        ScreenMetricSizeClass = ScreenMetricWidth < 600 ? "compact" : ScreenMetricWidth < 840 ? "medium" : "expanded";
+    }
+
+    public static long ScreenWidth() => ScreenMetricWidth;
+    public static long ScreenHeight() => ScreenMetricHeight;
+    public static TalkDSLSymbol ScreenOrientation() => new(ScreenMetricOrientation);
+    public static TalkDSLSymbol ScreenSizeClass() => new(ScreenMetricSizeClass);
+    public static string ScreenPlatform() => ScreenMetricPlatform;
 
     public static int DoubleToIntRatio(object? value, object? ratio)
         => (int)Math.Round(Double(value) * Double(ratio));
@@ -2146,6 +2171,20 @@ public sealed class TalkDSLMvuWindow : Window, IDisposable
         Width = 860;
         Height = 620;
         Background = new SolidColorBrush(Color.Parse("#FFFFFF"));
+        Opened += (_, _) =>
+        {
+            SyncScreenMetrics();
+            RenderCurrentModel();
+        };
+        SizeChanged += (_, _) =>
+        {
+            var prevW = TalkDSLRuntime.ScreenMetricWidth;
+            var prevO = TalkDSLRuntime.ScreenMetricOrientation;
+            SyncScreenMetrics();
+            var crossed = (prevW >= 800) != (TalkDSLRuntime.ScreenMetricWidth >= 800)
+                          || !string.Equals(prevO, TalkDSLRuntime.ScreenMetricOrientation, StringComparison.OrdinalIgnoreCase);
+            if (crossed) RenderCurrentModel();
+        };
 
         Closed += (_, _) => Dispose();
 
@@ -2278,9 +2317,30 @@ public sealed class TalkDSLMvuWindow : Window, IDisposable
         });
     }
 
+    private void SyncScreenMetrics()
+    {
+        // HOST_PARITY: ScreenMetrics
+        var w = (int)Math.Max(1, Bounds.Width > 1 ? Bounds.Width : Width);
+        var h = (int)Math.Max(1, Bounds.Height > 1 ? Bounds.Height : Height);
+        var orient = w >= h ? "landscape" : "portrait";
+        try
+        {
+            var screen = Screens.ScreenFromVisual(this) ?? Screens.Primary;
+            if (screen is not null)
+            {
+                var o = screen.CurrentOrientation;
+                orient = o is ScreenOrientation.Landscape or ScreenOrientation.LandscapeFlipped
+                    ? "landscape" : "portrait";
+            }
+        }
+        catch { }
+        TalkDSLRuntime.SetScreenMetrics(w, h, orient, TalkDSLRuntime.MauiDefaultDevicePlatform());
+    }
+
     private void RenderCurrentModel()
     {
         if (_isClosed || _app is null) return;
+        SyncScreenMetrics();
         Func<object?, object?> dispatch = msg =>
         {
             DispatchMessage(msg);
@@ -2768,9 +2828,12 @@ public sealed class TalkDSLMvuWindow : Window, IDisposable
             case "HorizontalStack":
             case "ResponsiveStack":
             {
+                // HOST_PARITY: ResponsiveStackOrientation
+                var bp = node.Kind == "ResponsiveStack" ? node.DoubleProp("breakpoint", 800) : 0;
+                var wide = node.Kind != "ResponsiveStack" || TalkDSLRuntime.ScreenMetricWidth >= bp;
                 var sp = new StackPanel
                 {
-                    Orientation = Orientation.Horizontal,
+                    Orientation = wide ? Orientation.Horizontal : Orientation.Vertical,
                     Spacing = node.DoubleProp("spacing", 8)
                 };
                 ApplyStackAlignment(sp, node, isVertical: false);
@@ -3212,6 +3275,9 @@ public sealed class TalkDSLMvuWindow : Window, IDisposable
                     tb.LetterSpacing = tb.FontSize * labelTracking / 100.0;
                 if (node.BoolProp("underline"))
                     tb.TextDecorations = TextDecorations.Underline;
+                // HOST_PARITY: LabelMaxWidth
+                if (node.TryGetDoubleProp("maxWidth", out var labelMaxW) && labelMaxW > 0)
+                    tb.MaxWidth = labelMaxW;
                 var deskLabelFont = node.StringProp("fontFamily", "");
                 if (string.IsNullOrWhiteSpace(deskLabelFont))
                     deskLabelFont = node.StringProp("font", "");
@@ -4034,14 +4100,18 @@ public sealed class TalkDSLMvuWindow : Window, IDisposable
                     HorizontalAlignment = HorizontalAlignment.Stretch
                 };
                 var bg = ParseBrush(node.GetProp("backgroundColor"));
-                IBrush surface = bg is null || IsTransparentBrush(bg)
+                IBrush idleSurface = bg is null || IsTransparentBrush(bg)
                     ? new SolidColorBrush(Color.Parse("#FFFFFF"))
                     : bg;
-                // Keep declared fill on hover/focus — do not invent shade colors.
-                PinTextFieldSurface(tb, surface);
-                var fg = ParseBrush(node.GetProp("foregroundColor") ?? node.GetProp("color"));
-                if (fg is not null) tb.Foreground = fg;
-                else tb.Foreground = new SolidColorBrush(Color.Parse("#1C1C1E"));
+                // HOST_PARITY: TextFieldPropertyTrigger — IsFocused setters without MVU.
+                var focusSurface = ParseBrush(node.GetProp("focusBackgroundColor"));
+                var idleFg = ParseBrush(node.GetProp("foregroundColor") ?? node.GetProp("color"))
+                             ?? new SolidColorBrush(Color.Parse("#1C1C1E"));
+                var focusFg = ParseBrush(node.GetProp("focusForegroundColor"));
+                var idlePh = ParseBrush(node.GetProp("placeholderColor"));
+                var focusPh = ParseBrush(node.GetProp("focusPlaceholderColor"));
+                PinTextFieldSurface(tb, idleSurface);
+                tb.Foreground = idleFg;
                 if (node.TryGetDoubleProp("fontSize", out var fieldFs))
                     tb.FontSize = fieldFs;
                 if (node.TryGetDoubleProp("characterSpacing", out var fieldTracking))
@@ -4051,14 +4121,15 @@ public sealed class TalkDSLMvuWindow : Window, IDisposable
                     deskFieldFont = node.StringProp("font", "");
                 if (!string.IsNullOrWhiteSpace(deskFieldFont))
                     tb.FontFamily = new FontFamily(deskFieldFont.Trim().TrimStart('#'));
-                var placeholderBrush = ParseBrush(node.GetProp("placeholderColor"));
-                if (placeholderBrush is not null)
+                void ApplyPlaceholder(IBrush? brush)
                 {
+                    if (brush is null) return;
                     tb.Styles.Add(new Style(x => x.OfType<TextBlock>().Name("PART_Watermark"))
                     {
-                        Setters = { new Setter(TextBlock.ForegroundProperty, placeholderBrush) }
+                        Setters = { new Setter(TextBlock.ForegroundProperty, brush) }
                     });
                 }
+                ApplyPlaceholder(idlePh);
                 // borderColor: = idle; focusBorderColor: = focused (FocusBorderEffect).
                 // Undeclared / transparent idle → MAUI Entry BorderStyle.None: no ring until focus.
                 var idleBorder = ParseBrush(node.GetProp("borderColor") ?? node.GetProp("stroke"));
@@ -4072,14 +4143,28 @@ public sealed class TalkDSLMvuWindow : Window, IDisposable
                     ? fieldBt
                     : (idleBorderless ? 0 : 1);
                 var focusThickness = idleBorderless ? Math.Max(1, idleThickness) : Math.Max(2, idleThickness);
-                void ApplyTextFieldBorder(bool focused)
+                void ApplyTextFieldFocusChrome(bool focused)
                 {
+                    var fill = focused && focusSurface is not null ? focusSurface : idleSurface;
+                    PinTextFieldSurface(tb, fill);
+                    tb.Foreground = focused && focusFg is not null ? focusFg : idleFg;
+                    ApplyPlaceholder(focused && focusPh is not null ? focusPh : idlePh);
                     tb.BorderBrush = focused ? focusBorder : idleBorder;
                     tb.BorderThickness = new Avalonia.Thickness(focused ? focusThickness : idleThickness);
                 }
-                ApplyTextFieldBorder(false);
-                tb.GotFocus += (_, _) => ApplyTextFieldBorder(true);
-                tb.LostFocus += (_, _) => ApplyTextFieldBorder(false);
+                ApplyTextFieldFocusChrome(false);
+                tb.GotFocus += (_, _) =>
+                {
+                    ApplyTextFieldFocusChrome(true);
+                    if (node.GetProp("onFocus") is not null)
+                        TalkDSLRuntime.CallBlock(node.GetProp("onFocus"));
+                };
+                tb.LostFocus += (_, _) =>
+                {
+                    ApplyTextFieldFocusChrome(false);
+                    if (node.GetProp("onBlur") is not null)
+                        TalkDSLRuntime.CallBlock(node.GetProp("onBlur"));
+                };
                 var onChange = node.GetProp("onChange");
                 if (onChange is not null)
                 {
@@ -6519,18 +6604,42 @@ public sealed class TalkDSLMvuWindow : Window, IDisposable
     private static bool IsTransparentBrush(IBrush brush)
         => brush is SolidColorBrush scb && scb.Color.A < 8;
 
+    private sealed class DesktopTextFieldSurfaceHolder
+    {
+        public IBrush Surface;
+        public DesktopTextFieldSurfaceHolder(IBrush surface) => Surface = surface;
+    }
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<TextBox, DesktopTextFieldSurfaceHolder>
+        DesktopTextFieldSurfaces = new();
+
     /// <summary>
     /// Fluent TextBox swaps Background on :pointerover/:focus. Keep the TalkDSL surface only.
     /// Do not use Nesting() styles here — they throw without a parent selector and break MVU.
+    /// Mutable pin so Property trigger focusBackgroundColor: can update without stacking handlers.
     /// </summary>
     private static void PinTextFieldSurface(TextBox tb, IBrush surface)
     {
+        if (!DesktopTextFieldSurfaces.TryGetValue(tb, out var holder))
+        {
+            holder = new DesktopTextFieldSurfaceHolder(surface);
+            DesktopTextFieldSurfaces.Add(tb, holder);
+            void Reassert(object? _, EventArgs __)
+            {
+                if (DesktopTextFieldSurfaces.TryGetValue(tb, out var pinned))
+                    tb.Background = pinned.Surface;
+            }
+            tb.PointerEntered += Reassert;
+            tb.PointerExited += Reassert;
+            tb.GotFocus += Reassert;
+            tb.LostFocus += Reassert;
+        }
+        else
+        {
+            holder.Surface = surface;
+        }
+
         tb.Background = surface;
-        void Reassert(object? _, EventArgs __) => tb.Background = surface;
-        tb.PointerEntered += Reassert;
-        tb.PointerExited += Reassert;
-        tb.GotFocus += Reassert;
-        tb.LostFocus += Reassert;
     }
 
     private void AbsorbDesktopTextFields()

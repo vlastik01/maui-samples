@@ -1525,7 +1525,6 @@ PropertyTriggerXamlApp >> init [
     ^ #{
         #status -> 'Light theme'.
         #isDarkTheme -> false.
-        #focusedKey -> ''.
         #enterName -> ''.
         #enterAddress -> ''.
         #enterCity -> ''
@@ -1538,10 +1537,6 @@ PropertyTriggerXamlApp >> update: msg model: model [
     rawType := msg at: #type.
     msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
     ^ msgType match: #{
-        #focusName -> [ model at: #focusedKey putImmutable: 'name' ].
-        #focusAddress -> [ model at: #focusedKey putImmutable: 'address' ].
-        #focusCity -> [ model at: #focusedKey putImmutable: 'city' ].
-        #blurFocus -> [ model at: #focusedKey putImmutable: '' ].
         #setEnterName -> [ model at: #enterName putImmutable: (msg at: #value) ].
         #setEnterAddress -> [ model at: #enterAddress putImmutable: (msg at: #value) ].
         #setEnterCity -> [ model at: #enterCity putImmutable: (msg at: #value) ].
@@ -1588,43 +1583,46 @@ PropertyTriggerXamlApp >> view: model dispatch: dispatch [
                     add: (TextField new
                         text: (model at: #enterName) asString;
                         minHeight: 44;
-                        backgroundColor: ((((model at: #focusedKey) asString) = 'name') ifTrue: [ '#F59E0B' ] ifFalse: [ '{AppThemeBinding Light=#EAE7F3, Dark=#2A2737}' ]);
+                        backgroundColor: '{AppThemeBinding Light=#EAE7F3, Dark=#2A2737}';
+                        focusBackgroundColor: '#F59E0B';
+                        focusForegroundColor: '#17151F';
+                        focusPlaceholderColor: '#3F3B4D';
                         placeholder: 'Enter name';
                         fontSize: 16;
                         fontFamily: 'InterRegular';
-                        foregroundColor: ((((model at: #focusedKey) asString) = 'name') ifTrue: [ '#17151F' ] ifFalse: [ '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}' ]);
-                        placeholderColor: ((((model at: #focusedKey) asString) = 'name') ifTrue: [ '#3F3B4D' ] ifFalse: [ '{AppThemeBinding Light=#6B6682, Dark=#8C879F}' ]);
-                        focusKey: #name;
-                        onFocus: [ dispatch value: #focusName ];
-                        onBlur: [ dispatch value: #blurFocus ];
+                        foregroundColor: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
+                        placeholderColor: '{AppThemeBinding Light=#6B6682, Dark=#8C879F}';
+                        focusKey: #enterName;
                         onChange: [ :val | dispatch value: #{ #type -> #setEnterName. #value -> val } ];
                         yourself);
                     add: (TextField new
                         text: (model at: #enterAddress) asString;
                         minHeight: 44;
-                        backgroundColor: ((((model at: #focusedKey) asString) = 'address') ifTrue: [ '#F59E0B' ] ifFalse: [ '{AppThemeBinding Light=#EAE7F3, Dark=#2A2737}' ]);
+                        backgroundColor: '{AppThemeBinding Light=#EAE7F3, Dark=#2A2737}';
+                        focusBackgroundColor: '#F59E0B';
+                        focusForegroundColor: '#17151F';
+                        focusPlaceholderColor: '#3F3B4D';
                         placeholder: 'Enter address';
                         fontSize: 16;
                         fontFamily: 'InterRegular';
-                        foregroundColor: ((((model at: #focusedKey) asString) = 'address') ifTrue: [ '#17151F' ] ifFalse: [ '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}' ]);
-                        placeholderColor: ((((model at: #focusedKey) asString) = 'address') ifTrue: [ '#3F3B4D' ] ifFalse: [ '{AppThemeBinding Light=#6B6682, Dark=#8C879F}' ]);
-                        focusKey: #address;
-                        onFocus: [ dispatch value: #focusAddress ];
-                        onBlur: [ dispatch value: #blurFocus ];
+                        foregroundColor: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
+                        placeholderColor: '{AppThemeBinding Light=#6B6682, Dark=#8C879F}';
+                        focusKey: #enterAddress;
                         onChange: [ :val | dispatch value: #{ #type -> #setEnterAddress. #value -> val } ];
                         yourself);
                     add: (TextField new
                         text: (model at: #enterCity) asString;
                         minHeight: 44;
-                        backgroundColor: ((((model at: #focusedKey) asString) = 'city') ifTrue: [ '#F59E0B' ] ifFalse: [ '{AppThemeBinding Light=#EAE7F3, Dark=#2A2737}' ]);
+                        backgroundColor: '{AppThemeBinding Light=#EAE7F3, Dark=#2A2737}';
+                        focusBackgroundColor: '#F59E0B';
+                        focusForegroundColor: '#17151F';
+                        focusPlaceholderColor: '#3F3B4D';
                         placeholder: 'Enter city and state';
                         fontSize: 16;
                         fontFamily: 'InterRegular';
-                        foregroundColor: ((((model at: #focusedKey) asString) = 'city') ifTrue: [ '#17151F' ] ifFalse: [ '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}' ]);
-                        placeholderColor: ((((model at: #focusedKey) asString) = 'city') ifTrue: [ '#3F3B4D' ] ifFalse: [ '{AppThemeBinding Light=#6B6682, Dark=#8C879F}' ]);
-                        focusKey: #city;
-                        onFocus: [ dispatch value: #focusCity ];
-                        onBlur: [ dispatch value: #blurFocus ];
+                        foregroundColor: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
+                        placeholderColor: '{AppThemeBinding Light=#6B6682, Dark=#8C879F}';
+                        focusKey: #enterCity;
                         onChange: [ :val | dispatch value: #{ #type -> #setEnterCity. #value -> val } ];
                         yourself);
                     yourself);
@@ -1875,7 +1873,7 @@ WorkingWithTriggersApp >> view: model dispatch: dispatch [
                 (((page asString) = 'orientationStateTriggerDemo') ifTrue: [
                     (((Screen orientation asString) = 'landscape') ifTrue: [ '{AppThemeBinding Light=#D6ECF8, Dark=#123B52}' ] ifFalse: [ '{AppThemeBinding Light=#D5D1E0, Dark=#3A3649}' ])
                 ] ifFalse: [ '#F6F5FA' ])
-            ]);
+            ]));
         userAppTheme: #light;
         add: ((self navBar: model dispatch: dispatch) dock: #top; yourself);
         add: (NavStackChrome applyToScroll: body model: model);

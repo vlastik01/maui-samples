@@ -22,14 +22,18 @@ public class TriggersDemosLogicTests
     }
 
     [OptionalSiblingAppFact("TriggersDemos")]
-    public void Property_trigger_turns_the_focused_entry_amber()
+    public void Property_trigger_declares_focusBackgroundColor_amber_on_entries()
     {
+        // MAUI Trigger Property=IsFocused → host focusBackgroundColor: (no focusedKey MVU).
         var (interp, app, model) = Boot();
         model = Send(interp, app, model, DictMsg("pushPage", new StSymbol("propertyTriggerXaml")));
-        model = Send(interp, app, model, new StSymbol("focusName"));
         var dump = Dump(View(interp, app, model));
-        Assert.Contains("#F59E0B", dump, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("focusBackgroundColor=#F59E0B", dump, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("focusForegroundColor=#17151F", dump, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("focusPlaceholderColor=#3F3B4D", dump, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("Enter name", dump, StringComparison.Ordinal);
+        Assert.Contains("Enter address", dump, StringComparison.Ordinal);
+        Assert.Contains("Enter city and state", dump, StringComparison.Ordinal);
     }
 
     [OptionalSiblingAppFact("TriggersDemos")]

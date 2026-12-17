@@ -69,6 +69,13 @@ class MainActivity : ComponentActivity() {
 fun TalkDSLRoot(entryApp: String) {
     val idiomPhone = LocalConfiguration.current.smallestScreenWidthDp < 600
     TalkDSLIdiom.isPhone = idiomPhone
+    val cfg = LocalConfiguration.current
+    // HOST_PARITY: ScreenMetrics
+    TalkDSLScreen.width = cfg.screenWidthDp
+    TalkDSLScreen.height = cfg.screenHeightDp
+    TalkDSLScreen.orientation = if (cfg.screenWidthDp >= cfg.screenHeightDp) "landscape" else "portrait"
+    TalkDSLScreen.sizeClass = if (cfg.screenWidthDp < 600) "compact" else if (cfg.screenWidthDp < 840) "medium" else "expanded"
+    TalkDSLScreen.platform = "Android"
     val app = remember(idiomPhone) { ssCreateMvuApp(entryApp) }
     if (app == null) {
         Text("No MVU app named '$entryApp'")
