@@ -1,0 +1,5 @@
+InterRegular=Inter-Regular
+InterMedium=Inter-Medium
+InterSemiBold=Inter-SemiBold
+InterBold=Inter-Bold
+MaterialIcons=MaterialIconsRound-Regular
