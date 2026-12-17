@@ -1,4 +1,3 @@
-// Auto-generated TalkDSL Desktop Avalonia + CLR Runtime Host
 #nullable enable
 using System;
 using System.Collections.Concurrent;

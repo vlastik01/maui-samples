@@ -1,5 +1,4 @@
-// Auto-generated TalkDSL Kotlin Runnable Entry Point
-package com.talkdsl.generated
+package com.classhierarchy.app
 
 import java.awt.BorderLayout
 import java.awt.Color
@@ -30,14 +29,14 @@ import javax.swing.event.DocumentListener
 
 private val ssAvailableApps = listOf("ClassHierarchyApp")
 
-private fun ssCreateMvuApp(name: String): TalkDSLMVUApp? = when (name) {
+private fun ssCreateMvuApp(name: String): MvuApp? = when (name) {
     "ClassHierarchyApp" -> ClassHierarchyApp()
     else -> null
 }
 
-private fun ssFindLastButton(node: TalkDSLWidget?): TalkDSLWidget? {
+private fun ssFindLastButton(node: Widget?): Widget? {
     if (node == null) return null
-    var found: TalkDSLWidget? = if (node.kind == "Button") node else null
+    var found: Widget? = if (node.kind == "Button") node else null
     for (child in node.children) {
         ssFindLastButton(child)?.let { found = it }
     }
@@ -46,7 +45,7 @@ private fun ssFindLastButton(node: TalkDSLWidget?): TalkDSLWidget? {
 
 private fun ssRunSmokeTest(appName: String) {
     ssCreateMvuApp(appName)?.let { app ->
-        val store = TalkDSLMVUStore(app)
+        val store = MvuStore(app)
         try {
             val tree = store.render()
             println("[Kotlin:$appName] init=${store.model} root=$tree")
@@ -60,7 +59,7 @@ private fun ssRunSmokeTest(appName: String) {
     }
 }
 
-private fun toAwtColor(color: TalkDSLColor?): Color? {
+private fun toAwtColor(color: ArgbColor?): Color? {
     if (color == null) return null
     val a = ((color.argb ushr 24) and 0xFF).toInt()
     val r = ((color.argb ushr 16) and 0xFF).toInt()
@@ -69,7 +68,7 @@ private fun toAwtColor(color: TalkDSLColor?): Color? {
     return Color(r, g, b, a)
 }
 
-private fun buildSwingWidget(node: TalkDSLWidget): JComponent {
+private fun buildSwingWidget(node: Widget): JComponent {
     val comp: JComponent = when (node.kind) {
         "VerticalStack", "Card" -> JPanel().apply {
             layout = BoxLayout(this, BoxLayout.Y_AXIS)
@@ -226,10 +225,10 @@ private fun buildSwingWidget(node: TalkDSLWidget): JComponent {
     return comp
 }
 
-private fun ssFlyoutChild(node: TalkDSLWidget, index: Int): TalkDSLWidget? =
+private fun ssFlyoutChild(node: Widget, index: Int): Widget? =
     node.children.getOrNull(index)?.takeIf { it.kind.isNotEmpty() }
 
-private fun ssBuildFlyout(node: TalkDSLWidget): JComponent {
+private fun ssBuildFlyout(node: Widget): JComponent {
     val isOpen = node.boolProp("isOpen")
     val paneWidth = node.doubleProp("paneWidth", 250.0).toInt().coerceAtLeast(0)
     val pane = ssFlyoutChild(node, 0)
@@ -283,11 +282,11 @@ private fun ssBuildFlyout(node: TalkDSLWidget): JComponent {
  * paneWidth sizes ModalDrawerSheet. Dismissing the drawer runs onDismiss.
  */
 @Suppress("unused")
-private const val TalkDSLFlyoutCompose = """
+private const val FlyoutCompose = """
 @Composable
-fun TalkDSLFlyout(
-    node: TalkDSLWidget,
-    renderChild: @Composable (TalkDSLWidget) -> Unit
+fun FlyoutHost(
+    node: Widget,
+    renderChild: @Composable (Widget) -> Unit
 ) {
     val isOpen = node.boolProp("isOpen")
     val paneWidth = node.doubleProp("paneWidth", 250.0).dp
@@ -329,7 +328,7 @@ fun main(args: Array<String>) {
     val inspectorHost = args.firstOrNull { it.startsWith("--inspector-host=") }?.substringAfter("=")
     if (!smokeTest) {
         // Emulator loopback to host is 10.0.2.2; override with --inspector-host= for device/LAN.
-        TalkDSLDevInspector.connect(hostIp = inspectorHost ?: "10.0.2.2")
+        DevInspector.connect(hostIp = inspectorHost ?: "10.0.2.2")
     }
     if (smokeTest || GraphicsEnvironment.isHeadless() || ssCreateMvuApp(selectedApp) == null) {
         ssRunSmokeTest(selectedApp)
@@ -351,14 +350,14 @@ fun main(args: Array<String>) {
             border = BorderFactory.createEmptyBorder(8, 14, 8, 14)
         }
 
-        var currentStore: TalkDSLMVUStore? = null
+        var currentStore: MvuStore? = null
         fun mount(appName: String) {
             currentStore?.dispose()
             val app = ssCreateMvuApp(appName) ?: return
-            val store = TalkDSLMVUStore(app)
+            val store = MvuStore(app)
             currentStore = store
             frame.title = "ClassHierarchy — Native Kotlin ($appName)"
-            fun repaintTree(model: Any?, tree: TalkDSLWidget?) {
+            fun repaintTree(model: Any?, tree: Widget?) {
                 host.removeAll()
                 if (tree != null) host.add(buildSwingWidget(tree), BorderLayout.NORTH)
                 stateBar.text = "State: $model"

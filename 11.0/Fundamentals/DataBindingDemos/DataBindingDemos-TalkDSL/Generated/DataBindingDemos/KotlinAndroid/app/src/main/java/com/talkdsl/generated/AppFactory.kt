@@ -1,0 +1,37 @@
+package com.talkdsl.generated
+
+val ssAndroidAvailableApps: List<String> = listOf("AlternativeCodeBindingPageApp", "AlternativeXamlBindingPageApp", "BasicCodeBindingPageApp", "BasicXamlBindingPageApp", "BetterColorSelectorPageApp", "BindingContextInheritancePageApp", "CompiledColorListPageApp", "CompiledColorSelectorPageApp", "DecimalKeypadPageApp", "EnableButtonsPageApp", "MainPageApp", "MixedBindingsPageApp", "MonkeyDetailsPageApp", "MonkeysPageApp", "MultiBindingConverterPageApp", "MultiBindingFallbackValuePageApp", "MultiBindingStringFormatPageApp", "NestedMultiBindingPageApp", "PathVariationsPageApp", "PersonEntryPageApp", "RelativeSourceFindAncestorPageApp", "RelativeSourceMultiBindingPageApp", "RelativeSourceSelfPageApp", "RelativeSourceTemplatedParentPageApp", "ReverseBindingPageApp", "RgbColorSelectorPageApp", "SimpleColorSelectorPageApp", "StringFormattingPageApp", "SwitchIndicatorsPageApp", "DataBindingDemosApp")
+
+fun ssCreateMvuApp(name: String): TalkDSLMVUApp? = when (name) {
+    "AlternativeCodeBindingPageApp" -> AlternativeCodeBindingPageApp()
+    "AlternativeXamlBindingPageApp" -> AlternativeXamlBindingPageApp()
+    "BasicCodeBindingPageApp" -> BasicCodeBindingPageApp()
+    "BasicXamlBindingPageApp" -> BasicXamlBindingPageApp()
+    "BetterColorSelectorPageApp" -> BetterColorSelectorPageApp()
+    "BindingContextInheritancePageApp" -> BindingContextInheritancePageApp()
+    "CompiledColorListPageApp" -> CompiledColorListPageApp()
+    "CompiledColorSelectorPageApp" -> CompiledColorSelectorPageApp()
+    "DecimalKeypadPageApp" -> DecimalKeypadPageApp()
+    "EnableButtonsPageApp" -> EnableButtonsPageApp()
+    "MainPageApp" -> MainPageApp()
+    "MixedBindingsPageApp" -> MixedBindingsPageApp()
+    "MonkeyDetailsPageApp" -> MonkeyDetailsPageApp()
+    "MonkeysPageApp" -> MonkeysPageApp()
+    "MultiBindingConverterPageApp" -> MultiBindingConverterPageApp()
+    "MultiBindingFallbackValuePageApp" -> MultiBindingFallbackValuePageApp()
+    "MultiBindingStringFormatPageApp" -> MultiBindingStringFormatPageApp()
+    "NestedMultiBindingPageApp" -> NestedMultiBindingPageApp()
+    "PathVariationsPageApp" -> PathVariationsPageApp()
+    "PersonEntryPageApp" -> PersonEntryPageApp()
+    "RelativeSourceFindAncestorPageApp" -> RelativeSourceFindAncestorPageApp()
+    "RelativeSourceMultiBindingPageApp" -> RelativeSourceMultiBindingPageApp()
+    "RelativeSourceSelfPageApp" -> RelativeSourceSelfPageApp()
+    "RelativeSourceTemplatedParentPageApp" -> RelativeSourceTemplatedParentPageApp()
+    "ReverseBindingPageApp" -> ReverseBindingPageApp()
+    "RgbColorSelectorPageApp" -> RgbColorSelectorPageApp()
+    "SimpleColorSelectorPageApp" -> SimpleColorSelectorPageApp()
+    "StringFormattingPageApp" -> StringFormattingPageApp()
+    "SwitchIndicatorsPageApp" -> SwitchIndicatorsPageApp()
+    "DataBindingDemosApp" -> DataBindingDemosApp()
+    else -> null
+}

@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "com.talkdsl.generated"
+    namespace = "com.classhierarchy.app"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.talkdsl.classhierarchy"
+        applicationId = "com.classhierarchy"
         minSdk = 26
         targetSdk = 35
         versionCode = 1

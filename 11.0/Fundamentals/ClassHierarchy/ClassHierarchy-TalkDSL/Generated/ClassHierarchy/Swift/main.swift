@@ -1,4 +1,3 @@
-// Auto-generated TalkDSL Swift Executable Entry Point
 import Foundation
 #if canImport(SwiftUI)
 import SwiftUI
@@ -9,16 +8,16 @@ import AppKit
 
 let ssAvailableApps: [String] = ["ClassHierarchyApp"]
 
-func ssCreateMvuApp(_ name: String) -> TalkDSLMVUApp? {
+func ssCreateMvuApp(_ name: String) -> MvuApp? {
     switch name {
     case "ClassHierarchyApp": return ClassHierarchyApp()
     default: return nil
     }
 }
 
-func ssFindLastButton(_ node: TalkDSLWidget?) -> TalkDSLWidget? {
+func ssFindLastButton(_ node: Widget?) -> Widget? {
     guard let node else { return nil }
-    var found: TalkDSLWidget? = node.kind == "Button" ? node : nil
+    var found: Widget? = node.kind == "Button" ? node : nil
     for child in node.children {
         if let b = ssFindLastButton(child) { found = b }
     }
@@ -27,13 +26,13 @@ func ssFindLastButton(_ node: TalkDSLWidget?) -> TalkDSLWidget? {
 
 func ssRunSmokeTest(_ appName: String) {
     if let app = ssCreateMvuApp(appName) {
-        var (model, _) = TalkDSLTransition.unwrap(app.initModel())
+        var (model, _) = ModelTransition.unwrap(app.initModel())
         let dispatch: (Any?) -> Any? = { msg in
-            let (nextModel, _) = TalkDSLTransition.unwrap(app.update(msg, model: model))
+            let (nextModel, _) = ModelTransition.unwrap(app.update(msg, model: model))
             model = nextModel
             return nil
         }
-        let tree = app.view(model, dispatch: dispatch) as? TalkDSLWidget
+        let tree = app.view(model, dispatch: dispatch) as? Widget
         print("[Swift:\(appName)] init=\(ssAsString(model)) root=\(ssAsString(tree))")
         if let btn = ssFindLastButton(tree) {
             _ = ssCallBlock(btn.props["onTap"] ?? nil)
@@ -50,20 +49,20 @@ if smokeTest || ssCreateMvuApp(selectedApp) == nil {
     ssRunSmokeTest(selectedApp)
 } else {
 #if canImport(AppKit) && canImport(SwiftUI)
-    struct TalkDSLLauncherView: View {
+    struct LauncherView: View {
         @State private var currentName: String
         init(initial: String) { _currentName = State(initialValue: initial) }
         var body: some View {
             Group {
                 if let app = ssCreateMvuApp(currentName) {
-                    TalkDSLMVUHostView(app: app).id(currentName)
+                    MVUHostView(app: app).id(currentName)
                 }
             }
             .frame(minWidth: 960, minHeight: 640)
         }
     }
 
-    final class TalkDSLAppDelegate: NSObject, NSApplicationDelegate {
+    final class HostAppDelegate: NSObject, NSApplicationDelegate {
         var window: NSWindow?
         func applicationDidFinishLaunching(_ notification: Notification) {
             let win = NSWindow(
@@ -72,7 +71,7 @@ if smokeTest || ssCreateMvuApp(selectedApp) == nil {
                 backing: .buffered,
                 defer: false)
             win.title = "ClassHierarchy — Native SwiftUI (\(selectedApp))"
-            win.contentView = NSHostingView(rootView: TalkDSLLauncherView(initial: selectedApp))
+            win.contentView = NSHostingView(rootView: LauncherView(initial: selectedApp))
             win.center()
             win.makeKeyAndOrderFront(nil)
             self.window = win
@@ -82,7 +81,7 @@ if smokeTest || ssCreateMvuApp(selectedApp) == nil {
     }
 
     let app = NSApplication.shared
-    let delegate = TalkDSLAppDelegate()
+    let delegate = HostAppDelegate()
     app.setActivationPolicy(.regular)
     app.delegate = delegate
     app.run()

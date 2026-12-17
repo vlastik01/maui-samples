@@ -60,10 +60,12 @@ ClassHierarchyApp >> legendBar: typeCount [
         borderThickness: 1;
         borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
         backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
+        margin: '0,4,8,4';
         add: (Label new text: 'Abstract or static classes'; fontFamily: 'InterSemiBold'; fontSize: 13; color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}'; yourself);
         yourself.
     otherPill := Card new
         padding: '12,5';
+        margin: '0,4,8,4';
         cornerRadius: 14;
         borderThickness: 1;
         borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
@@ -75,7 +77,7 @@ ClassHierarchyApp >> legendBar: typeCount [
         fontFamily: 'InterRegular';
         fontSize: 13;
         color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        margin: '4,6,0,4';
+        margin: '4,4,0,4';
         yourself.
     ^ WrapStack new
         spacing: 8;

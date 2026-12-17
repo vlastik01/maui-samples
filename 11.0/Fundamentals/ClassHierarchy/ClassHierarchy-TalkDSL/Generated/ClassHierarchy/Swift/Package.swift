@@ -13,7 +13,7 @@ let package = Package(
             dependencies: [],
             path: ".",
             exclude: ["Package.swift"],
-            sources: ["ClassHierarchy.swift", "main.swift"]
+            sources: nil
         )
     ]
 )
