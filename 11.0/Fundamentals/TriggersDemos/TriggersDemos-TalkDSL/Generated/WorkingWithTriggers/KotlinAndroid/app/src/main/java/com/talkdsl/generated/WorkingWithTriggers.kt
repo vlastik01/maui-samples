@@ -861,6 +861,15 @@ fun ssConcat(lhs: Any?, rhs: Any?): String = ssAsString(lhs) + ssAsString(rhs)
 
 fun ssAsLowercase(value: Any?): String = ssAsString(value).lowercase()
 
+/** Interpreter parity: Math.Round (half to even) / Floor / Ceiling / Abs / Sqrt on doubles. */
+fun ssNumRounded(value: Any?): Double = kotlin.math.round(ssDouble(value))
+fun ssNumTruncated(value: Any?): Double = kotlin.math.truncate(ssDouble(value))
+fun ssNumFloor(value: Any?): Double = kotlin.math.floor(ssDouble(value))
+fun ssNumCeiling(value: Any?): Double = kotlin.math.ceil(ssDouble(value))
+fun ssNumAbs(value: Any?): Double = kotlin.math.abs(ssDouble(value))
+fun ssNumNegated(value: Any?): Double = -ssDouble(value)
+fun ssNumSqrt(value: Any?): Double = kotlin.math.sqrt(ssDouble(value))
+
 /** MAUI NumericValidationBehavior / Double.TryParse. nil when the text is not a number. */
 fun ssTryParseFloat(value: Any?): Double? =
     ssAsString(value).trim().toDoubleOrNull()
@@ -2294,7 +2303,7 @@ open class AdaptiveTriggerDemoPageApp : TalkDSLMVUApp() {
         // ST (WorkingWithTriggers.st:109): yourself);
         // ST (WorkingWithTriggers.st:110): yourself
         // Smalltalk: view:dispatch:
-        return run { val _r1: Any? = TalkDSLWidget("ScrollView"); ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("adaptiveTriggerDemo")); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 16); ssWidgetProp(_r2, "padding", "20,8,20,24"); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r3, "spacing", 6); ssWidgetAdd(_r3, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", "ADAPTIVETRIGGER"); ssWidgetProp(_r4, "fontSize", 12); ssWidgetProp(_r4, "fontFamily", "InterSemiBold"); ssWidgetProp(_r4, "characterSpacing", 1.2); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r4 }); ssWidgetAdd(_r3, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "Adaptive trigger"); ssWidgetProp(_r5, "fontSize", 28); ssWidgetProp(_r5, "fontFamily", "InterBold"); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r5 }); ssWidgetAdd(_r3, run { val _r6: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r6, "text", "When the window is at least 800 wide, an AdaptiveTrigger switches this StackLayout of four Labels to horizontal."); ssWidgetProp(_r6, "fontSize", 16); ssWidgetProp(_r6, "fontFamily", "InterRegular"); ssWidgetProp(_r6, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r6 }); _r3 }); ssWidgetAdd(_r2, run { val _r7: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r7, "padding", 0); ssWidgetProp(_r7, "cornerRadius", 24); ssWidgetProp(_r7, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); ssWidgetProp(_r7, "row", 1); ssWidgetProp(_r7, "column", 0); ssWidgetProp(_r7, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r7, "borderThickness", 1); ssWidgetAdd(_r7, run { val _r8: Any? = TalkDSLWidget("ResponsiveStack"); ssWidgetProp(_r8, "breakpoint", 800); ssWidgetProp(_r8, "margin", 20); ssWidgetProp(_r8, "spacing", 8); ssWidgetAdd(_r8, run { val _r9: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r9, "text", "Label 1"); ssWidgetProp(_r9, "padding", "14,10"); ssWidgetProp(_r9, "backgroundColor", "{AppThemeBinding Light=#ECE7FF, Dark=#2D2363}"); ssWidgetProp(_r9, "fontSize", 16); ssWidgetProp(_r9, "fontFamily", "InterMedium"); ssWidgetProp(_r9, "color", "{AppThemeBinding Light=#2A1077, Dark=#E5DEFF}"); _r9 }); ssWidgetAdd(_r8, run { val _r10: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r10, "text", "Label 2"); ssWidgetProp(_r10, "padding", "14,10"); ssWidgetProp(_r10, "backgroundColor", "{AppThemeBinding Light=#ECE7FF, Dark=#2D2363}"); ssWidgetProp(_r10, "fontSize", 16); ssWidgetProp(_r10, "fontFamily", "InterMedium"); ssWidgetProp(_r10, "color", "{AppThemeBinding Light=#2A1077, Dark=#E5DEFF}"); _r10 }); ssWidgetAdd(_r8, run { val _r11: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r11, "text", "Label 3"); ssWidgetProp(_r11, "padding", "14,10"); ssWidgetProp(_r11, "backgroundColor", "{AppThemeBinding Light=#ECE7FF, Dark=#2D2363}"); ssWidgetProp(_r11, "fontSize", 16); ssWidgetProp(_r11, "fontFamily", "InterMedium"); ssWidgetProp(_r11, "color", "{AppThemeBinding Light=#2A1077, Dark=#E5DEFF}"); _r11 }); ssWidgetAdd(_r8, run { val _r12: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r12, "text", "Label 4"); ssWidgetProp(_r12, "padding", "14,10"); ssWidgetProp(_r12, "backgroundColor", "{AppThemeBinding Light=#ECE7FF, Dark=#2D2363}"); ssWidgetProp(_r12, "fontSize", 16); ssWidgetProp(_r12, "fontFamily", "InterMedium"); ssWidgetProp(_r12, "color", "{AppThemeBinding Light=#2A1077, Dark=#E5DEFF}"); _r12 }); _r8 }); _r7 }); ssWidgetAdd(_r2, run { val _r13: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r13, "padding", "14,10"); ssWidgetProp(_r13, "cornerRadius", 12); ssWidgetProp(_r13, "backgroundColor", "{AppThemeBinding Light=#EFEDF6, Dark=#2A2737}"); ssWidgetProp(_r13, "row", 2); ssWidgetProp(_r13, "column", 0); ssWidgetProp(_r13, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r13, "borderThickness", 1); ssWidgetAdd(_r13, run { val _r14: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r14, "spacing", 4); ssWidgetAdd(_r14, run { val _r15: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r15, "text", ssConcat("Window width: ", ssConcat(ssAsString(ssSend(TalkDSLScreen.width, "rounded")), (if (ssBool(ssGe(TalkDSLScreen.width, 800))) ssCallBlock({ " (horizontal)" }) else ssCallBlock({ " (vertical)" }))))); ssWidgetProp(_r15, "fontSize", 14); ssWidgetProp(_r15, "fontFamily", "InterSemiBold"); ssWidgetProp(_r15, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r15 }); ssWidgetAdd(_r14, run { val _r16: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r16, "text", "Rotate the device to landscape, or resize the window on Windows or Mac, to cross the 800 threshold."); ssWidgetProp(_r16, "fontSize", 14); ssWidgetProp(_r16, "fontFamily", "InterRegular"); ssWidgetProp(_r16, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r16 }); _r14 }); _r13 }); _r2 }); _r1 }
+        return run { val _r1: Any? = TalkDSLWidget("ScrollView"); ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("adaptiveTriggerDemo")); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 16); ssWidgetProp(_r2, "padding", "20,8,20,24"); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r3, "spacing", 6); ssWidgetAdd(_r3, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", "ADAPTIVETRIGGER"); ssWidgetProp(_r4, "fontSize", 12); ssWidgetProp(_r4, "fontFamily", "InterSemiBold"); ssWidgetProp(_r4, "characterSpacing", 1.2); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r4 }); ssWidgetAdd(_r3, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "Adaptive trigger"); ssWidgetProp(_r5, "fontSize", 28); ssWidgetProp(_r5, "fontFamily", "InterBold"); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r5 }); ssWidgetAdd(_r3, run { val _r6: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r6, "text", "When the window is at least 800 wide, an AdaptiveTrigger switches this StackLayout of four Labels to horizontal."); ssWidgetProp(_r6, "fontSize", 16); ssWidgetProp(_r6, "fontFamily", "InterRegular"); ssWidgetProp(_r6, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r6 }); _r3 }); ssWidgetAdd(_r2, run { val _r7: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r7, "padding", 0); ssWidgetProp(_r7, "cornerRadius", 24); ssWidgetProp(_r7, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); ssWidgetProp(_r7, "row", 1); ssWidgetProp(_r7, "column", 0); ssWidgetProp(_r7, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r7, "borderThickness", 1); ssWidgetAdd(_r7, run { val _r8: Any? = TalkDSLWidget("ResponsiveStack"); ssWidgetProp(_r8, "breakpoint", 800); ssWidgetProp(_r8, "margin", 20); ssWidgetProp(_r8, "spacing", 8); ssWidgetAdd(_r8, run { val _r9: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r9, "text", "Label 1"); ssWidgetProp(_r9, "padding", "14,10"); ssWidgetProp(_r9, "backgroundColor", "{AppThemeBinding Light=#ECE7FF, Dark=#2D2363}"); ssWidgetProp(_r9, "fontSize", 16); ssWidgetProp(_r9, "fontFamily", "InterMedium"); ssWidgetProp(_r9, "color", "{AppThemeBinding Light=#2A1077, Dark=#E5DEFF}"); _r9 }); ssWidgetAdd(_r8, run { val _r10: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r10, "text", "Label 2"); ssWidgetProp(_r10, "padding", "14,10"); ssWidgetProp(_r10, "backgroundColor", "{AppThemeBinding Light=#ECE7FF, Dark=#2D2363}"); ssWidgetProp(_r10, "fontSize", 16); ssWidgetProp(_r10, "fontFamily", "InterMedium"); ssWidgetProp(_r10, "color", "{AppThemeBinding Light=#2A1077, Dark=#E5DEFF}"); _r10 }); ssWidgetAdd(_r8, run { val _r11: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r11, "text", "Label 3"); ssWidgetProp(_r11, "padding", "14,10"); ssWidgetProp(_r11, "backgroundColor", "{AppThemeBinding Light=#ECE7FF, Dark=#2D2363}"); ssWidgetProp(_r11, "fontSize", 16); ssWidgetProp(_r11, "fontFamily", "InterMedium"); ssWidgetProp(_r11, "color", "{AppThemeBinding Light=#2A1077, Dark=#E5DEFF}"); _r11 }); ssWidgetAdd(_r8, run { val _r12: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r12, "text", "Label 4"); ssWidgetProp(_r12, "padding", "14,10"); ssWidgetProp(_r12, "backgroundColor", "{AppThemeBinding Light=#ECE7FF, Dark=#2D2363}"); ssWidgetProp(_r12, "fontSize", 16); ssWidgetProp(_r12, "fontFamily", "InterMedium"); ssWidgetProp(_r12, "color", "{AppThemeBinding Light=#2A1077, Dark=#E5DEFF}"); _r12 }); _r8 }); _r7 }); ssWidgetAdd(_r2, run { val _r13: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r13, "padding", "14,10"); ssWidgetProp(_r13, "cornerRadius", 12); ssWidgetProp(_r13, "backgroundColor", "{AppThemeBinding Light=#EFEDF6, Dark=#2A2737}"); ssWidgetProp(_r13, "row", 2); ssWidgetProp(_r13, "column", 0); ssWidgetProp(_r13, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r13, "borderThickness", 1); ssWidgetAdd(_r13, run { val _r14: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r14, "spacing", 4); ssWidgetAdd(_r14, run { val _r15: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r15, "text", ssConcat("Window width: ", ssConcat(ssAsString(ssNumRounded(TalkDSLScreen.width)), (if (ssBool(ssGe(TalkDSLScreen.width, 800))) ssCallBlock({ " (horizontal)" }) else ssCallBlock({ " (vertical)" }))))); ssWidgetProp(_r15, "fontSize", 14); ssWidgetProp(_r15, "fontFamily", "InterSemiBold"); ssWidgetProp(_r15, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r15 }); ssWidgetAdd(_r14, run { val _r16: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r16, "text", "Rotate the device to landscape, or resize the window on Windows or Mac, to cross the 800 threshold."); ssWidgetProp(_r16, "fontSize", 14); ssWidgetProp(_r16, "fontFamily", "InterRegular"); ssWidgetProp(_r16, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r16 }); _r14 }); _r13 }); _r2 }); _r1 }
     }
 }
 
@@ -2896,491 +2905,525 @@ open class MainPageApp : TalkDSLMVUApp() {
     }
 
     // Source: WorkingWithTriggers.st:666
+    open fun applyDemoFilter(model: Any?): Any? {
+        // ST (WorkingWithTriggers.st:667): q := (((model at: #searchText) asString) asLowercase).
+        // ST (WorkingWithTriggers.st:668): selected := (model at: #selectedFilter) asString.
+        // ST (WorkingWithTriggers.st:669): groups := (model at: #demoCatalog) inject: #( ) into: [ :acc :group |
+        // ST (WorkingWithTriggers.st:670): | demos |
+        // ST (WorkingWithTriggers.st:671): ((selected == 'All') or: [ selected == ((group at: #name) asString) ])
+        // ST (WorkingWithTriggers.st:672): ifTrue: [
+        // ST (WorkingWithTriggers.st:673): demos := (group at: #demos) select: [ :d |
+        // ST (WorkingWithTriggers.st:674): (q size == 0) or: [
+        // ST (WorkingWithTriggers.st:675): ((((d at: #title) asString) asLowercase) includesSubstring: q) or: [
+        // ST (WorkingWithTriggers.st:676): ((((d at: #description) asString) asLowercase) includesSubstring: q) or: [
+        // ST (WorkingWithTriggers.st:677): (((d at: #pageName) asString) asLowercase) includesSubstring: q
+        // ST (WorkingWithTriggers.st:678): ]
+        // ST (WorkingWithTriggers.st:679): ]
+        // ST (WorkingWithTriggers.st:680): ]
+        // ST (WorkingWithTriggers.st:681): ].
+        // ST (WorkingWithTriggers.st:682): ((demos size) > 0)
+        // ST (WorkingWithTriggers.st:683): ifTrue: [ acc addImmutable: (#{ #name -> (group at: #name). #count -> (demos size). #accent -> (group at: #accent). #demos -> demos }) ]
+        // ST (WorkingWithTriggers.st:684): ifFalse: [ acc ]
+        // ST (WorkingWithTriggers.st:685): ]
+        // ST (WorkingWithTriggers.st:686): ifFalse: [ acc ]
+        // ST (WorkingWithTriggers.st:687): ].
+        // ST (WorkingWithTriggers.st:688): ^ model at: #groups putImmutable: groups
+        // Smalltalk: applyDemoFilter:
+        var q: Any? = null
+        var selected: Any? = null
+        var groups: Any? = null
+        q = ssAsLowercase(ssAsString(ssAt(model, TalkDSLSymbol("searchText"))))
+        selected = ssAsString(ssAt(model, TalkDSLSymbol("selectedFilter")))
+        groups = ssInject(ssAt(model, TalkDSLSymbol("demoCatalog")), emptyList<Any?>(), { acc: Any?, group: Any? -> var demos: Any? = null; if (ssBool(ssOr(ssEq(selected, "All"), { ssEq(selected, ssAsString(ssAt(group, TalkDSLSymbol("name")))) }))) {;     demos = ssSelect(ssAt(group, TalkDSLSymbol("demos")), { d: Any? -> ssOr(ssEq(ssSize(q), 0), { ssOr(ssIncludesSubstring(ssAsLowercase(ssAsString(ssAt(d, TalkDSLSymbol("title")))), q), { ssOr(ssIncludesSubstring(ssAsLowercase(ssAsString(ssAt(d, TalkDSLSymbol("description")))), q), { ssIncludesSubstring(ssAsLowercase(ssAsString(ssAt(d, TalkDSLSymbol("pageName")))), q) }) }) }) });     if (ssBool(ssGt(ssSize(demos), 0))) {;         ssAddImmutable(acc, ssDict(listOf(TalkDSLSymbol("name") to ssAt(group, TalkDSLSymbol("name")), TalkDSLSymbol("count") to ssSize(demos), TalkDSLSymbol("accent") to ssAt(group, TalkDSLSymbol("accent")), TalkDSLSymbol("demos") to demos)));     } else {;         acc;     }; } else {;     acc; } })
+        return ssAtPutImmutable(model, TalkDSLSymbol("groups"), groups)
+    }
+
+    // Source: WorkingWithTriggers.st:693
     override fun viewDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (WorkingWithTriggers.st:667): ^ ScrollView new
-        // ST (WorkingWithTriggers.st:668): pageKey: #main;
-        // ST (WorkingWithTriggers.st:669): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
-        // ST (WorkingWithTriggers.st:670): add: (VerticalStack new
-        // ST (WorkingWithTriggers.st:671): padding: '20,12,20,24';
-        // ST (WorkingWithTriggers.st:672): spacing: 10;
-        // ST (WorkingWithTriggers.st:673): add: (Card new
-        // ST (WorkingWithTriggers.st:674): padding: 0;
-        // ST (WorkingWithTriggers.st:675): margin: '0,0,0,10';
-        // ST (WorkingWithTriggers.st:676): cornerRadius: 28;
-        // ST (WorkingWithTriggers.st:677): backgroundBrushStart: '#4521C2';
-        // ST (WorkingWithTriggers.st:678): backgroundBrushMid: '#6E3FF3';
-        // ST (WorkingWithTriggers.st:679): backgroundBrushEnd: '#2563EB';
-        // ST (WorkingWithTriggers.st:680): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-        // ST (WorkingWithTriggers.st:681): borderThickness: 0;
-        // ST (WorkingWithTriggers.st:682): add: (VerticalStack new
-        // ST (WorkingWithTriggers.st:683): spacing: 6;
-        // ST (WorkingWithTriggers.st:684): add: (Overlay new
-        // ST (WorkingWithTriggers.st:685): add: (Ellipse new width: 240; height: 240; fill: '#1AFFFFFF'; alignment: #end; verticalAlignment: #start; margin: '0,-110,-80,0'; yourself);
-        // ST (WorkingWithTriggers.st:686): add: (Ellipse new width: 160; height: 160; fill: '#12FFFFFF'; alignment: #start; verticalAlignment: #end; margin: '-60,0,0,-90'; yourself);
-        // ST (WorkingWithTriggers.st:687): add: (Grid new
-        // ST (WorkingWithTriggers.st:688): columns: 2;
-        // ST (WorkingWithTriggers.st:689): rows: 3;
-        // ST (WorkingWithTriggers.st:690): columnWidths: '*,auto';
-        // ST (WorkingWithTriggers.st:691): rowHeights: 'auto,auto,auto';
-        // ST (WorkingWithTriggers.st:692): spacing: 4;
-        // ST (WorkingWithTriggers.st:693): padding: '22,16,18,18';
-        // ST (WorkingWithTriggers.st:694): add: (Card new
-        // ST (WorkingWithTriggers.st:695): padding: '10,4';
-        // ST (WorkingWithTriggers.st:696): cornerRadius: 10;
-        // ST (WorkingWithTriggers.st:697): backgroundColor: '#26FFFFFF';
-        // ST (WorkingWithTriggers.st:698): alignment: #start;
-        // ST (WorkingWithTriggers.st:699): verticalAlignment: #center;
-        // ST (WorkingWithTriggers.st:700): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-        // ST (WorkingWithTriggers.st:701): borderThickness: 0;
-        // ST (WorkingWithTriggers.st:702): add: (Label new
-        // ST (WorkingWithTriggers.st:703): text: '.NET MAUI FUNDAMENTALS';
-        // ST (WorkingWithTriggers.st:704): fontSize: 12;
-        // ST (WorkingWithTriggers.st:705): fontFamily: 'InterSemiBold';
-        // ST (WorkingWithTriggers.st:706): characterSpacing: 0.6;
-        // ST (WorkingWithTriggers.st:707): color: '#FFFFFF';
-        // ST (WorkingWithTriggers.st:708): yourself);
-        // ST (WorkingWithTriggers.st:709): yourself);
-        // ST (WorkingWithTriggers.st:710): add: (Image new
-        // ST (WorkingWithTriggers.st:711): source: 'dotnet_bot.png';
-        // ST (WorkingWithTriggers.st:712): height: 64;
-        // ST (WorkingWithTriggers.st:713): row: 0;
-        // ST (WorkingWithTriggers.st:714): column: 1;
-        // ST (WorkingWithTriggers.st:715): aspectFit;
-        // ST (WorkingWithTriggers.st:716): yourself);
-        // ST (WorkingWithTriggers.st:717): add: (Label new
-        // ST (WorkingWithTriggers.st:718): text: 'Triggers';
-        // ST (WorkingWithTriggers.st:719): row: 1;
-        // ST (WorkingWithTriggers.st:720): column: 0;
-        // ST (WorkingWithTriggers.st:721): columnSpan: 2;
-        // ST (WorkingWithTriggers.st:722): fontSize: 28;
-        // ST (WorkingWithTriggers.st:723): fontFamily: 'InterBold';
-        // ST (WorkingWithTriggers.st:724): color: '#FFFFFF';
-        // ST (WorkingWithTriggers.st:725): yourself);
-        // ST (WorkingWithTriggers.st:726): add: (Label new
-        // ST (WorkingWithTriggers.st:727): text: 'Change how controls look in XAML when a property, data, an event, or app state changes.';
-        // ST (WorkingWithTriggers.st:728): row: 2;
-        // ST (WorkingWithTriggers.st:729): column: 0;
-        // ST (WorkingWithTriggers.st:730): columnSpan: 2;
-        // ST (WorkingWithTriggers.st:731): fontSize: 16;
-        // ST (WorkingWithTriggers.st:732): fontFamily: 'InterRegular';
-        // ST (WorkingWithTriggers.st:733): color: '#E6FFFFFF';
-        // ST (WorkingWithTriggers.st:734): yourself);
+        // ST (WorkingWithTriggers.st:694): ^ ScrollView new
+        // ST (WorkingWithTriggers.st:695): pageKey: #main;
+        // ST (WorkingWithTriggers.st:696): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
+        // ST (WorkingWithTriggers.st:697): add: (VerticalStack new
+        // ST (WorkingWithTriggers.st:698): padding: '20,12,20,24';
+        // ST (WorkingWithTriggers.st:699): spacing: 10;
+        // ST (WorkingWithTriggers.st:700): add: (Card new
+        // ST (WorkingWithTriggers.st:701): padding: 0;
+        // ST (WorkingWithTriggers.st:702): margin: '0,0,0,10';
+        // ST (WorkingWithTriggers.st:703): cornerRadius: 28;
+        // ST (WorkingWithTriggers.st:704): backgroundBrushStart: '#4521C2';
+        // ST (WorkingWithTriggers.st:705): backgroundBrushMid: '#6E3FF3';
+        // ST (WorkingWithTriggers.st:706): backgroundBrushEnd: '#2563EB';
+        // ST (WorkingWithTriggers.st:707): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (WorkingWithTriggers.st:708): borderThickness: 0;
+        // ST (WorkingWithTriggers.st:709): add: (VerticalStack new
+        // ST (WorkingWithTriggers.st:710): spacing: 6;
+        // ST (WorkingWithTriggers.st:711): add: (Overlay new
+        // ST (WorkingWithTriggers.st:712): add: (Ellipse new width: 240; height: 240; fill: '#1AFFFFFF'; alignment: #end; verticalAlignment: #start; margin: '0,-110,-80,0'; yourself);
+        // ST (WorkingWithTriggers.st:713): add: (Ellipse new width: 160; height: 160; fill: '#12FFFFFF'; alignment: #start; verticalAlignment: #end; margin: '-60,0,0,-90'; yourself);
+        // ST (WorkingWithTriggers.st:714): add: (Grid new
+        // ST (WorkingWithTriggers.st:715): columns: 2;
+        // ST (WorkingWithTriggers.st:716): rows: 3;
+        // ST (WorkingWithTriggers.st:717): columnWidths: '*,auto';
+        // ST (WorkingWithTriggers.st:718): rowHeights: 'auto,auto,auto';
+        // ST (WorkingWithTriggers.st:719): spacing: 4;
+        // ST (WorkingWithTriggers.st:720): padding: '22,16,18,18';
+        // ST (WorkingWithTriggers.st:721): add: (Card new
+        // ST (WorkingWithTriggers.st:722): padding: '10,4';
+        // ST (WorkingWithTriggers.st:723): cornerRadius: 10;
+        // ST (WorkingWithTriggers.st:724): backgroundColor: '#26FFFFFF';
+        // ST (WorkingWithTriggers.st:725): alignment: #start;
+        // ST (WorkingWithTriggers.st:726): verticalAlignment: #center;
+        // ST (WorkingWithTriggers.st:727): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (WorkingWithTriggers.st:728): borderThickness: 0;
+        // ST (WorkingWithTriggers.st:729): add: (Label new
+        // ST (WorkingWithTriggers.st:730): text: '.NET MAUI FUNDAMENTALS';
+        // ST (WorkingWithTriggers.st:731): fontSize: 12;
+        // ST (WorkingWithTriggers.st:732): fontFamily: 'InterSemiBold';
+        // ST (WorkingWithTriggers.st:733): characterSpacing: 0.6;
+        // ST (WorkingWithTriggers.st:734): color: '#FFFFFF';
         // ST (WorkingWithTriggers.st:735): yourself);
         // ST (WorkingWithTriggers.st:736): yourself);
-        // ST (WorkingWithTriggers.st:737): yourself);
-        // ST (WorkingWithTriggers.st:738): yourself);
-        // ST (WorkingWithTriggers.st:739): add: (Label new
-        // ST (WorkingWithTriggers.st:740): text: 'TRIGGERS';
-        // ST (WorkingWithTriggers.st:741): margin: '4,0';
-        // ST (WorkingWithTriggers.st:742): fontSize: 13;
-        // ST (WorkingWithTriggers.st:743): fontFamily: 'InterSemiBold';
-        // ST (WorkingWithTriggers.st:744): characterSpacing: 1;
-        // ST (WorkingWithTriggers.st:745): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (WorkingWithTriggers.st:746): yourself);
-        // ST (WorkingWithTriggers.st:747): add: (VerticalStack new
-        // ST (WorkingWithTriggers.st:748): spacing: 10;
-        // ST (WorkingWithTriggers.st:749): add: (Card new
-        // ST (WorkingWithTriggers.st:750): padding: 14;
-        // ST (WorkingWithTriggers.st:751): cornerRadius: 18;
-        // ST (WorkingWithTriggers.st:752): backgroundColor: '#FFFFFF';
-        // ST (WorkingWithTriggers.st:753): borderColor: '#E3E0EC';
-        // ST (WorkingWithTriggers.st:754): borderThickness: 1;
-        // ST (WorkingWithTriggers.st:755): onTap: [ dispatch value: #{ #type -> #pushPage. #value -> #propertyTriggerXaml } ];
-        // ST (WorkingWithTriggers.st:756): add: (Grid new
-        // ST (WorkingWithTriggers.st:757): columns: 3;
-        // ST (WorkingWithTriggers.st:758): columnWidths: 'auto,*,auto';
-        // ST (WorkingWithTriggers.st:759): spacing: 14;
-        // ST (WorkingWithTriggers.st:760): add: (Card new
-        // ST (WorkingWithTriggers.st:761): width: 44;
-        // ST (WorkingWithTriggers.st:762): height: 44;
-        // ST (WorkingWithTriggers.st:763): cornerRadius: 12;
-        // ST (WorkingWithTriggers.st:764): padding: 0;
-        // ST (WorkingWithTriggers.st:765): borderThickness: 0;
-        // ST (WorkingWithTriggers.st:766): verticalAlignment: #center;
-        // ST (WorkingWithTriggers.st:767): backgroundColor: '#7C5CFF';
-        // ST (WorkingWithTriggers.st:768): add: (Label new text: ''; fontFamily: 'MaterialIcons'; fontSize: 22; color: #white; alignment: #center; yourself);
-        // ST (WorkingWithTriggers.st:769): yourself);
-        // ST (WorkingWithTriggers.st:770): add: (VerticalStack new
-        // ST (WorkingWithTriggers.st:771): spacing: 2;
-        // ST (WorkingWithTriggers.st:772): column: 1;
-        // ST (WorkingWithTriggers.st:773): verticalAlignment: #center;
-        // ST (WorkingWithTriggers.st:774): add: (Label new text: 'Property trigger'; fontSize: 17; fontFamily: 'InterSemiBold'; color: '#17151F'; yourself);
-        // ST (WorkingWithTriggers.st:775): add: (Label new text: 'A Trigger on Entry.IsFocused'; fontSize: 13; fontFamily: 'InterRegular'; color: '#5B5670'; yourself);
-        // ST (WorkingWithTriggers.st:776): yourself);
-        // ST (WorkingWithTriggers.st:777): add: (Label new text: ''; fontFamily: 'MaterialIcons'; fontSize: 22; color: '#6B6682'; alignment: #center; margin: '0,0,-5,0'; column: 2; verticalAlignment: #center; yourself);
-        // ST (WorkingWithTriggers.st:778): yourself);
-        // ST (WorkingWithTriggers.st:779): yourself);
-        // ST (WorkingWithTriggers.st:780): add: (Card new
-        // ST (WorkingWithTriggers.st:781): padding: 14;
-        // ST (WorkingWithTriggers.st:782): cornerRadius: 18;
-        // ST (WorkingWithTriggers.st:783): backgroundColor: '#FFFFFF';
-        // ST (WorkingWithTriggers.st:784): borderColor: '#E3E0EC';
-        // ST (WorkingWithTriggers.st:785): borderThickness: 1;
-        // ST (WorkingWithTriggers.st:786): onTap: [ dispatch value: #{ #type -> #pushPage. #value -> #dataTriggerXaml } ];
-        // ST (WorkingWithTriggers.st:787): add: (Grid new
-        // ST (WorkingWithTriggers.st:788): columns: 3;
-        // ST (WorkingWithTriggers.st:789): columnWidths: 'auto,*,auto';
-        // ST (WorkingWithTriggers.st:790): spacing: 14;
-        // ST (WorkingWithTriggers.st:791): add: (Card new
-        // ST (WorkingWithTriggers.st:792): width: 44;
-        // ST (WorkingWithTriggers.st:793): height: 44;
-        // ST (WorkingWithTriggers.st:794): cornerRadius: 12;
-        // ST (WorkingWithTriggers.st:795): padding: 0;
-        // ST (WorkingWithTriggers.st:796): borderThickness: 0;
-        // ST (WorkingWithTriggers.st:797): verticalAlignment: #center;
-        // ST (WorkingWithTriggers.st:798): backgroundColor: '#7C5CFF';
-        // ST (WorkingWithTriggers.st:799): add: (Label new text: ''; fontFamily: 'MaterialIcons'; fontSize: 22; color: #white; alignment: #center; yourself);
-        // ST (WorkingWithTriggers.st:800): yourself);
-        // ST (WorkingWithTriggers.st:801): add: (VerticalStack new
-        // ST (WorkingWithTriggers.st:802): spacing: 2;
-        // ST (WorkingWithTriggers.st:803): column: 1;
-        // ST (WorkingWithTriggers.st:804): verticalAlignment: #center;
-        // ST (WorkingWithTriggers.st:805): add: (Label new text: 'Data trigger'; fontSize: 17; fontFamily: 'InterSemiBold'; color: '#17151F'; yourself);
-        // ST (WorkingWithTriggers.st:806): add: (Label new text: 'A DataTrigger bound to Text.Length'; fontSize: 13; fontFamily: 'InterRegular'; color: '#5B5670'; yourself);
-        // ST (WorkingWithTriggers.st:807): yourself);
-        // ST (WorkingWithTriggers.st:808): add: (Label new text: ''; fontFamily: 'MaterialIcons'; fontSize: 22; color: '#6B6682'; alignment: #center; margin: '0,0,-5,0'; column: 2; verticalAlignment: #center; yourself);
-        // ST (WorkingWithTriggers.st:809): yourself);
-        // ST (WorkingWithTriggers.st:810): yourself);
-        // ST (WorkingWithTriggers.st:811): add: (Card new
-        // ST (WorkingWithTriggers.st:812): padding: 14;
-        // ST (WorkingWithTriggers.st:813): cornerRadius: 18;
-        // ST (WorkingWithTriggers.st:814): backgroundColor: '#FFFFFF';
-        // ST (WorkingWithTriggers.st:815): borderColor: '#E3E0EC';
-        // ST (WorkingWithTriggers.st:816): borderThickness: 1;
-        // ST (WorkingWithTriggers.st:817): onTap: [ dispatch value: #{ #type -> #pushPage. #value -> #eventTriggerXaml } ];
-        // ST (WorkingWithTriggers.st:818): add: (Grid new
-        // ST (WorkingWithTriggers.st:819): columns: 3;
-        // ST (WorkingWithTriggers.st:820): columnWidths: 'auto,*,auto';
-        // ST (WorkingWithTriggers.st:821): spacing: 14;
-        // ST (WorkingWithTriggers.st:822): add: (Card new
-        // ST (WorkingWithTriggers.st:823): width: 44;
-        // ST (WorkingWithTriggers.st:824): height: 44;
-        // ST (WorkingWithTriggers.st:825): cornerRadius: 12;
-        // ST (WorkingWithTriggers.st:826): padding: 0;
-        // ST (WorkingWithTriggers.st:827): borderThickness: 0;
-        // ST (WorkingWithTriggers.st:828): verticalAlignment: #center;
-        // ST (WorkingWithTriggers.st:829): backgroundColor: '#7C5CFF';
-        // ST (WorkingWithTriggers.st:830): add: (Label new text: ''; fontFamily: 'MaterialIcons'; fontSize: 22; color: #white; alignment: #center; yourself);
-        // ST (WorkingWithTriggers.st:831): yourself);
-        // ST (WorkingWithTriggers.st:832): add: (VerticalStack new
-        // ST (WorkingWithTriggers.st:833): spacing: 2;
-        // ST (WorkingWithTriggers.st:834): column: 1;
-        // ST (WorkingWithTriggers.st:835): verticalAlignment: #center;
-        // ST (WorkingWithTriggers.st:836): add: (Label new text: 'Event trigger'; fontSize: 17; fontFamily: 'InterSemiBold'; color: '#17151F'; yourself);
-        // ST (WorkingWithTriggers.st:837): add: (Label new text: 'An EventTrigger runs a TriggerAction'; fontSize: 13; fontFamily: 'InterRegular'; color: '#5B5670'; yourself);
-        // ST (WorkingWithTriggers.st:838): yourself);
-        // ST (WorkingWithTriggers.st:839): add: (Label new text: ''; fontFamily: 'MaterialIcons'; fontSize: 22; color: '#6B6682'; alignment: #center; margin: '0,0,-5,0'; column: 2; verticalAlignment: #center; yourself);
-        // ST (WorkingWithTriggers.st:840): yourself);
-        // ST (WorkingWithTriggers.st:841): yourself);
-        // ST (WorkingWithTriggers.st:842): add: (Card new
-        // ST (WorkingWithTriggers.st:843): padding: 14;
-        // ST (WorkingWithTriggers.st:844): cornerRadius: 18;
-        // ST (WorkingWithTriggers.st:845): backgroundColor: '#FFFFFF';
-        // ST (WorkingWithTriggers.st:846): borderColor: '#E3E0EC';
-        // ST (WorkingWithTriggers.st:847): borderThickness: 1;
-        // ST (WorkingWithTriggers.st:848): onTap: [ dispatch value: #{ #type -> #pushPage. #value -> #multiTriggerXaml } ];
-        // ST (WorkingWithTriggers.st:849): add: (Grid new
-        // ST (WorkingWithTriggers.st:850): columns: 3;
-        // ST (WorkingWithTriggers.st:851): columnWidths: 'auto,*,auto';
-        // ST (WorkingWithTriggers.st:852): spacing: 14;
-        // ST (WorkingWithTriggers.st:853): add: (Card new
-        // ST (WorkingWithTriggers.st:854): width: 44;
-        // ST (WorkingWithTriggers.st:855): height: 44;
-        // ST (WorkingWithTriggers.st:856): cornerRadius: 12;
-        // ST (WorkingWithTriggers.st:857): padding: 0;
-        // ST (WorkingWithTriggers.st:858): borderThickness: 0;
-        // ST (WorkingWithTriggers.st:859): verticalAlignment: #center;
-        // ST (WorkingWithTriggers.st:860): backgroundColor: '#7C5CFF';
-        // ST (WorkingWithTriggers.st:861): add: (Label new text: ''; fontFamily: 'MaterialIcons'; fontSize: 22; color: #white; alignment: #center; yourself);
-        // ST (WorkingWithTriggers.st:862): yourself);
-        // ST (WorkingWithTriggers.st:863): add: (VerticalStack new
-        // ST (WorkingWithTriggers.st:864): spacing: 2;
-        // ST (WorkingWithTriggers.st:865): column: 1;
-        // ST (WorkingWithTriggers.st:866): verticalAlignment: #center;
-        // ST (WorkingWithTriggers.st:867): add: (Label new text: 'Multi-trigger'; fontSize: 17; fontFamily: 'InterSemiBold'; color: '#17151F'; yourself);
-        // ST (WorkingWithTriggers.st:868): add: (Label new text: 'A MultiTrigger with BindingConditions'; fontSize: 13; fontFamily: 'InterRegular'; color: '#5B5670'; yourself);
-        // ST (WorkingWithTriggers.st:869): yourself);
-        // ST (WorkingWithTriggers.st:870): add: (Label new text: ''; fontFamily: 'MaterialIcons'; fontSize: 22; color: '#6B6682'; alignment: #center; margin: '0,0,-5,0'; column: 2; verticalAlignment: #center; yourself);
-        // ST (WorkingWithTriggers.st:871): yourself);
-        // ST (WorkingWithTriggers.st:872): yourself);
-        // ST (WorkingWithTriggers.st:873): add: (Card new
-        // ST (WorkingWithTriggers.st:874): padding: 14;
-        // ST (WorkingWithTriggers.st:875): cornerRadius: 18;
-        // ST (WorkingWithTriggers.st:876): backgroundColor: '#FFFFFF';
-        // ST (WorkingWithTriggers.st:877): borderColor: '#E3E0EC';
-        // ST (WorkingWithTriggers.st:878): borderThickness: 1;
-        // ST (WorkingWithTriggers.st:879): onTap: [ dispatch value: #{ #type -> #pushPage. #value -> #enterExitActionXaml } ];
-        // ST (WorkingWithTriggers.st:880): add: (Grid new
-        // ST (WorkingWithTriggers.st:881): columns: 3;
-        // ST (WorkingWithTriggers.st:882): columnWidths: 'auto,*,auto';
-        // ST (WorkingWithTriggers.st:883): spacing: 14;
-        // ST (WorkingWithTriggers.st:884): add: (Card new
-        // ST (WorkingWithTriggers.st:885): width: 44;
-        // ST (WorkingWithTriggers.st:886): height: 44;
-        // ST (WorkingWithTriggers.st:887): cornerRadius: 12;
-        // ST (WorkingWithTriggers.st:888): padding: 0;
-        // ST (WorkingWithTriggers.st:889): borderThickness: 0;
-        // ST (WorkingWithTriggers.st:890): verticalAlignment: #center;
-        // ST (WorkingWithTriggers.st:891): backgroundColor: '#7C5CFF';
-        // ST (WorkingWithTriggers.st:892): add: (Label new text: ''; fontFamily: 'MaterialIcons'; fontSize: 22; color: #white; alignment: #center; yourself);
-        // ST (WorkingWithTriggers.st:893): yourself);
-        // ST (WorkingWithTriggers.st:894): add: (VerticalStack new
-        // ST (WorkingWithTriggers.st:895): spacing: 2;
-        // ST (WorkingWithTriggers.st:896): column: 1;
-        // ST (WorkingWithTriggers.st:897): verticalAlignment: #center;
-        // ST (WorkingWithTriggers.st:898): add: (Label new text: 'Enter and exit actions'; fontSize: 17; fontFamily: 'InterSemiBold'; color: '#17151F'; yourself);
-        // ST (WorkingWithTriggers.st:899): add: (Label new text: 'Trigger.EnterActions and ExitActions'; fontSize: 13; fontFamily: 'InterRegular'; color: '#5B5670'; yourself);
-        // ST (WorkingWithTriggers.st:900): yourself);
-        // ST (WorkingWithTriggers.st:901): add: (Label new text: ''; fontFamily: 'MaterialIcons'; fontSize: 22; color: '#6B6682'; alignment: #center; margin: '0,0,-5,0'; column: 2; verticalAlignment: #center; yourself);
-        // ST (WorkingWithTriggers.st:902): yourself);
-        // ST (WorkingWithTriggers.st:903): yourself);
-        // ST (WorkingWithTriggers.st:904): add: (Card new
-        // ST (WorkingWithTriggers.st:905): padding: 14;
-        // ST (WorkingWithTriggers.st:906): cornerRadius: 18;
-        // ST (WorkingWithTriggers.st:907): backgroundColor: '#FFFFFF';
-        // ST (WorkingWithTriggers.st:908): borderColor: '#E3E0EC';
-        // ST (WorkingWithTriggers.st:909): borderThickness: 1;
-        // ST (WorkingWithTriggers.st:910): onTap: [ dispatch value: #{ #type -> #pushPage. #value -> #onClickEventTriggerXaml } ];
-        // ST (WorkingWithTriggers.st:911): add: (Grid new
-        // ST (WorkingWithTriggers.st:912): columns: 3;
-        // ST (WorkingWithTriggers.st:913): columnWidths: 'auto,*,auto';
-        // ST (WorkingWithTriggers.st:914): spacing: 14;
-        // ST (WorkingWithTriggers.st:915): add: (Card new
-        // ST (WorkingWithTriggers.st:916): width: 44;
-        // ST (WorkingWithTriggers.st:917): height: 44;
-        // ST (WorkingWithTriggers.st:918): cornerRadius: 12;
-        // ST (WorkingWithTriggers.st:919): padding: 0;
-        // ST (WorkingWithTriggers.st:920): borderThickness: 0;
-        // ST (WorkingWithTriggers.st:921): verticalAlignment: #center;
-        // ST (WorkingWithTriggers.st:922): backgroundColor: '#7C5CFF';
-        // ST (WorkingWithTriggers.st:923): add: (Label new text: ''; fontFamily: 'MaterialIcons'; fontSize: 22; color: #white; alignment: #center; yourself);
-        // ST (WorkingWithTriggers.st:924): yourself);
-        // ST (WorkingWithTriggers.st:925): add: (VerticalStack new
-        // ST (WorkingWithTriggers.st:926): spacing: 2;
-        // ST (WorkingWithTriggers.st:927): column: 1;
-        // ST (WorkingWithTriggers.st:928): verticalAlignment: #center;
-        // ST (WorkingWithTriggers.st:929): add: (Label new text: 'Event trigger in a style'; fontSize: 17; fontFamily: 'InterSemiBold'; color: '#17151F'; yourself);
-        // ST (WorkingWithTriggers.st:930): add: (Label new text: 'An EventTrigger in Style.Triggers'; fontSize: 13; fontFamily: 'InterRegular'; color: '#5B5670'; yourself);
-        // ST (WorkingWithTriggers.st:931): yourself);
-        // ST (WorkingWithTriggers.st:932): add: (Label new text: ''; fontFamily: 'MaterialIcons'; fontSize: 22; color: '#6B6682'; alignment: #center; margin: '0,0,-5,0'; column: 2; verticalAlignment: #center; yourself);
-        // ST (WorkingWithTriggers.st:933): yourself);
-        // ST (WorkingWithTriggers.st:934): yourself);
-        // ST (WorkingWithTriggers.st:935): yourself);
-        // ST (WorkingWithTriggers.st:936): add: (Label new
-        // ST (WorkingWithTriggers.st:937): text: 'STATE TRIGGERS';
-        // ST (WorkingWithTriggers.st:938): margin: '4,14,4,0';
-        // ST (WorkingWithTriggers.st:939): fontSize: 13;
-        // ST (WorkingWithTriggers.st:940): fontFamily: 'InterSemiBold';
-        // ST (WorkingWithTriggers.st:941): characterSpacing: 1;
-        // ST (WorkingWithTriggers.st:942): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
-        // ST (WorkingWithTriggers.st:943): yourself);
-        // ST (WorkingWithTriggers.st:944): add: (VerticalStack new
-        // ST (WorkingWithTriggers.st:945): spacing: 10;
-        // ST (WorkingWithTriggers.st:946): add: (Card new
-        // ST (WorkingWithTriggers.st:947): padding: 14;
-        // ST (WorkingWithTriggers.st:948): cornerRadius: 18;
-        // ST (WorkingWithTriggers.st:949): backgroundColor: '#FFFFFF';
-        // ST (WorkingWithTriggers.st:950): borderColor: '#E3E0EC';
-        // ST (WorkingWithTriggers.st:951): borderThickness: 1;
-        // ST (WorkingWithTriggers.st:952): onTap: [ dispatch value: #{ #type -> #pushPage. #value -> #stateTriggerDemo } ];
-        // ST (WorkingWithTriggers.st:953): add: (Grid new
-        // ST (WorkingWithTriggers.st:954): columns: 3;
-        // ST (WorkingWithTriggers.st:955): columnWidths: 'auto,*,auto';
-        // ST (WorkingWithTriggers.st:956): spacing: 14;
-        // ST (WorkingWithTriggers.st:957): add: (Card new
-        // ST (WorkingWithTriggers.st:958): width: 44;
-        // ST (WorkingWithTriggers.st:959): height: 44;
-        // ST (WorkingWithTriggers.st:960): cornerRadius: 12;
-        // ST (WorkingWithTriggers.st:961): padding: 0;
-        // ST (WorkingWithTriggers.st:962): borderThickness: 0;
-        // ST (WorkingWithTriggers.st:963): verticalAlignment: #center;
-        // ST (WorkingWithTriggers.st:964): backgroundColor: '#7C5CFF';
-        // ST (WorkingWithTriggers.st:965): add: (Label new text: ''; fontFamily: 'MaterialIcons'; fontSize: 22; color: #white; alignment: #center; yourself);
-        // ST (WorkingWithTriggers.st:966): yourself);
-        // ST (WorkingWithTriggers.st:967): add: (VerticalStack new
-        // ST (WorkingWithTriggers.st:968): spacing: 2;
-        // ST (WorkingWithTriggers.st:969): column: 1;
-        // ST (WorkingWithTriggers.st:970): verticalAlignment: #center;
-        // ST (WorkingWithTriggers.st:971): add: (Label new text: 'State trigger'; fontSize: 17; fontFamily: 'InterSemiBold'; color: '#17151F'; yourself);
-        // ST (WorkingWithTriggers.st:972): add: (Label new text: 'A StateTrigger bound to a view model'; fontSize: 13; fontFamily: 'InterRegular'; color: '#5B5670'; yourself);
-        // ST (WorkingWithTriggers.st:973): yourself);
-        // ST (WorkingWithTriggers.st:974): add: (Label new text: ''; fontFamily: 'MaterialIcons'; fontSize: 22; color: '#6B6682'; alignment: #center; margin: '0,0,-5,0'; column: 2; verticalAlignment: #center; yourself);
-        // ST (WorkingWithTriggers.st:975): yourself);
-        // ST (WorkingWithTriggers.st:976): yourself);
-        // ST (WorkingWithTriggers.st:977): add: (Card new
-        // ST (WorkingWithTriggers.st:978): padding: 14;
-        // ST (WorkingWithTriggers.st:979): cornerRadius: 18;
-        // ST (WorkingWithTriggers.st:980): backgroundColor: '#FFFFFF';
-        // ST (WorkingWithTriggers.st:981): borderColor: '#E3E0EC';
-        // ST (WorkingWithTriggers.st:982): borderThickness: 1;
-        // ST (WorkingWithTriggers.st:983): onTap: [ dispatch value: #{ #type -> #pushPage. #value -> #adaptiveTriggerDemo } ];
-        // ST (WorkingWithTriggers.st:984): add: (Grid new
-        // ST (WorkingWithTriggers.st:985): columns: 3;
-        // ST (WorkingWithTriggers.st:986): columnWidths: 'auto,*,auto';
-        // ST (WorkingWithTriggers.st:987): spacing: 14;
-        // ST (WorkingWithTriggers.st:988): add: (Card new
-        // ST (WorkingWithTriggers.st:989): width: 44;
-        // ST (WorkingWithTriggers.st:990): height: 44;
-        // ST (WorkingWithTriggers.st:991): cornerRadius: 12;
-        // ST (WorkingWithTriggers.st:992): padding: 0;
-        // ST (WorkingWithTriggers.st:993): borderThickness: 0;
-        // ST (WorkingWithTriggers.st:994): verticalAlignment: #center;
-        // ST (WorkingWithTriggers.st:995): backgroundColor: '#7C5CFF';
-        // ST (WorkingWithTriggers.st:996): add: (Label new text: ''; fontFamily: 'MaterialIcons'; fontSize: 22; color: #white; alignment: #center; yourself);
-        // ST (WorkingWithTriggers.st:997): yourself);
-        // ST (WorkingWithTriggers.st:998): add: (VerticalStack new
-        // ST (WorkingWithTriggers.st:999): spacing: 2;
-        // ST (WorkingWithTriggers.st:1000): column: 1;
-        // ST (WorkingWithTriggers.st:1001): verticalAlignment: #center;
-        // ST (WorkingWithTriggers.st:1002): add: (Label new text: 'Adaptive trigger'; fontSize: 17; fontFamily: 'InterSemiBold'; color: '#17151F'; yourself);
-        // ST (WorkingWithTriggers.st:1003): add: (Label new text: 'An AdaptiveTrigger on window width'; fontSize: 13; fontFamily: 'InterRegular'; color: '#5B5670'; yourself);
-        // ST (WorkingWithTriggers.st:1004): yourself);
-        // ST (WorkingWithTriggers.st:1005): add: (Label new text: ''; fontFamily: 'MaterialIcons'; fontSize: 22; color: '#6B6682'; alignment: #center; margin: '0,0,-5,0'; column: 2; verticalAlignment: #center; yourself);
-        // ST (WorkingWithTriggers.st:1006): yourself);
-        // ST (WorkingWithTriggers.st:1007): yourself);
-        // ST (WorkingWithTriggers.st:1008): add: (Card new
-        // ST (WorkingWithTriggers.st:1009): padding: 14;
-        // ST (WorkingWithTriggers.st:1010): cornerRadius: 18;
-        // ST (WorkingWithTriggers.st:1011): backgroundColor: '#FFFFFF';
-        // ST (WorkingWithTriggers.st:1012): borderColor: '#E3E0EC';
-        // ST (WorkingWithTriggers.st:1013): borderThickness: 1;
-        // ST (WorkingWithTriggers.st:1014): onTap: [ dispatch value: #{ #type -> #pushPage. #value -> #compareStateTriggerDemo } ];
-        // ST (WorkingWithTriggers.st:1015): add: (Grid new
-        // ST (WorkingWithTriggers.st:1016): columns: 3;
-        // ST (WorkingWithTriggers.st:1017): columnWidths: 'auto,*,auto';
-        // ST (WorkingWithTriggers.st:1018): spacing: 14;
-        // ST (WorkingWithTriggers.st:1019): add: (Card new
-        // ST (WorkingWithTriggers.st:1020): width: 44;
-        // ST (WorkingWithTriggers.st:1021): height: 44;
-        // ST (WorkingWithTriggers.st:1022): cornerRadius: 12;
-        // ST (WorkingWithTriggers.st:1023): padding: 0;
-        // ST (WorkingWithTriggers.st:1024): borderThickness: 0;
-        // ST (WorkingWithTriggers.st:1025): verticalAlignment: #center;
-        // ST (WorkingWithTriggers.st:1026): backgroundColor: '#7C5CFF';
-        // ST (WorkingWithTriggers.st:1027): add: (Label new text: ''; fontFamily: 'MaterialIcons'; fontSize: 22; color: #white; alignment: #center; yourself);
-        // ST (WorkingWithTriggers.st:1028): yourself);
-        // ST (WorkingWithTriggers.st:1029): add: (VerticalStack new
-        // ST (WorkingWithTriggers.st:1030): spacing: 2;
-        // ST (WorkingWithTriggers.st:1031): column: 1;
-        // ST (WorkingWithTriggers.st:1032): verticalAlignment: #center;
-        // ST (WorkingWithTriggers.st:1033): add: (Label new text: 'Compare state trigger'; fontSize: 17; fontFamily: 'InterSemiBold'; color: '#17151F'; yourself);
-        // ST (WorkingWithTriggers.st:1034): add: (Label new text: 'A CompareStateTrigger on IsChecked'; fontSize: 13; fontFamily: 'InterRegular'; color: '#5B5670'; yourself);
-        // ST (WorkingWithTriggers.st:1035): yourself);
-        // ST (WorkingWithTriggers.st:1036): add: (Label new text: ''; fontFamily: 'MaterialIcons'; fontSize: 22; color: '#6B6682'; alignment: #center; margin: '0,0,-5,0'; column: 2; verticalAlignment: #center; yourself);
-        // ST (WorkingWithTriggers.st:1037): yourself);
-        // ST (WorkingWithTriggers.st:1038): yourself);
-        // ST (WorkingWithTriggers.st:1039): add: (Card new
-        // ST (WorkingWithTriggers.st:1040): padding: 14;
-        // ST (WorkingWithTriggers.st:1041): cornerRadius: 18;
-        // ST (WorkingWithTriggers.st:1042): backgroundColor: '#FFFFFF';
-        // ST (WorkingWithTriggers.st:1043): borderColor: '#E3E0EC';
-        // ST (WorkingWithTriggers.st:1044): borderThickness: 1;
-        // ST (WorkingWithTriggers.st:1045): onTap: [ dispatch value: #{ #type -> #pushPage. #value -> #deviceStateTriggerDemo } ];
-        // ST (WorkingWithTriggers.st:1046): add: (Grid new
-        // ST (WorkingWithTriggers.st:1047): columns: 3;
-        // ST (WorkingWithTriggers.st:1048): columnWidths: 'auto,*,auto';
-        // ST (WorkingWithTriggers.st:1049): spacing: 14;
-        // ST (WorkingWithTriggers.st:1050): add: (Card new
-        // ST (WorkingWithTriggers.st:1051): width: 44;
-        // ST (WorkingWithTriggers.st:1052): height: 44;
-        // ST (WorkingWithTriggers.st:1053): cornerRadius: 12;
-        // ST (WorkingWithTriggers.st:1054): padding: 0;
-        // ST (WorkingWithTriggers.st:1055): borderThickness: 0;
-        // ST (WorkingWithTriggers.st:1056): verticalAlignment: #center;
-        // ST (WorkingWithTriggers.st:1057): backgroundColor: '#7C5CFF';
-        // ST (WorkingWithTriggers.st:1058): add: (Label new text: ''; fontFamily: 'MaterialIcons'; fontSize: 22; color: #white; alignment: #center; yourself);
-        // ST (WorkingWithTriggers.st:1059): yourself);
-        // ST (WorkingWithTriggers.st:1060): add: (VerticalStack new
-        // ST (WorkingWithTriggers.st:1061): spacing: 2;
-        // ST (WorkingWithTriggers.st:1062): column: 1;
-        // ST (WorkingWithTriggers.st:1063): verticalAlignment: #center;
-        // ST (WorkingWithTriggers.st:1064): add: (Label new text: 'Device state trigger'; fontSize: 17; fontFamily: 'InterSemiBold'; color: '#17151F'; yourself);
-        // ST (WorkingWithTriggers.st:1065): add: (Label new text: 'A DeviceStateTrigger per platform'; fontSize: 13; fontFamily: 'InterRegular'; color: '#5B5670'; yourself);
-        // ST (WorkingWithTriggers.st:1066): yourself);
-        // ST (WorkingWithTriggers.st:1067): add: (Label new text: ''; fontFamily: 'MaterialIcons'; fontSize: 22; color: '#6B6682'; alignment: #center; margin: '0,0,-5,0'; column: 2; verticalAlignment: #center; yourself);
-        // ST (WorkingWithTriggers.st:1068): yourself);
-        // ST (WorkingWithTriggers.st:1069): yourself);
-        // ST (WorkingWithTriggers.st:1070): add: (Card new
-        // ST (WorkingWithTriggers.st:1071): padding: 14;
-        // ST (WorkingWithTriggers.st:1072): cornerRadius: 18;
-        // ST (WorkingWithTriggers.st:1073): backgroundColor: '#FFFFFF';
-        // ST (WorkingWithTriggers.st:1074): borderColor: '#E3E0EC';
-        // ST (WorkingWithTriggers.st:1075): borderThickness: 1;
-        // ST (WorkingWithTriggers.st:1076): onTap: [ dispatch value: #{ #type -> #pushPage. #value -> #orientationStateTriggerDemo } ];
-        // ST (WorkingWithTriggers.st:1077): add: (Grid new
-        // ST (WorkingWithTriggers.st:1078): columns: 3;
-        // ST (WorkingWithTriggers.st:1079): columnWidths: 'auto,*,auto';
-        // ST (WorkingWithTriggers.st:1080): spacing: 14;
-        // ST (WorkingWithTriggers.st:1081): add: (Card new
-        // ST (WorkingWithTriggers.st:1082): width: 44;
-        // ST (WorkingWithTriggers.st:1083): height: 44;
-        // ST (WorkingWithTriggers.st:1084): cornerRadius: 12;
-        // ST (WorkingWithTriggers.st:1085): padding: 0;
-        // ST (WorkingWithTriggers.st:1086): borderThickness: 0;
-        // ST (WorkingWithTriggers.st:1087): verticalAlignment: #center;
-        // ST (WorkingWithTriggers.st:1088): backgroundColor: '#7C5CFF';
-        // ST (WorkingWithTriggers.st:1089): add: (Label new text: ''; fontFamily: 'MaterialIcons'; fontSize: 22; color: #white; alignment: #center; yourself);
-        // ST (WorkingWithTriggers.st:1090): yourself);
-        // ST (WorkingWithTriggers.st:1091): add: (VerticalStack new
-        // ST (WorkingWithTriggers.st:1092): spacing: 2;
-        // ST (WorkingWithTriggers.st:1093): column: 1;
-        // ST (WorkingWithTriggers.st:1094): verticalAlignment: #center;
-        // ST (WorkingWithTriggers.st:1095): add: (Label new text: 'Orientation trigger'; fontSize: 17; fontFamily: 'InterSemiBold'; color: '#17151F'; yourself);
-        // ST (WorkingWithTriggers.st:1096): add: (Label new text: 'An OrientationStateTrigger'; fontSize: 13; fontFamily: 'InterRegular'; color: '#5B5670'; yourself);
-        // ST (WorkingWithTriggers.st:1097): yourself);
-        // ST (WorkingWithTriggers.st:1098): add: (Label new text: ''; fontFamily: 'MaterialIcons'; fontSize: 22; color: '#6B6682'; alignment: #center; margin: '0,0,-5,0'; column: 2; verticalAlignment: #center; yourself);
-        // ST (WorkingWithTriggers.st:1099): yourself);
-        // ST (WorkingWithTriggers.st:1100): yourself);
-        // ST (WorkingWithTriggers.st:1101): yourself);
-        // ST (WorkingWithTriggers.st:1102): yourself);
-        // ST (WorkingWithTriggers.st:1103): yourself
+        // ST (WorkingWithTriggers.st:737): add: (Image new
+        // ST (WorkingWithTriggers.st:738): source: 'dotnet_bot.png';
+        // ST (WorkingWithTriggers.st:739): height: 64;
+        // ST (WorkingWithTriggers.st:740): row: 0;
+        // ST (WorkingWithTriggers.st:741): column: 1;
+        // ST (WorkingWithTriggers.st:742): aspectFit;
+        // ST (WorkingWithTriggers.st:743): yourself);
+        // ST (WorkingWithTriggers.st:744): add: (Label new
+        // ST (WorkingWithTriggers.st:745): text: 'Triggers';
+        // ST (WorkingWithTriggers.st:746): row: 1;
+        // ST (WorkingWithTriggers.st:747): column: 0;
+        // ST (WorkingWithTriggers.st:748): columnSpan: 2;
+        // ST (WorkingWithTriggers.st:749): fontSize: 28;
+        // ST (WorkingWithTriggers.st:750): fontFamily: 'InterBold';
+        // ST (WorkingWithTriggers.st:751): color: '#FFFFFF';
+        // ST (WorkingWithTriggers.st:752): yourself);
+        // ST (WorkingWithTriggers.st:753): add: (Label new
+        // ST (WorkingWithTriggers.st:754): text: 'Change how controls look in XAML when a property, data, an event, or app state changes.';
+        // ST (WorkingWithTriggers.st:755): row: 2;
+        // ST (WorkingWithTriggers.st:756): column: 0;
+        // ST (WorkingWithTriggers.st:757): columnSpan: 2;
+        // ST (WorkingWithTriggers.st:758): fontSize: 16;
+        // ST (WorkingWithTriggers.st:759): fontFamily: 'InterRegular';
+        // ST (WorkingWithTriggers.st:760): color: '#E6FFFFFF';
+        // ST (WorkingWithTriggers.st:761): yourself);
+        // ST (WorkingWithTriggers.st:762): yourself);
+        // ST (WorkingWithTriggers.st:763): yourself);
+        // ST (WorkingWithTriggers.st:764): yourself);
+        // ST (WorkingWithTriggers.st:765): yourself);
+        // ST (WorkingWithTriggers.st:766): add: (Label new
+        // ST (WorkingWithTriggers.st:767): text: 'TRIGGERS';
+        // ST (WorkingWithTriggers.st:768): margin: '4,0';
+        // ST (WorkingWithTriggers.st:769): fontSize: 13;
+        // ST (WorkingWithTriggers.st:770): fontFamily: 'InterSemiBold';
+        // ST (WorkingWithTriggers.st:771): characterSpacing: 1;
+        // ST (WorkingWithTriggers.st:772): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (WorkingWithTriggers.st:773): yourself);
+        // ST (WorkingWithTriggers.st:774): add: (VerticalStack new
+        // ST (WorkingWithTriggers.st:775): spacing: 10;
+        // ST (WorkingWithTriggers.st:776): add: (Card new
+        // ST (WorkingWithTriggers.st:777): padding: 14;
+        // ST (WorkingWithTriggers.st:778): cornerRadius: 18;
+        // ST (WorkingWithTriggers.st:779): backgroundColor: '#FFFFFF';
+        // ST (WorkingWithTriggers.st:780): borderColor: '#E3E0EC';
+        // ST (WorkingWithTriggers.st:781): borderThickness: 1;
+        // ST (WorkingWithTriggers.st:782): onTap: [ dispatch value: #{ #type -> #pushPage. #value -> #propertyTriggerXaml } ];
+        // ST (WorkingWithTriggers.st:783): add: (Grid new
+        // ST (WorkingWithTriggers.st:784): columns: 3;
+        // ST (WorkingWithTriggers.st:785): columnWidths: 'auto,*,auto';
+        // ST (WorkingWithTriggers.st:786): spacing: 14;
+        // ST (WorkingWithTriggers.st:787): add: (Card new
+        // ST (WorkingWithTriggers.st:788): width: 44;
+        // ST (WorkingWithTriggers.st:789): height: 44;
+        // ST (WorkingWithTriggers.st:790): cornerRadius: 12;
+        // ST (WorkingWithTriggers.st:791): padding: 0;
+        // ST (WorkingWithTriggers.st:792): borderThickness: 0;
+        // ST (WorkingWithTriggers.st:793): verticalAlignment: #center;
+        // ST (WorkingWithTriggers.st:794): backgroundColor: '#7C5CFF';
+        // ST (WorkingWithTriggers.st:795): add: (Label new text: ''; fontFamily: 'MaterialIcons'; fontSize: 22; color: #white; alignment: #center; yourself);
+        // ST (WorkingWithTriggers.st:796): yourself);
+        // ST (WorkingWithTriggers.st:797): add: (VerticalStack new
+        // ST (WorkingWithTriggers.st:798): spacing: 2;
+        // ST (WorkingWithTriggers.st:799): column: 1;
+        // ST (WorkingWithTriggers.st:800): verticalAlignment: #center;
+        // ST (WorkingWithTriggers.st:801): add: (Label new text: 'Property trigger'; fontSize: 17; fontFamily: 'InterSemiBold'; color: '#17151F'; yourself);
+        // ST (WorkingWithTriggers.st:802): add: (Label new text: 'A Trigger on Entry.IsFocused'; fontSize: 13; fontFamily: 'InterRegular'; color: '#5B5670'; yourself);
+        // ST (WorkingWithTriggers.st:803): yourself);
+        // ST (WorkingWithTriggers.st:804): add: (Label new text: ''; fontFamily: 'MaterialIcons'; fontSize: 22; color: '#6B6682'; alignment: #center; margin: '0,0,-5,0'; column: 2; verticalAlignment: #center; yourself);
+        // ST (WorkingWithTriggers.st:805): yourself);
+        // ST (WorkingWithTriggers.st:806): yourself);
+        // ST (WorkingWithTriggers.st:807): add: (Card new
+        // ST (WorkingWithTriggers.st:808): padding: 14;
+        // ST (WorkingWithTriggers.st:809): cornerRadius: 18;
+        // ST (WorkingWithTriggers.st:810): backgroundColor: '#FFFFFF';
+        // ST (WorkingWithTriggers.st:811): borderColor: '#E3E0EC';
+        // ST (WorkingWithTriggers.st:812): borderThickness: 1;
+        // ST (WorkingWithTriggers.st:813): onTap: [ dispatch value: #{ #type -> #pushPage. #value -> #dataTriggerXaml } ];
+        // ST (WorkingWithTriggers.st:814): add: (Grid new
+        // ST (WorkingWithTriggers.st:815): columns: 3;
+        // ST (WorkingWithTriggers.st:816): columnWidths: 'auto,*,auto';
+        // ST (WorkingWithTriggers.st:817): spacing: 14;
+        // ST (WorkingWithTriggers.st:818): add: (Card new
+        // ST (WorkingWithTriggers.st:819): width: 44;
+        // ST (WorkingWithTriggers.st:820): height: 44;
+        // ST (WorkingWithTriggers.st:821): cornerRadius: 12;
+        // ST (WorkingWithTriggers.st:822): padding: 0;
+        // ST (WorkingWithTriggers.st:823): borderThickness: 0;
+        // ST (WorkingWithTriggers.st:824): verticalAlignment: #center;
+        // ST (WorkingWithTriggers.st:825): backgroundColor: '#7C5CFF';
+        // ST (WorkingWithTriggers.st:826): add: (Label new text: ''; fontFamily: 'MaterialIcons'; fontSize: 22; color: #white; alignment: #center; yourself);
+        // ST (WorkingWithTriggers.st:827): yourself);
+        // ST (WorkingWithTriggers.st:828): add: (VerticalStack new
+        // ST (WorkingWithTriggers.st:829): spacing: 2;
+        // ST (WorkingWithTriggers.st:830): column: 1;
+        // ST (WorkingWithTriggers.st:831): verticalAlignment: #center;
+        // ST (WorkingWithTriggers.st:832): add: (Label new text: 'Data trigger'; fontSize: 17; fontFamily: 'InterSemiBold'; color: '#17151F'; yourself);
+        // ST (WorkingWithTriggers.st:833): add: (Label new text: 'A DataTrigger bound to Text.Length'; fontSize: 13; fontFamily: 'InterRegular'; color: '#5B5670'; yourself);
+        // ST (WorkingWithTriggers.st:834): yourself);
+        // ST (WorkingWithTriggers.st:835): add: (Label new text: ''; fontFamily: 'MaterialIcons'; fontSize: 22; color: '#6B6682'; alignment: #center; margin: '0,0,-5,0'; column: 2; verticalAlignment: #center; yourself);
+        // ST (WorkingWithTriggers.st:836): yourself);
+        // ST (WorkingWithTriggers.st:837): yourself);
+        // ST (WorkingWithTriggers.st:838): add: (Card new
+        // ST (WorkingWithTriggers.st:839): padding: 14;
+        // ST (WorkingWithTriggers.st:840): cornerRadius: 18;
+        // ST (WorkingWithTriggers.st:841): backgroundColor: '#FFFFFF';
+        // ST (WorkingWithTriggers.st:842): borderColor: '#E3E0EC';
+        // ST (WorkingWithTriggers.st:843): borderThickness: 1;
+        // ST (WorkingWithTriggers.st:844): onTap: [ dispatch value: #{ #type -> #pushPage. #value -> #eventTriggerXaml } ];
+        // ST (WorkingWithTriggers.st:845): add: (Grid new
+        // ST (WorkingWithTriggers.st:846): columns: 3;
+        // ST (WorkingWithTriggers.st:847): columnWidths: 'auto,*,auto';
+        // ST (WorkingWithTriggers.st:848): spacing: 14;
+        // ST (WorkingWithTriggers.st:849): add: (Card new
+        // ST (WorkingWithTriggers.st:850): width: 44;
+        // ST (WorkingWithTriggers.st:851): height: 44;
+        // ST (WorkingWithTriggers.st:852): cornerRadius: 12;
+        // ST (WorkingWithTriggers.st:853): padding: 0;
+        // ST (WorkingWithTriggers.st:854): borderThickness: 0;
+        // ST (WorkingWithTriggers.st:855): verticalAlignment: #center;
+        // ST (WorkingWithTriggers.st:856): backgroundColor: '#7C5CFF';
+        // ST (WorkingWithTriggers.st:857): add: (Label new text: ''; fontFamily: 'MaterialIcons'; fontSize: 22; color: #white; alignment: #center; yourself);
+        // ST (WorkingWithTriggers.st:858): yourself);
+        // ST (WorkingWithTriggers.st:859): add: (VerticalStack new
+        // ST (WorkingWithTriggers.st:860): spacing: 2;
+        // ST (WorkingWithTriggers.st:861): column: 1;
+        // ST (WorkingWithTriggers.st:862): verticalAlignment: #center;
+        // ST (WorkingWithTriggers.st:863): add: (Label new text: 'Event trigger'; fontSize: 17; fontFamily: 'InterSemiBold'; color: '#17151F'; yourself);
+        // ST (WorkingWithTriggers.st:864): add: (Label new text: 'An EventTrigger runs a TriggerAction'; fontSize: 13; fontFamily: 'InterRegular'; color: '#5B5670'; yourself);
+        // ST (WorkingWithTriggers.st:865): yourself);
+        // ST (WorkingWithTriggers.st:866): add: (Label new text: ''; fontFamily: 'MaterialIcons'; fontSize: 22; color: '#6B6682'; alignment: #center; margin: '0,0,-5,0'; column: 2; verticalAlignment: #center; yourself);
+        // ST (WorkingWithTriggers.st:867): yourself);
+        // ST (WorkingWithTriggers.st:868): yourself);
+        // ST (WorkingWithTriggers.st:869): add: (Card new
+        // ST (WorkingWithTriggers.st:870): padding: 14;
+        // ST (WorkingWithTriggers.st:871): cornerRadius: 18;
+        // ST (WorkingWithTriggers.st:872): backgroundColor: '#FFFFFF';
+        // ST (WorkingWithTriggers.st:873): borderColor: '#E3E0EC';
+        // ST (WorkingWithTriggers.st:874): borderThickness: 1;
+        // ST (WorkingWithTriggers.st:875): onTap: [ dispatch value: #{ #type -> #pushPage. #value -> #multiTriggerXaml } ];
+        // ST (WorkingWithTriggers.st:876): add: (Grid new
+        // ST (WorkingWithTriggers.st:877): columns: 3;
+        // ST (WorkingWithTriggers.st:878): columnWidths: 'auto,*,auto';
+        // ST (WorkingWithTriggers.st:879): spacing: 14;
+        // ST (WorkingWithTriggers.st:880): add: (Card new
+        // ST (WorkingWithTriggers.st:881): width: 44;
+        // ST (WorkingWithTriggers.st:882): height: 44;
+        // ST (WorkingWithTriggers.st:883): cornerRadius: 12;
+        // ST (WorkingWithTriggers.st:884): padding: 0;
+        // ST (WorkingWithTriggers.st:885): borderThickness: 0;
+        // ST (WorkingWithTriggers.st:886): verticalAlignment: #center;
+        // ST (WorkingWithTriggers.st:887): backgroundColor: '#7C5CFF';
+        // ST (WorkingWithTriggers.st:888): add: (Label new text: ''; fontFamily: 'MaterialIcons'; fontSize: 22; color: #white; alignment: #center; yourself);
+        // ST (WorkingWithTriggers.st:889): yourself);
+        // ST (WorkingWithTriggers.st:890): add: (VerticalStack new
+        // ST (WorkingWithTriggers.st:891): spacing: 2;
+        // ST (WorkingWithTriggers.st:892): column: 1;
+        // ST (WorkingWithTriggers.st:893): verticalAlignment: #center;
+        // ST (WorkingWithTriggers.st:894): add: (Label new text: 'Multi-trigger'; fontSize: 17; fontFamily: 'InterSemiBold'; color: '#17151F'; yourself);
+        // ST (WorkingWithTriggers.st:895): add: (Label new text: 'A MultiTrigger with BindingConditions'; fontSize: 13; fontFamily: 'InterRegular'; color: '#5B5670'; yourself);
+        // ST (WorkingWithTriggers.st:896): yourself);
+        // ST (WorkingWithTriggers.st:897): add: (Label new text: ''; fontFamily: 'MaterialIcons'; fontSize: 22; color: '#6B6682'; alignment: #center; margin: '0,0,-5,0'; column: 2; verticalAlignment: #center; yourself);
+        // ST (WorkingWithTriggers.st:898): yourself);
+        // ST (WorkingWithTriggers.st:899): yourself);
+        // ST (WorkingWithTriggers.st:900): add: (Card new
+        // ST (WorkingWithTriggers.st:901): padding: 14;
+        // ST (WorkingWithTriggers.st:902): cornerRadius: 18;
+        // ST (WorkingWithTriggers.st:903): backgroundColor: '#FFFFFF';
+        // ST (WorkingWithTriggers.st:904): borderColor: '#E3E0EC';
+        // ST (WorkingWithTriggers.st:905): borderThickness: 1;
+        // ST (WorkingWithTriggers.st:906): onTap: [ dispatch value: #{ #type -> #pushPage. #value -> #enterExitActionXaml } ];
+        // ST (WorkingWithTriggers.st:907): add: (Grid new
+        // ST (WorkingWithTriggers.st:908): columns: 3;
+        // ST (WorkingWithTriggers.st:909): columnWidths: 'auto,*,auto';
+        // ST (WorkingWithTriggers.st:910): spacing: 14;
+        // ST (WorkingWithTriggers.st:911): add: (Card new
+        // ST (WorkingWithTriggers.st:912): width: 44;
+        // ST (WorkingWithTriggers.st:913): height: 44;
+        // ST (WorkingWithTriggers.st:914): cornerRadius: 12;
+        // ST (WorkingWithTriggers.st:915): padding: 0;
+        // ST (WorkingWithTriggers.st:916): borderThickness: 0;
+        // ST (WorkingWithTriggers.st:917): verticalAlignment: #center;
+        // ST (WorkingWithTriggers.st:918): backgroundColor: '#7C5CFF';
+        // ST (WorkingWithTriggers.st:919): add: (Label new text: ''; fontFamily: 'MaterialIcons'; fontSize: 22; color: #white; alignment: #center; yourself);
+        // ST (WorkingWithTriggers.st:920): yourself);
+        // ST (WorkingWithTriggers.st:921): add: (VerticalStack new
+        // ST (WorkingWithTriggers.st:922): spacing: 2;
+        // ST (WorkingWithTriggers.st:923): column: 1;
+        // ST (WorkingWithTriggers.st:924): verticalAlignment: #center;
+        // ST (WorkingWithTriggers.st:925): add: (Label new text: 'Enter and exit actions'; fontSize: 17; fontFamily: 'InterSemiBold'; color: '#17151F'; yourself);
+        // ST (WorkingWithTriggers.st:926): add: (Label new text: 'Trigger.EnterActions and ExitActions'; fontSize: 13; fontFamily: 'InterRegular'; color: '#5B5670'; yourself);
+        // ST (WorkingWithTriggers.st:927): yourself);
+        // ST (WorkingWithTriggers.st:928): add: (Label new text: ''; fontFamily: 'MaterialIcons'; fontSize: 22; color: '#6B6682'; alignment: #center; margin: '0,0,-5,0'; column: 2; verticalAlignment: #center; yourself);
+        // ST (WorkingWithTriggers.st:929): yourself);
+        // ST (WorkingWithTriggers.st:930): yourself);
+        // ST (WorkingWithTriggers.st:931): add: (Card new
+        // ST (WorkingWithTriggers.st:932): padding: 14;
+        // ST (WorkingWithTriggers.st:933): cornerRadius: 18;
+        // ST (WorkingWithTriggers.st:934): backgroundColor: '#FFFFFF';
+        // ST (WorkingWithTriggers.st:935): borderColor: '#E3E0EC';
+        // ST (WorkingWithTriggers.st:936): borderThickness: 1;
+        // ST (WorkingWithTriggers.st:937): onTap: [ dispatch value: #{ #type -> #pushPage. #value -> #onClickEventTriggerXaml } ];
+        // ST (WorkingWithTriggers.st:938): add: (Grid new
+        // ST (WorkingWithTriggers.st:939): columns: 3;
+        // ST (WorkingWithTriggers.st:940): columnWidths: 'auto,*,auto';
+        // ST (WorkingWithTriggers.st:941): spacing: 14;
+        // ST (WorkingWithTriggers.st:942): add: (Card new
+        // ST (WorkingWithTriggers.st:943): width: 44;
+        // ST (WorkingWithTriggers.st:944): height: 44;
+        // ST (WorkingWithTriggers.st:945): cornerRadius: 12;
+        // ST (WorkingWithTriggers.st:946): padding: 0;
+        // ST (WorkingWithTriggers.st:947): borderThickness: 0;
+        // ST (WorkingWithTriggers.st:948): verticalAlignment: #center;
+        // ST (WorkingWithTriggers.st:949): backgroundColor: '#7C5CFF';
+        // ST (WorkingWithTriggers.st:950): add: (Label new text: ''; fontFamily: 'MaterialIcons'; fontSize: 22; color: #white; alignment: #center; yourself);
+        // ST (WorkingWithTriggers.st:951): yourself);
+        // ST (WorkingWithTriggers.st:952): add: (VerticalStack new
+        // ST (WorkingWithTriggers.st:953): spacing: 2;
+        // ST (WorkingWithTriggers.st:954): column: 1;
+        // ST (WorkingWithTriggers.st:955): verticalAlignment: #center;
+        // ST (WorkingWithTriggers.st:956): add: (Label new text: 'Event trigger in a style'; fontSize: 17; fontFamily: 'InterSemiBold'; color: '#17151F'; yourself);
+        // ST (WorkingWithTriggers.st:957): add: (Label new text: 'An EventTrigger in Style.Triggers'; fontSize: 13; fontFamily: 'InterRegular'; color: '#5B5670'; yourself);
+        // ST (WorkingWithTriggers.st:958): yourself);
+        // ST (WorkingWithTriggers.st:959): add: (Label new text: ''; fontFamily: 'MaterialIcons'; fontSize: 22; color: '#6B6682'; alignment: #center; margin: '0,0,-5,0'; column: 2; verticalAlignment: #center; yourself);
+        // ST (WorkingWithTriggers.st:960): yourself);
+        // ST (WorkingWithTriggers.st:961): yourself);
+        // ST (WorkingWithTriggers.st:962): yourself);
+        // ST (WorkingWithTriggers.st:963): add: (Label new
+        // ST (WorkingWithTriggers.st:964): text: 'STATE TRIGGERS';
+        // ST (WorkingWithTriggers.st:965): margin: '4,14,4,0';
+        // ST (WorkingWithTriggers.st:966): fontSize: 13;
+        // ST (WorkingWithTriggers.st:967): fontFamily: 'InterSemiBold';
+        // ST (WorkingWithTriggers.st:968): characterSpacing: 1;
+        // ST (WorkingWithTriggers.st:969): color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}';
+        // ST (WorkingWithTriggers.st:970): yourself);
+        // ST (WorkingWithTriggers.st:971): add: (VerticalStack new
+        // ST (WorkingWithTriggers.st:972): spacing: 10;
+        // ST (WorkingWithTriggers.st:973): add: (Card new
+        // ST (WorkingWithTriggers.st:974): padding: 14;
+        // ST (WorkingWithTriggers.st:975): cornerRadius: 18;
+        // ST (WorkingWithTriggers.st:976): backgroundColor: '#FFFFFF';
+        // ST (WorkingWithTriggers.st:977): borderColor: '#E3E0EC';
+        // ST (WorkingWithTriggers.st:978): borderThickness: 1;
+        // ST (WorkingWithTriggers.st:979): onTap: [ dispatch value: #{ #type -> #pushPage. #value -> #stateTriggerDemo } ];
+        // ST (WorkingWithTriggers.st:980): add: (Grid new
+        // ST (WorkingWithTriggers.st:981): columns: 3;
+        // ST (WorkingWithTriggers.st:982): columnWidths: 'auto,*,auto';
+        // ST (WorkingWithTriggers.st:983): spacing: 14;
+        // ST (WorkingWithTriggers.st:984): add: (Card new
+        // ST (WorkingWithTriggers.st:985): width: 44;
+        // ST (WorkingWithTriggers.st:986): height: 44;
+        // ST (WorkingWithTriggers.st:987): cornerRadius: 12;
+        // ST (WorkingWithTriggers.st:988): padding: 0;
+        // ST (WorkingWithTriggers.st:989): borderThickness: 0;
+        // ST (WorkingWithTriggers.st:990): verticalAlignment: #center;
+        // ST (WorkingWithTriggers.st:991): backgroundColor: '#7C5CFF';
+        // ST (WorkingWithTriggers.st:992): add: (Label new text: ''; fontFamily: 'MaterialIcons'; fontSize: 22; color: #white; alignment: #center; yourself);
+        // ST (WorkingWithTriggers.st:993): yourself);
+        // ST (WorkingWithTriggers.st:994): add: (VerticalStack new
+        // ST (WorkingWithTriggers.st:995): spacing: 2;
+        // ST (WorkingWithTriggers.st:996): column: 1;
+        // ST (WorkingWithTriggers.st:997): verticalAlignment: #center;
+        // ST (WorkingWithTriggers.st:998): add: (Label new text: 'State trigger'; fontSize: 17; fontFamily: 'InterSemiBold'; color: '#17151F'; yourself);
+        // ST (WorkingWithTriggers.st:999): add: (Label new text: 'A StateTrigger bound to a view model'; fontSize: 13; fontFamily: 'InterRegular'; color: '#5B5670'; yourself);
+        // ST (WorkingWithTriggers.st:1000): yourself);
+        // ST (WorkingWithTriggers.st:1001): add: (Label new text: ''; fontFamily: 'MaterialIcons'; fontSize: 22; color: '#6B6682'; alignment: #center; margin: '0,0,-5,0'; column: 2; verticalAlignment: #center; yourself);
+        // ST (WorkingWithTriggers.st:1002): yourself);
+        // ST (WorkingWithTriggers.st:1003): yourself);
+        // ST (WorkingWithTriggers.st:1004): add: (Card new
+        // ST (WorkingWithTriggers.st:1005): padding: 14;
+        // ST (WorkingWithTriggers.st:1006): cornerRadius: 18;
+        // ST (WorkingWithTriggers.st:1007): backgroundColor: '#FFFFFF';
+        // ST (WorkingWithTriggers.st:1008): borderColor: '#E3E0EC';
+        // ST (WorkingWithTriggers.st:1009): borderThickness: 1;
+        // ST (WorkingWithTriggers.st:1010): onTap: [ dispatch value: #{ #type -> #pushPage. #value -> #adaptiveTriggerDemo } ];
+        // ST (WorkingWithTriggers.st:1011): add: (Grid new
+        // ST (WorkingWithTriggers.st:1012): columns: 3;
+        // ST (WorkingWithTriggers.st:1013): columnWidths: 'auto,*,auto';
+        // ST (WorkingWithTriggers.st:1014): spacing: 14;
+        // ST (WorkingWithTriggers.st:1015): add: (Card new
+        // ST (WorkingWithTriggers.st:1016): width: 44;
+        // ST (WorkingWithTriggers.st:1017): height: 44;
+        // ST (WorkingWithTriggers.st:1018): cornerRadius: 12;
+        // ST (WorkingWithTriggers.st:1019): padding: 0;
+        // ST (WorkingWithTriggers.st:1020): borderThickness: 0;
+        // ST (WorkingWithTriggers.st:1021): verticalAlignment: #center;
+        // ST (WorkingWithTriggers.st:1022): backgroundColor: '#7C5CFF';
+        // ST (WorkingWithTriggers.st:1023): add: (Label new text: ''; fontFamily: 'MaterialIcons'; fontSize: 22; color: #white; alignment: #center; yourself);
+        // ST (WorkingWithTriggers.st:1024): yourself);
+        // ST (WorkingWithTriggers.st:1025): add: (VerticalStack new
+        // ST (WorkingWithTriggers.st:1026): spacing: 2;
+        // ST (WorkingWithTriggers.st:1027): column: 1;
+        // ST (WorkingWithTriggers.st:1028): verticalAlignment: #center;
+        // ST (WorkingWithTriggers.st:1029): add: (Label new text: 'Adaptive trigger'; fontSize: 17; fontFamily: 'InterSemiBold'; color: '#17151F'; yourself);
+        // ST (WorkingWithTriggers.st:1030): add: (Label new text: 'An AdaptiveTrigger on window width'; fontSize: 13; fontFamily: 'InterRegular'; color: '#5B5670'; yourself);
+        // ST (WorkingWithTriggers.st:1031): yourself);
+        // ST (WorkingWithTriggers.st:1032): add: (Label new text: ''; fontFamily: 'MaterialIcons'; fontSize: 22; color: '#6B6682'; alignment: #center; margin: '0,0,-5,0'; column: 2; verticalAlignment: #center; yourself);
+        // ST (WorkingWithTriggers.st:1033): yourself);
+        // ST (WorkingWithTriggers.st:1034): yourself);
+        // ST (WorkingWithTriggers.st:1035): add: (Card new
+        // ST (WorkingWithTriggers.st:1036): padding: 14;
+        // ST (WorkingWithTriggers.st:1037): cornerRadius: 18;
+        // ST (WorkingWithTriggers.st:1038): backgroundColor: '#FFFFFF';
+        // ST (WorkingWithTriggers.st:1039): borderColor: '#E3E0EC';
+        // ST (WorkingWithTriggers.st:1040): borderThickness: 1;
+        // ST (WorkingWithTriggers.st:1041): onTap: [ dispatch value: #{ #type -> #pushPage. #value -> #compareStateTriggerDemo } ];
+        // ST (WorkingWithTriggers.st:1042): add: (Grid new
+        // ST (WorkingWithTriggers.st:1043): columns: 3;
+        // ST (WorkingWithTriggers.st:1044): columnWidths: 'auto,*,auto';
+        // ST (WorkingWithTriggers.st:1045): spacing: 14;
+        // ST (WorkingWithTriggers.st:1046): add: (Card new
+        // ST (WorkingWithTriggers.st:1047): width: 44;
+        // ST (WorkingWithTriggers.st:1048): height: 44;
+        // ST (WorkingWithTriggers.st:1049): cornerRadius: 12;
+        // ST (WorkingWithTriggers.st:1050): padding: 0;
+        // ST (WorkingWithTriggers.st:1051): borderThickness: 0;
+        // ST (WorkingWithTriggers.st:1052): verticalAlignment: #center;
+        // ST (WorkingWithTriggers.st:1053): backgroundColor: '#7C5CFF';
+        // ST (WorkingWithTriggers.st:1054): add: (Label new text: ''; fontFamily: 'MaterialIcons'; fontSize: 22; color: #white; alignment: #center; yourself);
+        // ST (WorkingWithTriggers.st:1055): yourself);
+        // ST (WorkingWithTriggers.st:1056): add: (VerticalStack new
+        // ST (WorkingWithTriggers.st:1057): spacing: 2;
+        // ST (WorkingWithTriggers.st:1058): column: 1;
+        // ST (WorkingWithTriggers.st:1059): verticalAlignment: #center;
+        // ST (WorkingWithTriggers.st:1060): add: (Label new text: 'Compare state trigger'; fontSize: 17; fontFamily: 'InterSemiBold'; color: '#17151F'; yourself);
+        // ST (WorkingWithTriggers.st:1061): add: (Label new text: 'A CompareStateTrigger on IsChecked'; fontSize: 13; fontFamily: 'InterRegular'; color: '#5B5670'; yourself);
+        // ST (WorkingWithTriggers.st:1062): yourself);
+        // ST (WorkingWithTriggers.st:1063): add: (Label new text: ''; fontFamily: 'MaterialIcons'; fontSize: 22; color: '#6B6682'; alignment: #center; margin: '0,0,-5,0'; column: 2; verticalAlignment: #center; yourself);
+        // ST (WorkingWithTriggers.st:1064): yourself);
+        // ST (WorkingWithTriggers.st:1065): yourself);
+        // ST (WorkingWithTriggers.st:1066): add: (Card new
+        // ST (WorkingWithTriggers.st:1067): padding: 14;
+        // ST (WorkingWithTriggers.st:1068): cornerRadius: 18;
+        // ST (WorkingWithTriggers.st:1069): backgroundColor: '#FFFFFF';
+        // ST (WorkingWithTriggers.st:1070): borderColor: '#E3E0EC';
+        // ST (WorkingWithTriggers.st:1071): borderThickness: 1;
+        // ST (WorkingWithTriggers.st:1072): onTap: [ dispatch value: #{ #type -> #pushPage. #value -> #deviceStateTriggerDemo } ];
+        // ST (WorkingWithTriggers.st:1073): add: (Grid new
+        // ST (WorkingWithTriggers.st:1074): columns: 3;
+        // ST (WorkingWithTriggers.st:1075): columnWidths: 'auto,*,auto';
+        // ST (WorkingWithTriggers.st:1076): spacing: 14;
+        // ST (WorkingWithTriggers.st:1077): add: (Card new
+        // ST (WorkingWithTriggers.st:1078): width: 44;
+        // ST (WorkingWithTriggers.st:1079): height: 44;
+        // ST (WorkingWithTriggers.st:1080): cornerRadius: 12;
+        // ST (WorkingWithTriggers.st:1081): padding: 0;
+        // ST (WorkingWithTriggers.st:1082): borderThickness: 0;
+        // ST (WorkingWithTriggers.st:1083): verticalAlignment: #center;
+        // ST (WorkingWithTriggers.st:1084): backgroundColor: '#7C5CFF';
+        // ST (WorkingWithTriggers.st:1085): add: (Label new text: ''; fontFamily: 'MaterialIcons'; fontSize: 22; color: #white; alignment: #center; yourself);
+        // ST (WorkingWithTriggers.st:1086): yourself);
+        // ST (WorkingWithTriggers.st:1087): add: (VerticalStack new
+        // ST (WorkingWithTriggers.st:1088): spacing: 2;
+        // ST (WorkingWithTriggers.st:1089): column: 1;
+        // ST (WorkingWithTriggers.st:1090): verticalAlignment: #center;
+        // ST (WorkingWithTriggers.st:1091): add: (Label new text: 'Device state trigger'; fontSize: 17; fontFamily: 'InterSemiBold'; color: '#17151F'; yourself);
+        // ST (WorkingWithTriggers.st:1092): add: (Label new text: 'A DeviceStateTrigger per platform'; fontSize: 13; fontFamily: 'InterRegular'; color: '#5B5670'; yourself);
+        // ST (WorkingWithTriggers.st:1093): yourself);
+        // ST (WorkingWithTriggers.st:1094): add: (Label new text: ''; fontFamily: 'MaterialIcons'; fontSize: 22; color: '#6B6682'; alignment: #center; margin: '0,0,-5,0'; column: 2; verticalAlignment: #center; yourself);
+        // ST (WorkingWithTriggers.st:1095): yourself);
+        // ST (WorkingWithTriggers.st:1096): yourself);
+        // ST (WorkingWithTriggers.st:1097): add: (Card new
+        // ST (WorkingWithTriggers.st:1098): padding: 14;
+        // ST (WorkingWithTriggers.st:1099): cornerRadius: 18;
+        // ST (WorkingWithTriggers.st:1100): backgroundColor: '#FFFFFF';
+        // ST (WorkingWithTriggers.st:1101): borderColor: '#E3E0EC';
+        // ST (WorkingWithTriggers.st:1102): borderThickness: 1;
+        // ST (WorkingWithTriggers.st:1103): onTap: [ dispatch value: #{ #type -> #pushPage. #value -> #orientationStateTriggerDemo } ];
+        // ST (WorkingWithTriggers.st:1104): add: (Grid new
+        // ST (WorkingWithTriggers.st:1105): columns: 3;
+        // ST (WorkingWithTriggers.st:1106): columnWidths: 'auto,*,auto';
+        // ST (WorkingWithTriggers.st:1107): spacing: 14;
+        // ST (WorkingWithTriggers.st:1108): add: (Card new
+        // ST (WorkingWithTriggers.st:1109): width: 44;
+        // ST (WorkingWithTriggers.st:1110): height: 44;
+        // ST (WorkingWithTriggers.st:1111): cornerRadius: 12;
+        // ST (WorkingWithTriggers.st:1112): padding: 0;
+        // ST (WorkingWithTriggers.st:1113): borderThickness: 0;
+        // ST (WorkingWithTriggers.st:1114): verticalAlignment: #center;
+        // ST (WorkingWithTriggers.st:1115): backgroundColor: '#7C5CFF';
+        // ST (WorkingWithTriggers.st:1116): add: (Label new text: ''; fontFamily: 'MaterialIcons'; fontSize: 22; color: #white; alignment: #center; yourself);
+        // ST (WorkingWithTriggers.st:1117): yourself);
+        // ST (WorkingWithTriggers.st:1118): add: (VerticalStack new
+        // ST (WorkingWithTriggers.st:1119): spacing: 2;
+        // ST (WorkingWithTriggers.st:1120): column: 1;
+        // ST (WorkingWithTriggers.st:1121): verticalAlignment: #center;
+        // ST (WorkingWithTriggers.st:1122): add: (Label new text: 'Orientation trigger'; fontSize: 17; fontFamily: 'InterSemiBold'; color: '#17151F'; yourself);
+        // ST (WorkingWithTriggers.st:1123): add: (Label new text: 'An OrientationStateTrigger'; fontSize: 13; fontFamily: 'InterRegular'; color: '#5B5670'; yourself);
+        // ST (WorkingWithTriggers.st:1124): yourself);
+        // ST (WorkingWithTriggers.st:1125): add: (Label new text: ''; fontFamily: 'MaterialIcons'; fontSize: 22; color: '#6B6682'; alignment: #center; margin: '0,0,-5,0'; column: 2; verticalAlignment: #center; yourself);
+        // ST (WorkingWithTriggers.st:1126): yourself);
+        // ST (WorkingWithTriggers.st:1127): yourself);
+        // ST (WorkingWithTriggers.st:1128): yourself);
+        // ST (WorkingWithTriggers.st:1129): yourself);
+        // ST (WorkingWithTriggers.st:1130): yourself
         // Smalltalk: view:dispatch:
         return run { val _r1: Any? = TalkDSLWidget("ScrollView"); ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("main")); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "padding", "20,12,20,24"); ssWidgetProp(_r2, "spacing", 10); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r3, "padding", 0); ssWidgetProp(_r3, "margin", "0,0,0,10"); ssWidgetProp(_r3, "cornerRadius", 28); ssWidgetProp(_r3, "backgroundBrushStart", "#4521C2"); ssWidgetProp(_r3, "backgroundBrushMid", "#6E3FF3"); ssWidgetProp(_r3, "backgroundBrushEnd", "#2563EB"); ssWidgetProp(_r3, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r3, "borderThickness", 0); ssWidgetAdd(_r3, run { val _r4: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r4, "spacing", 6); ssWidgetAdd(_r4, run { val _r5: Any? = TalkDSLWidget("Overlay"); ssWidgetAdd(_r5, run { val _r6: Any? = TalkDSLWidget("Ellipse"); ssWidgetProp(_r6, "width", 240); ssWidgetProp(_r6, "height", 240); ssWidgetProp(_r6, "fill", "#1AFFFFFF"); ssWidgetProp(_r6, "alignment", TalkDSLSymbol("end")); ssWidgetProp(_r6, "verticalAlignment", TalkDSLSymbol("start")); ssWidgetProp(_r6, "margin", "0,-110,-80,0"); _r6 }); ssWidgetAdd(_r5, run { val _r7: Any? = TalkDSLWidget("Ellipse"); ssWidgetProp(_r7, "width", 160); ssWidgetProp(_r7, "height", 160); ssWidgetProp(_r7, "fill", "#12FFFFFF"); ssWidgetProp(_r7, "alignment", TalkDSLSymbol("start")); ssWidgetProp(_r7, "verticalAlignment", TalkDSLSymbol("end")); ssWidgetProp(_r7, "margin", "-60,0,0,-90"); _r7 }); ssWidgetAdd(_r5, run { val _r8: Any? = TalkDSLWidget("Grid"); ssWidgetProp(_r8, "columns", 2); ssWidgetProp(_r8, "rows", 3); ssWidgetProp(_r8, "columnWidths", "*,auto"); ssWidgetProp(_r8, "rowHeights", "auto,auto,auto"); ssWidgetProp(_r8, "spacing", 4); ssWidgetProp(_r8, "padding", "22,16,18,18"); ssWidgetAdd(_r8, run { val _r9: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r9, "padding", "10,4"); ssWidgetProp(_r9, "cornerRadius", 10); ssWidgetProp(_r9, "backgroundColor", "#26FFFFFF"); ssWidgetProp(_r9, "alignment", TalkDSLSymbol("start")); ssWidgetProp(_r9, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetProp(_r9, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r9, "borderThickness", 0); ssWidgetAdd(_r9, run { val _r10: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r10, "text", ".NET MAUI FUNDAMENTALS"); ssWidgetProp(_r10, "fontSize", 12); ssWidgetProp(_r10, "fontFamily", "InterSemiBold"); ssWidgetProp(_r10, "characterSpacing", 0.6); ssWidgetProp(_r10, "color", "#FFFFFF"); _r10 }); _r9 }); ssWidgetAdd(_r8, run { val _r11: Any? = TalkDSLWidget("Image"); ssWidgetProp(_r11, "source", "dotnet_bot.png"); ssWidgetProp(_r11, "height", 64); ssWidgetProp(_r11, "row", 0); ssWidgetProp(_r11, "column", 1); ssWidgetFlag(_r11, "aspectFit"); _r11 }); ssWidgetAdd(_r8, run { val _r12: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r12, "text", "Triggers"); ssWidgetProp(_r12, "row", 1); ssWidgetProp(_r12, "column", 0); ssWidgetProp(_r12, "columnSpan", 2); ssWidgetProp(_r12, "fontSize", 28); ssWidgetProp(_r12, "fontFamily", "InterBold"); ssWidgetProp(_r12, "color", "#FFFFFF"); _r12 }); ssWidgetAdd(_r8, run { val _r13: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r13, "text", "Change how controls look in XAML when a property, data, an event, or app state changes."); ssWidgetProp(_r13, "row", 2); ssWidgetProp(_r13, "column", 0); ssWidgetProp(_r13, "columnSpan", 2); ssWidgetProp(_r13, "fontSize", 16); ssWidgetProp(_r13, "fontFamily", "InterRegular"); ssWidgetProp(_r13, "color", "#E6FFFFFF"); _r13 }); _r8 }); _r5 }); _r4 }); _r3 }); ssWidgetAdd(_r2, run { val _r14: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r14, "text", "TRIGGERS"); ssWidgetProp(_r14, "margin", "4,0"); ssWidgetProp(_r14, "fontSize", 13); ssWidgetProp(_r14, "fontFamily", "InterSemiBold"); ssWidgetProp(_r14, "characterSpacing", 1); ssWidgetProp(_r14, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r14 }); ssWidgetAdd(_r2, run { val _r15: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r15, "spacing", 10); ssWidgetAdd(_r15, run { val _r16: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r16, "padding", 14); ssWidgetProp(_r16, "cornerRadius", 18); ssWidgetProp(_r16, "backgroundColor", "#FFFFFF"); ssWidgetProp(_r16, "borderColor", "#E3E0EC"); ssWidgetProp(_r16, "borderThickness", 1); ssWidgetProp(_r16, "onTap", { ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("pushPage"), TalkDSLSymbol("value") to TalkDSLSymbol("propertyTriggerXaml")))) }); ssWidgetAdd(_r16, run { val _r17: Any? = TalkDSLWidget("Grid"); ssWidgetProp(_r17, "columns", 3); ssWidgetProp(_r17, "columnWidths", "auto,*,auto"); ssWidgetProp(_r17, "spacing", 14); ssWidgetAdd(_r17, run { val _r18: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r18, "width", 44); ssWidgetProp(_r18, "height", 44); ssWidgetProp(_r18, "cornerRadius", 12); ssWidgetProp(_r18, "padding", 0); ssWidgetProp(_r18, "borderThickness", 0); ssWidgetProp(_r18, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetProp(_r18, "backgroundColor", "#7C5CFF"); ssWidgetAdd(_r18, run { val _r19: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r19, "text", ""); ssWidgetProp(_r19, "fontFamily", "MaterialIcons"); ssWidgetProp(_r19, "fontSize", 22); ssWidgetProp(_r19, "color", TalkDSLSymbol("white")); ssWidgetProp(_r19, "alignment", TalkDSLSymbol("center")); _r19 }); _r18 }); ssWidgetAdd(_r17, run { val _r20: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r20, "spacing", 2); ssWidgetProp(_r20, "column", 1); ssWidgetProp(_r20, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetAdd(_r20, run { val _r21: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r21, "text", "Property trigger"); ssWidgetProp(_r21, "fontSize", 17); ssWidgetProp(_r21, "fontFamily", "InterSemiBold"); ssWidgetProp(_r21, "color", "#17151F"); _r21 }); ssWidgetAdd(_r20, run { val _r22: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r22, "text", "A Trigger on Entry.IsFocused"); ssWidgetProp(_r22, "fontSize", 13); ssWidgetProp(_r22, "fontFamily", "InterRegular"); ssWidgetProp(_r22, "color", "#5B5670"); _r22 }); _r20 }); ssWidgetAdd(_r17, run { val _r23: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r23, "text", ""); ssWidgetProp(_r23, "fontFamily", "MaterialIcons"); ssWidgetProp(_r23, "fontSize", 22); ssWidgetProp(_r23, "color", "#6B6682"); ssWidgetProp(_r23, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r23, "margin", "0,0,-5,0"); ssWidgetProp(_r23, "column", 2); ssWidgetProp(_r23, "verticalAlignment", TalkDSLSymbol("center")); _r23 }); _r17 }); _r16 }); ssWidgetAdd(_r15, run { val _r24: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r24, "padding", 14); ssWidgetProp(_r24, "cornerRadius", 18); ssWidgetProp(_r24, "backgroundColor", "#FFFFFF"); ssWidgetProp(_r24, "borderColor", "#E3E0EC"); ssWidgetProp(_r24, "borderThickness", 1); ssWidgetProp(_r24, "onTap", { ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("pushPage"), TalkDSLSymbol("value") to TalkDSLSymbol("dataTriggerXaml")))) }); ssWidgetAdd(_r24, run { val _r25: Any? = TalkDSLWidget("Grid"); ssWidgetProp(_r25, "columns", 3); ssWidgetProp(_r25, "columnWidths", "auto,*,auto"); ssWidgetProp(_r25, "spacing", 14); ssWidgetAdd(_r25, run { val _r26: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r26, "width", 44); ssWidgetProp(_r26, "height", 44); ssWidgetProp(_r26, "cornerRadius", 12); ssWidgetProp(_r26, "padding", 0); ssWidgetProp(_r26, "borderThickness", 0); ssWidgetProp(_r26, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetProp(_r26, "backgroundColor", "#7C5CFF"); ssWidgetAdd(_r26, run { val _r27: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r27, "text", ""); ssWidgetProp(_r27, "fontFamily", "MaterialIcons"); ssWidgetProp(_r27, "fontSize", 22); ssWidgetProp(_r27, "color", TalkDSLSymbol("white")); ssWidgetProp(_r27, "alignment", TalkDSLSymbol("center")); _r27 }); _r26 }); ssWidgetAdd(_r25, run { val _r28: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r28, "spacing", 2); ssWidgetProp(_r28, "column", 1); ssWidgetProp(_r28, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetAdd(_r28, run { val _r29: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r29, "text", "Data trigger"); ssWidgetProp(_r29, "fontSize", 17); ssWidgetProp(_r29, "fontFamily", "InterSemiBold"); ssWidgetProp(_r29, "color", "#17151F"); _r29 }); ssWidgetAdd(_r28, run { val _r30: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r30, "text", "A DataTrigger bound to Text.Length"); ssWidgetProp(_r30, "fontSize", 13); ssWidgetProp(_r30, "fontFamily", "InterRegular"); ssWidgetProp(_r30, "color", "#5B5670"); _r30 }); _r28 }); ssWidgetAdd(_r25, run { val _r31: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r31, "text", ""); ssWidgetProp(_r31, "fontFamily", "MaterialIcons"); ssWidgetProp(_r31, "fontSize", 22); ssWidgetProp(_r31, "color", "#6B6682"); ssWidgetProp(_r31, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r31, "margin", "0,0,-5,0"); ssWidgetProp(_r31, "column", 2); ssWidgetProp(_r31, "verticalAlignment", TalkDSLSymbol("center")); _r31 }); _r25 }); _r24 }); ssWidgetAdd(_r15, run { val _r32: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r32, "padding", 14); ssWidgetProp(_r32, "cornerRadius", 18); ssWidgetProp(_r32, "backgroundColor", "#FFFFFF"); ssWidgetProp(_r32, "borderColor", "#E3E0EC"); ssWidgetProp(_r32, "borderThickness", 1); ssWidgetProp(_r32, "onTap", { ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("pushPage"), TalkDSLSymbol("value") to TalkDSLSymbol("eventTriggerXaml")))) }); ssWidgetAdd(_r32, run { val _r33: Any? = TalkDSLWidget("Grid"); ssWidgetProp(_r33, "columns", 3); ssWidgetProp(_r33, "columnWidths", "auto,*,auto"); ssWidgetProp(_r33, "spacing", 14); ssWidgetAdd(_r33, run { val _r34: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r34, "width", 44); ssWidgetProp(_r34, "height", 44); ssWidgetProp(_r34, "cornerRadius", 12); ssWidgetProp(_r34, "padding", 0); ssWidgetProp(_r34, "borderThickness", 0); ssWidgetProp(_r34, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetProp(_r34, "backgroundColor", "#7C5CFF"); ssWidgetAdd(_r34, run { val _r35: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r35, "text", ""); ssWidgetProp(_r35, "fontFamily", "MaterialIcons"); ssWidgetProp(_r35, "fontSize", 22); ssWidgetProp(_r35, "color", TalkDSLSymbol("white")); ssWidgetProp(_r35, "alignment", TalkDSLSymbol("center")); _r35 }); _r34 }); ssWidgetAdd(_r33, run { val _r36: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r36, "spacing", 2); ssWidgetProp(_r36, "column", 1); ssWidgetProp(_r36, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetAdd(_r36, run { val _r37: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r37, "text", "Event trigger"); ssWidgetProp(_r37, "fontSize", 17); ssWidgetProp(_r37, "fontFamily", "InterSemiBold"); ssWidgetProp(_r37, "color", "#17151F"); _r37 }); ssWidgetAdd(_r36, run { val _r38: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r38, "text", "An EventTrigger runs a TriggerAction"); ssWidgetProp(_r38, "fontSize", 13); ssWidgetProp(_r38, "fontFamily", "InterRegular"); ssWidgetProp(_r38, "color", "#5B5670"); _r38 }); _r36 }); ssWidgetAdd(_r33, run { val _r39: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r39, "text", ""); ssWidgetProp(_r39, "fontFamily", "MaterialIcons"); ssWidgetProp(_r39, "fontSize", 22); ssWidgetProp(_r39, "color", "#6B6682"); ssWidgetProp(_r39, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r39, "margin", "0,0,-5,0"); ssWidgetProp(_r39, "column", 2); ssWidgetProp(_r39, "verticalAlignment", TalkDSLSymbol("center")); _r39 }); _r33 }); _r32 }); ssWidgetAdd(_r15, run { val _r40: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r40, "padding", 14); ssWidgetProp(_r40, "cornerRadius", 18); ssWidgetProp(_r40, "backgroundColor", "#FFFFFF"); ssWidgetProp(_r40, "borderColor", "#E3E0EC"); ssWidgetProp(_r40, "borderThickness", 1); ssWidgetProp(_r40, "onTap", { ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("pushPage"), TalkDSLSymbol("value") to TalkDSLSymbol("multiTriggerXaml")))) }); ssWidgetAdd(_r40, run { val _r41: Any? = TalkDSLWidget("Grid"); ssWidgetProp(_r41, "columns", 3); ssWidgetProp(_r41, "columnWidths", "auto,*,auto"); ssWidgetProp(_r41, "spacing", 14); ssWidgetAdd(_r41, run { val _r42: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r42, "width", 44); ssWidgetProp(_r42, "height", 44); ssWidgetProp(_r42, "cornerRadius", 12); ssWidgetProp(_r42, "padding", 0); ssWidgetProp(_r42, "borderThickness", 0); ssWidgetProp(_r42, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetProp(_r42, "backgroundColor", "#7C5CFF"); ssWidgetAdd(_r42, run { val _r43: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r43, "text", ""); ssWidgetProp(_r43, "fontFamily", "MaterialIcons"); ssWidgetProp(_r43, "fontSize", 22); ssWidgetProp(_r43, "color", TalkDSLSymbol("white")); ssWidgetProp(_r43, "alignment", TalkDSLSymbol("center")); _r43 }); _r42 }); ssWidgetAdd(_r41, run { val _r44: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r44, "spacing", 2); ssWidgetProp(_r44, "column", 1); ssWidgetProp(_r44, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetAdd(_r44, run { val _r45: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r45, "text", "Multi-trigger"); ssWidgetProp(_r45, "fontSize", 17); ssWidgetProp(_r45, "fontFamily", "InterSemiBold"); ssWidgetProp(_r45, "color", "#17151F"); _r45 }); ssWidgetAdd(_r44, run { val _r46: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r46, "text", "A MultiTrigger with BindingConditions"); ssWidgetProp(_r46, "fontSize", 13); ssWidgetProp(_r46, "fontFamily", "InterRegular"); ssWidgetProp(_r46, "color", "#5B5670"); _r46 }); _r44 }); ssWidgetAdd(_r41, run { val _r47: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r47, "text", ""); ssWidgetProp(_r47, "fontFamily", "MaterialIcons"); ssWidgetProp(_r47, "fontSize", 22); ssWidgetProp(_r47, "color", "#6B6682"); ssWidgetProp(_r47, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r47, "margin", "0,0,-5,0"); ssWidgetProp(_r47, "column", 2); ssWidgetProp(_r47, "verticalAlignment", TalkDSLSymbol("center")); _r47 }); _r41 }); _r40 }); ssWidgetAdd(_r15, run { val _r48: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r48, "padding", 14); ssWidgetProp(_r48, "cornerRadius", 18); ssWidgetProp(_r48, "backgroundColor", "#FFFFFF"); ssWidgetProp(_r48, "borderColor", "#E3E0EC"); ssWidgetProp(_r48, "borderThickness", 1); ssWidgetProp(_r48, "onTap", { ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("pushPage"), TalkDSLSymbol("value") to TalkDSLSymbol("enterExitActionXaml")))) }); ssWidgetAdd(_r48, run { val _r49: Any? = TalkDSLWidget("Grid"); ssWidgetProp(_r49, "columns", 3); ssWidgetProp(_r49, "columnWidths", "auto,*,auto"); ssWidgetProp(_r49, "spacing", 14); ssWidgetAdd(_r49, run { val _r50: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r50, "width", 44); ssWidgetProp(_r50, "height", 44); ssWidgetProp(_r50, "cornerRadius", 12); ssWidgetProp(_r50, "padding", 0); ssWidgetProp(_r50, "borderThickness", 0); ssWidgetProp(_r50, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetProp(_r50, "backgroundColor", "#7C5CFF"); ssWidgetAdd(_r50, run { val _r51: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r51, "text", ""); ssWidgetProp(_r51, "fontFamily", "MaterialIcons"); ssWidgetProp(_r51, "fontSize", 22); ssWidgetProp(_r51, "color", TalkDSLSymbol("white")); ssWidgetProp(_r51, "alignment", TalkDSLSymbol("center")); _r51 }); _r50 }); ssWidgetAdd(_r49, run { val _r52: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r52, "spacing", 2); ssWidgetProp(_r52, "column", 1); ssWidgetProp(_r52, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetAdd(_r52, run { val _r53: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r53, "text", "Enter and exit actions"); ssWidgetProp(_r53, "fontSize", 17); ssWidgetProp(_r53, "fontFamily", "InterSemiBold"); ssWidgetProp(_r53, "color", "#17151F"); _r53 }); ssWidgetAdd(_r52, run { val _r54: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r54, "text", "Trigger.EnterActions and ExitActions"); ssWidgetProp(_r54, "fontSize", 13); ssWidgetProp(_r54, "fontFamily", "InterRegular"); ssWidgetProp(_r54, "color", "#5B5670"); _r54 }); _r52 }); ssWidgetAdd(_r49, run { val _r55: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r55, "text", ""); ssWidgetProp(_r55, "fontFamily", "MaterialIcons"); ssWidgetProp(_r55, "fontSize", 22); ssWidgetProp(_r55, "color", "#6B6682"); ssWidgetProp(_r55, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r55, "margin", "0,0,-5,0"); ssWidgetProp(_r55, "column", 2); ssWidgetProp(_r55, "verticalAlignment", TalkDSLSymbol("center")); _r55 }); _r49 }); _r48 }); ssWidgetAdd(_r15, run { val _r56: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r56, "padding", 14); ssWidgetProp(_r56, "cornerRadius", 18); ssWidgetProp(_r56, "backgroundColor", "#FFFFFF"); ssWidgetProp(_r56, "borderColor", "#E3E0EC"); ssWidgetProp(_r56, "borderThickness", 1); ssWidgetProp(_r56, "onTap", { ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("pushPage"), TalkDSLSymbol("value") to TalkDSLSymbol("onClickEventTriggerXaml")))) }); ssWidgetAdd(_r56, run { val _r57: Any? = TalkDSLWidget("Grid"); ssWidgetProp(_r57, "columns", 3); ssWidgetProp(_r57, "columnWidths", "auto,*,auto"); ssWidgetProp(_r57, "spacing", 14); ssWidgetAdd(_r57, run { val _r58: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r58, "width", 44); ssWidgetProp(_r58, "height", 44); ssWidgetProp(_r58, "cornerRadius", 12); ssWidgetProp(_r58, "padding", 0); ssWidgetProp(_r58, "borderThickness", 0); ssWidgetProp(_r58, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetProp(_r58, "backgroundColor", "#7C5CFF"); ssWidgetAdd(_r58, run { val _r59: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r59, "text", ""); ssWidgetProp(_r59, "fontFamily", "MaterialIcons"); ssWidgetProp(_r59, "fontSize", 22); ssWidgetProp(_r59, "color", TalkDSLSymbol("white")); ssWidgetProp(_r59, "alignment", TalkDSLSymbol("center")); _r59 }); _r58 }); ssWidgetAdd(_r57, run { val _r60: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r60, "spacing", 2); ssWidgetProp(_r60, "column", 1); ssWidgetProp(_r60, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetAdd(_r60, run { val _r61: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r61, "text", "Event trigger in a style"); ssWidgetProp(_r61, "fontSize", 17); ssWidgetProp(_r61, "fontFamily", "InterSemiBold"); ssWidgetProp(_r61, "color", "#17151F"); _r61 }); ssWidgetAdd(_r60, run { val _r62: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r62, "text", "An EventTrigger in Style.Triggers"); ssWidgetProp(_r62, "fontSize", 13); ssWidgetProp(_r62, "fontFamily", "InterRegular"); ssWidgetProp(_r62, "color", "#5B5670"); _r62 }); _r60 }); ssWidgetAdd(_r57, run { val _r63: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r63, "text", ""); ssWidgetProp(_r63, "fontFamily", "MaterialIcons"); ssWidgetProp(_r63, "fontSize", 22); ssWidgetProp(_r63, "color", "#6B6682"); ssWidgetProp(_r63, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r63, "margin", "0,0,-5,0"); ssWidgetProp(_r63, "column", 2); ssWidgetProp(_r63, "verticalAlignment", TalkDSLSymbol("center")); _r63 }); _r57 }); _r56 }); _r15 }); ssWidgetAdd(_r2, run { val _r64: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r64, "text", "STATE TRIGGERS"); ssWidgetProp(_r64, "margin", "4,14,4,0"); ssWidgetProp(_r64, "fontSize", 13); ssWidgetProp(_r64, "fontFamily", "InterSemiBold"); ssWidgetProp(_r64, "characterSpacing", 1); ssWidgetProp(_r64, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r64 }); ssWidgetAdd(_r2, run { val _r65: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r65, "spacing", 10); ssWidgetAdd(_r65, run { val _r66: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r66, "padding", 14); ssWidgetProp(_r66, "cornerRadius", 18); ssWidgetProp(_r66, "backgroundColor", "#FFFFFF"); ssWidgetProp(_r66, "borderColor", "#E3E0EC"); ssWidgetProp(_r66, "borderThickness", 1); ssWidgetProp(_r66, "onTap", { ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("pushPage"), TalkDSLSymbol("value") to TalkDSLSymbol("stateTriggerDemo")))) }); ssWidgetAdd(_r66, run { val _r67: Any? = TalkDSLWidget("Grid"); ssWidgetProp(_r67, "columns", 3); ssWidgetProp(_r67, "columnWidths", "auto,*,auto"); ssWidgetProp(_r67, "spacing", 14); ssWidgetAdd(_r67, run { val _r68: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r68, "width", 44); ssWidgetProp(_r68, "height", 44); ssWidgetProp(_r68, "cornerRadius", 12); ssWidgetProp(_r68, "padding", 0); ssWidgetProp(_r68, "borderThickness", 0); ssWidgetProp(_r68, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetProp(_r68, "backgroundColor", "#7C5CFF"); ssWidgetAdd(_r68, run { val _r69: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r69, "text", ""); ssWidgetProp(_r69, "fontFamily", "MaterialIcons"); ssWidgetProp(_r69, "fontSize", 22); ssWidgetProp(_r69, "color", TalkDSLSymbol("white")); ssWidgetProp(_r69, "alignment", TalkDSLSymbol("center")); _r69 }); _r68 }); ssWidgetAdd(_r67, run { val _r70: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r70, "spacing", 2); ssWidgetProp(_r70, "column", 1); ssWidgetProp(_r70, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetAdd(_r70, run { val _r71: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r71, "text", "State trigger"); ssWidgetProp(_r71, "fontSize", 17); ssWidgetProp(_r71, "fontFamily", "InterSemiBold"); ssWidgetProp(_r71, "color", "#17151F"); _r71 }); ssWidgetAdd(_r70, run { val _r72: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r72, "text", "A StateTrigger bound to a view model"); ssWidgetProp(_r72, "fontSize", 13); ssWidgetProp(_r72, "fontFamily", "InterRegular"); ssWidgetProp(_r72, "color", "#5B5670"); _r72 }); _r70 }); ssWidgetAdd(_r67, run { val _r73: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r73, "text", ""); ssWidgetProp(_r73, "fontFamily", "MaterialIcons"); ssWidgetProp(_r73, "fontSize", 22); ssWidgetProp(_r73, "color", "#6B6682"); ssWidgetProp(_r73, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r73, "margin", "0,0,-5,0"); ssWidgetProp(_r73, "column", 2); ssWidgetProp(_r73, "verticalAlignment", TalkDSLSymbol("center")); _r73 }); _r67 }); _r66 }); ssWidgetAdd(_r65, run { val _r74: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r74, "padding", 14); ssWidgetProp(_r74, "cornerRadius", 18); ssWidgetProp(_r74, "backgroundColor", "#FFFFFF"); ssWidgetProp(_r74, "borderColor", "#E3E0EC"); ssWidgetProp(_r74, "borderThickness", 1); ssWidgetProp(_r74, "onTap", { ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("pushPage"), TalkDSLSymbol("value") to TalkDSLSymbol("adaptiveTriggerDemo")))) }); ssWidgetAdd(_r74, run { val _r75: Any? = TalkDSLWidget("Grid"); ssWidgetProp(_r75, "columns", 3); ssWidgetProp(_r75, "columnWidths", "auto,*,auto"); ssWidgetProp(_r75, "spacing", 14); ssWidgetAdd(_r75, run { val _r76: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r76, "width", 44); ssWidgetProp(_r76, "height", 44); ssWidgetProp(_r76, "cornerRadius", 12); ssWidgetProp(_r76, "padding", 0); ssWidgetProp(_r76, "borderThickness", 0); ssWidgetProp(_r76, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetProp(_r76, "backgroundColor", "#7C5CFF"); ssWidgetAdd(_r76, run { val _r77: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r77, "text", ""); ssWidgetProp(_r77, "fontFamily", "MaterialIcons"); ssWidgetProp(_r77, "fontSize", 22); ssWidgetProp(_r77, "color", TalkDSLSymbol("white")); ssWidgetProp(_r77, "alignment", TalkDSLSymbol("center")); _r77 }); _r76 }); ssWidgetAdd(_r75, run { val _r78: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r78, "spacing", 2); ssWidgetProp(_r78, "column", 1); ssWidgetProp(_r78, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetAdd(_r78, run { val _r79: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r79, "text", "Adaptive trigger"); ssWidgetProp(_r79, "fontSize", 17); ssWidgetProp(_r79, "fontFamily", "InterSemiBold"); ssWidgetProp(_r79, "color", "#17151F"); _r79 }); ssWidgetAdd(_r78, run { val _r80: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r80, "text", "An AdaptiveTrigger on window width"); ssWidgetProp(_r80, "fontSize", 13); ssWidgetProp(_r80, "fontFamily", "InterRegular"); ssWidgetProp(_r80, "color", "#5B5670"); _r80 }); _r78 }); ssWidgetAdd(_r75, run { val _r81: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r81, "text", ""); ssWidgetProp(_r81, "fontFamily", "MaterialIcons"); ssWidgetProp(_r81, "fontSize", 22); ssWidgetProp(_r81, "color", "#6B6682"); ssWidgetProp(_r81, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r81, "margin", "0,0,-5,0"); ssWidgetProp(_r81, "column", 2); ssWidgetProp(_r81, "verticalAlignment", TalkDSLSymbol("center")); _r81 }); _r75 }); _r74 }); ssWidgetAdd(_r65, run { val _r82: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r82, "padding", 14); ssWidgetProp(_r82, "cornerRadius", 18); ssWidgetProp(_r82, "backgroundColor", "#FFFFFF"); ssWidgetProp(_r82, "borderColor", "#E3E0EC"); ssWidgetProp(_r82, "borderThickness", 1); ssWidgetProp(_r82, "onTap", { ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("pushPage"), TalkDSLSymbol("value") to TalkDSLSymbol("compareStateTriggerDemo")))) }); ssWidgetAdd(_r82, run { val _r83: Any? = TalkDSLWidget("Grid"); ssWidgetProp(_r83, "columns", 3); ssWidgetProp(_r83, "columnWidths", "auto,*,auto"); ssWidgetProp(_r83, "spacing", 14); ssWidgetAdd(_r83, run { val _r84: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r84, "width", 44); ssWidgetProp(_r84, "height", 44); ssWidgetProp(_r84, "cornerRadius", 12); ssWidgetProp(_r84, "padding", 0); ssWidgetProp(_r84, "borderThickness", 0); ssWidgetProp(_r84, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetProp(_r84, "backgroundColor", "#7C5CFF"); ssWidgetAdd(_r84, run { val _r85: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r85, "text", ""); ssWidgetProp(_r85, "fontFamily", "MaterialIcons"); ssWidgetProp(_r85, "fontSize", 22); ssWidgetProp(_r85, "color", TalkDSLSymbol("white")); ssWidgetProp(_r85, "alignment", TalkDSLSymbol("center")); _r85 }); _r84 }); ssWidgetAdd(_r83, run { val _r86: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r86, "spacing", 2); ssWidgetProp(_r86, "column", 1); ssWidgetProp(_r86, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetAdd(_r86, run { val _r87: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r87, "text", "Compare state trigger"); ssWidgetProp(_r87, "fontSize", 17); ssWidgetProp(_r87, "fontFamily", "InterSemiBold"); ssWidgetProp(_r87, "color", "#17151F"); _r87 }); ssWidgetAdd(_r86, run { val _r88: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r88, "text", "A CompareStateTrigger on IsChecked"); ssWidgetProp(_r88, "fontSize", 13); ssWidgetProp(_r88, "fontFamily", "InterRegular"); ssWidgetProp(_r88, "color", "#5B5670"); _r88 }); _r86 }); ssWidgetAdd(_r83, run { val _r89: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r89, "text", ""); ssWidgetProp(_r89, "fontFamily", "MaterialIcons"); ssWidgetProp(_r89, "fontSize", 22); ssWidgetProp(_r89, "color", "#6B6682"); ssWidgetProp(_r89, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r89, "margin", "0,0,-5,0"); ssWidgetProp(_r89, "column", 2); ssWidgetProp(_r89, "verticalAlignment", TalkDSLSymbol("center")); _r89 }); _r83 }); _r82 }); ssWidgetAdd(_r65, run { val _r90: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r90, "padding", 14); ssWidgetProp(_r90, "cornerRadius", 18); ssWidgetProp(_r90, "backgroundColor", "#FFFFFF"); ssWidgetProp(_r90, "borderColor", "#E3E0EC"); ssWidgetProp(_r90, "borderThickness", 1); ssWidgetProp(_r90, "onTap", { ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("pushPage"), TalkDSLSymbol("value") to TalkDSLSymbol("deviceStateTriggerDemo")))) }); ssWidgetAdd(_r90, run { val _r91: Any? = TalkDSLWidget("Grid"); ssWidgetProp(_r91, "columns", 3); ssWidgetProp(_r91, "columnWidths", "auto,*,auto"); ssWidgetProp(_r91, "spacing", 14); ssWidgetAdd(_r91, run { val _r92: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r92, "width", 44); ssWidgetProp(_r92, "height", 44); ssWidgetProp(_r92, "cornerRadius", 12); ssWidgetProp(_r92, "padding", 0); ssWidgetProp(_r92, "borderThickness", 0); ssWidgetProp(_r92, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetProp(_r92, "backgroundColor", "#7C5CFF"); ssWidgetAdd(_r92, run { val _r93: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r93, "text", ""); ssWidgetProp(_r93, "fontFamily", "MaterialIcons"); ssWidgetProp(_r93, "fontSize", 22); ssWidgetProp(_r93, "color", TalkDSLSymbol("white")); ssWidgetProp(_r93, "alignment", TalkDSLSymbol("center")); _r93 }); _r92 }); ssWidgetAdd(_r91, run { val _r94: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r94, "spacing", 2); ssWidgetProp(_r94, "column", 1); ssWidgetProp(_r94, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetAdd(_r94, run { val _r95: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r95, "text", "Device state trigger"); ssWidgetProp(_r95, "fontSize", 17); ssWidgetProp(_r95, "fontFamily", "InterSemiBold"); ssWidgetProp(_r95, "color", "#17151F"); _r95 }); ssWidgetAdd(_r94, run { val _r96: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r96, "text", "A DeviceStateTrigger per platform"); ssWidgetProp(_r96, "fontSize", 13); ssWidgetProp(_r96, "fontFamily", "InterRegular"); ssWidgetProp(_r96, "color", "#5B5670"); _r96 }); _r94 }); ssWidgetAdd(_r91, run { val _r97: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r97, "text", ""); ssWidgetProp(_r97, "fontFamily", "MaterialIcons"); ssWidgetProp(_r97, "fontSize", 22); ssWidgetProp(_r97, "color", "#6B6682"); ssWidgetProp(_r97, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r97, "margin", "0,0,-5,0"); ssWidgetProp(_r97, "column", 2); ssWidgetProp(_r97, "verticalAlignment", TalkDSLSymbol("center")); _r97 }); _r91 }); _r90 }); ssWidgetAdd(_r65, run { val _r98: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r98, "padding", 14); ssWidgetProp(_r98, "cornerRadius", 18); ssWidgetProp(_r98, "backgroundColor", "#FFFFFF"); ssWidgetProp(_r98, "borderColor", "#E3E0EC"); ssWidgetProp(_r98, "borderThickness", 1); ssWidgetProp(_r98, "onTap", { ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("pushPage"), TalkDSLSymbol("value") to TalkDSLSymbol("orientationStateTriggerDemo")))) }); ssWidgetAdd(_r98, run { val _r99: Any? = TalkDSLWidget("Grid"); ssWidgetProp(_r99, "columns", 3); ssWidgetProp(_r99, "columnWidths", "auto,*,auto"); ssWidgetProp(_r99, "spacing", 14); ssWidgetAdd(_r99, run { val _r100: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r100, "width", 44); ssWidgetProp(_r100, "height", 44); ssWidgetProp(_r100, "cornerRadius", 12); ssWidgetProp(_r100, "padding", 0); ssWidgetProp(_r100, "borderThickness", 0); ssWidgetProp(_r100, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetProp(_r100, "backgroundColor", "#7C5CFF"); ssWidgetAdd(_r100, run { val _r101: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r101, "text", ""); ssWidgetProp(_r101, "fontFamily", "MaterialIcons"); ssWidgetProp(_r101, "fontSize", 22); ssWidgetProp(_r101, "color", TalkDSLSymbol("white")); ssWidgetProp(_r101, "alignment", TalkDSLSymbol("center")); _r101 }); _r100 }); ssWidgetAdd(_r99, run { val _r102: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r102, "spacing", 2); ssWidgetProp(_r102, "column", 1); ssWidgetProp(_r102, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetAdd(_r102, run { val _r103: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r103, "text", "Orientation trigger"); ssWidgetProp(_r103, "fontSize", 17); ssWidgetProp(_r103, "fontFamily", "InterSemiBold"); ssWidgetProp(_r103, "color", "#17151F"); _r103 }); ssWidgetAdd(_r102, run { val _r104: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r104, "text", "An OrientationStateTrigger"); ssWidgetProp(_r104, "fontSize", 13); ssWidgetProp(_r104, "fontFamily", "InterRegular"); ssWidgetProp(_r104, "color", "#5B5670"); _r104 }); _r102 }); ssWidgetAdd(_r99, run { val _r105: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r105, "text", ""); ssWidgetProp(_r105, "fontFamily", "MaterialIcons"); ssWidgetProp(_r105, "fontSize", 22); ssWidgetProp(_r105, "color", "#6B6682"); ssWidgetProp(_r105, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r105, "margin", "0,0,-5,0"); ssWidgetProp(_r105, "column", 2); ssWidgetProp(_r105, "verticalAlignment", TalkDSLSymbol("center")); _r105 }); _r99 }); _r98 }); _r65 }); _r2 }); _r1 }
     }
 }
 
-// Source: WorkingWithTriggers.st:1108
+// Source: WorkingWithTriggers.st:1135
 open class MultiTriggerXamlApp : TalkDSLMVUApp() {
 
-    // Source: WorkingWithTriggers.st:1112
+    // Source: WorkingWithTriggers.st:1139
     override fun init(): Any? {
-        // ST (WorkingWithTriggers.st:1113): ^ #{
-        // ST (WorkingWithTriggers.st:1114): #status -> 'Light theme'.
-        // ST (WorkingWithTriggers.st:1115): #email -> ''.
-        // ST (WorkingWithTriggers.st:1116): #phone -> ''.
-        // ST (WorkingWithTriggers.st:1117): #user -> ''.
-        // ST (WorkingWithTriggers.st:1118): #pwd -> ''.
-        // ST (WorkingWithTriggers.st:1119): #isDarkTheme -> false
-        // ST (WorkingWithTriggers.st:1120): }
+        // ST (WorkingWithTriggers.st:1140): ^ #{
+        // ST (WorkingWithTriggers.st:1141): #status -> 'Light theme'.
+        // ST (WorkingWithTriggers.st:1142): #email -> ''.
+        // ST (WorkingWithTriggers.st:1143): #phone -> ''.
+        // ST (WorkingWithTriggers.st:1144): #user -> ''.
+        // ST (WorkingWithTriggers.st:1145): #pwd -> ''.
+        // ST (WorkingWithTriggers.st:1146): #isDarkTheme -> false
+        // ST (WorkingWithTriggers.st:1147): }
         // Smalltalk: init
         return ssDict(listOf(TalkDSLSymbol("status") to "Light theme", TalkDSLSymbol("email") to "", TalkDSLSymbol("phone") to "", TalkDSLSymbol("user") to "", TalkDSLSymbol("pwd") to "", TalkDSLSymbol("isDarkTheme") to false))
     }
 
-    // Source: WorkingWithTriggers.st:1124
+    // Source: WorkingWithTriggers.st:1151
     override fun updateModel(msg: Any?, model: Any?): Any? {
-        // ST (WorkingWithTriggers.st:1125): rawType := msg at: #type.
-        // ST (WorkingWithTriggers.st:1126): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
-        // ST (WorkingWithTriggers.st:1127): ^ msgType match: #{
-        // ST (WorkingWithTriggers.st:1128): #setEmail -> [
-        // ST (WorkingWithTriggers.st:1129): model at: #email putImmutable: (msg at: #value)
-        // ST (WorkingWithTriggers.st:1130): ].
-        // ST (WorkingWithTriggers.st:1131): #setPhone -> [
-        // ST (WorkingWithTriggers.st:1132): model at: #phone putImmutable: (msg at: #value)
-        // ST (WorkingWithTriggers.st:1133): ].
-        // ST (WorkingWithTriggers.st:1134): #setPwd -> [
-        // ST (WorkingWithTriggers.st:1135): model at: #pwd putImmutable: (msg at: #value)
-        // ST (WorkingWithTriggers.st:1136): ].
-        // ST (WorkingWithTriggers.st:1137): #setUser -> [
-        // ST (WorkingWithTriggers.st:1138): model at: #user putImmutable: (msg at: #value)
-        // ST (WorkingWithTriggers.st:1139): ].
-        // ST (WorkingWithTriggers.st:1140): #switch_Toggled -> [
-        // ST (WorkingWithTriggers.st:1141): | next dark |
-        // ST (WorkingWithTriggers.st:1142): dark := (msg at: #value) == true.
-        // ST (WorkingWithTriggers.st:1143): next := model at: #isDarkTheme putImmutable: dark.
-        // ST (WorkingWithTriggers.st:1144): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
-        // ST (WorkingWithTriggers.st:1145): ].
-        // ST (WorkingWithTriggers.st:1146): #_ -> [ model ]
-        // ST (WorkingWithTriggers.st:1147): }
+        // ST (WorkingWithTriggers.st:1152): rawType := msg at: #type.
+        // ST (WorkingWithTriggers.st:1153): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
+        // ST (WorkingWithTriggers.st:1154): ^ msgType match: #{
+        // ST (WorkingWithTriggers.st:1155): #setEmail -> [
+        // ST (WorkingWithTriggers.st:1156): model at: #email putImmutable: (msg at: #value)
+        // ST (WorkingWithTriggers.st:1157): ].
+        // ST (WorkingWithTriggers.st:1158): #setPhone -> [
+        // ST (WorkingWithTriggers.st:1159): model at: #phone putImmutable: (msg at: #value)
+        // ST (WorkingWithTriggers.st:1160): ].
+        // ST (WorkingWithTriggers.st:1161): #setPwd -> [
+        // ST (WorkingWithTriggers.st:1162): model at: #pwd putImmutable: (msg at: #value)
+        // ST (WorkingWithTriggers.st:1163): ].
+        // ST (WorkingWithTriggers.st:1164): #setUser -> [
+        // ST (WorkingWithTriggers.st:1165): model at: #user putImmutable: (msg at: #value)
+        // ST (WorkingWithTriggers.st:1166): ].
+        // ST (WorkingWithTriggers.st:1167): #switch_Toggled -> [
+        // ST (WorkingWithTriggers.st:1168): | next dark |
+        // ST (WorkingWithTriggers.st:1169): dark := (msg at: #value) == true.
+        // ST (WorkingWithTriggers.st:1170): next := model at: #isDarkTheme putImmutable: dark.
+        // ST (WorkingWithTriggers.st:1171): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
+        // ST (WorkingWithTriggers.st:1172): ].
+        // ST (WorkingWithTriggers.st:1173): #_ -> [ model ]
+        // ST (WorkingWithTriggers.st:1174): }
         // Smalltalk: update:model:
         var rawType: Any? = null
         var msgType: Any? = null
@@ -3389,182 +3432,182 @@ open class MultiTriggerXamlApp : TalkDSLMVUApp() {
         return ssMatch(msgType, listOf(TalkDSLSymbol("setEmail") to { ssAtPutImmutable(model, TalkDSLSymbol("email"), ssAt(msg, TalkDSLSymbol("value"))) }, TalkDSLSymbol("setPhone") to { ssAtPutImmutable(model, TalkDSLSymbol("phone"), ssAt(msg, TalkDSLSymbol("value"))) }, TalkDSLSymbol("setPwd") to { ssAtPutImmutable(model, TalkDSLSymbol("pwd"), ssAt(msg, TalkDSLSymbol("value"))) }, TalkDSLSymbol("setUser") to { ssAtPutImmutable(model, TalkDSLSymbol("user"), ssAt(msg, TalkDSLSymbol("value"))) }, TalkDSLSymbol("switch_Toggled") to { var next: Any? = null; var dark: Any? = null; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); ssAtPutImmutable(next, TalkDSLSymbol("status"), (if (ssBool(dark)) ssCallBlock({ "Dark theme" }) else ssCallBlock({ "Light theme" }))) }, TalkDSLSymbol("_") to { model }))
     }
 
-    // Source: WorkingWithTriggers.st:1152
+    // Source: WorkingWithTriggers.st:1179
     override fun viewDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (WorkingWithTriggers.st:1153): ^ ScrollView new
-        // ST (WorkingWithTriggers.st:1154): pageKey: #multiTriggerXaml;
-        // ST (WorkingWithTriggers.st:1155): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
-        // ST (WorkingWithTriggers.st:1156): add: (VerticalStack new
-        // ST (WorkingWithTriggers.st:1157): spacing: 16;
-        // ST (WorkingWithTriggers.st:1158): padding: '20,8,20,24';
-        // ST (WorkingWithTriggers.st:1159): add: (VerticalStack new
-        // ST (WorkingWithTriggers.st:1160): spacing: 6;
-        // ST (WorkingWithTriggers.st:1161): add: (Label new
-        // ST (WorkingWithTriggers.st:1162): text: 'MULTITRIGGER';
-        // ST (WorkingWithTriggers.st:1163): fontSize: 12;
-        // ST (WorkingWithTriggers.st:1164): fontFamily: 'InterSemiBold';
-        // ST (WorkingWithTriggers.st:1165): characterSpacing: 1.2;
-        // ST (WorkingWithTriggers.st:1166): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-        // ST (WorkingWithTriggers.st:1167): yourself);
-        // ST (WorkingWithTriggers.st:1168): add: (Label new text: 'Multi-trigger'; fontSize: 28; fontFamily: 'InterBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
-        // ST (WorkingWithTriggers.st:1169): add: (Label new text: 'Each button has a MultiTrigger whose BindingConditions watch the entries above it. All conditions must be true.'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
-        // ST (WorkingWithTriggers.st:1170): yourself);
-        // ST (WorkingWithTriggers.st:1171): add: (Card new
-        // ST (WorkingWithTriggers.st:1172): padding: 20;
-        // ST (WorkingWithTriggers.st:1173): cornerRadius: 24;
-        // ST (WorkingWithTriggers.st:1174): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
-        // ST (WorkingWithTriggers.st:1175): row: 1;
-        // ST (WorkingWithTriggers.st:1176): column: 0;
-        // ST (WorkingWithTriggers.st:1177): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-        // ST (WorkingWithTriggers.st:1178): borderThickness: 1;
-        // ST (WorkingWithTriggers.st:1179): add: (VerticalStack new
-        // ST (WorkingWithTriggers.st:1180): spacing: 12;
-        // ST (WorkingWithTriggers.st:1181): add: (Label new text: 'Email or phone'; fontSize: 17; fontFamily: 'InterSemiBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
-        // ST (WorkingWithTriggers.st:1182): add: (Label new text: 'You must provide either an email or phone number (or both):'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
-        // ST (WorkingWithTriggers.st:1183): add: (TextField new
-        // ST (WorkingWithTriggers.st:1184): text: (model at: #email) asString;
-        // ST (WorkingWithTriggers.st:1185): minHeight: 44;
-        // ST (WorkingWithTriggers.st:1186): backgroundColor: '{AppThemeBinding Light=#EAE7F3, Dark=#2A2737}';
-        // ST (WorkingWithTriggers.st:1187): onChange: [ :val | dispatch value: #{ #type -> #setEmail. #value -> val } ];
-        // ST (WorkingWithTriggers.st:1188): focusKey: #email;
-        // ST (WorkingWithTriggers.st:1189): placeholder: 'email';
-        // ST (WorkingWithTriggers.st:1190): fontSize: 16;
-        // ST (WorkingWithTriggers.st:1191): fontFamily: 'InterRegular';
-        // ST (WorkingWithTriggers.st:1192): foregroundColor: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
-        // ST (WorkingWithTriggers.st:1193): placeholderColor: '{AppThemeBinding Light=#6B6682, Dark=#8C879F}';
+        // ST (WorkingWithTriggers.st:1180): ^ ScrollView new
+        // ST (WorkingWithTriggers.st:1181): pageKey: #multiTriggerXaml;
+        // ST (WorkingWithTriggers.st:1182): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
+        // ST (WorkingWithTriggers.st:1183): add: (VerticalStack new
+        // ST (WorkingWithTriggers.st:1184): spacing: 16;
+        // ST (WorkingWithTriggers.st:1185): padding: '20,8,20,24';
+        // ST (WorkingWithTriggers.st:1186): add: (VerticalStack new
+        // ST (WorkingWithTriggers.st:1187): spacing: 6;
+        // ST (WorkingWithTriggers.st:1188): add: (Label new
+        // ST (WorkingWithTriggers.st:1189): text: 'MULTITRIGGER';
+        // ST (WorkingWithTriggers.st:1190): fontSize: 12;
+        // ST (WorkingWithTriggers.st:1191): fontFamily: 'InterSemiBold';
+        // ST (WorkingWithTriggers.st:1192): characterSpacing: 1.2;
+        // ST (WorkingWithTriggers.st:1193): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
         // ST (WorkingWithTriggers.st:1194): yourself);
-        // ST (WorkingWithTriggers.st:1195): add: (TextField new
-        // ST (WorkingWithTriggers.st:1196): text: (model at: #phone) asString;
-        // ST (WorkingWithTriggers.st:1197): minHeight: 44;
-        // ST (WorkingWithTriggers.st:1198): backgroundColor: '{AppThemeBinding Light=#EAE7F3, Dark=#2A2737}';
-        // ST (WorkingWithTriggers.st:1199): onChange: [ :val | dispatch value: #{ #type -> #setPhone. #value -> val } ];
-        // ST (WorkingWithTriggers.st:1200): focusKey: #phone;
-        // ST (WorkingWithTriggers.st:1201): placeholder: 'phone';
-        // ST (WorkingWithTriggers.st:1202): fontSize: 16;
-        // ST (WorkingWithTriggers.st:1203): fontFamily: 'InterRegular';
-        // ST (WorkingWithTriggers.st:1204): foregroundColor: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
-        // ST (WorkingWithTriggers.st:1205): placeholderColor: '{AppThemeBinding Light=#6B6682, Dark=#8C879F}';
-        // ST (WorkingWithTriggers.st:1206): yourself);
-        // ST (WorkingWithTriggers.st:1207): add: (Button new
-        // ST (WorkingWithTriggers.st:1208): text: 'Save';
-        // ST (WorkingWithTriggers.st:1209): padding: '20,12';
-        // ST (WorkingWithTriggers.st:1210): cornerRadius: 14;
-        // ST (WorkingWithTriggers.st:1211): minHeight: 48;
-        // ST (WorkingWithTriggers.st:1212): backgroundColor: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-        // ST (WorkingWithTriggers.st:1213): pressedBackgroundColor: '{AppThemeBinding Light=#3E1DB0, Dark=#C2B3FF}';
-        // ST (WorkingWithTriggers.st:1214): fontSize: 16;
-        // ST (WorkingWithTriggers.st:1215): fontFamily: 'InterSemiBold';
-        // ST (WorkingWithTriggers.st:1216): foregroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1B0C52}';
-        // ST (WorkingWithTriggers.st:1217): alignment: #stretch;
-        // ST (WorkingWithTriggers.st:1218): disabledBackgroundColor: '{AppThemeBinding Light=#EFEDF6, Dark=#2A2737}';
-        // ST (WorkingWithTriggers.st:1219): disabledForegroundColor: '{AppThemeBinding Light=#B3AEC2, Dark=#5A566B}';
-        // ST (WorkingWithTriggers.st:1220): enabled: ((((((model at: #email) asString) size) > 0) or: [ ((((model at: #phone) asString) size) > 0) ]));
-        // ST (WorkingWithTriggers.st:1221): minimumWidth: 48;
-        // ST (WorkingWithTriggers.st:1222): yourself);
-        // ST (WorkingWithTriggers.st:1223): yourself);
-        // ST (WorkingWithTriggers.st:1224): yourself);
-        // ST (WorkingWithTriggers.st:1225): add: (Card new
-        // ST (WorkingWithTriggers.st:1226): padding: 20;
-        // ST (WorkingWithTriggers.st:1227): cornerRadius: 24;
-        // ST (WorkingWithTriggers.st:1228): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
-        // ST (WorkingWithTriggers.st:1229): row: 2;
-        // ST (WorkingWithTriggers.st:1230): column: 0;
-        // ST (WorkingWithTriggers.st:1231): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-        // ST (WorkingWithTriggers.st:1232): borderThickness: 1;
-        // ST (WorkingWithTriggers.st:1233): add: (VerticalStack new
-        // ST (WorkingWithTriggers.st:1234): spacing: 12;
-        // ST (WorkingWithTriggers.st:1235): add: (Label new text: 'Login'; fontSize: 17; fontFamily: 'InterSemiBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
-        // ST (WorkingWithTriggers.st:1236): add: (Label new text: 'You must provide BOTH username and password:'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
-        // ST (WorkingWithTriggers.st:1237): add: (TextField new
-        // ST (WorkingWithTriggers.st:1238): text: (model at: #user) asString;
-        // ST (WorkingWithTriggers.st:1239): minHeight: 44;
-        // ST (WorkingWithTriggers.st:1240): backgroundColor: '{AppThemeBinding Light=#EAE7F3, Dark=#2A2737}';
-        // ST (WorkingWithTriggers.st:1241): onChange: [ :val | dispatch value: #{ #type -> #setUser. #value -> val } ];
-        // ST (WorkingWithTriggers.st:1242): focusKey: #user;
-        // ST (WorkingWithTriggers.st:1243): placeholder: 'user name';
-        // ST (WorkingWithTriggers.st:1244): fontSize: 16;
-        // ST (WorkingWithTriggers.st:1245): fontFamily: 'InterRegular';
-        // ST (WorkingWithTriggers.st:1246): foregroundColor: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
-        // ST (WorkingWithTriggers.st:1247): placeholderColor: '{AppThemeBinding Light=#6B6682, Dark=#8C879F}';
-        // ST (WorkingWithTriggers.st:1248): yourself);
-        // ST (WorkingWithTriggers.st:1249): add: (TextField new
-        // ST (WorkingWithTriggers.st:1250): text: (model at: #pwd) asString;
-        // ST (WorkingWithTriggers.st:1251): minHeight: 44;
-        // ST (WorkingWithTriggers.st:1252): backgroundColor: '{AppThemeBinding Light=#EAE7F3, Dark=#2A2737}';
-        // ST (WorkingWithTriggers.st:1253): onChange: [ :val | dispatch value: #{ #type -> #setPwd. #value -> val } ];
-        // ST (WorkingWithTriggers.st:1254): focusKey: #pwd;
-        // ST (WorkingWithTriggers.st:1255): placeholder: 'password';
-        // ST (WorkingWithTriggers.st:1256): fontSize: 16;
-        // ST (WorkingWithTriggers.st:1257): fontFamily: 'InterRegular';
-        // ST (WorkingWithTriggers.st:1258): foregroundColor: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
-        // ST (WorkingWithTriggers.st:1259): placeholderColor: '{AppThemeBinding Light=#6B6682, Dark=#8C879F}';
-        // ST (WorkingWithTriggers.st:1260): yourself);
-        // ST (WorkingWithTriggers.st:1261): add: (Button new
-        // ST (WorkingWithTriggers.st:1262): text: 'Login';
-        // ST (WorkingWithTriggers.st:1263): padding: '20,12';
-        // ST (WorkingWithTriggers.st:1264): cornerRadius: 14;
-        // ST (WorkingWithTriggers.st:1265): minHeight: 48;
-        // ST (WorkingWithTriggers.st:1266): backgroundColor: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-        // ST (WorkingWithTriggers.st:1267): pressedBackgroundColor: '{AppThemeBinding Light=#3E1DB0, Dark=#C2B3FF}';
-        // ST (WorkingWithTriggers.st:1268): fontSize: 16;
-        // ST (WorkingWithTriggers.st:1269): fontFamily: 'InterSemiBold';
-        // ST (WorkingWithTriggers.st:1270): foregroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1B0C52}';
-        // ST (WorkingWithTriggers.st:1271): alignment: #stretch;
-        // ST (WorkingWithTriggers.st:1272): disabledBackgroundColor: '{AppThemeBinding Light=#EFEDF6, Dark=#2A2737}';
-        // ST (WorkingWithTriggers.st:1273): disabledForegroundColor: '{AppThemeBinding Light=#B3AEC2, Dark=#5A566B}';
-        // ST (WorkingWithTriggers.st:1274): enabled: ((((((model at: #user) asString) size) > 0) and: [ ((((model at: #pwd) asString) size) > 0) ]));
-        // ST (WorkingWithTriggers.st:1275): minimumWidth: 48;
-        // ST (WorkingWithTriggers.st:1276): yourself);
-        // ST (WorkingWithTriggers.st:1277): add: (Label new text: 'Uses a converter on BindingConditions'; fontSize: 13; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
-        // ST (WorkingWithTriggers.st:1278): yourself);
-        // ST (WorkingWithTriggers.st:1279): yourself);
-        // ST (WorkingWithTriggers.st:1280): yourself);
-        // ST (WorkingWithTriggers.st:1281): yourself
+        // ST (WorkingWithTriggers.st:1195): add: (Label new text: 'Multi-trigger'; fontSize: 28; fontFamily: 'InterBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
+        // ST (WorkingWithTriggers.st:1196): add: (Label new text: 'Each button has a MultiTrigger whose BindingConditions watch the entries above it. All conditions must be true.'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
+        // ST (WorkingWithTriggers.st:1197): yourself);
+        // ST (WorkingWithTriggers.st:1198): add: (Card new
+        // ST (WorkingWithTriggers.st:1199): padding: 20;
+        // ST (WorkingWithTriggers.st:1200): cornerRadius: 24;
+        // ST (WorkingWithTriggers.st:1201): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
+        // ST (WorkingWithTriggers.st:1202): row: 1;
+        // ST (WorkingWithTriggers.st:1203): column: 0;
+        // ST (WorkingWithTriggers.st:1204): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (WorkingWithTriggers.st:1205): borderThickness: 1;
+        // ST (WorkingWithTriggers.st:1206): add: (VerticalStack new
+        // ST (WorkingWithTriggers.st:1207): spacing: 12;
+        // ST (WorkingWithTriggers.st:1208): add: (Label new text: 'Email or phone'; fontSize: 17; fontFamily: 'InterSemiBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
+        // ST (WorkingWithTriggers.st:1209): add: (Label new text: 'You must provide either an email or phone number (or both):'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
+        // ST (WorkingWithTriggers.st:1210): add: (TextField new
+        // ST (WorkingWithTriggers.st:1211): text: (model at: #email) asString;
+        // ST (WorkingWithTriggers.st:1212): minHeight: 44;
+        // ST (WorkingWithTriggers.st:1213): backgroundColor: '{AppThemeBinding Light=#EAE7F3, Dark=#2A2737}';
+        // ST (WorkingWithTriggers.st:1214): onChange: [ :val | dispatch value: #{ #type -> #setEmail. #value -> val } ];
+        // ST (WorkingWithTriggers.st:1215): focusKey: #email;
+        // ST (WorkingWithTriggers.st:1216): placeholder: 'email';
+        // ST (WorkingWithTriggers.st:1217): fontSize: 16;
+        // ST (WorkingWithTriggers.st:1218): fontFamily: 'InterRegular';
+        // ST (WorkingWithTriggers.st:1219): foregroundColor: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
+        // ST (WorkingWithTriggers.st:1220): placeholderColor: '{AppThemeBinding Light=#6B6682, Dark=#8C879F}';
+        // ST (WorkingWithTriggers.st:1221): yourself);
+        // ST (WorkingWithTriggers.st:1222): add: (TextField new
+        // ST (WorkingWithTriggers.st:1223): text: (model at: #phone) asString;
+        // ST (WorkingWithTriggers.st:1224): minHeight: 44;
+        // ST (WorkingWithTriggers.st:1225): backgroundColor: '{AppThemeBinding Light=#EAE7F3, Dark=#2A2737}';
+        // ST (WorkingWithTriggers.st:1226): onChange: [ :val | dispatch value: #{ #type -> #setPhone. #value -> val } ];
+        // ST (WorkingWithTriggers.st:1227): focusKey: #phone;
+        // ST (WorkingWithTriggers.st:1228): placeholder: 'phone';
+        // ST (WorkingWithTriggers.st:1229): fontSize: 16;
+        // ST (WorkingWithTriggers.st:1230): fontFamily: 'InterRegular';
+        // ST (WorkingWithTriggers.st:1231): foregroundColor: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
+        // ST (WorkingWithTriggers.st:1232): placeholderColor: '{AppThemeBinding Light=#6B6682, Dark=#8C879F}';
+        // ST (WorkingWithTriggers.st:1233): yourself);
+        // ST (WorkingWithTriggers.st:1234): add: (Button new
+        // ST (WorkingWithTriggers.st:1235): text: 'Save';
+        // ST (WorkingWithTriggers.st:1236): padding: '20,12';
+        // ST (WorkingWithTriggers.st:1237): cornerRadius: 14;
+        // ST (WorkingWithTriggers.st:1238): minHeight: 48;
+        // ST (WorkingWithTriggers.st:1239): backgroundColor: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (WorkingWithTriggers.st:1240): pressedBackgroundColor: '{AppThemeBinding Light=#3E1DB0, Dark=#C2B3FF}';
+        // ST (WorkingWithTriggers.st:1241): fontSize: 16;
+        // ST (WorkingWithTriggers.st:1242): fontFamily: 'InterSemiBold';
+        // ST (WorkingWithTriggers.st:1243): foregroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1B0C52}';
+        // ST (WorkingWithTriggers.st:1244): alignment: #stretch;
+        // ST (WorkingWithTriggers.st:1245): disabledBackgroundColor: '{AppThemeBinding Light=#EFEDF6, Dark=#2A2737}';
+        // ST (WorkingWithTriggers.st:1246): disabledForegroundColor: '{AppThemeBinding Light=#B3AEC2, Dark=#5A566B}';
+        // ST (WorkingWithTriggers.st:1247): enabled: ((((((model at: #email) asString) size) > 0) or: [ ((((model at: #phone) asString) size) > 0) ]));
+        // ST (WorkingWithTriggers.st:1248): minimumWidth: 48;
+        // ST (WorkingWithTriggers.st:1249): yourself);
+        // ST (WorkingWithTriggers.st:1250): yourself);
+        // ST (WorkingWithTriggers.st:1251): yourself);
+        // ST (WorkingWithTriggers.st:1252): add: (Card new
+        // ST (WorkingWithTriggers.st:1253): padding: 20;
+        // ST (WorkingWithTriggers.st:1254): cornerRadius: 24;
+        // ST (WorkingWithTriggers.st:1255): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
+        // ST (WorkingWithTriggers.st:1256): row: 2;
+        // ST (WorkingWithTriggers.st:1257): column: 0;
+        // ST (WorkingWithTriggers.st:1258): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (WorkingWithTriggers.st:1259): borderThickness: 1;
+        // ST (WorkingWithTriggers.st:1260): add: (VerticalStack new
+        // ST (WorkingWithTriggers.st:1261): spacing: 12;
+        // ST (WorkingWithTriggers.st:1262): add: (Label new text: 'Login'; fontSize: 17; fontFamily: 'InterSemiBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
+        // ST (WorkingWithTriggers.st:1263): add: (Label new text: 'You must provide BOTH username and password:'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
+        // ST (WorkingWithTriggers.st:1264): add: (TextField new
+        // ST (WorkingWithTriggers.st:1265): text: (model at: #user) asString;
+        // ST (WorkingWithTriggers.st:1266): minHeight: 44;
+        // ST (WorkingWithTriggers.st:1267): backgroundColor: '{AppThemeBinding Light=#EAE7F3, Dark=#2A2737}';
+        // ST (WorkingWithTriggers.st:1268): onChange: [ :val | dispatch value: #{ #type -> #setUser. #value -> val } ];
+        // ST (WorkingWithTriggers.st:1269): focusKey: #user;
+        // ST (WorkingWithTriggers.st:1270): placeholder: 'user name';
+        // ST (WorkingWithTriggers.st:1271): fontSize: 16;
+        // ST (WorkingWithTriggers.st:1272): fontFamily: 'InterRegular';
+        // ST (WorkingWithTriggers.st:1273): foregroundColor: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
+        // ST (WorkingWithTriggers.st:1274): placeholderColor: '{AppThemeBinding Light=#6B6682, Dark=#8C879F}';
+        // ST (WorkingWithTriggers.st:1275): yourself);
+        // ST (WorkingWithTriggers.st:1276): add: (TextField new
+        // ST (WorkingWithTriggers.st:1277): text: (model at: #pwd) asString;
+        // ST (WorkingWithTriggers.st:1278): minHeight: 44;
+        // ST (WorkingWithTriggers.st:1279): backgroundColor: '{AppThemeBinding Light=#EAE7F3, Dark=#2A2737}';
+        // ST (WorkingWithTriggers.st:1280): onChange: [ :val | dispatch value: #{ #type -> #setPwd. #value -> val } ];
+        // ST (WorkingWithTriggers.st:1281): focusKey: #pwd;
+        // ST (WorkingWithTriggers.st:1282): placeholder: 'password';
+        // ST (WorkingWithTriggers.st:1283): fontSize: 16;
+        // ST (WorkingWithTriggers.st:1284): fontFamily: 'InterRegular';
+        // ST (WorkingWithTriggers.st:1285): foregroundColor: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
+        // ST (WorkingWithTriggers.st:1286): placeholderColor: '{AppThemeBinding Light=#6B6682, Dark=#8C879F}';
+        // ST (WorkingWithTriggers.st:1287): yourself);
+        // ST (WorkingWithTriggers.st:1288): add: (Button new
+        // ST (WorkingWithTriggers.st:1289): text: 'Login';
+        // ST (WorkingWithTriggers.st:1290): padding: '20,12';
+        // ST (WorkingWithTriggers.st:1291): cornerRadius: 14;
+        // ST (WorkingWithTriggers.st:1292): minHeight: 48;
+        // ST (WorkingWithTriggers.st:1293): backgroundColor: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (WorkingWithTriggers.st:1294): pressedBackgroundColor: '{AppThemeBinding Light=#3E1DB0, Dark=#C2B3FF}';
+        // ST (WorkingWithTriggers.st:1295): fontSize: 16;
+        // ST (WorkingWithTriggers.st:1296): fontFamily: 'InterSemiBold';
+        // ST (WorkingWithTriggers.st:1297): foregroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1B0C52}';
+        // ST (WorkingWithTriggers.st:1298): alignment: #stretch;
+        // ST (WorkingWithTriggers.st:1299): disabledBackgroundColor: '{AppThemeBinding Light=#EFEDF6, Dark=#2A2737}';
+        // ST (WorkingWithTriggers.st:1300): disabledForegroundColor: '{AppThemeBinding Light=#B3AEC2, Dark=#5A566B}';
+        // ST (WorkingWithTriggers.st:1301): enabled: ((((((model at: #user) asString) size) > 0) and: [ ((((model at: #pwd) asString) size) > 0) ]));
+        // ST (WorkingWithTriggers.st:1302): minimumWidth: 48;
+        // ST (WorkingWithTriggers.st:1303): yourself);
+        // ST (WorkingWithTriggers.st:1304): add: (Label new text: 'Uses a converter on BindingConditions'; fontSize: 13; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
+        // ST (WorkingWithTriggers.st:1305): yourself);
+        // ST (WorkingWithTriggers.st:1306): yourself);
+        // ST (WorkingWithTriggers.st:1307): yourself);
+        // ST (WorkingWithTriggers.st:1308): yourself
         // Smalltalk: view:dispatch:
         return run { val _r1: Any? = TalkDSLWidget("ScrollView"); ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("multiTriggerXaml")); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 16); ssWidgetProp(_r2, "padding", "20,8,20,24"); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r3, "spacing", 6); ssWidgetAdd(_r3, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", "MULTITRIGGER"); ssWidgetProp(_r4, "fontSize", 12); ssWidgetProp(_r4, "fontFamily", "InterSemiBold"); ssWidgetProp(_r4, "characterSpacing", 1.2); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r4 }); ssWidgetAdd(_r3, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "Multi-trigger"); ssWidgetProp(_r5, "fontSize", 28); ssWidgetProp(_r5, "fontFamily", "InterBold"); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r5 }); ssWidgetAdd(_r3, run { val _r6: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r6, "text", "Each button has a MultiTrigger whose BindingConditions watch the entries above it. All conditions must be true."); ssWidgetProp(_r6, "fontSize", 16); ssWidgetProp(_r6, "fontFamily", "InterRegular"); ssWidgetProp(_r6, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r6 }); _r3 }); ssWidgetAdd(_r2, run { val _r7: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r7, "padding", 20); ssWidgetProp(_r7, "cornerRadius", 24); ssWidgetProp(_r7, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); ssWidgetProp(_r7, "row", 1); ssWidgetProp(_r7, "column", 0); ssWidgetProp(_r7, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r7, "borderThickness", 1); ssWidgetAdd(_r7, run { val _r8: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r8, "spacing", 12); ssWidgetAdd(_r8, run { val _r9: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r9, "text", "Email or phone"); ssWidgetProp(_r9, "fontSize", 17); ssWidgetProp(_r9, "fontFamily", "InterSemiBold"); ssWidgetProp(_r9, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r9 }); ssWidgetAdd(_r8, run { val _r10: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r10, "text", "You must provide either an email or phone number (or both):"); ssWidgetProp(_r10, "fontSize", 16); ssWidgetProp(_r10, "fontFamily", "InterRegular"); ssWidgetProp(_r10, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r10 }); ssWidgetAdd(_r8, run { val _r11: Any? = TalkDSLWidget("TextField"); ssWidgetProp(_r11, "text", ssAsString(ssAt(model, TalkDSLSymbol("email")))); ssWidgetProp(_r11, "minHeight", 44); ssWidgetProp(_r11, "backgroundColor", "{AppThemeBinding Light=#EAE7F3, Dark=#2A2737}"); ssWidgetProp(_r11, "onChange", { `val`: Any? -> ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("setEmail"), TalkDSLSymbol("value") to `val`))) }); ssWidgetProp(_r11, "focusKey", TalkDSLSymbol("email")); ssWidgetProp(_r11, "placeholder", "email"); ssWidgetProp(_r11, "fontSize", 16); ssWidgetProp(_r11, "fontFamily", "InterRegular"); ssWidgetProp(_r11, "foregroundColor", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); ssWidgetProp(_r11, "placeholderColor", "{AppThemeBinding Light=#6B6682, Dark=#8C879F}"); _r11 }); ssWidgetAdd(_r8, run { val _r12: Any? = TalkDSLWidget("TextField"); ssWidgetProp(_r12, "text", ssAsString(ssAt(model, TalkDSLSymbol("phone")))); ssWidgetProp(_r12, "minHeight", 44); ssWidgetProp(_r12, "backgroundColor", "{AppThemeBinding Light=#EAE7F3, Dark=#2A2737}"); ssWidgetProp(_r12, "onChange", { `val`: Any? -> ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("setPhone"), TalkDSLSymbol("value") to `val`))) }); ssWidgetProp(_r12, "focusKey", TalkDSLSymbol("phone")); ssWidgetProp(_r12, "placeholder", "phone"); ssWidgetProp(_r12, "fontSize", 16); ssWidgetProp(_r12, "fontFamily", "InterRegular"); ssWidgetProp(_r12, "foregroundColor", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); ssWidgetProp(_r12, "placeholderColor", "{AppThemeBinding Light=#6B6682, Dark=#8C879F}"); _r12 }); ssWidgetAdd(_r8, run { val _r13: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r13, "text", "Save"); ssWidgetProp(_r13, "padding", "20,12"); ssWidgetProp(_r13, "cornerRadius", 14); ssWidgetProp(_r13, "minHeight", 48); ssWidgetProp(_r13, "backgroundColor", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); ssWidgetProp(_r13, "pressedBackgroundColor", "{AppThemeBinding Light=#3E1DB0, Dark=#C2B3FF}"); ssWidgetProp(_r13, "fontSize", 16); ssWidgetProp(_r13, "fontFamily", "InterSemiBold"); ssWidgetProp(_r13, "foregroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1B0C52}"); ssWidgetProp(_r13, "alignment", TalkDSLSymbol("stretch")); ssWidgetProp(_r13, "disabledBackgroundColor", "{AppThemeBinding Light=#EFEDF6, Dark=#2A2737}"); ssWidgetProp(_r13, "disabledForegroundColor", "{AppThemeBinding Light=#B3AEC2, Dark=#5A566B}"); ssWidgetProp(_r13, "enabled", ssOr(ssGt(ssSize(ssAsString(ssAt(model, TalkDSLSymbol("email")))), 0), { ssGt(ssSize(ssAsString(ssAt(model, TalkDSLSymbol("phone")))), 0) })); ssWidgetProp(_r13, "minimumWidth", 48); _r13 }); _r8 }); _r7 }); ssWidgetAdd(_r2, run { val _r14: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r14, "padding", 20); ssWidgetProp(_r14, "cornerRadius", 24); ssWidgetProp(_r14, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); ssWidgetProp(_r14, "row", 2); ssWidgetProp(_r14, "column", 0); ssWidgetProp(_r14, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r14, "borderThickness", 1); ssWidgetAdd(_r14, run { val _r15: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r15, "spacing", 12); ssWidgetAdd(_r15, run { val _r16: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r16, "text", "Login"); ssWidgetProp(_r16, "fontSize", 17); ssWidgetProp(_r16, "fontFamily", "InterSemiBold"); ssWidgetProp(_r16, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r16 }); ssWidgetAdd(_r15, run { val _r17: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r17, "text", "You must provide BOTH username and password:"); ssWidgetProp(_r17, "fontSize", 16); ssWidgetProp(_r17, "fontFamily", "InterRegular"); ssWidgetProp(_r17, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r17 }); ssWidgetAdd(_r15, run { val _r18: Any? = TalkDSLWidget("TextField"); ssWidgetProp(_r18, "text", ssAsString(ssAt(model, TalkDSLSymbol("user")))); ssWidgetProp(_r18, "minHeight", 44); ssWidgetProp(_r18, "backgroundColor", "{AppThemeBinding Light=#EAE7F3, Dark=#2A2737}"); ssWidgetProp(_r18, "onChange", { `val`: Any? -> ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("setUser"), TalkDSLSymbol("value") to `val`))) }); ssWidgetProp(_r18, "focusKey", TalkDSLSymbol("user")); ssWidgetProp(_r18, "placeholder", "user name"); ssWidgetProp(_r18, "fontSize", 16); ssWidgetProp(_r18, "fontFamily", "InterRegular"); ssWidgetProp(_r18, "foregroundColor", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); ssWidgetProp(_r18, "placeholderColor", "{AppThemeBinding Light=#6B6682, Dark=#8C879F}"); _r18 }); ssWidgetAdd(_r15, run { val _r19: Any? = TalkDSLWidget("TextField"); ssWidgetProp(_r19, "text", ssAsString(ssAt(model, TalkDSLSymbol("pwd")))); ssWidgetProp(_r19, "minHeight", 44); ssWidgetProp(_r19, "backgroundColor", "{AppThemeBinding Light=#EAE7F3, Dark=#2A2737}"); ssWidgetProp(_r19, "onChange", { `val`: Any? -> ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("setPwd"), TalkDSLSymbol("value") to `val`))) }); ssWidgetProp(_r19, "focusKey", TalkDSLSymbol("pwd")); ssWidgetProp(_r19, "placeholder", "password"); ssWidgetProp(_r19, "fontSize", 16); ssWidgetProp(_r19, "fontFamily", "InterRegular"); ssWidgetProp(_r19, "foregroundColor", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); ssWidgetProp(_r19, "placeholderColor", "{AppThemeBinding Light=#6B6682, Dark=#8C879F}"); _r19 }); ssWidgetAdd(_r15, run { val _r20: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r20, "text", "Login"); ssWidgetProp(_r20, "padding", "20,12"); ssWidgetProp(_r20, "cornerRadius", 14); ssWidgetProp(_r20, "minHeight", 48); ssWidgetProp(_r20, "backgroundColor", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); ssWidgetProp(_r20, "pressedBackgroundColor", "{AppThemeBinding Light=#3E1DB0, Dark=#C2B3FF}"); ssWidgetProp(_r20, "fontSize", 16); ssWidgetProp(_r20, "fontFamily", "InterSemiBold"); ssWidgetProp(_r20, "foregroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1B0C52}"); ssWidgetProp(_r20, "alignment", TalkDSLSymbol("stretch")); ssWidgetProp(_r20, "disabledBackgroundColor", "{AppThemeBinding Light=#EFEDF6, Dark=#2A2737}"); ssWidgetProp(_r20, "disabledForegroundColor", "{AppThemeBinding Light=#B3AEC2, Dark=#5A566B}"); ssWidgetProp(_r20, "enabled", ssAnd(ssGt(ssSize(ssAsString(ssAt(model, TalkDSLSymbol("user")))), 0), { ssGt(ssSize(ssAsString(ssAt(model, TalkDSLSymbol("pwd")))), 0) })); ssWidgetProp(_r20, "minimumWidth", 48); _r20 }); ssWidgetAdd(_r15, run { val _r21: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r21, "text", "Uses a converter on BindingConditions"); ssWidgetProp(_r21, "fontSize", 13); ssWidgetProp(_r21, "fontFamily", "InterRegular"); ssWidgetProp(_r21, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r21 }); _r15 }); _r14 }); _r2 }); _r1 }
     }
 }
 
-// Source: WorkingWithTriggers.st:1286
+// Source: WorkingWithTriggers.st:1313
 open class OnClickEventTriggerXamlApp : TalkDSLMVUApp() {
 
-    // Source: WorkingWithTriggers.st:1290
+    // Source: WorkingWithTriggers.st:1317
     override fun init(): Any? {
-        // ST (WorkingWithTriggers.st:1291): ^ #{
-        // ST (WorkingWithTriggers.st:1292): #isDarkTheme -> false.
-        // ST (WorkingWithTriggers.st:1293): #status -> 'Light theme'.
-        // ST (WorkingWithTriggers.st:1294): #popupKind -> #none.
-        // ST (WorkingWithTriggers.st:1295): #popupTitle -> ''.
-        // ST (WorkingWithTriggers.st:1296): #popupMessage -> ''
-        // ST (WorkingWithTriggers.st:1297): }
+        // ST (WorkingWithTriggers.st:1318): ^ #{
+        // ST (WorkingWithTriggers.st:1319): #isDarkTheme -> false.
+        // ST (WorkingWithTriggers.st:1320): #status -> 'Light theme'.
+        // ST (WorkingWithTriggers.st:1321): #popupKind -> #none.
+        // ST (WorkingWithTriggers.st:1322): #popupTitle -> ''.
+        // ST (WorkingWithTriggers.st:1323): #popupMessage -> ''
+        // ST (WorkingWithTriggers.st:1324): }
         // Smalltalk: init
         return ssDict(listOf(TalkDSLSymbol("isDarkTheme") to false, TalkDSLSymbol("status") to "Light theme", TalkDSLSymbol("popupKind") to TalkDSLSymbol("none"), TalkDSLSymbol("popupTitle") to "", TalkDSLSymbol("popupMessage") to ""))
     }
 
-    // Source: WorkingWithTriggers.st:1301
+    // Source: WorkingWithTriggers.st:1328
     override fun updateModel(msg: Any?, model: Any?): Any? {
-        // ST (WorkingWithTriggers.st:1302): rawType := msg at: #type.
-        // ST (WorkingWithTriggers.st:1303): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
-        // ST (WorkingWithTriggers.st:1304): ^ msgType match: #{
-        // ST (WorkingWithTriggers.st:1305): #doThisClick -> [
-        // ST (WorkingWithTriggers.st:1306): next := model at: #popupKind putImmutable: #alert.
-        // ST (WorkingWithTriggers.st:1307): next := next at: #popupTitle putImmutable: 'Do this'.
-        // ST (WorkingWithTriggers.st:1308): next at: #popupMessage putImmutable: 'alert displays as well as TriggerAction'
-        // ST (WorkingWithTriggers.st:1309): ].
-        // ST (WorkingWithTriggers.st:1310): #doThatClick -> [
-        // ST (WorkingWithTriggers.st:1311): next := model at: #popupKind putImmutable: #alert.
-        // ST (WorkingWithTriggers.st:1312): next := next at: #popupTitle putImmutable: 'Do that'.
-        // ST (WorkingWithTriggers.st:1313): next at: #popupMessage putImmutable: 'alert displays as well as TriggerAction'
-        // ST (WorkingWithTriggers.st:1314): ].
-        // ST (WorkingWithTriggers.st:1315): #popupCancel -> [ model at: #popupKind putImmutable: #none ].
-        // ST (WorkingWithTriggers.st:1316): #switch_Toggled -> [
-        // ST (WorkingWithTriggers.st:1317): | next dark |
-        // ST (WorkingWithTriggers.st:1318): dark := (msg at: #value) == true.
-        // ST (WorkingWithTriggers.st:1319): next := model at: #isDarkTheme putImmutable: dark.
-        // ST (WorkingWithTriggers.st:1320): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
-        // ST (WorkingWithTriggers.st:1321): ].
-        // ST (WorkingWithTriggers.st:1322): #_ -> [ model ]
-        // ST (WorkingWithTriggers.st:1323): }
+        // ST (WorkingWithTriggers.st:1329): rawType := msg at: #type.
+        // ST (WorkingWithTriggers.st:1330): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
+        // ST (WorkingWithTriggers.st:1331): ^ msgType match: #{
+        // ST (WorkingWithTriggers.st:1332): #doThisClick -> [
+        // ST (WorkingWithTriggers.st:1333): next := model at: #popupKind putImmutable: #alert.
+        // ST (WorkingWithTriggers.st:1334): next := next at: #popupTitle putImmutable: 'Do this'.
+        // ST (WorkingWithTriggers.st:1335): next at: #popupMessage putImmutable: 'alert displays as well as TriggerAction'
+        // ST (WorkingWithTriggers.st:1336): ].
+        // ST (WorkingWithTriggers.st:1337): #doThatClick -> [
+        // ST (WorkingWithTriggers.st:1338): next := model at: #popupKind putImmutable: #alert.
+        // ST (WorkingWithTriggers.st:1339): next := next at: #popupTitle putImmutable: 'Do that'.
+        // ST (WorkingWithTriggers.st:1340): next at: #popupMessage putImmutable: 'alert displays as well as TriggerAction'
+        // ST (WorkingWithTriggers.st:1341): ].
+        // ST (WorkingWithTriggers.st:1342): #popupCancel -> [ model at: #popupKind putImmutable: #none ].
+        // ST (WorkingWithTriggers.st:1343): #switch_Toggled -> [
+        // ST (WorkingWithTriggers.st:1344): | next dark |
+        // ST (WorkingWithTriggers.st:1345): dark := (msg at: #value) == true.
+        // ST (WorkingWithTriggers.st:1346): next := model at: #isDarkTheme putImmutable: dark.
+        // ST (WorkingWithTriggers.st:1347): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
+        // ST (WorkingWithTriggers.st:1348): ].
+        // ST (WorkingWithTriggers.st:1349): #_ -> [ model ]
+        // ST (WorkingWithTriggers.st:1350): }
         // Smalltalk: update:model:
         var rawType: Any? = null
         var msgType: Any? = null
@@ -3574,126 +3617,126 @@ open class OnClickEventTriggerXamlApp : TalkDSLMVUApp() {
         return ssMatch(msgType, listOf(TalkDSLSymbol("doThisClick") to { next = ssAtPutImmutable(model, TalkDSLSymbol("popupKind"), TalkDSLSymbol("alert")); next = ssAtPutImmutable(next, TalkDSLSymbol("popupTitle"), "Do this"); ssAtPutImmutable(next, TalkDSLSymbol("popupMessage"), "alert displays as well as TriggerAction") }, TalkDSLSymbol("doThatClick") to { next = ssAtPutImmutable(model, TalkDSLSymbol("popupKind"), TalkDSLSymbol("alert")); next = ssAtPutImmutable(next, TalkDSLSymbol("popupTitle"), "Do that"); ssAtPutImmutable(next, TalkDSLSymbol("popupMessage"), "alert displays as well as TriggerAction") }, TalkDSLSymbol("popupCancel") to { ssAtPutImmutable(model, TalkDSLSymbol("popupKind"), TalkDSLSymbol("none")) }, TalkDSLSymbol("switch_Toggled") to { var next: Any? = null; var dark: Any? = null; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); ssAtPutImmutable(next, TalkDSLSymbol("status"), (if (ssBool(dark)) ssCallBlock({ "Dark theme" }) else ssCallBlock({ "Light theme" }))) }, TalkDSLSymbol("_") to { model }))
     }
 
-    // Source: WorkingWithTriggers.st:1328
+    // Source: WorkingWithTriggers.st:1355
     override fun viewDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (WorkingWithTriggers.st:1329): ^ Overlay new
-        // ST (WorkingWithTriggers.st:1330): fillHeight: true;
-        // ST (WorkingWithTriggers.st:1331): add: (ScrollView new
-        // ST (WorkingWithTriggers.st:1332): pageKey: #onClickEventTriggerXaml;
-        // ST (WorkingWithTriggers.st:1333): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
-        // ST (WorkingWithTriggers.st:1334): add: (VerticalStack new
-        // ST (WorkingWithTriggers.st:1335): spacing: 16;
-        // ST (WorkingWithTriggers.st:1336): padding: '20,8,20,24';
-        // ST (WorkingWithTriggers.st:1337): add: (VerticalStack new
-        // ST (WorkingWithTriggers.st:1338): spacing: 6;
-        // ST (WorkingWithTriggers.st:1339): add: (Label new
-        // ST (WorkingWithTriggers.st:1340): text: 'EVENTTRIGGER IN A STYLE';
-        // ST (WorkingWithTriggers.st:1341): fontSize: 12;
-        // ST (WorkingWithTriggers.st:1342): fontFamily: 'InterSemiBold';
-        // ST (WorkingWithTriggers.st:1343): characterSpacing: 1.2;
-        // ST (WorkingWithTriggers.st:1344): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-        // ST (WorkingWithTriggers.st:1345): yourself);
-        // ST (WorkingWithTriggers.st:1346): add: (Label new text: 'Event trigger in a style'; fontSize: 28; fontFamily: 'InterBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
-        // ST (WorkingWithTriggers.st:1347): add: (Label new text: 'Tap a button: an EventTrigger in the implicit Button style runs a pop animation on Clicked.'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
-        // ST (WorkingWithTriggers.st:1348): yourself);
-        // ST (WorkingWithTriggers.st:1349): add: (Card new
-        // ST (WorkingWithTriggers.st:1350): padding: 20;
-        // ST (WorkingWithTriggers.st:1351): cornerRadius: 24;
-        // ST (WorkingWithTriggers.st:1352): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
-        // ST (WorkingWithTriggers.st:1353): row: 1;
-        // ST (WorkingWithTriggers.st:1354): column: 0;
-        // ST (WorkingWithTriggers.st:1355): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-        // ST (WorkingWithTriggers.st:1356): borderThickness: 1;
-        // ST (WorkingWithTriggers.st:1357): add: (VerticalStack new
-        // ST (WorkingWithTriggers.st:1358): padding: '0,24';
-        // ST (WorkingWithTriggers.st:1359): spacing: 48;
-        // ST (WorkingWithTriggers.st:1360): add: (Button new
-        // ST (WorkingWithTriggers.st:1361): text: 'Do this!';
-        // ST (WorkingWithTriggers.st:1362): padding: '20,12';
-        // ST (WorkingWithTriggers.st:1363): cornerRadius: 14;
-        // ST (WorkingWithTriggers.st:1364): minHeight: 48;
-        // ST (WorkingWithTriggers.st:1365): backgroundColor: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-        // ST (WorkingWithTriggers.st:1366): pressedBackgroundColor: '{AppThemeBinding Light=#3E1DB0, Dark=#C2B3FF}';
-        // ST (WorkingWithTriggers.st:1367): alignment: #center;
-        // ST (WorkingWithTriggers.st:1368): verticalAlignment: #center;
-        // ST (WorkingWithTriggers.st:1369): fontSize: 16;
-        // ST (WorkingWithTriggers.st:1370): fontFamily: 'InterSemiBold';
-        // ST (WorkingWithTriggers.st:1371): foregroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1B0C52}';
-        // ST (WorkingWithTriggers.st:1372): disabledBackgroundColor: '{AppThemeBinding Light=#EFEDF6, Dark=#2A2737}';
-        // ST (WorkingWithTriggers.st:1373): disabledForegroundColor: '{AppThemeBinding Light=#B3AEC2, Dark=#5A566B}';
-        // ST (WorkingWithTriggers.st:1374): minimumWidth: 48;
-        // ST (WorkingWithTriggers.st:1375): animateOnTap: (Anim sequence: ((#( ) addImmutable: (Anim scaleTo: 2 from: 1 ms: 250)) addImmutable: (Anim scaleTo: 1 from: 2 ms: 250)));
-        // ST (WorkingWithTriggers.st:1376): onTap: [ dispatch value: #doThisClick ];
-        // ST (WorkingWithTriggers.st:1377): yourself);
-        // ST (WorkingWithTriggers.st:1378): add: (Button new
-        // ST (WorkingWithTriggers.st:1379): text: 'Do that!';
-        // ST (WorkingWithTriggers.st:1380): padding: '20,12';
-        // ST (WorkingWithTriggers.st:1381): cornerRadius: 14;
-        // ST (WorkingWithTriggers.st:1382): minHeight: 48;
-        // ST (WorkingWithTriggers.st:1383): backgroundColor: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-        // ST (WorkingWithTriggers.st:1384): pressedBackgroundColor: '{AppThemeBinding Light=#3E1DB0, Dark=#C2B3FF}';
-        // ST (WorkingWithTriggers.st:1385): alignment: #center;
-        // ST (WorkingWithTriggers.st:1386): verticalAlignment: #center;
-        // ST (WorkingWithTriggers.st:1387): fontSize: 16;
-        // ST (WorkingWithTriggers.st:1388): fontFamily: 'InterSemiBold';
-        // ST (WorkingWithTriggers.st:1389): foregroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1B0C52}';
-        // ST (WorkingWithTriggers.st:1390): disabledBackgroundColor: '{AppThemeBinding Light=#EFEDF6, Dark=#2A2737}';
-        // ST (WorkingWithTriggers.st:1391): disabledForegroundColor: '{AppThemeBinding Light=#B3AEC2, Dark=#5A566B}';
-        // ST (WorkingWithTriggers.st:1392): minimumWidth: 48;
-        // ST (WorkingWithTriggers.st:1393): animateOnTap: (Anim sequence: ((#( ) addImmutable: (Anim scaleTo: 2 from: 1 ms: 250)) addImmutable: (Anim scaleTo: 1 from: 2 ms: 250)));
-        // ST (WorkingWithTriggers.st:1394): onTap: [ dispatch value: #doThatClick ];
-        // ST (WorkingWithTriggers.st:1395): yourself);
-        // ST (WorkingWithTriggers.st:1396): yourself);
-        // ST (WorkingWithTriggers.st:1397): yourself);
-        // ST (WorkingWithTriggers.st:1398): yourself);
-        // ST (WorkingWithTriggers.st:1399): yourself);
-        // ST (WorkingWithTriggers.st:1400): add: ((((model at: #popupKind) asString) = 'none' or: [ ((model at: #popupKind) asString) = '' ]) ifTrue: [ Overlay new yourself ] ifFalse: [
-        // ST (WorkingWithTriggers.st:1401): ModalLayer new
-        // ST (WorkingWithTriggers.st:1402): onDismiss: [ dispatch value: #popupCancel ];
-        // ST (WorkingWithTriggers.st:1403): add: (Card new
-        // ST (WorkingWithTriggers.st:1404): padding: 20;
-        // ST (WorkingWithTriggers.st:1405): cornerRadius: 28;
-        // ST (WorkingWithTriggers.st:1406): backgroundColor: '#F2F2F7';
-        // ST (WorkingWithTriggers.st:1407): add: (VerticalStack new
-        // ST (WorkingWithTriggers.st:1408): spacing: 12;
-        // ST (WorkingWithTriggers.st:1409): add: (Label new text: (model at: #popupTitle) asString; fontSize: 17; fontFamily: 'InterBold'; alignment: #center; yourself);
-        // ST (WorkingWithTriggers.st:1410): add: (Label new text: (model at: #popupMessage) asString; fontSize: 13; fontFamily: 'InterRegular'; alignment: #center; yourself);
-        // ST (WorkingWithTriggers.st:1411): add: (Button new text: 'Cool'; padding: '14,12'; cornerRadius: 14; backgroundColor: '#E5E5EA'; foregroundColor: '#007AFF'; alignment: #stretch; onTap: [ dispatch value: #popupCancel ]; yourself);
-        // ST (WorkingWithTriggers.st:1412): yourself);
-        // ST (WorkingWithTriggers.st:1413): yourself);
-        // ST (WorkingWithTriggers.st:1414): yourself ]);
-        // ST (WorkingWithTriggers.st:1415): yourself
+        // ST (WorkingWithTriggers.st:1356): ^ Overlay new
+        // ST (WorkingWithTriggers.st:1357): fillHeight: true;
+        // ST (WorkingWithTriggers.st:1358): add: (ScrollView new
+        // ST (WorkingWithTriggers.st:1359): pageKey: #onClickEventTriggerXaml;
+        // ST (WorkingWithTriggers.st:1360): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
+        // ST (WorkingWithTriggers.st:1361): add: (VerticalStack new
+        // ST (WorkingWithTriggers.st:1362): spacing: 16;
+        // ST (WorkingWithTriggers.st:1363): padding: '20,8,20,24';
+        // ST (WorkingWithTriggers.st:1364): add: (VerticalStack new
+        // ST (WorkingWithTriggers.st:1365): spacing: 6;
+        // ST (WorkingWithTriggers.st:1366): add: (Label new
+        // ST (WorkingWithTriggers.st:1367): text: 'EVENTTRIGGER IN A STYLE';
+        // ST (WorkingWithTriggers.st:1368): fontSize: 12;
+        // ST (WorkingWithTriggers.st:1369): fontFamily: 'InterSemiBold';
+        // ST (WorkingWithTriggers.st:1370): characterSpacing: 1.2;
+        // ST (WorkingWithTriggers.st:1371): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (WorkingWithTriggers.st:1372): yourself);
+        // ST (WorkingWithTriggers.st:1373): add: (Label new text: 'Event trigger in a style'; fontSize: 28; fontFamily: 'InterBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
+        // ST (WorkingWithTriggers.st:1374): add: (Label new text: 'Tap a button: an EventTrigger in the implicit Button style runs a pop animation on Clicked.'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
+        // ST (WorkingWithTriggers.st:1375): yourself);
+        // ST (WorkingWithTriggers.st:1376): add: (Card new
+        // ST (WorkingWithTriggers.st:1377): padding: 20;
+        // ST (WorkingWithTriggers.st:1378): cornerRadius: 24;
+        // ST (WorkingWithTriggers.st:1379): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
+        // ST (WorkingWithTriggers.st:1380): row: 1;
+        // ST (WorkingWithTriggers.st:1381): column: 0;
+        // ST (WorkingWithTriggers.st:1382): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (WorkingWithTriggers.st:1383): borderThickness: 1;
+        // ST (WorkingWithTriggers.st:1384): add: (VerticalStack new
+        // ST (WorkingWithTriggers.st:1385): padding: '0,24';
+        // ST (WorkingWithTriggers.st:1386): spacing: 48;
+        // ST (WorkingWithTriggers.st:1387): add: (Button new
+        // ST (WorkingWithTriggers.st:1388): text: 'Do this!';
+        // ST (WorkingWithTriggers.st:1389): padding: '20,12';
+        // ST (WorkingWithTriggers.st:1390): cornerRadius: 14;
+        // ST (WorkingWithTriggers.st:1391): minHeight: 48;
+        // ST (WorkingWithTriggers.st:1392): backgroundColor: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (WorkingWithTriggers.st:1393): pressedBackgroundColor: '{AppThemeBinding Light=#3E1DB0, Dark=#C2B3FF}';
+        // ST (WorkingWithTriggers.st:1394): alignment: #center;
+        // ST (WorkingWithTriggers.st:1395): verticalAlignment: #center;
+        // ST (WorkingWithTriggers.st:1396): fontSize: 16;
+        // ST (WorkingWithTriggers.st:1397): fontFamily: 'InterSemiBold';
+        // ST (WorkingWithTriggers.st:1398): foregroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1B0C52}';
+        // ST (WorkingWithTriggers.st:1399): disabledBackgroundColor: '{AppThemeBinding Light=#EFEDF6, Dark=#2A2737}';
+        // ST (WorkingWithTriggers.st:1400): disabledForegroundColor: '{AppThemeBinding Light=#B3AEC2, Dark=#5A566B}';
+        // ST (WorkingWithTriggers.st:1401): minimumWidth: 48;
+        // ST (WorkingWithTriggers.st:1402): animateOnTap: (Anim sequence: ((#( ) addImmutable: (Anim scaleTo: 2 from: 1 ms: 250)) addImmutable: (Anim scaleTo: 1 from: 2 ms: 250)));
+        // ST (WorkingWithTriggers.st:1403): onTap: [ dispatch value: #doThisClick ];
+        // ST (WorkingWithTriggers.st:1404): yourself);
+        // ST (WorkingWithTriggers.st:1405): add: (Button new
+        // ST (WorkingWithTriggers.st:1406): text: 'Do that!';
+        // ST (WorkingWithTriggers.st:1407): padding: '20,12';
+        // ST (WorkingWithTriggers.st:1408): cornerRadius: 14;
+        // ST (WorkingWithTriggers.st:1409): minHeight: 48;
+        // ST (WorkingWithTriggers.st:1410): backgroundColor: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (WorkingWithTriggers.st:1411): pressedBackgroundColor: '{AppThemeBinding Light=#3E1DB0, Dark=#C2B3FF}';
+        // ST (WorkingWithTriggers.st:1412): alignment: #center;
+        // ST (WorkingWithTriggers.st:1413): verticalAlignment: #center;
+        // ST (WorkingWithTriggers.st:1414): fontSize: 16;
+        // ST (WorkingWithTriggers.st:1415): fontFamily: 'InterSemiBold';
+        // ST (WorkingWithTriggers.st:1416): foregroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1B0C52}';
+        // ST (WorkingWithTriggers.st:1417): disabledBackgroundColor: '{AppThemeBinding Light=#EFEDF6, Dark=#2A2737}';
+        // ST (WorkingWithTriggers.st:1418): disabledForegroundColor: '{AppThemeBinding Light=#B3AEC2, Dark=#5A566B}';
+        // ST (WorkingWithTriggers.st:1419): minimumWidth: 48;
+        // ST (WorkingWithTriggers.st:1420): animateOnTap: (Anim sequence: ((#( ) addImmutable: (Anim scaleTo: 2 from: 1 ms: 250)) addImmutable: (Anim scaleTo: 1 from: 2 ms: 250)));
+        // ST (WorkingWithTriggers.st:1421): onTap: [ dispatch value: #doThatClick ];
+        // ST (WorkingWithTriggers.st:1422): yourself);
+        // ST (WorkingWithTriggers.st:1423): yourself);
+        // ST (WorkingWithTriggers.st:1424): yourself);
+        // ST (WorkingWithTriggers.st:1425): yourself);
+        // ST (WorkingWithTriggers.st:1426): yourself);
+        // ST (WorkingWithTriggers.st:1427): add: ((((model at: #popupKind) asString) = 'none' or: [ ((model at: #popupKind) asString) = '' ]) ifTrue: [ Overlay new yourself ] ifFalse: [
+        // ST (WorkingWithTriggers.st:1428): ModalLayer new
+        // ST (WorkingWithTriggers.st:1429): onDismiss: [ dispatch value: #popupCancel ];
+        // ST (WorkingWithTriggers.st:1430): add: (Card new
+        // ST (WorkingWithTriggers.st:1431): padding: 20;
+        // ST (WorkingWithTriggers.st:1432): cornerRadius: 28;
+        // ST (WorkingWithTriggers.st:1433): backgroundColor: '#F2F2F7';
+        // ST (WorkingWithTriggers.st:1434): add: (VerticalStack new
+        // ST (WorkingWithTriggers.st:1435): spacing: 12;
+        // ST (WorkingWithTriggers.st:1436): add: (Label new text: (model at: #popupTitle) asString; fontSize: 17; fontFamily: 'InterBold'; alignment: #center; yourself);
+        // ST (WorkingWithTriggers.st:1437): add: (Label new text: (model at: #popupMessage) asString; fontSize: 13; fontFamily: 'InterRegular'; alignment: #center; yourself);
+        // ST (WorkingWithTriggers.st:1438): add: (Button new text: 'Cool'; padding: '14,12'; cornerRadius: 14; backgroundColor: '#E5E5EA'; foregroundColor: '#007AFF'; alignment: #stretch; onTap: [ dispatch value: #popupCancel ]; yourself);
+        // ST (WorkingWithTriggers.st:1439): yourself);
+        // ST (WorkingWithTriggers.st:1440): yourself);
+        // ST (WorkingWithTriggers.st:1441): yourself ]);
+        // ST (WorkingWithTriggers.st:1442): yourself
         // Smalltalk: view:dispatch:
         return run { val _r1: Any? = TalkDSLWidget("Overlay"); ssWidgetProp(_r1, "fillHeight", true); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("ScrollView"); ssWidgetProp(_r2, "pageKey", TalkDSLSymbol("onClickEventTriggerXaml")); ssWidgetProp(_r2, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r3, "spacing", 16); ssWidgetProp(_r3, "padding", "20,8,20,24"); ssWidgetAdd(_r3, run { val _r4: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r4, "spacing", 6); ssWidgetAdd(_r4, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "EVENTTRIGGER IN A STYLE"); ssWidgetProp(_r5, "fontSize", 12); ssWidgetProp(_r5, "fontFamily", "InterSemiBold"); ssWidgetProp(_r5, "characterSpacing", 1.2); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r5 }); ssWidgetAdd(_r4, run { val _r6: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r6, "text", "Event trigger in a style"); ssWidgetProp(_r6, "fontSize", 28); ssWidgetProp(_r6, "fontFamily", "InterBold"); ssWidgetProp(_r6, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r6 }); ssWidgetAdd(_r4, run { val _r7: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r7, "text", "Tap a button: an EventTrigger in the implicit Button style runs a pop animation on Clicked."); ssWidgetProp(_r7, "fontSize", 16); ssWidgetProp(_r7, "fontFamily", "InterRegular"); ssWidgetProp(_r7, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r7 }); _r4 }); ssWidgetAdd(_r3, run { val _r8: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r8, "padding", 20); ssWidgetProp(_r8, "cornerRadius", 24); ssWidgetProp(_r8, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); ssWidgetProp(_r8, "row", 1); ssWidgetProp(_r8, "column", 0); ssWidgetProp(_r8, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r8, "borderThickness", 1); ssWidgetAdd(_r8, run { val _r9: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r9, "padding", "0,24"); ssWidgetProp(_r9, "spacing", 48); ssWidgetAdd(_r9, run { val _r10: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r10, "text", "Do this!"); ssWidgetProp(_r10, "padding", "20,12"); ssWidgetProp(_r10, "cornerRadius", 14); ssWidgetProp(_r10, "minHeight", 48); ssWidgetProp(_r10, "backgroundColor", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); ssWidgetProp(_r10, "pressedBackgroundColor", "{AppThemeBinding Light=#3E1DB0, Dark=#C2B3FF}"); ssWidgetProp(_r10, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r10, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetProp(_r10, "fontSize", 16); ssWidgetProp(_r10, "fontFamily", "InterSemiBold"); ssWidgetProp(_r10, "foregroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1B0C52}"); ssWidgetProp(_r10, "disabledBackgroundColor", "{AppThemeBinding Light=#EFEDF6, Dark=#2A2737}"); ssWidgetProp(_r10, "disabledForegroundColor", "{AppThemeBinding Light=#B3AEC2, Dark=#5A566B}"); ssWidgetProp(_r10, "minimumWidth", 48); ssWidgetProp(_r10, "animateOnTap", Anim.sequence(ssAddImmutable(ssAddImmutable(emptyList<Any?>(), Anim.scaleToFromMs(2, 1, 250)), Anim.scaleToFromMs(1, 2, 250)))); ssWidgetProp(_r10, "onTap", { ssCallBlock(dispatch, TalkDSLSymbol("doThisClick")) }); _r10 }); ssWidgetAdd(_r9, run { val _r11: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r11, "text", "Do that!"); ssWidgetProp(_r11, "padding", "20,12"); ssWidgetProp(_r11, "cornerRadius", 14); ssWidgetProp(_r11, "minHeight", 48); ssWidgetProp(_r11, "backgroundColor", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); ssWidgetProp(_r11, "pressedBackgroundColor", "{AppThemeBinding Light=#3E1DB0, Dark=#C2B3FF}"); ssWidgetProp(_r11, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r11, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetProp(_r11, "fontSize", 16); ssWidgetProp(_r11, "fontFamily", "InterSemiBold"); ssWidgetProp(_r11, "foregroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1B0C52}"); ssWidgetProp(_r11, "disabledBackgroundColor", "{AppThemeBinding Light=#EFEDF6, Dark=#2A2737}"); ssWidgetProp(_r11, "disabledForegroundColor", "{AppThemeBinding Light=#B3AEC2, Dark=#5A566B}"); ssWidgetProp(_r11, "minimumWidth", 48); ssWidgetProp(_r11, "animateOnTap", Anim.sequence(ssAddImmutable(ssAddImmutable(emptyList<Any?>(), Anim.scaleToFromMs(2, 1, 250)), Anim.scaleToFromMs(1, 2, 250)))); ssWidgetProp(_r11, "onTap", { ssCallBlock(dispatch, TalkDSLSymbol("doThatClick")) }); _r11 }); _r9 }); _r8 }); _r3 }); _r2 }); ssWidgetAdd(_r1, (if (ssBool(ssOr(ssEq(ssAsString(ssAt(model, TalkDSLSymbol("popupKind"))), "none"), { ssEq(ssAsString(ssAt(model, TalkDSLSymbol("popupKind"))), "") }))) ssCallBlock({ TalkDSLWidget("Overlay") }) else ssCallBlock({ run { val _r12: Any? = TalkDSLWidget("ModalLayer"); ssWidgetProp(_r12, "onDismiss", { ssCallBlock(dispatch, TalkDSLSymbol("popupCancel")) }); ssWidgetAdd(_r12, run { val _r13: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r13, "padding", 20); ssWidgetProp(_r13, "cornerRadius", 28); ssWidgetProp(_r13, "backgroundColor", "#F2F2F7"); ssWidgetAdd(_r13, run { val _r14: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r14, "spacing", 12); ssWidgetAdd(_r14, run { val _r15: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r15, "text", ssAsString(ssAt(model, TalkDSLSymbol("popupTitle")))); ssWidgetProp(_r15, "fontSize", 17); ssWidgetProp(_r15, "fontFamily", "InterBold"); ssWidgetProp(_r15, "alignment", TalkDSLSymbol("center")); _r15 }); ssWidgetAdd(_r14, run { val _r16: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r16, "text", ssAsString(ssAt(model, TalkDSLSymbol("popupMessage")))); ssWidgetProp(_r16, "fontSize", 13); ssWidgetProp(_r16, "fontFamily", "InterRegular"); ssWidgetProp(_r16, "alignment", TalkDSLSymbol("center")); _r16 }); ssWidgetAdd(_r14, run { val _r17: Any? = TalkDSLWidget("Button"); ssWidgetProp(_r17, "text", "Cool"); ssWidgetProp(_r17, "padding", "14,12"); ssWidgetProp(_r17, "cornerRadius", 14); ssWidgetProp(_r17, "backgroundColor", "#E5E5EA"); ssWidgetProp(_r17, "foregroundColor", "#007AFF"); ssWidgetProp(_r17, "alignment", TalkDSLSymbol("stretch")); ssWidgetProp(_r17, "onTap", { ssCallBlock(dispatch, TalkDSLSymbol("popupCancel")) }); _r17 }); _r14 }); _r13 }); _r12 } }))); _r1 }
     }
 }
 
-// Source: WorkingWithTriggers.st:1420
+// Source: WorkingWithTriggers.st:1447
 open class OrientationStateTriggerDemoPageApp : TalkDSLMVUApp() {
 
-    // Source: WorkingWithTriggers.st:1424
+    // Source: WorkingWithTriggers.st:1451
     override fun init(): Any? {
-        // ST (WorkingWithTriggers.st:1425): ^ #{
-        // ST (WorkingWithTriggers.st:1426): #isDarkTheme -> false.
-        // ST (WorkingWithTriggers.st:1427): #status -> 'Light theme'
-        // ST (WorkingWithTriggers.st:1428): }
+        // ST (WorkingWithTriggers.st:1452): ^ #{
+        // ST (WorkingWithTriggers.st:1453): #isDarkTheme -> false.
+        // ST (WorkingWithTriggers.st:1454): #status -> 'Light theme'
+        // ST (WorkingWithTriggers.st:1455): }
         // Smalltalk: init
         return ssDict(listOf(TalkDSLSymbol("isDarkTheme") to false, TalkDSLSymbol("status") to "Light theme"))
     }
 
-    // Source: WorkingWithTriggers.st:1432
+    // Source: WorkingWithTriggers.st:1459
     override fun updateModel(msg: Any?, model: Any?): Any? {
-        // ST (WorkingWithTriggers.st:1433): rawType := msg at: #type.
-        // ST (WorkingWithTriggers.st:1434): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
-        // ST (WorkingWithTriggers.st:1435): ^ msgType match: #{
-        // ST (WorkingWithTriggers.st:1436): #switch_Toggled -> [
-        // ST (WorkingWithTriggers.st:1437): | next dark |
-        // ST (WorkingWithTriggers.st:1438): dark := (msg at: #value) == true.
-        // ST (WorkingWithTriggers.st:1439): next := model at: #isDarkTheme putImmutable: dark.
-        // ST (WorkingWithTriggers.st:1440): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
-        // ST (WorkingWithTriggers.st:1441): ].
-        // ST (WorkingWithTriggers.st:1442): #_ -> [ model ]
-        // ST (WorkingWithTriggers.st:1443): }
+        // ST (WorkingWithTriggers.st:1460): rawType := msg at: #type.
+        // ST (WorkingWithTriggers.st:1461): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
+        // ST (WorkingWithTriggers.st:1462): ^ msgType match: #{
+        // ST (WorkingWithTriggers.st:1463): #switch_Toggled -> [
+        // ST (WorkingWithTriggers.st:1464): | next dark |
+        // ST (WorkingWithTriggers.st:1465): dark := (msg at: #value) == true.
+        // ST (WorkingWithTriggers.st:1466): next := model at: #isDarkTheme putImmutable: dark.
+        // ST (WorkingWithTriggers.st:1467): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
+        // ST (WorkingWithTriggers.st:1468): ].
+        // ST (WorkingWithTriggers.st:1469): #_ -> [ model ]
+        // ST (WorkingWithTriggers.st:1470): }
         // Smalltalk: update:model:
         var rawType: Any? = null
         var msgType: Any? = null
@@ -3702,111 +3745,111 @@ open class OrientationStateTriggerDemoPageApp : TalkDSLMVUApp() {
         return ssMatch(msgType, listOf(TalkDSLSymbol("switch_Toggled") to { var next: Any? = null; var dark: Any? = null; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); ssAtPutImmutable(next, TalkDSLSymbol("status"), (if (ssBool(dark)) ssCallBlock({ "Dark theme" }) else ssCallBlock({ "Light theme" }))) }, TalkDSLSymbol("_") to { model }))
     }
 
-    // Source: WorkingWithTriggers.st:1448
+    // Source: WorkingWithTriggers.st:1475
     override fun viewDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (WorkingWithTriggers.st:1449): ^ ScrollView new
-        // ST (WorkingWithTriggers.st:1450): pageKey: #orientationStateTriggerDemo;
-        // ST (WorkingWithTriggers.st:1451): backgroundColor: (((Screen orientation asString) = 'landscape') ifTrue: [ '{AppThemeBinding Light=#D6ECF8, Dark=#123B52}' ] ifFalse: [ '{AppThemeBinding Light=#D5D1E0, Dark=#3A3649}' ]);
-        // ST (WorkingWithTriggers.st:1452): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
-        // ST (WorkingWithTriggers.st:1453): add: (VerticalStack new
-        // ST (WorkingWithTriggers.st:1454): spacing: 16;
-        // ST (WorkingWithTriggers.st:1455): padding: '20,8,20,24';
-        // ST (WorkingWithTriggers.st:1456): add: (Card new
-        // ST (WorkingWithTriggers.st:1457): padding: 20;
-        // ST (WorkingWithTriggers.st:1458): cornerRadius: 24;
-        // ST (WorkingWithTriggers.st:1459): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
-        // ST (WorkingWithTriggers.st:1460): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-        // ST (WorkingWithTriggers.st:1461): borderThickness: 1;
-        // ST (WorkingWithTriggers.st:1462): add: (VerticalStack new
-        // ST (WorkingWithTriggers.st:1463): spacing: 6;
-        // ST (WorkingWithTriggers.st:1464): add: (Label new
-        // ST (WorkingWithTriggers.st:1465): text: 'ORIENTATIONSTATETRIGGER';
-        // ST (WorkingWithTriggers.st:1466): fontSize: 12;
-        // ST (WorkingWithTriggers.st:1467): fontFamily: 'InterSemiBold';
-        // ST (WorkingWithTriggers.st:1468): characterSpacing: 1.2;
-        // ST (WorkingWithTriggers.st:1469): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-        // ST (WorkingWithTriggers.st:1470): yourself);
-        // ST (WorkingWithTriggers.st:1471): add: (Label new text: 'Orientation trigger'; fontSize: 28; fontFamily: 'InterBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
-        // ST (WorkingWithTriggers.st:1472): add: (Label new text: 'OrientationStateTriggerPageStyle (in App.xaml) sets the page BackgroundColor for portrait and landscape.'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
-        // ST (WorkingWithTriggers.st:1473): yourself);
-        // ST (WorkingWithTriggers.st:1474): yourself);
-        // ST (WorkingWithTriggers.st:1475): add: (Card new
-        // ST (WorkingWithTriggers.st:1476): padding: 14;
-        // ST (WorkingWithTriggers.st:1477): margin: '0,24';
-        // ST (WorkingWithTriggers.st:1478): cornerRadius: 18;
-        // ST (WorkingWithTriggers.st:1479): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
-        // ST (WorkingWithTriggers.st:1480): alignment: #center;
-        // ST (WorkingWithTriggers.st:1481): row: 1;
-        // ST (WorkingWithTriggers.st:1482): column: 0;
-        // ST (WorkingWithTriggers.st:1483): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-        // ST (WorkingWithTriggers.st:1484): borderThickness: 1;
-        // ST (WorkingWithTriggers.st:1485): add: (VerticalStack new
-        // ST (WorkingWithTriggers.st:1486): spacing: 4;
-        // ST (WorkingWithTriggers.st:1487): add: (Label new
-        // ST (WorkingWithTriggers.st:1488): text: (((((Screen orientation asString) = 'landscape') ifTrue: [ 'Landscape' ] ifFalse: [ 'Portrait' ]) , ' orientation'));
-        // ST (WorkingWithTriggers.st:1489): alignment: #center;
-        // ST (WorkingWithTriggers.st:1490): fontSize: 17;
-        // ST (WorkingWithTriggers.st:1491): fontFamily: 'InterSemiBold';
-        // ST (WorkingWithTriggers.st:1492): color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
-        // ST (WorkingWithTriggers.st:1493): yourself);
-        // ST (WorkingWithTriggers.st:1494): add: (Label new
-        // ST (WorkingWithTriggers.st:1495): text: 'The page background color depends upon the device orientation.';
-        // ST (WorkingWithTriggers.st:1496): alignment: #center;
-        // ST (WorkingWithTriggers.st:1497): fontSize: 16;
-        // ST (WorkingWithTriggers.st:1498): fontFamily: 'InterRegular';
-        // ST (WorkingWithTriggers.st:1499): color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
+        // ST (WorkingWithTriggers.st:1476): ^ ScrollView new
+        // ST (WorkingWithTriggers.st:1477): pageKey: #orientationStateTriggerDemo;
+        // ST (WorkingWithTriggers.st:1478): backgroundColor: (((Screen orientation asString) = 'landscape') ifTrue: [ '{AppThemeBinding Light=#D6ECF8, Dark=#123B52}' ] ifFalse: [ '{AppThemeBinding Light=#D5D1E0, Dark=#3A3649}' ]);
+        // ST (WorkingWithTriggers.st:1479): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
+        // ST (WorkingWithTriggers.st:1480): add: (VerticalStack new
+        // ST (WorkingWithTriggers.st:1481): spacing: 16;
+        // ST (WorkingWithTriggers.st:1482): padding: '20,8,20,24';
+        // ST (WorkingWithTriggers.st:1483): add: (Card new
+        // ST (WorkingWithTriggers.st:1484): padding: 20;
+        // ST (WorkingWithTriggers.st:1485): cornerRadius: 24;
+        // ST (WorkingWithTriggers.st:1486): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
+        // ST (WorkingWithTriggers.st:1487): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (WorkingWithTriggers.st:1488): borderThickness: 1;
+        // ST (WorkingWithTriggers.st:1489): add: (VerticalStack new
+        // ST (WorkingWithTriggers.st:1490): spacing: 6;
+        // ST (WorkingWithTriggers.st:1491): add: (Label new
+        // ST (WorkingWithTriggers.st:1492): text: 'ORIENTATIONSTATETRIGGER';
+        // ST (WorkingWithTriggers.st:1493): fontSize: 12;
+        // ST (WorkingWithTriggers.st:1494): fontFamily: 'InterSemiBold';
+        // ST (WorkingWithTriggers.st:1495): characterSpacing: 1.2;
+        // ST (WorkingWithTriggers.st:1496): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (WorkingWithTriggers.st:1497): yourself);
+        // ST (WorkingWithTriggers.st:1498): add: (Label new text: 'Orientation trigger'; fontSize: 28; fontFamily: 'InterBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
+        // ST (WorkingWithTriggers.st:1499): add: (Label new text: 'OrientationStateTriggerPageStyle (in App.xaml) sets the page BackgroundColor for portrait and landscape.'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
         // ST (WorkingWithTriggers.st:1500): yourself);
         // ST (WorkingWithTriggers.st:1501): yourself);
-        // ST (WorkingWithTriggers.st:1502): yourself);
-        // ST (WorkingWithTriggers.st:1503): add: (Card new
-        // ST (WorkingWithTriggers.st:1504): padding: '14,10';
-        // ST (WorkingWithTriggers.st:1505): cornerRadius: 12;
-        // ST (WorkingWithTriggers.st:1506): backgroundColor: '{AppThemeBinding Light=#EFEDF6, Dark=#2A2737}';
-        // ST (WorkingWithTriggers.st:1507): row: 2;
-        // ST (WorkingWithTriggers.st:1508): column: 0;
-        // ST (WorkingWithTriggers.st:1509): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-        // ST (WorkingWithTriggers.st:1510): borderThickness: 1;
-        // ST (WorkingWithTriggers.st:1511): add: (Label new text: 'Rotate the device to switch between the Portrait and Landscape visual states, each with its own page color.'; fontSize: 14; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
-        // ST (WorkingWithTriggers.st:1512): yourself);
-        // ST (WorkingWithTriggers.st:1513): yourself);
-        // ST (WorkingWithTriggers.st:1514): yourself
+        // ST (WorkingWithTriggers.st:1502): add: (Card new
+        // ST (WorkingWithTriggers.st:1503): padding: 14;
+        // ST (WorkingWithTriggers.st:1504): margin: '0,24';
+        // ST (WorkingWithTriggers.st:1505): cornerRadius: 18;
+        // ST (WorkingWithTriggers.st:1506): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
+        // ST (WorkingWithTriggers.st:1507): alignment: #center;
+        // ST (WorkingWithTriggers.st:1508): row: 1;
+        // ST (WorkingWithTriggers.st:1509): column: 0;
+        // ST (WorkingWithTriggers.st:1510): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (WorkingWithTriggers.st:1511): borderThickness: 1;
+        // ST (WorkingWithTriggers.st:1512): add: (VerticalStack new
+        // ST (WorkingWithTriggers.st:1513): spacing: 4;
+        // ST (WorkingWithTriggers.st:1514): add: (Label new
+        // ST (WorkingWithTriggers.st:1515): text: (((((Screen orientation asString) = 'landscape') ifTrue: [ 'Landscape' ] ifFalse: [ 'Portrait' ]) , ' orientation'));
+        // ST (WorkingWithTriggers.st:1516): alignment: #center;
+        // ST (WorkingWithTriggers.st:1517): fontSize: 17;
+        // ST (WorkingWithTriggers.st:1518): fontFamily: 'InterSemiBold';
+        // ST (WorkingWithTriggers.st:1519): color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
+        // ST (WorkingWithTriggers.st:1520): yourself);
+        // ST (WorkingWithTriggers.st:1521): add: (Label new
+        // ST (WorkingWithTriggers.st:1522): text: 'The page background color depends upon the device orientation.';
+        // ST (WorkingWithTriggers.st:1523): alignment: #center;
+        // ST (WorkingWithTriggers.st:1524): fontSize: 16;
+        // ST (WorkingWithTriggers.st:1525): fontFamily: 'InterRegular';
+        // ST (WorkingWithTriggers.st:1526): color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
+        // ST (WorkingWithTriggers.st:1527): yourself);
+        // ST (WorkingWithTriggers.st:1528): yourself);
+        // ST (WorkingWithTriggers.st:1529): yourself);
+        // ST (WorkingWithTriggers.st:1530): add: (Card new
+        // ST (WorkingWithTriggers.st:1531): padding: '14,10';
+        // ST (WorkingWithTriggers.st:1532): cornerRadius: 12;
+        // ST (WorkingWithTriggers.st:1533): backgroundColor: '{AppThemeBinding Light=#EFEDF6, Dark=#2A2737}';
+        // ST (WorkingWithTriggers.st:1534): row: 2;
+        // ST (WorkingWithTriggers.st:1535): column: 0;
+        // ST (WorkingWithTriggers.st:1536): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (WorkingWithTriggers.st:1537): borderThickness: 1;
+        // ST (WorkingWithTriggers.st:1538): add: (Label new text: 'Rotate the device to switch between the Portrait and Landscape visual states, each with its own page color.'; fontSize: 14; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
+        // ST (WorkingWithTriggers.st:1539): yourself);
+        // ST (WorkingWithTriggers.st:1540): yourself);
+        // ST (WorkingWithTriggers.st:1541): yourself
         // Smalltalk: view:dispatch:
         return run { val _r1: Any? = TalkDSLWidget("ScrollView"); ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("orientationStateTriggerDemo")); ssWidgetProp(_r1, "backgroundColor", (if (ssBool(ssEq(ssAsString(TalkDSLSymbol(TalkDSLScreen.orientation)), "landscape"))) ssCallBlock({ "{AppThemeBinding Light=#D6ECF8, Dark=#123B52}" }) else ssCallBlock({ "{AppThemeBinding Light=#D5D1E0, Dark=#3A3649}" }))); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 16); ssWidgetProp(_r2, "padding", "20,8,20,24"); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r3, "padding", 20); ssWidgetProp(_r3, "cornerRadius", 24); ssWidgetProp(_r3, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); ssWidgetProp(_r3, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r3, "borderThickness", 1); ssWidgetAdd(_r3, run { val _r4: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r4, "spacing", 6); ssWidgetAdd(_r4, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "ORIENTATIONSTATETRIGGER"); ssWidgetProp(_r5, "fontSize", 12); ssWidgetProp(_r5, "fontFamily", "InterSemiBold"); ssWidgetProp(_r5, "characterSpacing", 1.2); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r5 }); ssWidgetAdd(_r4, run { val _r6: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r6, "text", "Orientation trigger"); ssWidgetProp(_r6, "fontSize", 28); ssWidgetProp(_r6, "fontFamily", "InterBold"); ssWidgetProp(_r6, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r6 }); ssWidgetAdd(_r4, run { val _r7: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r7, "text", "OrientationStateTriggerPageStyle (in App.xaml) sets the page BackgroundColor for portrait and landscape."); ssWidgetProp(_r7, "fontSize", 16); ssWidgetProp(_r7, "fontFamily", "InterRegular"); ssWidgetProp(_r7, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r7 }); _r4 }); _r3 }); ssWidgetAdd(_r2, run { val _r8: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r8, "padding", 14); ssWidgetProp(_r8, "margin", "0,24"); ssWidgetProp(_r8, "cornerRadius", 18); ssWidgetProp(_r8, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); ssWidgetProp(_r8, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r8, "row", 1); ssWidgetProp(_r8, "column", 0); ssWidgetProp(_r8, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r8, "borderThickness", 1); ssWidgetAdd(_r8, run { val _r9: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r9, "spacing", 4); ssWidgetAdd(_r9, run { val _r10: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r10, "text", ssConcat((if (ssBool(ssEq(ssAsString(TalkDSLSymbol(TalkDSLScreen.orientation)), "landscape"))) ssCallBlock({ "Landscape" }) else ssCallBlock({ "Portrait" })), " orientation")); ssWidgetProp(_r10, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r10, "fontSize", 17); ssWidgetProp(_r10, "fontFamily", "InterSemiBold"); ssWidgetProp(_r10, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r10 }); ssWidgetAdd(_r9, run { val _r11: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r11, "text", "The page background color depends upon the device orientation."); ssWidgetProp(_r11, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r11, "fontSize", 16); ssWidgetProp(_r11, "fontFamily", "InterRegular"); ssWidgetProp(_r11, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r11 }); _r9 }); _r8 }); ssWidgetAdd(_r2, run { val _r12: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r12, "padding", "14,10"); ssWidgetProp(_r12, "cornerRadius", 12); ssWidgetProp(_r12, "backgroundColor", "{AppThemeBinding Light=#EFEDF6, Dark=#2A2737}"); ssWidgetProp(_r12, "row", 2); ssWidgetProp(_r12, "column", 0); ssWidgetProp(_r12, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r12, "borderThickness", 1); ssWidgetAdd(_r12, run { val _r13: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r13, "text", "Rotate the device to switch between the Portrait and Landscape visual states, each with its own page color."); ssWidgetProp(_r13, "fontSize", 14); ssWidgetProp(_r13, "fontFamily", "InterRegular"); ssWidgetProp(_r13, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r13 }); _r12 }); _r2 }); _r1 }
     }
 }
 
-// Source: WorkingWithTriggers.st:1519
+// Source: WorkingWithTriggers.st:1546
 open class PropertyTriggerXamlApp : TalkDSLMVUApp() {
 
-    // Source: WorkingWithTriggers.st:1523
+    // Source: WorkingWithTriggers.st:1550
     override fun init(): Any? {
-        // ST (WorkingWithTriggers.st:1524): ^ #{
-        // ST (WorkingWithTriggers.st:1525): #status -> 'Light theme'.
-        // ST (WorkingWithTriggers.st:1526): #isDarkTheme -> false.
-        // ST (WorkingWithTriggers.st:1527): #enterName -> ''.
-        // ST (WorkingWithTriggers.st:1528): #enterAddress -> ''.
-        // ST (WorkingWithTriggers.st:1529): #enterCity -> ''
-        // ST (WorkingWithTriggers.st:1530): }
+        // ST (WorkingWithTriggers.st:1551): ^ #{
+        // ST (WorkingWithTriggers.st:1552): #status -> 'Light theme'.
+        // ST (WorkingWithTriggers.st:1553): #isDarkTheme -> false.
+        // ST (WorkingWithTriggers.st:1554): #enterName -> ''.
+        // ST (WorkingWithTriggers.st:1555): #enterAddress -> ''.
+        // ST (WorkingWithTriggers.st:1556): #enterCity -> ''
+        // ST (WorkingWithTriggers.st:1557): }
         // Smalltalk: init
         return ssDict(listOf(TalkDSLSymbol("status") to "Light theme", TalkDSLSymbol("isDarkTheme") to false, TalkDSLSymbol("enterName") to "", TalkDSLSymbol("enterAddress") to "", TalkDSLSymbol("enterCity") to ""))
     }
 
-    // Source: WorkingWithTriggers.st:1534
+    // Source: WorkingWithTriggers.st:1561
     override fun updateModel(msg: Any?, model: Any?): Any? {
-        // ST (WorkingWithTriggers.st:1535): rawType := msg at: #type.
-        // ST (WorkingWithTriggers.st:1536): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
-        // ST (WorkingWithTriggers.st:1537): ^ msgType match: #{
-        // ST (WorkingWithTriggers.st:1538): #setEnterName -> [ model at: #enterName putImmutable: (msg at: #value) ].
-        // ST (WorkingWithTriggers.st:1539): #setEnterAddress -> [ model at: #enterAddress putImmutable: (msg at: #value) ].
-        // ST (WorkingWithTriggers.st:1540): #setEnterCity -> [ model at: #enterCity putImmutable: (msg at: #value) ].
-        // ST (WorkingWithTriggers.st:1541): #switch_Toggled -> [
-        // ST (WorkingWithTriggers.st:1542): | next dark |
-        // ST (WorkingWithTriggers.st:1543): dark := (msg at: #value) == true.
-        // ST (WorkingWithTriggers.st:1544): next := model at: #isDarkTheme putImmutable: dark.
-        // ST (WorkingWithTriggers.st:1545): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
-        // ST (WorkingWithTriggers.st:1546): ].
-        // ST (WorkingWithTriggers.st:1547): #_ -> [ model ]
-        // ST (WorkingWithTriggers.st:1548): }
+        // ST (WorkingWithTriggers.st:1562): rawType := msg at: #type.
+        // ST (WorkingWithTriggers.st:1563): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
+        // ST (WorkingWithTriggers.st:1564): ^ msgType match: #{
+        // ST (WorkingWithTriggers.st:1565): #setEnterName -> [ model at: #enterName putImmutable: (msg at: #value) ].
+        // ST (WorkingWithTriggers.st:1566): #setEnterAddress -> [ model at: #enterAddress putImmutable: (msg at: #value) ].
+        // ST (WorkingWithTriggers.st:1567): #setEnterCity -> [ model at: #enterCity putImmutable: (msg at: #value) ].
+        // ST (WorkingWithTriggers.st:1568): #switch_Toggled -> [
+        // ST (WorkingWithTriggers.st:1569): | next dark |
+        // ST (WorkingWithTriggers.st:1570): dark := (msg at: #value) == true.
+        // ST (WorkingWithTriggers.st:1571): next := model at: #isDarkTheme putImmutable: dark.
+        // ST (WorkingWithTriggers.st:1572): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
+        // ST (WorkingWithTriggers.st:1573): ].
+        // ST (WorkingWithTriggers.st:1574): #_ -> [ model ]
+        // ST (WorkingWithTriggers.st:1575): }
         // Smalltalk: update:model:
         var rawType: Any? = null
         var msgType: Any? = null
@@ -3815,130 +3858,130 @@ open class PropertyTriggerXamlApp : TalkDSLMVUApp() {
         return ssMatch(msgType, listOf(TalkDSLSymbol("setEnterName") to { ssAtPutImmutable(model, TalkDSLSymbol("enterName"), ssAt(msg, TalkDSLSymbol("value"))) }, TalkDSLSymbol("setEnterAddress") to { ssAtPutImmutable(model, TalkDSLSymbol("enterAddress"), ssAt(msg, TalkDSLSymbol("value"))) }, TalkDSLSymbol("setEnterCity") to { ssAtPutImmutable(model, TalkDSLSymbol("enterCity"), ssAt(msg, TalkDSLSymbol("value"))) }, TalkDSLSymbol("switch_Toggled") to { var next: Any? = null; var dark: Any? = null; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); ssAtPutImmutable(next, TalkDSLSymbol("status"), (if (ssBool(dark)) ssCallBlock({ "Dark theme" }) else ssCallBlock({ "Light theme" }))) }, TalkDSLSymbol("_") to { model }))
     }
 
-    // Source: WorkingWithTriggers.st:1553
+    // Source: WorkingWithTriggers.st:1580
     override fun viewDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (WorkingWithTriggers.st:1554): ^ ScrollView new
-        // ST (WorkingWithTriggers.st:1555): pageKey: #propertyTriggerXaml;
-        // ST (WorkingWithTriggers.st:1556): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
-        // ST (WorkingWithTriggers.st:1557): add: (VerticalStack new
-        // ST (WorkingWithTriggers.st:1558): spacing: 16;
-        // ST (WorkingWithTriggers.st:1559): padding: '20,8,20,24';
-        // ST (WorkingWithTriggers.st:1560): add: (VerticalStack new
-        // ST (WorkingWithTriggers.st:1561): spacing: 6;
-        // ST (WorkingWithTriggers.st:1562): add: (Label new
-        // ST (WorkingWithTriggers.st:1563): text: 'TRIGGER';
-        // ST (WorkingWithTriggers.st:1564): fontSize: 12;
-        // ST (WorkingWithTriggers.st:1565): fontFamily: 'InterSemiBold';
-        // ST (WorkingWithTriggers.st:1566): characterSpacing: 1.2;
-        // ST (WorkingWithTriggers.st:1567): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-        // ST (WorkingWithTriggers.st:1568): yourself);
-        // ST (WorkingWithTriggers.st:1569): add: (Label new text: 'Property trigger'; fontSize: 28; fontFamily: 'InterBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
-        // ST (WorkingWithTriggers.st:1570): add: (Label new text: 'Tap a field: a Trigger on IsFocused sets its BackgroundColor to amber.'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
-        // ST (WorkingWithTriggers.st:1571): yourself);
-        // ST (WorkingWithTriggers.st:1572): add: (Card new
-        // ST (WorkingWithTriggers.st:1573): padding: 20;
-        // ST (WorkingWithTriggers.st:1574): cornerRadius: 24;
-        // ST (WorkingWithTriggers.st:1575): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
-        // ST (WorkingWithTriggers.st:1576): row: 1;
-        // ST (WorkingWithTriggers.st:1577): column: 0;
-        // ST (WorkingWithTriggers.st:1578): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-        // ST (WorkingWithTriggers.st:1579): borderThickness: 1;
-        // ST (WorkingWithTriggers.st:1580): add: (VerticalStack new
-        // ST (WorkingWithTriggers.st:1581): spacing: 16;
-        // ST (WorkingWithTriggers.st:1582): add: (TextField new
-        // ST (WorkingWithTriggers.st:1583): text: (model at: #enterName) asString;
-        // ST (WorkingWithTriggers.st:1584): minHeight: 44;
-        // ST (WorkingWithTriggers.st:1585): backgroundColor: '{AppThemeBinding Light=#EAE7F3, Dark=#2A2737}';
-        // ST (WorkingWithTriggers.st:1586): focusBackgroundColor: '#F59E0B';
-        // ST (WorkingWithTriggers.st:1587): focusForegroundColor: '#17151F';
-        // ST (WorkingWithTriggers.st:1588): focusPlaceholderColor: '#3F3B4D';
-        // ST (WorkingWithTriggers.st:1589): placeholder: 'Enter name';
-        // ST (WorkingWithTriggers.st:1590): fontSize: 16;
-        // ST (WorkingWithTriggers.st:1591): fontFamily: 'InterRegular';
-        // ST (WorkingWithTriggers.st:1592): foregroundColor: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
-        // ST (WorkingWithTriggers.st:1593): placeholderColor: '{AppThemeBinding Light=#6B6682, Dark=#8C879F}';
-        // ST (WorkingWithTriggers.st:1594): focusKey: #enterName;
-        // ST (WorkingWithTriggers.st:1595): onChange: [ :val | dispatch value: #{ #type -> #setEnterName. #value -> val } ];
-        // ST (WorkingWithTriggers.st:1596): yourself);
-        // ST (WorkingWithTriggers.st:1597): add: (TextField new
-        // ST (WorkingWithTriggers.st:1598): text: (model at: #enterAddress) asString;
-        // ST (WorkingWithTriggers.st:1599): minHeight: 44;
-        // ST (WorkingWithTriggers.st:1600): backgroundColor: '{AppThemeBinding Light=#EAE7F3, Dark=#2A2737}';
-        // ST (WorkingWithTriggers.st:1601): focusBackgroundColor: '#F59E0B';
-        // ST (WorkingWithTriggers.st:1602): focusForegroundColor: '#17151F';
-        // ST (WorkingWithTriggers.st:1603): focusPlaceholderColor: '#3F3B4D';
-        // ST (WorkingWithTriggers.st:1604): placeholder: 'Enter address';
-        // ST (WorkingWithTriggers.st:1605): fontSize: 16;
-        // ST (WorkingWithTriggers.st:1606): fontFamily: 'InterRegular';
-        // ST (WorkingWithTriggers.st:1607): foregroundColor: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
-        // ST (WorkingWithTriggers.st:1608): placeholderColor: '{AppThemeBinding Light=#6B6682, Dark=#8C879F}';
-        // ST (WorkingWithTriggers.st:1609): focusKey: #enterAddress;
-        // ST (WorkingWithTriggers.st:1610): onChange: [ :val | dispatch value: #{ #type -> #setEnterAddress. #value -> val } ];
-        // ST (WorkingWithTriggers.st:1611): yourself);
-        // ST (WorkingWithTriggers.st:1612): add: (TextField new
-        // ST (WorkingWithTriggers.st:1613): text: (model at: #enterCity) asString;
-        // ST (WorkingWithTriggers.st:1614): minHeight: 44;
-        // ST (WorkingWithTriggers.st:1615): backgroundColor: '{AppThemeBinding Light=#EAE7F3, Dark=#2A2737}';
-        // ST (WorkingWithTriggers.st:1616): focusBackgroundColor: '#F59E0B';
-        // ST (WorkingWithTriggers.st:1617): focusForegroundColor: '#17151F';
-        // ST (WorkingWithTriggers.st:1618): focusPlaceholderColor: '#3F3B4D';
-        // ST (WorkingWithTriggers.st:1619): placeholder: 'Enter city and state';
-        // ST (WorkingWithTriggers.st:1620): fontSize: 16;
-        // ST (WorkingWithTriggers.st:1621): fontFamily: 'InterRegular';
-        // ST (WorkingWithTriggers.st:1622): foregroundColor: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
-        // ST (WorkingWithTriggers.st:1623): placeholderColor: '{AppThemeBinding Light=#6B6682, Dark=#8C879F}';
-        // ST (WorkingWithTriggers.st:1624): focusKey: #enterCity;
-        // ST (WorkingWithTriggers.st:1625): onChange: [ :val | dispatch value: #{ #type -> #setEnterCity. #value -> val } ];
-        // ST (WorkingWithTriggers.st:1626): yourself);
-        // ST (WorkingWithTriggers.st:1627): yourself);
-        // ST (WorkingWithTriggers.st:1628): yourself);
-        // ST (WorkingWithTriggers.st:1629): add: (Card new
-        // ST (WorkingWithTriggers.st:1630): padding: '14,10';
-        // ST (WorkingWithTriggers.st:1631): cornerRadius: 12;
-        // ST (WorkingWithTriggers.st:1632): backgroundColor: '{AppThemeBinding Light=#EFEDF6, Dark=#2A2737}';
-        // ST (WorkingWithTriggers.st:1633): row: 2;
-        // ST (WorkingWithTriggers.st:1634): column: 0;
-        // ST (WorkingWithTriggers.st:1635): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-        // ST (WorkingWithTriggers.st:1636): borderThickness: 1;
-        // ST (WorkingWithTriggers.st:1637): add: (Label new text: 'The first Entry sets the trigger in Entry.Triggers. The page''s implicit Entry style applies the same trigger to every Entry.'; fontSize: 14; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
+        // ST (WorkingWithTriggers.st:1581): ^ ScrollView new
+        // ST (WorkingWithTriggers.st:1582): pageKey: #propertyTriggerXaml;
+        // ST (WorkingWithTriggers.st:1583): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
+        // ST (WorkingWithTriggers.st:1584): add: (VerticalStack new
+        // ST (WorkingWithTriggers.st:1585): spacing: 16;
+        // ST (WorkingWithTriggers.st:1586): padding: '20,8,20,24';
+        // ST (WorkingWithTriggers.st:1587): add: (VerticalStack new
+        // ST (WorkingWithTriggers.st:1588): spacing: 6;
+        // ST (WorkingWithTriggers.st:1589): add: (Label new
+        // ST (WorkingWithTriggers.st:1590): text: 'TRIGGER';
+        // ST (WorkingWithTriggers.st:1591): fontSize: 12;
+        // ST (WorkingWithTriggers.st:1592): fontFamily: 'InterSemiBold';
+        // ST (WorkingWithTriggers.st:1593): characterSpacing: 1.2;
+        // ST (WorkingWithTriggers.st:1594): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (WorkingWithTriggers.st:1595): yourself);
+        // ST (WorkingWithTriggers.st:1596): add: (Label new text: 'Property trigger'; fontSize: 28; fontFamily: 'InterBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
+        // ST (WorkingWithTriggers.st:1597): add: (Label new text: 'Tap a field: a Trigger on IsFocused sets its BackgroundColor to amber.'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
+        // ST (WorkingWithTriggers.st:1598): yourself);
+        // ST (WorkingWithTriggers.st:1599): add: (Card new
+        // ST (WorkingWithTriggers.st:1600): padding: 20;
+        // ST (WorkingWithTriggers.st:1601): cornerRadius: 24;
+        // ST (WorkingWithTriggers.st:1602): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
+        // ST (WorkingWithTriggers.st:1603): row: 1;
+        // ST (WorkingWithTriggers.st:1604): column: 0;
+        // ST (WorkingWithTriggers.st:1605): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (WorkingWithTriggers.st:1606): borderThickness: 1;
+        // ST (WorkingWithTriggers.st:1607): add: (VerticalStack new
+        // ST (WorkingWithTriggers.st:1608): spacing: 16;
+        // ST (WorkingWithTriggers.st:1609): add: (TextField new
+        // ST (WorkingWithTriggers.st:1610): text: (model at: #enterName) asString;
+        // ST (WorkingWithTriggers.st:1611): minHeight: 44;
+        // ST (WorkingWithTriggers.st:1612): backgroundColor: '{AppThemeBinding Light=#EAE7F3, Dark=#2A2737}';
+        // ST (WorkingWithTriggers.st:1613): focusBackgroundColor: '#F59E0B';
+        // ST (WorkingWithTriggers.st:1614): focusForegroundColor: '#17151F';
+        // ST (WorkingWithTriggers.st:1615): focusPlaceholderColor: '#3F3B4D';
+        // ST (WorkingWithTriggers.st:1616): placeholder: 'Enter name';
+        // ST (WorkingWithTriggers.st:1617): fontSize: 16;
+        // ST (WorkingWithTriggers.st:1618): fontFamily: 'InterRegular';
+        // ST (WorkingWithTriggers.st:1619): foregroundColor: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
+        // ST (WorkingWithTriggers.st:1620): placeholderColor: '{AppThemeBinding Light=#6B6682, Dark=#8C879F}';
+        // ST (WorkingWithTriggers.st:1621): focusKey: #enterName;
+        // ST (WorkingWithTriggers.st:1622): onChange: [ :val | dispatch value: #{ #type -> #setEnterName. #value -> val } ];
+        // ST (WorkingWithTriggers.st:1623): yourself);
+        // ST (WorkingWithTriggers.st:1624): add: (TextField new
+        // ST (WorkingWithTriggers.st:1625): text: (model at: #enterAddress) asString;
+        // ST (WorkingWithTriggers.st:1626): minHeight: 44;
+        // ST (WorkingWithTriggers.st:1627): backgroundColor: '{AppThemeBinding Light=#EAE7F3, Dark=#2A2737}';
+        // ST (WorkingWithTriggers.st:1628): focusBackgroundColor: '#F59E0B';
+        // ST (WorkingWithTriggers.st:1629): focusForegroundColor: '#17151F';
+        // ST (WorkingWithTriggers.st:1630): focusPlaceholderColor: '#3F3B4D';
+        // ST (WorkingWithTriggers.st:1631): placeholder: 'Enter address';
+        // ST (WorkingWithTriggers.st:1632): fontSize: 16;
+        // ST (WorkingWithTriggers.st:1633): fontFamily: 'InterRegular';
+        // ST (WorkingWithTriggers.st:1634): foregroundColor: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
+        // ST (WorkingWithTriggers.st:1635): placeholderColor: '{AppThemeBinding Light=#6B6682, Dark=#8C879F}';
+        // ST (WorkingWithTriggers.st:1636): focusKey: #enterAddress;
+        // ST (WorkingWithTriggers.st:1637): onChange: [ :val | dispatch value: #{ #type -> #setEnterAddress. #value -> val } ];
         // ST (WorkingWithTriggers.st:1638): yourself);
-        // ST (WorkingWithTriggers.st:1639): yourself);
-        // ST (WorkingWithTriggers.st:1640): yourself
+        // ST (WorkingWithTriggers.st:1639): add: (TextField new
+        // ST (WorkingWithTriggers.st:1640): text: (model at: #enterCity) asString;
+        // ST (WorkingWithTriggers.st:1641): minHeight: 44;
+        // ST (WorkingWithTriggers.st:1642): backgroundColor: '{AppThemeBinding Light=#EAE7F3, Dark=#2A2737}';
+        // ST (WorkingWithTriggers.st:1643): focusBackgroundColor: '#F59E0B';
+        // ST (WorkingWithTriggers.st:1644): focusForegroundColor: '#17151F';
+        // ST (WorkingWithTriggers.st:1645): focusPlaceholderColor: '#3F3B4D';
+        // ST (WorkingWithTriggers.st:1646): placeholder: 'Enter city and state';
+        // ST (WorkingWithTriggers.st:1647): fontSize: 16;
+        // ST (WorkingWithTriggers.st:1648): fontFamily: 'InterRegular';
+        // ST (WorkingWithTriggers.st:1649): foregroundColor: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
+        // ST (WorkingWithTriggers.st:1650): placeholderColor: '{AppThemeBinding Light=#6B6682, Dark=#8C879F}';
+        // ST (WorkingWithTriggers.st:1651): focusKey: #enterCity;
+        // ST (WorkingWithTriggers.st:1652): onChange: [ :val | dispatch value: #{ #type -> #setEnterCity. #value -> val } ];
+        // ST (WorkingWithTriggers.st:1653): yourself);
+        // ST (WorkingWithTriggers.st:1654): yourself);
+        // ST (WorkingWithTriggers.st:1655): yourself);
+        // ST (WorkingWithTriggers.st:1656): add: (Card new
+        // ST (WorkingWithTriggers.st:1657): padding: '14,10';
+        // ST (WorkingWithTriggers.st:1658): cornerRadius: 12;
+        // ST (WorkingWithTriggers.st:1659): backgroundColor: '{AppThemeBinding Light=#EFEDF6, Dark=#2A2737}';
+        // ST (WorkingWithTriggers.st:1660): row: 2;
+        // ST (WorkingWithTriggers.st:1661): column: 0;
+        // ST (WorkingWithTriggers.st:1662): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (WorkingWithTriggers.st:1663): borderThickness: 1;
+        // ST (WorkingWithTriggers.st:1664): add: (Label new text: 'The first Entry sets the trigger in Entry.Triggers. The page''s implicit Entry style applies the same trigger to every Entry.'; fontSize: 14; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
+        // ST (WorkingWithTriggers.st:1665): yourself);
+        // ST (WorkingWithTriggers.st:1666): yourself);
+        // ST (WorkingWithTriggers.st:1667): yourself
         // Smalltalk: view:dispatch:
         return run { val _r1: Any? = TalkDSLWidget("ScrollView"); ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("propertyTriggerXaml")); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 16); ssWidgetProp(_r2, "padding", "20,8,20,24"); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r3, "spacing", 6); ssWidgetAdd(_r3, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", "TRIGGER"); ssWidgetProp(_r4, "fontSize", 12); ssWidgetProp(_r4, "fontFamily", "InterSemiBold"); ssWidgetProp(_r4, "characterSpacing", 1.2); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r4 }); ssWidgetAdd(_r3, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "Property trigger"); ssWidgetProp(_r5, "fontSize", 28); ssWidgetProp(_r5, "fontFamily", "InterBold"); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r5 }); ssWidgetAdd(_r3, run { val _r6: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r6, "text", "Tap a field: a Trigger on IsFocused sets its BackgroundColor to amber."); ssWidgetProp(_r6, "fontSize", 16); ssWidgetProp(_r6, "fontFamily", "InterRegular"); ssWidgetProp(_r6, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r6 }); _r3 }); ssWidgetAdd(_r2, run { val _r7: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r7, "padding", 20); ssWidgetProp(_r7, "cornerRadius", 24); ssWidgetProp(_r7, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); ssWidgetProp(_r7, "row", 1); ssWidgetProp(_r7, "column", 0); ssWidgetProp(_r7, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r7, "borderThickness", 1); ssWidgetAdd(_r7, run { val _r8: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r8, "spacing", 16); ssWidgetAdd(_r8, run { val _r9: Any? = TalkDSLWidget("TextField"); ssWidgetProp(_r9, "text", ssAsString(ssAt(model, TalkDSLSymbol("enterName")))); ssWidgetProp(_r9, "minHeight", 44); ssWidgetProp(_r9, "backgroundColor", "{AppThemeBinding Light=#EAE7F3, Dark=#2A2737}"); ssWidgetProp(_r9, "focusBackgroundColor", "#F59E0B"); ssWidgetProp(_r9, "focusForegroundColor", "#17151F"); ssWidgetProp(_r9, "focusPlaceholderColor", "#3F3B4D"); ssWidgetProp(_r9, "placeholder", "Enter name"); ssWidgetProp(_r9, "fontSize", 16); ssWidgetProp(_r9, "fontFamily", "InterRegular"); ssWidgetProp(_r9, "foregroundColor", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); ssWidgetProp(_r9, "placeholderColor", "{AppThemeBinding Light=#6B6682, Dark=#8C879F}"); ssWidgetProp(_r9, "focusKey", TalkDSLSymbol("enterName")); ssWidgetProp(_r9, "onChange", { `val`: Any? -> ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("setEnterName"), TalkDSLSymbol("value") to `val`))) }); _r9 }); ssWidgetAdd(_r8, run { val _r10: Any? = TalkDSLWidget("TextField"); ssWidgetProp(_r10, "text", ssAsString(ssAt(model, TalkDSLSymbol("enterAddress")))); ssWidgetProp(_r10, "minHeight", 44); ssWidgetProp(_r10, "backgroundColor", "{AppThemeBinding Light=#EAE7F3, Dark=#2A2737}"); ssWidgetProp(_r10, "focusBackgroundColor", "#F59E0B"); ssWidgetProp(_r10, "focusForegroundColor", "#17151F"); ssWidgetProp(_r10, "focusPlaceholderColor", "#3F3B4D"); ssWidgetProp(_r10, "placeholder", "Enter address"); ssWidgetProp(_r10, "fontSize", 16); ssWidgetProp(_r10, "fontFamily", "InterRegular"); ssWidgetProp(_r10, "foregroundColor", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); ssWidgetProp(_r10, "placeholderColor", "{AppThemeBinding Light=#6B6682, Dark=#8C879F}"); ssWidgetProp(_r10, "focusKey", TalkDSLSymbol("enterAddress")); ssWidgetProp(_r10, "onChange", { `val`: Any? -> ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("setEnterAddress"), TalkDSLSymbol("value") to `val`))) }); _r10 }); ssWidgetAdd(_r8, run { val _r11: Any? = TalkDSLWidget("TextField"); ssWidgetProp(_r11, "text", ssAsString(ssAt(model, TalkDSLSymbol("enterCity")))); ssWidgetProp(_r11, "minHeight", 44); ssWidgetProp(_r11, "backgroundColor", "{AppThemeBinding Light=#EAE7F3, Dark=#2A2737}"); ssWidgetProp(_r11, "focusBackgroundColor", "#F59E0B"); ssWidgetProp(_r11, "focusForegroundColor", "#17151F"); ssWidgetProp(_r11, "focusPlaceholderColor", "#3F3B4D"); ssWidgetProp(_r11, "placeholder", "Enter city and state"); ssWidgetProp(_r11, "fontSize", 16); ssWidgetProp(_r11, "fontFamily", "InterRegular"); ssWidgetProp(_r11, "foregroundColor", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); ssWidgetProp(_r11, "placeholderColor", "{AppThemeBinding Light=#6B6682, Dark=#8C879F}"); ssWidgetProp(_r11, "focusKey", TalkDSLSymbol("enterCity")); ssWidgetProp(_r11, "onChange", { `val`: Any? -> ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("setEnterCity"), TalkDSLSymbol("value") to `val`))) }); _r11 }); _r8 }); _r7 }); ssWidgetAdd(_r2, run { val _r12: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r12, "padding", "14,10"); ssWidgetProp(_r12, "cornerRadius", 12); ssWidgetProp(_r12, "backgroundColor", "{AppThemeBinding Light=#EFEDF6, Dark=#2A2737}"); ssWidgetProp(_r12, "row", 2); ssWidgetProp(_r12, "column", 0); ssWidgetProp(_r12, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r12, "borderThickness", 1); ssWidgetAdd(_r12, run { val _r13: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r13, "text", "The first Entry sets the trigger in Entry.Triggers. The page's implicit Entry style applies the same trigger to every Entry."); ssWidgetProp(_r13, "fontSize", 14); ssWidgetProp(_r13, "fontFamily", "InterRegular"); ssWidgetProp(_r13, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r13 }); _r12 }); _r2 }); _r1 }
     }
 }
 
-// Source: WorkingWithTriggers.st:1645
+// Source: WorkingWithTriggers.st:1672
 open class StateTriggerDemoPageApp : TalkDSLMVUApp() {
 
-    // Source: WorkingWithTriggers.st:1649
+    // Source: WorkingWithTriggers.st:1676
     override fun init(): Any? {
-        // ST (WorkingWithTriggers.st:1650): ^ #{
-        // ST (WorkingWithTriggers.st:1651): #isToggled -> true.
-        // ST (WorkingWithTriggers.st:1652): #isDarkTheme -> false.
-        // ST (WorkingWithTriggers.st:1653): #status -> 'Light theme'
-        // ST (WorkingWithTriggers.st:1654): }
+        // ST (WorkingWithTriggers.st:1677): ^ #{
+        // ST (WorkingWithTriggers.st:1678): #isToggled -> true.
+        // ST (WorkingWithTriggers.st:1679): #isDarkTheme -> false.
+        // ST (WorkingWithTriggers.st:1680): #status -> 'Light theme'
+        // ST (WorkingWithTriggers.st:1681): }
         // Smalltalk: init
         return ssDict(listOf(TalkDSLSymbol("isToggled") to true, TalkDSLSymbol("isDarkTheme") to false, TalkDSLSymbol("status") to "Light theme"))
     }
 
-    // Source: WorkingWithTriggers.st:1658
+    // Source: WorkingWithTriggers.st:1685
     override fun updateModel(msg: Any?, model: Any?): Any? {
-        // ST (WorkingWithTriggers.st:1659): rawType := msg at: #type.
-        // ST (WorkingWithTriggers.st:1660): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
-        // ST (WorkingWithTriggers.st:1661): ^ msgType match: #{
-        // ST (WorkingWithTriggers.st:1662): #setIsToggled -> [
-        // ST (WorkingWithTriggers.st:1663): model at: #isToggled putImmutable: (msg at: #value)
-        // ST (WorkingWithTriggers.st:1664): ].
-        // ST (WorkingWithTriggers.st:1665): #switch_Toggled -> [
-        // ST (WorkingWithTriggers.st:1666): | next dark |
-        // ST (WorkingWithTriggers.st:1667): dark := (msg at: #value) == true.
-        // ST (WorkingWithTriggers.st:1668): next := model at: #isDarkTheme putImmutable: dark.
-        // ST (WorkingWithTriggers.st:1669): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
-        // ST (WorkingWithTriggers.st:1670): ].
-        // ST (WorkingWithTriggers.st:1671): #_ -> [ model ]
-        // ST (WorkingWithTriggers.st:1672): }
+        // ST (WorkingWithTriggers.st:1686): rawType := msg at: #type.
+        // ST (WorkingWithTriggers.st:1687): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
+        // ST (WorkingWithTriggers.st:1688): ^ msgType match: #{
+        // ST (WorkingWithTriggers.st:1689): #setIsToggled -> [
+        // ST (WorkingWithTriggers.st:1690): model at: #isToggled putImmutable: (msg at: #value)
+        // ST (WorkingWithTriggers.st:1691): ].
+        // ST (WorkingWithTriggers.st:1692): #switch_Toggled -> [
+        // ST (WorkingWithTriggers.st:1693): | next dark |
+        // ST (WorkingWithTriggers.st:1694): dark := (msg at: #value) == true.
+        // ST (WorkingWithTriggers.st:1695): next := model at: #isDarkTheme putImmutable: dark.
+        // ST (WorkingWithTriggers.st:1696): next at: #status putImmutable: (dark ifTrue: [ 'Dark theme' ] ifFalse: [ 'Light theme' ])
+        // ST (WorkingWithTriggers.st:1697): ].
+        // ST (WorkingWithTriggers.st:1698): #_ -> [ model ]
+        // ST (WorkingWithTriggers.st:1699): }
         // Smalltalk: update:model:
         var rawType: Any? = null
         var msgType: Any? = null
@@ -3947,175 +3990,175 @@ open class StateTriggerDemoPageApp : TalkDSLMVUApp() {
         return ssMatch(msgType, listOf(TalkDSLSymbol("setIsToggled") to { ssAtPutImmutable(model, TalkDSLSymbol("isToggled"), ssAt(msg, TalkDSLSymbol("value"))) }, TalkDSLSymbol("switch_Toggled") to { var next: Any? = null; var dark: Any? = null; dark = ssEq(ssAt(msg, TalkDSLSymbol("value")), true); next = ssAtPutImmutable(model, TalkDSLSymbol("isDarkTheme"), dark); ssAtPutImmutable(next, TalkDSLSymbol("status"), (if (ssBool(dark)) ssCallBlock({ "Dark theme" }) else ssCallBlock({ "Light theme" }))) }, TalkDSLSymbol("_") to { model }))
     }
 
-    // Source: WorkingWithTriggers.st:1677
+    // Source: WorkingWithTriggers.st:1704
     override fun viewDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (WorkingWithTriggers.st:1678): ^ VerticalStack new
-        // ST (WorkingWithTriggers.st:1679): pageKey: #stateTriggerDemo;
-        // ST (WorkingWithTriggers.st:1680): equalChildren: true;
-        // ST (WorkingWithTriggers.st:1681): spacing: 16;
-        // ST (WorkingWithTriggers.st:1682): padding: '20,8,20,24';
-        // ST (WorkingWithTriggers.st:1683): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
-        // ST (WorkingWithTriggers.st:1684): add: (VerticalStack new
-        // ST (WorkingWithTriggers.st:1685): spacing: 6;
-        // ST (WorkingWithTriggers.st:1686): rowWeight: 0;
-        // ST (WorkingWithTriggers.st:1687): add: (Label new
-        // ST (WorkingWithTriggers.st:1688): text: 'STATETRIGGER';
-        // ST (WorkingWithTriggers.st:1689): fontSize: 12;
-        // ST (WorkingWithTriggers.st:1690): fontFamily: 'InterSemiBold';
-        // ST (WorkingWithTriggers.st:1691): characterSpacing: 1.2;
-        // ST (WorkingWithTriggers.st:1692): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-        // ST (WorkingWithTriggers.st:1693): yourself);
-        // ST (WorkingWithTriggers.st:1694): add: (Label new text: 'State trigger'; fontSize: 28; fontFamily: 'InterBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
-        // ST (WorkingWithTriggers.st:1695): add: (Label new text: 'Toggle the CheckBox: two StateTriggers bound to IsToggled pick the Grid''s visual state.'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
-        // ST (WorkingWithTriggers.st:1696): yourself);
-        // ST (WorkingWithTriggers.st:1697): add: (Card new
-        // ST (WorkingWithTriggers.st:1698): padding: 0;
-        // ST (WorkingWithTriggers.st:1699): cornerRadius: 24;
-        // ST (WorkingWithTriggers.st:1700): backgroundColor: (((model at: #isToggled) == true) ifTrue: [ '#5B21B6' ] ifFalse: [ '{AppThemeBinding Light=#948EA8, Dark=#6B6682}' ]);
-        // ST (WorkingWithTriggers.st:1701): row: 1;
-        // ST (WorkingWithTriggers.st:1702): column: 0;
-        // ST (WorkingWithTriggers.st:1703): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-        // ST (WorkingWithTriggers.st:1704): borderThickness: 1;
-        // ST (WorkingWithTriggers.st:1705): rowWeight: 1;
-        // ST (WorkingWithTriggers.st:1706): add: (VerticalStack new
-        // ST (WorkingWithTriggers.st:1707): spacing: 6;
-        // ST (WorkingWithTriggers.st:1708): add: (Card new
-        // ST (WorkingWithTriggers.st:1709): padding: 24;
-        // ST (WorkingWithTriggers.st:1710): margin: 24;
-        // ST (WorkingWithTriggers.st:1711): cornerRadius: 12;
-        // ST (WorkingWithTriggers.st:1712): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
-        // ST (WorkingWithTriggers.st:1713): alignment: #center;
-        // ST (WorkingWithTriggers.st:1714): verticalAlignment: #center;
-        // ST (WorkingWithTriggers.st:1715): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-        // ST (WorkingWithTriggers.st:1716): borderThickness: 1;
-        // ST (WorkingWithTriggers.st:1717): add: (HorizontalStack new
-        // ST (WorkingWithTriggers.st:1718): spacing: 6;
-        // ST (WorkingWithTriggers.st:1719): add: (CheckBox new
-        // ST (WorkingWithTriggers.st:1720): isChecked: (model at: #isToggled);
-        // ST (WorkingWithTriggers.st:1721): minHeight: 44;
-        // ST (WorkingWithTriggers.st:1722): verticalAlignment: #center;
-        // ST (WorkingWithTriggers.st:1723): onChange: [ :val | dispatch value: #{ #type -> #setIsToggled. #value -> val } ];
-        // ST (WorkingWithTriggers.st:1724): foregroundColor: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
-        // ST (WorkingWithTriggers.st:1725): yourself);
-        // ST (WorkingWithTriggers.st:1726): add: (Label new
-        // ST (WorkingWithTriggers.st:1727): text: 'Check the CheckBox to modify the Grid background color.';
-        // ST (WorkingWithTriggers.st:1728): maxWidth: 220;
-        // ST (WorkingWithTriggers.st:1729): wrap: true;
-        // ST (WorkingWithTriggers.st:1730): verticalAlignment: #center;
-        // ST (WorkingWithTriggers.st:1731): fontSize: 16;
-        // ST (WorkingWithTriggers.st:1732): fontFamily: 'InterRegular';
-        // ST (WorkingWithTriggers.st:1733): color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
-        // ST (WorkingWithTriggers.st:1734): yourself);
-        // ST (WorkingWithTriggers.st:1735): yourself);
-        // ST (WorkingWithTriggers.st:1736): yourself);
-        // ST (WorkingWithTriggers.st:1737): yourself);
-        // ST (WorkingWithTriggers.st:1738): yourself);
-        // ST (WorkingWithTriggers.st:1739): add: (Card new
-        // ST (WorkingWithTriggers.st:1740): padding: '14,10';
-        // ST (WorkingWithTriggers.st:1741): cornerRadius: 12;
-        // ST (WorkingWithTriggers.st:1742): backgroundColor: '{AppThemeBinding Light=#EFEDF6, Dark=#2A2737}';
-        // ST (WorkingWithTriggers.st:1743): row: 2;
-        // ST (WorkingWithTriggers.st:1744): column: 0;
-        // ST (WorkingWithTriggers.st:1745): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
-        // ST (WorkingWithTriggers.st:1746): borderThickness: 1;
-        // ST (WorkingWithTriggers.st:1747): rowWeight: 0;
-        // ST (WorkingWithTriggers.st:1748): add: (Label new text: 'Each StateTrigger''s IsActiveChanged handler writes whether its state is active to the console.'; fontSize: 14; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
-        // ST (WorkingWithTriggers.st:1749): yourself);
-        // ST (WorkingWithTriggers.st:1750): yourself
+        // ST (WorkingWithTriggers.st:1705): ^ VerticalStack new
+        // ST (WorkingWithTriggers.st:1706): pageKey: #stateTriggerDemo;
+        // ST (WorkingWithTriggers.st:1707): equalChildren: true;
+        // ST (WorkingWithTriggers.st:1708): spacing: 16;
+        // ST (WorkingWithTriggers.st:1709): padding: '20,8,20,24';
+        // ST (WorkingWithTriggers.st:1710): userAppTheme: (((model at: #isDarkTheme) == true) ifTrue: [ #dark ] ifFalse: [ #light ]);
+        // ST (WorkingWithTriggers.st:1711): add: (VerticalStack new
+        // ST (WorkingWithTriggers.st:1712): spacing: 6;
+        // ST (WorkingWithTriggers.st:1713): rowWeight: 0;
+        // ST (WorkingWithTriggers.st:1714): add: (Label new
+        // ST (WorkingWithTriggers.st:1715): text: 'STATETRIGGER';
+        // ST (WorkingWithTriggers.st:1716): fontSize: 12;
+        // ST (WorkingWithTriggers.st:1717): fontFamily: 'InterSemiBold';
+        // ST (WorkingWithTriggers.st:1718): characterSpacing: 1.2;
+        // ST (WorkingWithTriggers.st:1719): color: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (WorkingWithTriggers.st:1720): yourself);
+        // ST (WorkingWithTriggers.st:1721): add: (Label new text: 'State trigger'; fontSize: 28; fontFamily: 'InterBold'; color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}'; yourself);
+        // ST (WorkingWithTriggers.st:1722): add: (Label new text: 'Toggle the CheckBox: two StateTriggers bound to IsToggled pick the Grid''s visual state.'; fontSize: 16; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
+        // ST (WorkingWithTriggers.st:1723): yourself);
+        // ST (WorkingWithTriggers.st:1724): add: (Card new
+        // ST (WorkingWithTriggers.st:1725): padding: 0;
+        // ST (WorkingWithTriggers.st:1726): cornerRadius: 24;
+        // ST (WorkingWithTriggers.st:1727): backgroundColor: (((model at: #isToggled) == true) ifTrue: [ '#5B21B6' ] ifFalse: [ '{AppThemeBinding Light=#948EA8, Dark=#6B6682}' ]);
+        // ST (WorkingWithTriggers.st:1728): row: 1;
+        // ST (WorkingWithTriggers.st:1729): column: 0;
+        // ST (WorkingWithTriggers.st:1730): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (WorkingWithTriggers.st:1731): borderThickness: 1;
+        // ST (WorkingWithTriggers.st:1732): rowWeight: 1;
+        // ST (WorkingWithTriggers.st:1733): add: (VerticalStack new
+        // ST (WorkingWithTriggers.st:1734): spacing: 6;
+        // ST (WorkingWithTriggers.st:1735): add: (Card new
+        // ST (WorkingWithTriggers.st:1736): padding: 24;
+        // ST (WorkingWithTriggers.st:1737): margin: 24;
+        // ST (WorkingWithTriggers.st:1738): cornerRadius: 12;
+        // ST (WorkingWithTriggers.st:1739): backgroundColor: '{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}';
+        // ST (WorkingWithTriggers.st:1740): alignment: #center;
+        // ST (WorkingWithTriggers.st:1741): verticalAlignment: #center;
+        // ST (WorkingWithTriggers.st:1742): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (WorkingWithTriggers.st:1743): borderThickness: 1;
+        // ST (WorkingWithTriggers.st:1744): add: (HorizontalStack new
+        // ST (WorkingWithTriggers.st:1745): spacing: 6;
+        // ST (WorkingWithTriggers.st:1746): add: (CheckBox new
+        // ST (WorkingWithTriggers.st:1747): isChecked: (model at: #isToggled);
+        // ST (WorkingWithTriggers.st:1748): minHeight: 44;
+        // ST (WorkingWithTriggers.st:1749): verticalAlignment: #center;
+        // ST (WorkingWithTriggers.st:1750): onChange: [ :val | dispatch value: #{ #type -> #setIsToggled. #value -> val } ];
+        // ST (WorkingWithTriggers.st:1751): foregroundColor: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+        // ST (WorkingWithTriggers.st:1752): yourself);
+        // ST (WorkingWithTriggers.st:1753): add: (Label new
+        // ST (WorkingWithTriggers.st:1754): text: 'Check the CheckBox to modify the Grid background color.';
+        // ST (WorkingWithTriggers.st:1755): maxWidth: 220;
+        // ST (WorkingWithTriggers.st:1756): wrap: true;
+        // ST (WorkingWithTriggers.st:1757): verticalAlignment: #center;
+        // ST (WorkingWithTriggers.st:1758): fontSize: 16;
+        // ST (WorkingWithTriggers.st:1759): fontFamily: 'InterRegular';
+        // ST (WorkingWithTriggers.st:1760): color: '{AppThemeBinding Light=#17151F, Dark=#F4F2FA}';
+        // ST (WorkingWithTriggers.st:1761): yourself);
+        // ST (WorkingWithTriggers.st:1762): yourself);
+        // ST (WorkingWithTriggers.st:1763): yourself);
+        // ST (WorkingWithTriggers.st:1764): yourself);
+        // ST (WorkingWithTriggers.st:1765): yourself);
+        // ST (WorkingWithTriggers.st:1766): add: (Card new
+        // ST (WorkingWithTriggers.st:1767): padding: '14,10';
+        // ST (WorkingWithTriggers.st:1768): cornerRadius: 12;
+        // ST (WorkingWithTriggers.st:1769): backgroundColor: '{AppThemeBinding Light=#EFEDF6, Dark=#2A2737}';
+        // ST (WorkingWithTriggers.st:1770): row: 2;
+        // ST (WorkingWithTriggers.st:1771): column: 0;
+        // ST (WorkingWithTriggers.st:1772): borderColor: '{AppThemeBinding Light=#E3E0EC, Dark=#353146}';
+        // ST (WorkingWithTriggers.st:1773): borderThickness: 1;
+        // ST (WorkingWithTriggers.st:1774): rowWeight: 0;
+        // ST (WorkingWithTriggers.st:1775): add: (Label new text: 'Each StateTrigger''s IsActiveChanged handler writes whether its state is active to the console.'; fontSize: 14; fontFamily: 'InterRegular'; color: '{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}'; yourself);
+        // ST (WorkingWithTriggers.st:1776): yourself);
+        // ST (WorkingWithTriggers.st:1777): yourself
         // Smalltalk: view:dispatch:
         return run { val _r1: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r1, "pageKey", TalkDSLSymbol("stateTriggerDemo")); ssWidgetProp(_r1, "equalChildren", true); ssWidgetProp(_r1, "spacing", 16); ssWidgetProp(_r1, "padding", "20,8,20,24"); ssWidgetProp(_r1, "userAppTheme", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isDarkTheme")), true))) ssCallBlock({ TalkDSLSymbol("dark") }) else ssCallBlock({ TalkDSLSymbol("light") }))); ssWidgetAdd(_r1, run { val _r2: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r2, "spacing", 6); ssWidgetProp(_r2, "rowWeight", 0); ssWidgetAdd(_r2, run { val _r3: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r3, "text", "STATETRIGGER"); ssWidgetProp(_r3, "fontSize", 12); ssWidgetProp(_r3, "fontFamily", "InterSemiBold"); ssWidgetProp(_r3, "characterSpacing", 1.2); ssWidgetProp(_r3, "color", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r3 }); ssWidgetAdd(_r2, run { val _r4: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r4, "text", "State trigger"); ssWidgetProp(_r4, "fontSize", 28); ssWidgetProp(_r4, "fontFamily", "InterBold"); ssWidgetProp(_r4, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r4 }); ssWidgetAdd(_r2, run { val _r5: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r5, "text", "Toggle the CheckBox: two StateTriggers bound to IsToggled pick the Grid's visual state."); ssWidgetProp(_r5, "fontSize", 16); ssWidgetProp(_r5, "fontFamily", "InterRegular"); ssWidgetProp(_r5, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r5 }); _r2 }); ssWidgetAdd(_r1, run { val _r6: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r6, "padding", 0); ssWidgetProp(_r6, "cornerRadius", 24); ssWidgetProp(_r6, "backgroundColor", (if (ssBool(ssEq(ssAt(model, TalkDSLSymbol("isToggled")), true))) ssCallBlock({ "#5B21B6" }) else ssCallBlock({ "{AppThemeBinding Light=#948EA8, Dark=#6B6682}" }))); ssWidgetProp(_r6, "row", 1); ssWidgetProp(_r6, "column", 0); ssWidgetProp(_r6, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r6, "borderThickness", 1); ssWidgetProp(_r6, "rowWeight", 1); ssWidgetAdd(_r6, run { val _r7: Any? = TalkDSLWidget("VerticalStack"); ssWidgetProp(_r7, "spacing", 6); ssWidgetAdd(_r7, run { val _r8: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r8, "padding", 24); ssWidgetProp(_r8, "margin", 24); ssWidgetProp(_r8, "cornerRadius", 12); ssWidgetProp(_r8, "backgroundColor", "{AppThemeBinding Light=#FFFFFF, Dark=#1D1B27}"); ssWidgetProp(_r8, "alignment", TalkDSLSymbol("center")); ssWidgetProp(_r8, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetProp(_r8, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r8, "borderThickness", 1); ssWidgetAdd(_r8, run { val _r9: Any? = TalkDSLWidget("HorizontalStack"); ssWidgetProp(_r9, "spacing", 6); ssWidgetAdd(_r9, run { val _r10: Any? = TalkDSLWidget("CheckBox"); ssWidgetProp(_r10, "isChecked", ssAt(model, TalkDSLSymbol("isToggled"))); ssWidgetProp(_r10, "minHeight", 44); ssWidgetProp(_r10, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetProp(_r10, "onChange", { `val`: Any? -> ssCallBlock(dispatch, ssDict(listOf(TalkDSLSymbol("type") to TalkDSLSymbol("setIsToggled"), TalkDSLSymbol("value") to `val`))) }); ssWidgetProp(_r10, "foregroundColor", "{AppThemeBinding Light=#512BD4, Dark=#A893FF}"); _r10 }); ssWidgetAdd(_r9, run { val _r11: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r11, "text", "Check the CheckBox to modify the Grid background color."); ssWidgetProp(_r11, "maxWidth", 220); ssWidgetProp(_r11, "wrap", true); ssWidgetProp(_r11, "verticalAlignment", TalkDSLSymbol("center")); ssWidgetProp(_r11, "fontSize", 16); ssWidgetProp(_r11, "fontFamily", "InterRegular"); ssWidgetProp(_r11, "color", "{AppThemeBinding Light=#17151F, Dark=#F4F2FA}"); _r11 }); _r9 }); _r8 }); _r7 }); _r6 }); ssWidgetAdd(_r1, run { val _r12: Any? = TalkDSLWidget("Card"); ssWidgetProp(_r12, "padding", "14,10"); ssWidgetProp(_r12, "cornerRadius", 12); ssWidgetProp(_r12, "backgroundColor", "{AppThemeBinding Light=#EFEDF6, Dark=#2A2737}"); ssWidgetProp(_r12, "row", 2); ssWidgetProp(_r12, "column", 0); ssWidgetProp(_r12, "borderColor", "{AppThemeBinding Light=#E3E0EC, Dark=#353146}"); ssWidgetProp(_r12, "borderThickness", 1); ssWidgetProp(_r12, "rowWeight", 0); ssWidgetAdd(_r12, run { val _r13: Any? = TalkDSLWidget("Label"); ssWidgetProp(_r13, "text", "Each StateTrigger's IsActiveChanged handler writes whether its state is active to the console."); ssWidgetProp(_r13, "fontSize", 14); ssWidgetProp(_r13, "fontFamily", "InterRegular"); ssWidgetProp(_r13, "color", "{AppThemeBinding Light=#5B5670, Dark=#ADA8BF}"); _r13 }); _r12 }); _r1 }
     }
 }
 
-// Source: WorkingWithTriggers.st:1755
+// Source: WorkingWithTriggers.st:1782
 open class WorkingWithTriggersApp : TalkDSLMVUApp() {
 
-    // Source: WorkingWithTriggers.st:1759
+    // Source: WorkingWithTriggers.st:1786
     override fun init(): Any? {
-        // ST (WorkingWithTriggers.st:1760): ^ #{
-        // ST (WorkingWithTriggers.st:1761): #stack -> (#( ) addImmutable: #main).
-        // ST (WorkingWithTriggers.st:1762): #navTransition -> #none.
-        // ST (WorkingWithTriggers.st:1763): #age -> ''.
-        // ST (WorkingWithTriggers.st:1764): #country -> ''.
-        // ST (WorkingWithTriggers.st:1765): #initials -> ''.
-        // ST (WorkingWithTriggers.st:1766): #name -> ''.
-        // ST (WorkingWithTriggers.st:1767): #occupation -> ''.
-        // ST (WorkingWithTriggers.st:1768): #isDarkTheme -> false.
-        // ST (WorkingWithTriggers.st:1769): #status -> 'Light theme'.
-        // ST (WorkingWithTriggers.st:1770): #isChecked -> false.
-        // ST (WorkingWithTriggers.st:1771): #textLength -> false.
-        // ST (WorkingWithTriggers.st:1772): #textLengthTrigger -> false.
-        // ST (WorkingWithTriggers.st:1773): #entry -> ''.
-        // ST (WorkingWithTriggers.st:1774): #demoCount -> 11.
-        // ST (WorkingWithTriggers.st:1775): #filterOptions -> #( #{ #name -> 'All' } #{ #name -> 'TriggerDemos' } #{ #name -> 'StateTriggerDemos' } ).
-        // ST (WorkingWithTriggers.st:1776): #searchText -> ''.
-        // ST (WorkingWithTriggers.st:1777): #selectedFilter -> 'All'.
-        // ST (WorkingWithTriggers.st:1778): #demoCatalog -> #( #{ #name -> 'TriggerDemos'. #count -> 6. #accent -> '#EC4899'. #demos -> #( #{ #title -> 'Property trigger'. #description -> 'A Trigger on Entry.IsFocused'. #glyph -> ''. #accent -> '#EC4899'. #category -> 'TriggerDemos'. #page -> #propertyTriggerXaml. #pageName -> 'PropertyTriggerXaml' } #{ #title -> 'Data trigger'. #description -> 'A DataTrigger bound to Text.Length'. #glyph -> ''. #accent -> '#EC4899'. #category -> 'TriggerDemos'. #page -> #dataTriggerXaml. #pageName -> 'DataTriggerXaml' } #{ #title -> 'Event trigger'. #description -> 'An EventTrigger runs a TriggerAction'. #glyph -> ''. #accent -> '#EC4899'. #category -> 'TriggerDemos'. #page -> #eventTriggerXaml. #pageName -> 'EventTriggerXaml' } #{ #title -> 'Multi-trigger'. #description -> 'A MultiTrigger with BindingConditions'. #glyph -> ''. #accent -> '#EC4899'. #category -> 'TriggerDemos'. #page -> #multiTriggerXaml. #pageName -> 'MultiTriggerXaml' } #{ #title -> 'Enter and exit actions'. #description -> 'Trigger.EnterActions and ExitActions'. #glyph -> ''. #accent -> '#EC4899'. #category -> 'TriggerDemos'. #page -> #enterExitActionXaml. #pageName -> 'EnterExitActionXaml' } #{ #title -> 'Event trigger in a style'. #description -> 'An EventTrigger in Style.Triggers'. #glyph -> ''. #accent -> '#EC4899'. #category -> 'TriggerDemos'. #page -> #onClickEventTriggerXaml. #pageName -> 'OnClickEventTriggerXaml' } ) } #{ #name -> 'StateTriggerDemos'. #count -> 5. #accent -> '#EC4899'. #demos -> #( #{ #title -> 'State trigger'. #description -> 'A StateTrigger bound to a view model'. #glyph -> ''. #accent -> '#EC4899'. #category -> 'StateTriggerDemos'. #page -> #stateTriggerDemo. #pageName -> 'StateTriggerDemoPage' } #{ #title -> 'Adaptive trigger'. #description -> 'An AdaptiveTrigger on window width'. #glyph -> ''. #accent -> '#EC4899'. #category -> 'StateTriggerDemos'. #page -> #adaptiveTriggerDemo. #pageName -> 'AdaptiveTriggerDemoPage' } #{ #title -> 'Compare state trigger'. #description -> 'A CompareStateTrigger on IsChecked'. #glyph -> ''. #accent -> '#EC4899'. #category -> 'StateTriggerDemos'. #page -> #compareStateTriggerDemo. #pageName -> 'CompareStateTriggerDemoPage' } #{ #title -> 'Device state trigger'. #description -> 'A DeviceStateTrigger per platform'. #glyph -> ''. #accent -> '#EC4899'. #category -> 'StateTriggerDemos'. #page -> #deviceStateTriggerDemo. #pageName -> 'DeviceStateTriggerDemoPage' } #{ #title -> 'Orientation trigger'. #description -> 'An OrientationStateTrigger'. #glyph -> ''. #accent -> '#EC4899'. #category -> 'StateTriggerDemos'. #page -> #orientationStateTriggerDemo. #pageName -> 'OrientationStateTriggerDemoPage' } ) } ).
-        // ST (WorkingWithTriggers.st:1779): #groups -> #( #{ #name -> 'TriggerDemos'. #count -> 6. #accent -> '#EC4899'. #demos -> #( #{ #title -> 'Property trigger'. #description -> 'A Trigger on Entry.IsFocused'. #glyph -> ''. #accent -> '#EC4899'. #category -> 'TriggerDemos'. #page -> #propertyTriggerXaml. #pageName -> 'PropertyTriggerXaml' } #{ #title -> 'Data trigger'. #description -> 'A DataTrigger bound to Text.Length'. #glyph -> ''. #accent -> '#EC4899'. #category -> 'TriggerDemos'. #page -> #dataTriggerXaml. #pageName -> 'DataTriggerXaml' } #{ #title -> 'Event trigger'. #description -> 'An EventTrigger runs a TriggerAction'. #glyph -> ''. #accent -> '#EC4899'. #category -> 'TriggerDemos'. #page -> #eventTriggerXaml. #pageName -> 'EventTriggerXaml' } #{ #title -> 'Multi-trigger'. #description -> 'A MultiTrigger with BindingConditions'. #glyph -> ''. #accent -> '#EC4899'. #category -> 'TriggerDemos'. #page -> #multiTriggerXaml. #pageName -> 'MultiTriggerXaml' } #{ #title -> 'Enter and exit actions'. #description -> 'Trigger.EnterActions and ExitActions'. #glyph -> ''. #accent -> '#EC4899'. #category -> 'TriggerDemos'. #page -> #enterExitActionXaml. #pageName -> 'EnterExitActionXaml' } #{ #title -> 'Event trigger in a style'. #description -> 'An EventTrigger in Style.Triggers'. #glyph -> ''. #accent -> '#EC4899'. #category -> 'TriggerDemos'. #page -> #onClickEventTriggerXaml. #pageName -> 'OnClickEventTriggerXaml' } ) } #{ #name -> 'StateTriggerDemos'. #count -> 5. #accent -> '#EC4899'. #demos -> #( #{ #title -> 'State trigger'. #description -> 'A StateTrigger bound to a view model'. #glyph -> ''. #accent -> '#EC4899'. #category -> 'StateTriggerDemos'. #page -> #stateTriggerDemo. #pageName -> 'StateTriggerDemoPage' } #{ #title -> 'Adaptive trigger'. #description -> 'An AdaptiveTrigger on window width'. #glyph -> ''. #accent -> '#EC4899'. #category -> 'StateTriggerDemos'. #page -> #adaptiveTriggerDemo. #pageName -> 'AdaptiveTriggerDemoPage' } #{ #title -> 'Compare state trigger'. #description -> 'A CompareStateTrigger on IsChecked'. #glyph -> ''. #accent -> '#EC4899'. #category -> 'StateTriggerDemos'. #page -> #compareStateTriggerDemo. #pageName -> 'CompareStateTriggerDemoPage' } #{ #title -> 'Device state trigger'. #description -> 'A DeviceStateTrigger per platform'. #glyph -> ''. #accent -> '#EC4899'. #category -> 'StateTriggerDemos'. #page -> #deviceStateTriggerDemo. #pageName -> 'DeviceStateTriggerDemoPage' } #{ #title -> 'Orientation trigger'. #description -> 'An OrientationStateTrigger'. #glyph -> ''. #accent -> '#EC4899'. #category -> 'StateTriggerDemos'. #page -> #orientationStateTriggerDemo. #pageName -> 'OrientationStateTriggerDemoPage' } ) } ).
-        // ST (WorkingWithTriggers.st:1780): #email -> ''.
-        // ST (WorkingWithTriggers.st:1781): #phone -> ''.
-        // ST (WorkingWithTriggers.st:1782): #user -> ''.
-        // ST (WorkingWithTriggers.st:1783): #pwd -> ''.
-        // ST (WorkingWithTriggers.st:1784): #isToggled -> true.
-        // ST (WorkingWithTriggers.st:1785): #focusedKey -> ''.
-        // ST (WorkingWithTriggers.st:1786): #popupKind -> #none.
-        // ST (WorkingWithTriggers.st:1787): #popupTitle -> ''.
-        // ST (WorkingWithTriggers.st:1788): #popupMessage -> ''.
-        // ST (WorkingWithTriggers.st:1789): #numericText -> ''.
-        // ST (WorkingWithTriggers.st:1790): #jobTitle -> ''.
-        // ST (WorkingWithTriggers.st:1791): #company -> 'Contoso'.
-        // ST (WorkingWithTriggers.st:1792): #industry -> ''.
-        // ST (WorkingWithTriggers.st:1793): #enterName -> ''.
-        // ST (WorkingWithTriggers.st:1794): #enterAddress -> ''.
-        // ST (WorkingWithTriggers.st:1795): #enterCity -> ''.
-        // ST (WorkingWithTriggers.st:1796): #navReady -> true
-        // ST (WorkingWithTriggers.st:1797): }
+        // ST (WorkingWithTriggers.st:1787): ^ #{
+        // ST (WorkingWithTriggers.st:1788): #stack -> (#( ) addImmutable: #main).
+        // ST (WorkingWithTriggers.st:1789): #navTransition -> #none.
+        // ST (WorkingWithTriggers.st:1790): #age -> ''.
+        // ST (WorkingWithTriggers.st:1791): #country -> ''.
+        // ST (WorkingWithTriggers.st:1792): #initials -> ''.
+        // ST (WorkingWithTriggers.st:1793): #name -> ''.
+        // ST (WorkingWithTriggers.st:1794): #occupation -> ''.
+        // ST (WorkingWithTriggers.st:1795): #isDarkTheme -> false.
+        // ST (WorkingWithTriggers.st:1796): #status -> 'Light theme'.
+        // ST (WorkingWithTriggers.st:1797): #isChecked -> false.
+        // ST (WorkingWithTriggers.st:1798): #textLength -> false.
+        // ST (WorkingWithTriggers.st:1799): #textLengthTrigger -> false.
+        // ST (WorkingWithTriggers.st:1800): #entry -> ''.
+        // ST (WorkingWithTriggers.st:1801): #demoCount -> 11.
+        // ST (WorkingWithTriggers.st:1802): #filterOptions -> #( #{ #name -> 'All' } #{ #name -> 'TriggerDemos' } #{ #name -> 'StateTriggerDemos' } ).
+        // ST (WorkingWithTriggers.st:1803): #searchText -> ''.
+        // ST (WorkingWithTriggers.st:1804): #selectedFilter -> 'All'.
+        // ST (WorkingWithTriggers.st:1805): #demoCatalog -> #( #{ #name -> 'TriggerDemos'. #count -> 6. #accent -> '#EC4899'. #demos -> #( #{ #title -> 'Property trigger'. #description -> 'A Trigger on Entry.IsFocused'. #glyph -> ''. #accent -> '#EC4899'. #category -> 'TriggerDemos'. #page -> #propertyTriggerXaml. #pageName -> 'PropertyTriggerXaml' } #{ #title -> 'Data trigger'. #description -> 'A DataTrigger bound to Text.Length'. #glyph -> ''. #accent -> '#EC4899'. #category -> 'TriggerDemos'. #page -> #dataTriggerXaml. #pageName -> 'DataTriggerXaml' } #{ #title -> 'Event trigger'. #description -> 'An EventTrigger runs a TriggerAction'. #glyph -> ''. #accent -> '#EC4899'. #category -> 'TriggerDemos'. #page -> #eventTriggerXaml. #pageName -> 'EventTriggerXaml' } #{ #title -> 'Multi-trigger'. #description -> 'A MultiTrigger with BindingConditions'. #glyph -> ''. #accent -> '#EC4899'. #category -> 'TriggerDemos'. #page -> #multiTriggerXaml. #pageName -> 'MultiTriggerXaml' } #{ #title -> 'Enter and exit actions'. #description -> 'Trigger.EnterActions and ExitActions'. #glyph -> ''. #accent -> '#EC4899'. #category -> 'TriggerDemos'. #page -> #enterExitActionXaml. #pageName -> 'EnterExitActionXaml' } #{ #title -> 'Event trigger in a style'. #description -> 'An EventTrigger in Style.Triggers'. #glyph -> ''. #accent -> '#EC4899'. #category -> 'TriggerDemos'. #page -> #onClickEventTriggerXaml. #pageName -> 'OnClickEventTriggerXaml' } ) } #{ #name -> 'StateTriggerDemos'. #count -> 5. #accent -> '#EC4899'. #demos -> #( #{ #title -> 'State trigger'. #description -> 'A StateTrigger bound to a view model'. #glyph -> ''. #accent -> '#EC4899'. #category -> 'StateTriggerDemos'. #page -> #stateTriggerDemo. #pageName -> 'StateTriggerDemoPage' } #{ #title -> 'Adaptive trigger'. #description -> 'An AdaptiveTrigger on window width'. #glyph -> ''. #accent -> '#EC4899'. #category -> 'StateTriggerDemos'. #page -> #adaptiveTriggerDemo. #pageName -> 'AdaptiveTriggerDemoPage' } #{ #title -> 'Compare state trigger'. #description -> 'A CompareStateTrigger on IsChecked'. #glyph -> ''. #accent -> '#EC4899'. #category -> 'StateTriggerDemos'. #page -> #compareStateTriggerDemo. #pageName -> 'CompareStateTriggerDemoPage' } #{ #title -> 'Device state trigger'. #description -> 'A DeviceStateTrigger per platform'. #glyph -> ''. #accent -> '#EC4899'. #category -> 'StateTriggerDemos'. #page -> #deviceStateTriggerDemo. #pageName -> 'DeviceStateTriggerDemoPage' } #{ #title -> 'Orientation trigger'. #description -> 'An OrientationStateTrigger'. #glyph -> ''. #accent -> '#EC4899'. #category -> 'StateTriggerDemos'. #page -> #orientationStateTriggerDemo. #pageName -> 'OrientationStateTriggerDemoPage' } ) } ).
+        // ST (WorkingWithTriggers.st:1806): #groups -> #( #{ #name -> 'TriggerDemos'. #count -> 6. #accent -> '#EC4899'. #demos -> #( #{ #title -> 'Property trigger'. #description -> 'A Trigger on Entry.IsFocused'. #glyph -> ''. #accent -> '#EC4899'. #category -> 'TriggerDemos'. #page -> #propertyTriggerXaml. #pageName -> 'PropertyTriggerXaml' } #{ #title -> 'Data trigger'. #description -> 'A DataTrigger bound to Text.Length'. #glyph -> ''. #accent -> '#EC4899'. #category -> 'TriggerDemos'. #page -> #dataTriggerXaml. #pageName -> 'DataTriggerXaml' } #{ #title -> 'Event trigger'. #description -> 'An EventTrigger runs a TriggerAction'. #glyph -> ''. #accent -> '#EC4899'. #category -> 'TriggerDemos'. #page -> #eventTriggerXaml. #pageName -> 'EventTriggerXaml' } #{ #title -> 'Multi-trigger'. #description -> 'A MultiTrigger with BindingConditions'. #glyph -> ''. #accent -> '#EC4899'. #category -> 'TriggerDemos'. #page -> #multiTriggerXaml. #pageName -> 'MultiTriggerXaml' } #{ #title -> 'Enter and exit actions'. #description -> 'Trigger.EnterActions and ExitActions'. #glyph -> ''. #accent -> '#EC4899'. #category -> 'TriggerDemos'. #page -> #enterExitActionXaml. #pageName -> 'EnterExitActionXaml' } #{ #title -> 'Event trigger in a style'. #description -> 'An EventTrigger in Style.Triggers'. #glyph -> ''. #accent -> '#EC4899'. #category -> 'TriggerDemos'. #page -> #onClickEventTriggerXaml. #pageName -> 'OnClickEventTriggerXaml' } ) } #{ #name -> 'StateTriggerDemos'. #count -> 5. #accent -> '#EC4899'. #demos -> #( #{ #title -> 'State trigger'. #description -> 'A StateTrigger bound to a view model'. #glyph -> ''. #accent -> '#EC4899'. #category -> 'StateTriggerDemos'. #page -> #stateTriggerDemo. #pageName -> 'StateTriggerDemoPage' } #{ #title -> 'Adaptive trigger'. #description -> 'An AdaptiveTrigger on window width'. #glyph -> ''. #accent -> '#EC4899'. #category -> 'StateTriggerDemos'. #page -> #adaptiveTriggerDemo. #pageName -> 'AdaptiveTriggerDemoPage' } #{ #title -> 'Compare state trigger'. #description -> 'A CompareStateTrigger on IsChecked'. #glyph -> ''. #accent -> '#EC4899'. #category -> 'StateTriggerDemos'. #page -> #compareStateTriggerDemo. #pageName -> 'CompareStateTriggerDemoPage' } #{ #title -> 'Device state trigger'. #description -> 'A DeviceStateTrigger per platform'. #glyph -> ''. #accent -> '#EC4899'. #category -> 'StateTriggerDemos'. #page -> #deviceStateTriggerDemo. #pageName -> 'DeviceStateTriggerDemoPage' } #{ #title -> 'Orientation trigger'. #description -> 'An OrientationStateTrigger'. #glyph -> ''. #accent -> '#EC4899'. #category -> 'StateTriggerDemos'. #page -> #orientationStateTriggerDemo. #pageName -> 'OrientationStateTriggerDemoPage' } ) } ).
+        // ST (WorkingWithTriggers.st:1807): #email -> ''.
+        // ST (WorkingWithTriggers.st:1808): #phone -> ''.
+        // ST (WorkingWithTriggers.st:1809): #user -> ''.
+        // ST (WorkingWithTriggers.st:1810): #pwd -> ''.
+        // ST (WorkingWithTriggers.st:1811): #isToggled -> true.
+        // ST (WorkingWithTriggers.st:1812): #focusedKey -> ''.
+        // ST (WorkingWithTriggers.st:1813): #popupKind -> #none.
+        // ST (WorkingWithTriggers.st:1814): #popupTitle -> ''.
+        // ST (WorkingWithTriggers.st:1815): #popupMessage -> ''.
+        // ST (WorkingWithTriggers.st:1816): #numericText -> ''.
+        // ST (WorkingWithTriggers.st:1817): #jobTitle -> ''.
+        // ST (WorkingWithTriggers.st:1818): #company -> 'Contoso'.
+        // ST (WorkingWithTriggers.st:1819): #industry -> ''.
+        // ST (WorkingWithTriggers.st:1820): #enterName -> ''.
+        // ST (WorkingWithTriggers.st:1821): #enterAddress -> ''.
+        // ST (WorkingWithTriggers.st:1822): #enterCity -> ''.
+        // ST (WorkingWithTriggers.st:1823): #navReady -> true
+        // ST (WorkingWithTriggers.st:1824): }
         // Smalltalk: init
         return ssDict(listOf(TalkDSLSymbol("stack") to ssAddImmutable(emptyList<Any?>(), TalkDSLSymbol("main")), TalkDSLSymbol("navTransition") to TalkDSLSymbol("none"), TalkDSLSymbol("age") to "", TalkDSLSymbol("country") to "", TalkDSLSymbol("initials") to "", TalkDSLSymbol("name") to "", TalkDSLSymbol("occupation") to "", TalkDSLSymbol("isDarkTheme") to false, TalkDSLSymbol("status") to "Light theme", TalkDSLSymbol("isChecked") to false, TalkDSLSymbol("textLength") to false, TalkDSLSymbol("textLengthTrigger") to false, TalkDSLSymbol("entry") to "", TalkDSLSymbol("demoCount") to 11, TalkDSLSymbol("filterOptions") to listOf<Any?>(ssDict(listOf(TalkDSLSymbol("name") to "All")), ssDict(listOf(TalkDSLSymbol("name") to "TriggerDemos")), ssDict(listOf(TalkDSLSymbol("name") to "StateTriggerDemos"))), TalkDSLSymbol("searchText") to "", TalkDSLSymbol("selectedFilter") to "All", TalkDSLSymbol("demoCatalog") to listOf<Any?>(ssDict(listOf(TalkDSLSymbol("name") to "TriggerDemos", TalkDSLSymbol("count") to 6, TalkDSLSymbol("accent") to "#EC4899", TalkDSLSymbol("demos") to listOf<Any?>(ssDict(listOf(TalkDSLSymbol("title") to "Property trigger", TalkDSLSymbol("description") to "A Trigger on Entry.IsFocused", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("accent") to "#EC4899", TalkDSLSymbol("category") to "TriggerDemos", TalkDSLSymbol("page") to TalkDSLSymbol("propertyTriggerXaml"), TalkDSLSymbol("pageName") to "PropertyTriggerXaml")), ssDict(listOf(TalkDSLSymbol("title") to "Data trigger", TalkDSLSymbol("description") to "A DataTrigger bound to Text.Length", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("accent") to "#EC4899", TalkDSLSymbol("category") to "TriggerDemos", TalkDSLSymbol("page") to TalkDSLSymbol("dataTriggerXaml"), TalkDSLSymbol("pageName") to "DataTriggerXaml")), ssDict(listOf(TalkDSLSymbol("title") to "Event trigger", TalkDSLSymbol("description") to "An EventTrigger runs a TriggerAction", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("accent") to "#EC4899", TalkDSLSymbol("category") to "TriggerDemos", TalkDSLSymbol("page") to TalkDSLSymbol("eventTriggerXaml"), TalkDSLSymbol("pageName") to "EventTriggerXaml")), ssDict(listOf(TalkDSLSymbol("title") to "Multi-trigger", TalkDSLSymbol("description") to "A MultiTrigger with BindingConditions", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("accent") to "#EC4899", TalkDSLSymbol("category") to "TriggerDemos", TalkDSLSymbol("page") to TalkDSLSymbol("multiTriggerXaml"), TalkDSLSymbol("pageName") to "MultiTriggerXaml")), ssDict(listOf(TalkDSLSymbol("title") to "Enter and exit actions", TalkDSLSymbol("description") to "Trigger.EnterActions and ExitActions", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("accent") to "#EC4899", TalkDSLSymbol("category") to "TriggerDemos", TalkDSLSymbol("page") to TalkDSLSymbol("enterExitActionXaml"), TalkDSLSymbol("pageName") to "EnterExitActionXaml")), ssDict(listOf(TalkDSLSymbol("title") to "Event trigger in a style", TalkDSLSymbol("description") to "An EventTrigger in Style.Triggers", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("accent") to "#EC4899", TalkDSLSymbol("category") to "TriggerDemos", TalkDSLSymbol("page") to TalkDSLSymbol("onClickEventTriggerXaml"), TalkDSLSymbol("pageName") to "OnClickEventTriggerXaml"))))), ssDict(listOf(TalkDSLSymbol("name") to "StateTriggerDemos", TalkDSLSymbol("count") to 5, TalkDSLSymbol("accent") to "#EC4899", TalkDSLSymbol("demos") to listOf<Any?>(ssDict(listOf(TalkDSLSymbol("title") to "State trigger", TalkDSLSymbol("description") to "A StateTrigger bound to a view model", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("accent") to "#EC4899", TalkDSLSymbol("category") to "StateTriggerDemos", TalkDSLSymbol("page") to TalkDSLSymbol("stateTriggerDemo"), TalkDSLSymbol("pageName") to "StateTriggerDemoPage")), ssDict(listOf(TalkDSLSymbol("title") to "Adaptive trigger", TalkDSLSymbol("description") to "An AdaptiveTrigger on window width", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("accent") to "#EC4899", TalkDSLSymbol("category") to "StateTriggerDemos", TalkDSLSymbol("page") to TalkDSLSymbol("adaptiveTriggerDemo"), TalkDSLSymbol("pageName") to "AdaptiveTriggerDemoPage")), ssDict(listOf(TalkDSLSymbol("title") to "Compare state trigger", TalkDSLSymbol("description") to "A CompareStateTrigger on IsChecked", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("accent") to "#EC4899", TalkDSLSymbol("category") to "StateTriggerDemos", TalkDSLSymbol("page") to TalkDSLSymbol("compareStateTriggerDemo"), TalkDSLSymbol("pageName") to "CompareStateTriggerDemoPage")), ssDict(listOf(TalkDSLSymbol("title") to "Device state trigger", TalkDSLSymbol("description") to "A DeviceStateTrigger per platform", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("accent") to "#EC4899", TalkDSLSymbol("category") to "StateTriggerDemos", TalkDSLSymbol("page") to TalkDSLSymbol("deviceStateTriggerDemo"), TalkDSLSymbol("pageName") to "DeviceStateTriggerDemoPage")), ssDict(listOf(TalkDSLSymbol("title") to "Orientation trigger", TalkDSLSymbol("description") to "An OrientationStateTrigger", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("accent") to "#EC4899", TalkDSLSymbol("category") to "StateTriggerDemos", TalkDSLSymbol("page") to TalkDSLSymbol("orientationStateTriggerDemo"), TalkDSLSymbol("pageName") to "OrientationStateTriggerDemoPage")))))), TalkDSLSymbol("groups") to listOf<Any?>(ssDict(listOf(TalkDSLSymbol("name") to "TriggerDemos", TalkDSLSymbol("count") to 6, TalkDSLSymbol("accent") to "#EC4899", TalkDSLSymbol("demos") to listOf<Any?>(ssDict(listOf(TalkDSLSymbol("title") to "Property trigger", TalkDSLSymbol("description") to "A Trigger on Entry.IsFocused", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("accent") to "#EC4899", TalkDSLSymbol("category") to "TriggerDemos", TalkDSLSymbol("page") to TalkDSLSymbol("propertyTriggerXaml"), TalkDSLSymbol("pageName") to "PropertyTriggerXaml")), ssDict(listOf(TalkDSLSymbol("title") to "Data trigger", TalkDSLSymbol("description") to "A DataTrigger bound to Text.Length", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("accent") to "#EC4899", TalkDSLSymbol("category") to "TriggerDemos", TalkDSLSymbol("page") to TalkDSLSymbol("dataTriggerXaml"), TalkDSLSymbol("pageName") to "DataTriggerXaml")), ssDict(listOf(TalkDSLSymbol("title") to "Event trigger", TalkDSLSymbol("description") to "An EventTrigger runs a TriggerAction", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("accent") to "#EC4899", TalkDSLSymbol("category") to "TriggerDemos", TalkDSLSymbol("page") to TalkDSLSymbol("eventTriggerXaml"), TalkDSLSymbol("pageName") to "EventTriggerXaml")), ssDict(listOf(TalkDSLSymbol("title") to "Multi-trigger", TalkDSLSymbol("description") to "A MultiTrigger with BindingConditions", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("accent") to "#EC4899", TalkDSLSymbol("category") to "TriggerDemos", TalkDSLSymbol("page") to TalkDSLSymbol("multiTriggerXaml"), TalkDSLSymbol("pageName") to "MultiTriggerXaml")), ssDict(listOf(TalkDSLSymbol("title") to "Enter and exit actions", TalkDSLSymbol("description") to "Trigger.EnterActions and ExitActions", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("accent") to "#EC4899", TalkDSLSymbol("category") to "TriggerDemos", TalkDSLSymbol("page") to TalkDSLSymbol("enterExitActionXaml"), TalkDSLSymbol("pageName") to "EnterExitActionXaml")), ssDict(listOf(TalkDSLSymbol("title") to "Event trigger in a style", TalkDSLSymbol("description") to "An EventTrigger in Style.Triggers", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("accent") to "#EC4899", TalkDSLSymbol("category") to "TriggerDemos", TalkDSLSymbol("page") to TalkDSLSymbol("onClickEventTriggerXaml"), TalkDSLSymbol("pageName") to "OnClickEventTriggerXaml"))))), ssDict(listOf(TalkDSLSymbol("name") to "StateTriggerDemos", TalkDSLSymbol("count") to 5, TalkDSLSymbol("accent") to "#EC4899", TalkDSLSymbol("demos") to listOf<Any?>(ssDict(listOf(TalkDSLSymbol("title") to "State trigger", TalkDSLSymbol("description") to "A StateTrigger bound to a view model", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("accent") to "#EC4899", TalkDSLSymbol("category") to "StateTriggerDemos", TalkDSLSymbol("page") to TalkDSLSymbol("stateTriggerDemo"), TalkDSLSymbol("pageName") to "StateTriggerDemoPage")), ssDict(listOf(TalkDSLSymbol("title") to "Adaptive trigger", TalkDSLSymbol("description") to "An AdaptiveTrigger on window width", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("accent") to "#EC4899", TalkDSLSymbol("category") to "StateTriggerDemos", TalkDSLSymbol("page") to TalkDSLSymbol("adaptiveTriggerDemo"), TalkDSLSymbol("pageName") to "AdaptiveTriggerDemoPage")), ssDict(listOf(TalkDSLSymbol("title") to "Compare state trigger", TalkDSLSymbol("description") to "A CompareStateTrigger on IsChecked", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("accent") to "#EC4899", TalkDSLSymbol("category") to "StateTriggerDemos", TalkDSLSymbol("page") to TalkDSLSymbol("compareStateTriggerDemo"), TalkDSLSymbol("pageName") to "CompareStateTriggerDemoPage")), ssDict(listOf(TalkDSLSymbol("title") to "Device state trigger", TalkDSLSymbol("description") to "A DeviceStateTrigger per platform", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("accent") to "#EC4899", TalkDSLSymbol("category") to "StateTriggerDemos", TalkDSLSymbol("page") to TalkDSLSymbol("deviceStateTriggerDemo"), TalkDSLSymbol("pageName") to "DeviceStateTriggerDemoPage")), ssDict(listOf(TalkDSLSymbol("title") to "Orientation trigger", TalkDSLSymbol("description") to "An OrientationStateTrigger", TalkDSLSymbol("glyph") to "", TalkDSLSymbol("accent") to "#EC4899", TalkDSLSymbol("category") to "StateTriggerDemos", TalkDSLSymbol("page") to TalkDSLSymbol("orientationStateTriggerDemo"), TalkDSLSymbol("pageName") to "OrientationStateTriggerDemoPage")))))), TalkDSLSymbol("email") to "", TalkDSLSymbol("phone") to "", TalkDSLSymbol("user") to "", TalkDSLSymbol("pwd") to "", TalkDSLSymbol("isToggled") to true, TalkDSLSymbol("focusedKey") to "", TalkDSLSymbol("popupKind") to TalkDSLSymbol("none"), TalkDSLSymbol("popupTitle") to "", TalkDSLSymbol("popupMessage") to "", TalkDSLSymbol("numericText") to "", TalkDSLSymbol("jobTitle") to "", TalkDSLSymbol("company") to "Contoso", TalkDSLSymbol("industry") to "", TalkDSLSymbol("enterName") to "", TalkDSLSymbol("enterAddress") to "", TalkDSLSymbol("enterCity") to "", TalkDSLSymbol("navReady") to true))
     }
 
-    // Source: WorkingWithTriggers.st:1801
+    // Source: WorkingWithTriggers.st:1828
     override fun updateModel(msg: Any?, model: Any?): Any? {
-        // ST (WorkingWithTriggers.st:1802): rawType := msg at: #type.
-        // ST (WorkingWithTriggers.st:1803): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
-        // ST (WorkingWithTriggers.st:1804): stack := model at: #stack.
-        // ST (WorkingWithTriggers.st:1805): page := stack at: (stack size).
-        // ST (WorkingWithTriggers.st:1806): ^ msgType match: #{
-        // ST (WorkingWithTriggers.st:1807): #navigateButtonClicked -> [
-        // ST (WorkingWithTriggers.st:1808): ((page asString) = 'main')
-        // ST (WorkingWithTriggers.st:1809): ifTrue: [
-        // ST (WorkingWithTriggers.st:1810): next := model.
-        // ST (WorkingWithTriggers.st:1811): next := next at: #age putImmutable: '30'.
-        // ST (WorkingWithTriggers.st:1812): next := next at: #country putImmutable: 'USA'.
-        // ST (WorkingWithTriggers.st:1813): next := next at: #initials putImmutable: 'JD'.
-        // ST (WorkingWithTriggers.st:1814): next := next at: #name putImmutable: 'Jane Doe'.
-        // ST (WorkingWithTriggers.st:1815): next := next at: #occupation putImmutable: 'Developer'.
-        // ST (WorkingWithTriggers.st:1816): NavStackChrome withNav: #push model: (next at: #stack putImmutable: (stack addImmutable: #adaptiveTriggerDemo))
-        // ST (WorkingWithTriggers.st:1817): ]
-        // ST (WorkingWithTriggers.st:1818): ifFalse: [
-        // ST (WorkingWithTriggers.st:1819): (stack size > 1)
-        // ST (WorkingWithTriggers.st:1820): ifTrue: [
-        // ST (WorkingWithTriggers.st:1821): NavStackChrome withNav: #pop model: (model at: #stack putImmutable: (stack removeAtImmutable: (stack size)))
-        // ST (WorkingWithTriggers.st:1822): ]
-        // ST (WorkingWithTriggers.st:1823): ifFalse: [ model ]
-        // ST (WorkingWithTriggers.st:1824): ]
-        // ST (WorkingWithTriggers.st:1825): ].
-        // ST (WorkingWithTriggers.st:1826): #pop -> [
-        // ST (WorkingWithTriggers.st:1827): (stack size > 1)
-        // ST (WorkingWithTriggers.st:1828): ifTrue: [
-        // ST (WorkingWithTriggers.st:1829): NavStackChrome withNav: #pop model: (model at: #stack putImmutable: (stack removeAtImmutable: (stack size)))
-        // ST (WorkingWithTriggers.st:1830): ]
-        // ST (WorkingWithTriggers.st:1831): ifFalse: [ model ]
-        // ST (WorkingWithTriggers.st:1832): ].
-        // ST (WorkingWithTriggers.st:1833): #pushPage -> [
-        // ST (WorkingWithTriggers.st:1834): | dest next |
-        // ST (WorkingWithTriggers.st:1835): dest := msg at: #value.
-        // ST (WorkingWithTriggers.st:1836): next := model.
-        // ST (WorkingWithTriggers.st:1837): next := next at: #stack putImmutable: (stack addImmutable: dest).
-        // ST (WorkingWithTriggers.st:1838): NavStackChrome withNav: #push model: next
-        // ST (WorkingWithTriggers.st:1839): ].
-        // ST (WorkingWithTriggers.st:1840): #_ -> [ self forwardPage: page msg: msg model: model ]
-        // ST (WorkingWithTriggers.st:1841): }
+        // ST (WorkingWithTriggers.st:1829): rawType := msg at: #type.
+        // ST (WorkingWithTriggers.st:1830): msgType := (rawType == nil) ifTrue: [ msg ] ifFalse: [ rawType ].
+        // ST (WorkingWithTriggers.st:1831): stack := model at: #stack.
+        // ST (WorkingWithTriggers.st:1832): page := stack at: (stack size).
+        // ST (WorkingWithTriggers.st:1833): ^ msgType match: #{
+        // ST (WorkingWithTriggers.st:1834): #navigateButtonClicked -> [
+        // ST (WorkingWithTriggers.st:1835): ((page asString) = 'main')
+        // ST (WorkingWithTriggers.st:1836): ifTrue: [
+        // ST (WorkingWithTriggers.st:1837): next := model.
+        // ST (WorkingWithTriggers.st:1838): next := next at: #age putImmutable: '30'.
+        // ST (WorkingWithTriggers.st:1839): next := next at: #country putImmutable: 'USA'.
+        // ST (WorkingWithTriggers.st:1840): next := next at: #initials putImmutable: 'JD'.
+        // ST (WorkingWithTriggers.st:1841): next := next at: #name putImmutable: 'Jane Doe'.
+        // ST (WorkingWithTriggers.st:1842): next := next at: #occupation putImmutable: 'Developer'.
+        // ST (WorkingWithTriggers.st:1843): NavStackChrome withNav: #push model: (next at: #stack putImmutable: (stack addImmutable: #adaptiveTriggerDemo))
+        // ST (WorkingWithTriggers.st:1844): ]
+        // ST (WorkingWithTriggers.st:1845): ifFalse: [
+        // ST (WorkingWithTriggers.st:1846): (stack size > 1)
+        // ST (WorkingWithTriggers.st:1847): ifTrue: [
+        // ST (WorkingWithTriggers.st:1848): NavStackChrome withNav: #pop model: (model at: #stack putImmutable: (stack removeAtImmutable: (stack size)))
+        // ST (WorkingWithTriggers.st:1849): ]
+        // ST (WorkingWithTriggers.st:1850): ifFalse: [ model ]
+        // ST (WorkingWithTriggers.st:1851): ]
+        // ST (WorkingWithTriggers.st:1852): ].
+        // ST (WorkingWithTriggers.st:1853): #pop -> [
+        // ST (WorkingWithTriggers.st:1854): (stack size > 1)
+        // ST (WorkingWithTriggers.st:1855): ifTrue: [
+        // ST (WorkingWithTriggers.st:1856): NavStackChrome withNav: #pop model: (model at: #stack putImmutable: (stack removeAtImmutable: (stack size)))
+        // ST (WorkingWithTriggers.st:1857): ]
+        // ST (WorkingWithTriggers.st:1858): ifFalse: [ model ]
+        // ST (WorkingWithTriggers.st:1859): ].
+        // ST (WorkingWithTriggers.st:1860): #pushPage -> [
+        // ST (WorkingWithTriggers.st:1861): | dest next |
+        // ST (WorkingWithTriggers.st:1862): dest := msg at: #value.
+        // ST (WorkingWithTriggers.st:1863): next := model.
+        // ST (WorkingWithTriggers.st:1864): next := next at: #stack putImmutable: (stack addImmutable: dest).
+        // ST (WorkingWithTriggers.st:1865): NavStackChrome withNav: #push model: next
+        // ST (WorkingWithTriggers.st:1866): ].
+        // ST (WorkingWithTriggers.st:1867): #_ -> [ self forwardPage: page msg: msg model: model ]
+        // ST (WorkingWithTriggers.st:1868): }
         // Smalltalk: update:model:
         var rawType: Any? = null
         var msgType: Any? = null
@@ -4129,40 +4172,40 @@ open class WorkingWithTriggersApp : TalkDSLMVUApp() {
         return ssMatch(msgType, listOf(TalkDSLSymbol("navigateButtonClicked") to { if (ssBool(ssEq(ssAsString(page), "main"))) {;     next = model;     next = ssAtPutImmutable(next, TalkDSLSymbol("age"), "30");     next = ssAtPutImmutable(next, TalkDSLSymbol("country"), "USA");     next = ssAtPutImmutable(next, TalkDSLSymbol("initials"), "JD");     next = ssAtPutImmutable(next, TalkDSLSymbol("name"), "Jane Doe");     next = ssAtPutImmutable(next, TalkDSLSymbol("occupation"), "Developer");     NavStackChrome.withNavModel(TalkDSLSymbol("push"), ssAtPutImmutable(next, TalkDSLSymbol("stack"), ssAddImmutable(stack, TalkDSLSymbol("adaptiveTriggerDemo")))); } else {;     if (ssBool(ssGt(ssSize(stack), 1))) {;         NavStackChrome.withNavModel(TalkDSLSymbol("pop"), ssAtPutImmutable(model, TalkDSLSymbol("stack"), ssRemoveAtImmutable(stack, ssSize(stack))));     } else {;         model;     }; } }, TalkDSLSymbol("pop") to { if (ssBool(ssGt(ssSize(stack), 1))) {;     NavStackChrome.withNavModel(TalkDSLSymbol("pop"), ssAtPutImmutable(model, TalkDSLSymbol("stack"), ssRemoveAtImmutable(stack, ssSize(stack)))); } else {;     model; } }, TalkDSLSymbol("pushPage") to { var dest: Any? = null; var next: Any? = null; dest = ssAt(msg, TalkDSLSymbol("value")); next = model; next = ssAtPutImmutable(next, TalkDSLSymbol("stack"), ssAddImmutable(stack, dest)); NavStackChrome.withNavModel(TalkDSLSymbol("push"), next) }, TalkDSLSymbol("_") to { this.forwardPageMsgModel(page, msg, model) }))
     }
 
-    // Source: WorkingWithTriggers.st:1846
+    // Source: WorkingWithTriggers.st:1873
     override fun viewDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (WorkingWithTriggers.st:1847): stack := model at: #stack.
-        // ST (WorkingWithTriggers.st:1848): page := stack at: (stack size).
-        // ST (WorkingWithTriggers.st:1849): body := (page asString) match: #{
-        // ST (WorkingWithTriggers.st:1850): #adaptiveTriggerDemo -> [ AdaptiveTriggerDemoPageApp new view: model dispatch: dispatch ].
-        // ST (WorkingWithTriggers.st:1851): #compareStateTriggerDemo -> [ CompareStateTriggerDemoPageApp new view: model dispatch: dispatch ].
-        // ST (WorkingWithTriggers.st:1852): #dataTriggerXaml -> [ DataTriggerXamlApp new view: model dispatch: dispatch ].
-        // ST (WorkingWithTriggers.st:1853): #deviceStateTriggerDemo -> [ DeviceStateTriggerDemoPageApp new view: model dispatch: dispatch ].
-        // ST (WorkingWithTriggers.st:1854): #enterExitActionXaml -> [ EnterExitActionXamlApp new view: model dispatch: dispatch ].
-        // ST (WorkingWithTriggers.st:1855): #eventTriggerXaml -> [ EventTriggerXamlApp new view: model dispatch: dispatch ].
-        // ST (WorkingWithTriggers.st:1856): #main -> [ MainPageApp new view: model dispatch: dispatch ].
-        // ST (WorkingWithTriggers.st:1857): #multiTriggerXaml -> [ MultiTriggerXamlApp new view: model dispatch: dispatch ].
-        // ST (WorkingWithTriggers.st:1858): #onClickEventTriggerXaml -> [ OnClickEventTriggerXamlApp new view: model dispatch: dispatch ].
-        // ST (WorkingWithTriggers.st:1859): #orientationStateTriggerDemo -> [ OrientationStateTriggerDemoPageApp new view: model dispatch: dispatch ].
-        // ST (WorkingWithTriggers.st:1860): #propertyTriggerXaml -> [ PropertyTriggerXamlApp new view: model dispatch: dispatch ].
-        // ST (WorkingWithTriggers.st:1861): #stateTriggerDemo -> [ StateTriggerDemoPageApp new view: model dispatch: dispatch ].
-        // ST (WorkingWithTriggers.st:1862): #_ -> [ AdaptiveTriggerDemoPageApp new view: model dispatch: dispatch ]
-        // ST (WorkingWithTriggers.st:1863): }.
-        // ST (WorkingWithTriggers.st:1864): ^ DockPanel new
-        // ST (WorkingWithTriggers.st:1865): spacing: 0;
-        // ST (WorkingWithTriggers.st:1866): fillHeight: true;
-        // ST (WorkingWithTriggers.st:1867): pageKey: page;
-        // ST (WorkingWithTriggers.st:1868): backgroundColor: ((((page asString) = 'deviceStateTriggerDemo') ifTrue: [
-        // ST (WorkingWithTriggers.st:1869): (((Screen platform asString) = 'iOS') ifTrue: [ '{AppThemeBinding Light=#D5D1E0, Dark=#3A3649}' ] ifFalse: [ (((Screen platform asString) = 'Android') ifTrue: [ '{AppThemeBinding Light=#CFE0FC, Dark=#1E3A6E}' ] ifFalse: [ ((((Screen platform asString) = 'UWP') or: [ (Screen platform asString) = 'WinUI' ]) ifTrue: [ '{AppThemeBinding Light=#C6EDE8, Dark=#134E4A}' ] ifFalse: [ '#F6F5FA' ]) ]) ])
-        // ST (WorkingWithTriggers.st:1870): ] ifFalse: [
-        // ST (WorkingWithTriggers.st:1871): (((page asString) = 'orientationStateTriggerDemo') ifTrue: [
-        // ST (WorkingWithTriggers.st:1872): (((Screen orientation asString) = 'landscape') ifTrue: [ '{AppThemeBinding Light=#D6ECF8, Dark=#123B52}' ] ifFalse: [ '{AppThemeBinding Light=#D5D1E0, Dark=#3A3649}' ])
-        // ST (WorkingWithTriggers.st:1873): ] ifFalse: [ '#F6F5FA' ])
-        // ST (WorkingWithTriggers.st:1874): ]));
-        // ST (WorkingWithTriggers.st:1875): userAppTheme: #light;
-        // ST (WorkingWithTriggers.st:1876): add: ((self navBar: model dispatch: dispatch) dock: #top; yourself);
-        // ST (WorkingWithTriggers.st:1877): add: (NavStackChrome applyToScroll: body model: model);
-        // ST (WorkingWithTriggers.st:1878): yourself
+        // ST (WorkingWithTriggers.st:1874): stack := model at: #stack.
+        // ST (WorkingWithTriggers.st:1875): page := stack at: (stack size).
+        // ST (WorkingWithTriggers.st:1876): body := (page asString) match: #{
+        // ST (WorkingWithTriggers.st:1877): #adaptiveTriggerDemo -> [ AdaptiveTriggerDemoPageApp new view: model dispatch: dispatch ].
+        // ST (WorkingWithTriggers.st:1878): #compareStateTriggerDemo -> [ CompareStateTriggerDemoPageApp new view: model dispatch: dispatch ].
+        // ST (WorkingWithTriggers.st:1879): #dataTriggerXaml -> [ DataTriggerXamlApp new view: model dispatch: dispatch ].
+        // ST (WorkingWithTriggers.st:1880): #deviceStateTriggerDemo -> [ DeviceStateTriggerDemoPageApp new view: model dispatch: dispatch ].
+        // ST (WorkingWithTriggers.st:1881): #enterExitActionXaml -> [ EnterExitActionXamlApp new view: model dispatch: dispatch ].
+        // ST (WorkingWithTriggers.st:1882): #eventTriggerXaml -> [ EventTriggerXamlApp new view: model dispatch: dispatch ].
+        // ST (WorkingWithTriggers.st:1883): #main -> [ MainPageApp new view: model dispatch: dispatch ].
+        // ST (WorkingWithTriggers.st:1884): #multiTriggerXaml -> [ MultiTriggerXamlApp new view: model dispatch: dispatch ].
+        // ST (WorkingWithTriggers.st:1885): #onClickEventTriggerXaml -> [ OnClickEventTriggerXamlApp new view: model dispatch: dispatch ].
+        // ST (WorkingWithTriggers.st:1886): #orientationStateTriggerDemo -> [ OrientationStateTriggerDemoPageApp new view: model dispatch: dispatch ].
+        // ST (WorkingWithTriggers.st:1887): #propertyTriggerXaml -> [ PropertyTriggerXamlApp new view: model dispatch: dispatch ].
+        // ST (WorkingWithTriggers.st:1888): #stateTriggerDemo -> [ StateTriggerDemoPageApp new view: model dispatch: dispatch ].
+        // ST (WorkingWithTriggers.st:1889): #_ -> [ AdaptiveTriggerDemoPageApp new view: model dispatch: dispatch ]
+        // ST (WorkingWithTriggers.st:1890): }.
+        // ST (WorkingWithTriggers.st:1891): ^ DockPanel new
+        // ST (WorkingWithTriggers.st:1892): spacing: 0;
+        // ST (WorkingWithTriggers.st:1893): fillHeight: true;
+        // ST (WorkingWithTriggers.st:1894): pageKey: page;
+        // ST (WorkingWithTriggers.st:1895): backgroundColor: ((((page asString) = 'deviceStateTriggerDemo') ifTrue: [
+        // ST (WorkingWithTriggers.st:1896): (((Screen platform asString) = 'iOS') ifTrue: [ '{AppThemeBinding Light=#D5D1E0, Dark=#3A3649}' ] ifFalse: [ (((Screen platform asString) = 'Android') ifTrue: [ '{AppThemeBinding Light=#CFE0FC, Dark=#1E3A6E}' ] ifFalse: [ ((((Screen platform asString) = 'UWP') or: [ (Screen platform asString) = 'WinUI' ]) ifTrue: [ '{AppThemeBinding Light=#C6EDE8, Dark=#134E4A}' ] ifFalse: [ '#F6F5FA' ]) ]) ])
+        // ST (WorkingWithTriggers.st:1897): ] ifFalse: [
+        // ST (WorkingWithTriggers.st:1898): (((page asString) = 'orientationStateTriggerDemo') ifTrue: [
+        // ST (WorkingWithTriggers.st:1899): (((Screen orientation asString) = 'landscape') ifTrue: [ '{AppThemeBinding Light=#D6ECF8, Dark=#123B52}' ] ifFalse: [ '{AppThemeBinding Light=#D5D1E0, Dark=#3A3649}' ])
+        // ST (WorkingWithTriggers.st:1900): ] ifFalse: [ '#F6F5FA' ])
+        // ST (WorkingWithTriggers.st:1901): ]));
+        // ST (WorkingWithTriggers.st:1902): userAppTheme: #light;
+        // ST (WorkingWithTriggers.st:1903): add: ((self navBar: model dispatch: dispatch) dock: #top; yourself);
+        // ST (WorkingWithTriggers.st:1904): add: (NavStackChrome applyToScroll: body model: model);
+        // ST (WorkingWithTriggers.st:1905): yourself
         // Smalltalk: view:dispatch:
         var stack: Any? = null
         var page: Any? = null
@@ -4173,48 +4216,48 @@ open class WorkingWithTriggersApp : TalkDSLMVUApp() {
         return run { val _r1: Any? = TalkDSLWidget("DockPanel"); ssWidgetProp(_r1, "spacing", 0); ssWidgetProp(_r1, "fillHeight", true); ssWidgetProp(_r1, "pageKey", page); ssWidgetProp(_r1, "backgroundColor", (if (ssBool(ssEq(ssAsString(page), "deviceStateTriggerDemo"))) ssCallBlock({ (if (ssBool(ssEq(ssAsString(TalkDSLScreen.platform), "iOS"))) ssCallBlock({ "{AppThemeBinding Light=#D5D1E0, Dark=#3A3649}" }) else ssCallBlock({ (if (ssBool(ssEq(ssAsString(TalkDSLScreen.platform), "Android"))) ssCallBlock({ "{AppThemeBinding Light=#CFE0FC, Dark=#1E3A6E}" }) else ssCallBlock({ (if (ssBool(ssOr(ssEq(ssAsString(TalkDSLScreen.platform), "UWP"), { ssEq(ssAsString(TalkDSLScreen.platform), "WinUI") }))) ssCallBlock({ "{AppThemeBinding Light=#C6EDE8, Dark=#134E4A}" }) else ssCallBlock({ "#F6F5FA" })) })) })) }) else ssCallBlock({ (if (ssBool(ssEq(ssAsString(page), "orientationStateTriggerDemo"))) ssCallBlock({ (if (ssBool(ssEq(ssAsString(TalkDSLSymbol(TalkDSLScreen.orientation)), "landscape"))) ssCallBlock({ "{AppThemeBinding Light=#D6ECF8, Dark=#123B52}" }) else ssCallBlock({ "{AppThemeBinding Light=#D5D1E0, Dark=#3A3649}" })) }) else ssCallBlock({ "#F6F5FA" })) }))); ssWidgetProp(_r1, "userAppTheme", TalkDSLSymbol("light")); ssWidgetAdd(_r1, run { val _r2: Any? = this.navBarDispatch(model, dispatch); ssWidgetProp(_r2, "dock", TalkDSLSymbol("top")); _r2 }); ssWidgetAdd(_r1, NavStackChrome.applyToScrollModel(body, model)); _r1 }
     }
 
-    // Source: WorkingWithTriggers.st:1883
+    // Source: WorkingWithTriggers.st:1910
     open fun navBarDispatch(model: Any?, dispatch: Any?): Any? {
-        // ST (WorkingWithTriggers.st:1884): stack := model at: #stack.
-        // ST (WorkingWithTriggers.st:1885): page := stack at: (stack size).
-        // ST (WorkingWithTriggers.st:1886): (self hidesNavBar: page)
-        // ST (WorkingWithTriggers.st:1887): ifTrue: [ ^ VerticalStack new spacing: 0; yourself ].
-        // ST (WorkingWithTriggers.st:1888): title := Label new
-        // ST (WorkingWithTriggers.st:1889): text: (self pageTitle: page);
-        // ST (WorkingWithTriggers.st:1890): fontSize: 17;
-        // ST (WorkingWithTriggers.st:1891): fontFamily: 'InterSemiBold';
-        // ST (WorkingWithTriggers.st:1892): color: '#17151F';
-        // ST (WorkingWithTriggers.st:1893): alignment: #center;
-        // ST (WorkingWithTriggers.st:1894): yourself.
-        // ST (WorkingWithTriggers.st:1895): (stack size > 1)
-        // ST (WorkingWithTriggers.st:1896): ifTrue: [
-        // ST (WorkingWithTriggers.st:1897): ^ DockPanel new
-        // ST (WorkingWithTriggers.st:1898): horizontalSpacing: 0;
-        // ST (WorkingWithTriggers.st:1899): verticalSpacing: 0;
-        // ST (WorkingWithTriggers.st:1900): backgroundColor: '#F6F5FA';
-        // ST (WorkingWithTriggers.st:1901): add: (Label new
-        // ST (WorkingWithTriggers.st:1902): text: '‹';
-        // ST (WorkingWithTriggers.st:1903): fontSize: 32;
-        // ST (WorkingWithTriggers.st:1904): color: '#17151F';
-        // ST (WorkingWithTriggers.st:1905): width: 44;
-        // ST (WorkingWithTriggers.st:1906): alignment: #center;
-        // ST (WorkingWithTriggers.st:1907): dock: #left;
-        // ST (WorkingWithTriggers.st:1908): onTap: [ dispatch value: #pop ];
-        // ST (WorkingWithTriggers.st:1909): yourself);
-        // ST (WorkingWithTriggers.st:1910): add: (Card new width: 44; height: 44; padding: 0; borderThickness: 0; backgroundColor: '#F6F5FA'; dock: #right; yourself);
-        // ST (WorkingWithTriggers.st:1911): add: title;
-        // ST (WorkingWithTriggers.st:1912): yourself
-        // ST (WorkingWithTriggers.st:1913): ]
-        // ST (WorkingWithTriggers.st:1914): ifFalse: [
-        // ST (WorkingWithTriggers.st:1915): ^ DockPanel new
-        // ST (WorkingWithTriggers.st:1916): horizontalSpacing: 0;
-        // ST (WorkingWithTriggers.st:1917): verticalSpacing: 0;
-        // ST (WorkingWithTriggers.st:1918): backgroundColor: '#F6F5FA';
-        // ST (WorkingWithTriggers.st:1919): add: (Card new width: 16; height: 44; padding: 0; borderThickness: 0; backgroundColor: '#F6F5FA'; dock: #left; yourself);
-        // ST (WorkingWithTriggers.st:1920): add: (Card new width: 16; height: 44; padding: 0; borderThickness: 0; backgroundColor: '#F6F5FA'; dock: #right; yourself);
-        // ST (WorkingWithTriggers.st:1921): add: title;
-        // ST (WorkingWithTriggers.st:1922): yourself
-        // ST (WorkingWithTriggers.st:1923): ]
+        // ST (WorkingWithTriggers.st:1911): stack := model at: #stack.
+        // ST (WorkingWithTriggers.st:1912): page := stack at: (stack size).
+        // ST (WorkingWithTriggers.st:1913): (self hidesNavBar: page)
+        // ST (WorkingWithTriggers.st:1914): ifTrue: [ ^ VerticalStack new spacing: 0; yourself ].
+        // ST (WorkingWithTriggers.st:1915): title := Label new
+        // ST (WorkingWithTriggers.st:1916): text: (self pageTitle: page);
+        // ST (WorkingWithTriggers.st:1917): fontSize: 17;
+        // ST (WorkingWithTriggers.st:1918): fontFamily: 'InterSemiBold';
+        // ST (WorkingWithTriggers.st:1919): color: '#17151F';
+        // ST (WorkingWithTriggers.st:1920): alignment: #center;
+        // ST (WorkingWithTriggers.st:1921): yourself.
+        // ST (WorkingWithTriggers.st:1922): (stack size > 1)
+        // ST (WorkingWithTriggers.st:1923): ifTrue: [
+        // ST (WorkingWithTriggers.st:1924): ^ DockPanel new
+        // ST (WorkingWithTriggers.st:1925): horizontalSpacing: 0;
+        // ST (WorkingWithTriggers.st:1926): verticalSpacing: 0;
+        // ST (WorkingWithTriggers.st:1927): backgroundColor: '#F6F5FA';
+        // ST (WorkingWithTriggers.st:1928): add: (Label new
+        // ST (WorkingWithTriggers.st:1929): text: '‹';
+        // ST (WorkingWithTriggers.st:1930): fontSize: 32;
+        // ST (WorkingWithTriggers.st:1931): color: '#17151F';
+        // ST (WorkingWithTriggers.st:1932): width: 44;
+        // ST (WorkingWithTriggers.st:1933): alignment: #center;
+        // ST (WorkingWithTriggers.st:1934): dock: #left;
+        // ST (WorkingWithTriggers.st:1935): onTap: [ dispatch value: #pop ];
+        // ST (WorkingWithTriggers.st:1936): yourself);
+        // ST (WorkingWithTriggers.st:1937): add: (Card new width: 44; height: 44; padding: 0; borderThickness: 0; backgroundColor: '#F6F5FA'; dock: #right; yourself);
+        // ST (WorkingWithTriggers.st:1938): add: title;
+        // ST (WorkingWithTriggers.st:1939): yourself
+        // ST (WorkingWithTriggers.st:1940): ]
+        // ST (WorkingWithTriggers.st:1941): ifFalse: [
+        // ST (WorkingWithTriggers.st:1942): ^ DockPanel new
+        // ST (WorkingWithTriggers.st:1943): horizontalSpacing: 0;
+        // ST (WorkingWithTriggers.st:1944): verticalSpacing: 0;
+        // ST (WorkingWithTriggers.st:1945): backgroundColor: '#F6F5FA';
+        // ST (WorkingWithTriggers.st:1946): add: (Card new width: 16; height: 44; padding: 0; borderThickness: 0; backgroundColor: '#F6F5FA'; dock: #left; yourself);
+        // ST (WorkingWithTriggers.st:1947): add: (Card new width: 16; height: 44; padding: 0; borderThickness: 0; backgroundColor: '#F6F5FA'; dock: #right; yourself);
+        // ST (WorkingWithTriggers.st:1948): add: title;
+        // ST (WorkingWithTriggers.st:1949): yourself
+        // ST (WorkingWithTriggers.st:1950): ]
         // Smalltalk: navBar:dispatch:
         var stack: Any? = null
         var page: Any? = null
@@ -4232,11 +4275,11 @@ open class WorkingWithTriggersApp : TalkDSLMVUApp() {
         }
     }
 
-    // Source: WorkingWithTriggers.st:1928
+    // Source: WorkingWithTriggers.st:1955
     open fun hidesNavBar(page: Any?): Any? {
-        // ST (WorkingWithTriggers.st:1929): name := page asString.
-        // ST (WorkingWithTriggers.st:1930): (name = 'main') ifTrue: [ ^ true ].
-        // ST (WorkingWithTriggers.st:1931): ^ false
+        // ST (WorkingWithTriggers.st:1956): name := page asString.
+        // ST (WorkingWithTriggers.st:1957): (name = 'main') ifTrue: [ ^ true ].
+        // ST (WorkingWithTriggers.st:1958): ^ false
         // Smalltalk: hidesNavBar:
         var name: Any? = null
         name = ssAsString(page)
@@ -4246,22 +4289,22 @@ open class WorkingWithTriggersApp : TalkDSLMVUApp() {
         return false
     }
 
-    // Source: WorkingWithTriggers.st:1936
+    // Source: WorkingWithTriggers.st:1963
     open fun pageTitle(page: Any?): Any? {
-        // ST (WorkingWithTriggers.st:1937): name := page asString.
-        // ST (WorkingWithTriggers.st:1938): (name = 'adaptiveTriggerDemo') ifTrue: [ ^ 'Adaptive trigger' ].
-        // ST (WorkingWithTriggers.st:1939): (name = 'compareStateTriggerDemo') ifTrue: [ ^ 'Compare state trigger' ].
-        // ST (WorkingWithTriggers.st:1940): (name = 'dataTriggerXaml') ifTrue: [ ^ 'Data trigger' ].
-        // ST (WorkingWithTriggers.st:1941): (name = 'deviceStateTriggerDemo') ifTrue: [ ^ 'Device state trigger' ].
-        // ST (WorkingWithTriggers.st:1942): (name = 'enterExitActionXaml') ifTrue: [ ^ 'Enter and exit actions' ].
-        // ST (WorkingWithTriggers.st:1943): (name = 'eventTriggerXaml') ifTrue: [ ^ 'Event trigger' ].
-        // ST (WorkingWithTriggers.st:1944): (name = 'main') ifTrue: [ ^ 'Triggers' ].
-        // ST (WorkingWithTriggers.st:1945): (name = 'multiTriggerXaml') ifTrue: [ ^ 'Multi-trigger' ].
-        // ST (WorkingWithTriggers.st:1946): (name = 'onClickEventTriggerXaml') ifTrue: [ ^ 'Event trigger in a style' ].
-        // ST (WorkingWithTriggers.st:1947): (name = 'orientationStateTriggerDemo') ifTrue: [ ^ 'Orientation trigger' ].
-        // ST (WorkingWithTriggers.st:1948): (name = 'propertyTriggerXaml') ifTrue: [ ^ 'Property trigger' ].
-        // ST (WorkingWithTriggers.st:1949): (name = 'stateTriggerDemo') ifTrue: [ ^ 'State trigger' ].
-        // ST (WorkingWithTriggers.st:1950): ^ name
+        // ST (WorkingWithTriggers.st:1964): name := page asString.
+        // ST (WorkingWithTriggers.st:1965): (name = 'adaptiveTriggerDemo') ifTrue: [ ^ 'Adaptive trigger' ].
+        // ST (WorkingWithTriggers.st:1966): (name = 'compareStateTriggerDemo') ifTrue: [ ^ 'Compare state trigger' ].
+        // ST (WorkingWithTriggers.st:1967): (name = 'dataTriggerXaml') ifTrue: [ ^ 'Data trigger' ].
+        // ST (WorkingWithTriggers.st:1968): (name = 'deviceStateTriggerDemo') ifTrue: [ ^ 'Device state trigger' ].
+        // ST (WorkingWithTriggers.st:1969): (name = 'enterExitActionXaml') ifTrue: [ ^ 'Enter and exit actions' ].
+        // ST (WorkingWithTriggers.st:1970): (name = 'eventTriggerXaml') ifTrue: [ ^ 'Event trigger' ].
+        // ST (WorkingWithTriggers.st:1971): (name = 'main') ifTrue: [ ^ 'Triggers' ].
+        // ST (WorkingWithTriggers.st:1972): (name = 'multiTriggerXaml') ifTrue: [ ^ 'Multi-trigger' ].
+        // ST (WorkingWithTriggers.st:1973): (name = 'onClickEventTriggerXaml') ifTrue: [ ^ 'Event trigger in a style' ].
+        // ST (WorkingWithTriggers.st:1974): (name = 'orientationStateTriggerDemo') ifTrue: [ ^ 'Orientation trigger' ].
+        // ST (WorkingWithTriggers.st:1975): (name = 'propertyTriggerXaml') ifTrue: [ ^ 'Property trigger' ].
+        // ST (WorkingWithTriggers.st:1976): (name = 'stateTriggerDemo') ifTrue: [ ^ 'State trigger' ].
+        // ST (WorkingWithTriggers.st:1977): ^ name
         // Smalltalk: pageTitle:
         var name: Any? = null
         name = ssAsString(page)
@@ -4304,23 +4347,23 @@ open class WorkingWithTriggersApp : TalkDSLMVUApp() {
         return name
     }
 
-    // Source: WorkingWithTriggers.st:1954
+    // Source: WorkingWithTriggers.st:1981
     open fun forwardPageMsgModel(page: Any?, msg: Any?, model: Any?): Any? {
-        // ST (WorkingWithTriggers.st:1955): ^ (page asString) match: #{
-        // ST (WorkingWithTriggers.st:1956): #adaptiveTriggerDemo -> [ AdaptiveTriggerDemoPageApp new update: msg model: model ].
-        // ST (WorkingWithTriggers.st:1957): #compareStateTriggerDemo -> [ CompareStateTriggerDemoPageApp new update: msg model: model ].
-        // ST (WorkingWithTriggers.st:1958): #dataTriggerXaml -> [ DataTriggerXamlApp new update: msg model: model ].
-        // ST (WorkingWithTriggers.st:1959): #deviceStateTriggerDemo -> [ DeviceStateTriggerDemoPageApp new update: msg model: model ].
-        // ST (WorkingWithTriggers.st:1960): #enterExitActionXaml -> [ EnterExitActionXamlApp new update: msg model: model ].
-        // ST (WorkingWithTriggers.st:1961): #eventTriggerXaml -> [ EventTriggerXamlApp new update: msg model: model ].
-        // ST (WorkingWithTriggers.st:1962): #main -> [ MainPageApp new update: msg model: model ].
-        // ST (WorkingWithTriggers.st:1963): #multiTriggerXaml -> [ MultiTriggerXamlApp new update: msg model: model ].
-        // ST (WorkingWithTriggers.st:1964): #onClickEventTriggerXaml -> [ OnClickEventTriggerXamlApp new update: msg model: model ].
-        // ST (WorkingWithTriggers.st:1965): #orientationStateTriggerDemo -> [ OrientationStateTriggerDemoPageApp new update: msg model: model ].
-        // ST (WorkingWithTriggers.st:1966): #propertyTriggerXaml -> [ PropertyTriggerXamlApp new update: msg model: model ].
-        // ST (WorkingWithTriggers.st:1967): #stateTriggerDemo -> [ StateTriggerDemoPageApp new update: msg model: model ].
-        // ST (WorkingWithTriggers.st:1968): #_ -> [ model ]
-        // ST (WorkingWithTriggers.st:1969): }
+        // ST (WorkingWithTriggers.st:1982): ^ (page asString) match: #{
+        // ST (WorkingWithTriggers.st:1983): #adaptiveTriggerDemo -> [ AdaptiveTriggerDemoPageApp new update: msg model: model ].
+        // ST (WorkingWithTriggers.st:1984): #compareStateTriggerDemo -> [ CompareStateTriggerDemoPageApp new update: msg model: model ].
+        // ST (WorkingWithTriggers.st:1985): #dataTriggerXaml -> [ DataTriggerXamlApp new update: msg model: model ].
+        // ST (WorkingWithTriggers.st:1986): #deviceStateTriggerDemo -> [ DeviceStateTriggerDemoPageApp new update: msg model: model ].
+        // ST (WorkingWithTriggers.st:1987): #enterExitActionXaml -> [ EnterExitActionXamlApp new update: msg model: model ].
+        // ST (WorkingWithTriggers.st:1988): #eventTriggerXaml -> [ EventTriggerXamlApp new update: msg model: model ].
+        // ST (WorkingWithTriggers.st:1989): #main -> [ MainPageApp new update: msg model: model ].
+        // ST (WorkingWithTriggers.st:1990): #multiTriggerXaml -> [ MultiTriggerXamlApp new update: msg model: model ].
+        // ST (WorkingWithTriggers.st:1991): #onClickEventTriggerXaml -> [ OnClickEventTriggerXamlApp new update: msg model: model ].
+        // ST (WorkingWithTriggers.st:1992): #orientationStateTriggerDemo -> [ OrientationStateTriggerDemoPageApp new update: msg model: model ].
+        // ST (WorkingWithTriggers.st:1993): #propertyTriggerXaml -> [ PropertyTriggerXamlApp new update: msg model: model ].
+        // ST (WorkingWithTriggers.st:1994): #stateTriggerDemo -> [ StateTriggerDemoPageApp new update: msg model: model ].
+        // ST (WorkingWithTriggers.st:1995): #_ -> [ model ]
+        // ST (WorkingWithTriggers.st:1996): }
         // Smalltalk: forwardPage:msg:model:
         return ssMatch(ssAsString(page), listOf(TalkDSLSymbol("adaptiveTriggerDemo") to { (AdaptiveTriggerDemoPageApp() as TalkDSLMVUApp).updateModel(msg, model) }, TalkDSLSymbol("compareStateTriggerDemo") to { (CompareStateTriggerDemoPageApp() as TalkDSLMVUApp).updateModel(msg, model) }, TalkDSLSymbol("dataTriggerXaml") to { (DataTriggerXamlApp() as TalkDSLMVUApp).updateModel(msg, model) }, TalkDSLSymbol("deviceStateTriggerDemo") to { (DeviceStateTriggerDemoPageApp() as TalkDSLMVUApp).updateModel(msg, model) }, TalkDSLSymbol("enterExitActionXaml") to { (EnterExitActionXamlApp() as TalkDSLMVUApp).updateModel(msg, model) }, TalkDSLSymbol("eventTriggerXaml") to { (EventTriggerXamlApp() as TalkDSLMVUApp).updateModel(msg, model) }, TalkDSLSymbol("main") to { (MainPageApp() as TalkDSLMVUApp).updateModel(msg, model) }, TalkDSLSymbol("multiTriggerXaml") to { (MultiTriggerXamlApp() as TalkDSLMVUApp).updateModel(msg, model) }, TalkDSLSymbol("onClickEventTriggerXaml") to { (OnClickEventTriggerXamlApp() as TalkDSLMVUApp).updateModel(msg, model) }, TalkDSLSymbol("orientationStateTriggerDemo") to { (OrientationStateTriggerDemoPageApp() as TalkDSLMVUApp).updateModel(msg, model) }, TalkDSLSymbol("propertyTriggerXaml") to { (PropertyTriggerXamlApp() as TalkDSLMVUApp).updateModel(msg, model) }, TalkDSLSymbol("stateTriggerDemo") to { (StateTriggerDemoPageApp() as TalkDSLMVUApp).updateModel(msg, model) }, TalkDSLSymbol("_") to { model }))
     }

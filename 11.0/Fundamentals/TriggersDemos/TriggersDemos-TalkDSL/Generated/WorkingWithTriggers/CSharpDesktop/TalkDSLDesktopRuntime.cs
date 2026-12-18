@@ -2176,14 +2176,23 @@ public sealed class TalkDSLMvuWindow : Window, IDisposable
             SyncScreenMetrics();
             RenderCurrentModel();
         };
+        // HOST_PARITY: ResponsiveStackResizePatch — MAUI OnSizeAllocated / AdaptiveTrigger follow
+        // every resize; coalesce the drag into one render per tick.
+        var resizeRenderPending = false;
         SizeChanged += (_, _) =>
         {
             var prevW = TalkDSLRuntime.ScreenMetricWidth;
             var prevO = TalkDSLRuntime.ScreenMetricOrientation;
             SyncScreenMetrics();
-            var crossed = (prevW >= 800) != (TalkDSLRuntime.ScreenMetricWidth >= 800)
+            var changed = prevW != TalkDSLRuntime.ScreenMetricWidth
                           || !string.Equals(prevO, TalkDSLRuntime.ScreenMetricOrientation, StringComparison.OrdinalIgnoreCase);
-            if (crossed) RenderCurrentModel();
+            if (!changed || resizeRenderPending) return;
+            resizeRenderPending = true;
+            DispatcherTimer.RunOnce(() =>
+            {
+                resizeRenderPending = false;
+                RenderCurrentModel();
+            }, TimeSpan.FromMilliseconds(33));
         };
 
         Closed += (_, _) => Dispose();
@@ -4153,6 +4162,26 @@ public sealed class TalkDSLMvuWindow : Window, IDisposable
                     tb.BorderThickness = new Avalonia.Thickness(focused ? focusThickness : idleThickness);
                 }
                 ApplyTextFieldFocusChrome(false);
+                // Fluent :focus/:pointerover paint PART_BorderElement from TextControl* resources,
+                // which outrank tb.Background — point them at the declared trigger chrome.
+                tb.Resources["TextControlBackground"] = idleSurface;
+                tb.Resources["TextControlBackgroundPointerOver"] = idleSurface;
+                tb.Resources["TextControlBackgroundFocused"] = focusSurface ?? idleSurface;
+                tb.Resources["TextControlBorderBrush"] = idleBorder;
+                tb.Resources["TextControlBorderBrushPointerOver"] = idleBorder;
+                tb.Resources["TextControlBorderBrushFocused"] = focusBorder;
+                tb.Resources["TextControlBorderThemeThickness"] = new Avalonia.Thickness(idleThickness);
+                tb.Resources["TextControlBorderThemeThicknessFocused"] = new Avalonia.Thickness(focusThickness);
+                tb.Resources["TextControlForeground"] = idleFg;
+                tb.Resources["TextControlForegroundPointerOver"] = idleFg;
+                tb.Resources["TextControlForegroundFocused"] = focusFg ?? idleFg;
+                if (idlePh is not null)
+                {
+                    tb.Resources["TextControlPlaceholderForeground"] = idlePh;
+                    tb.Resources["TextControlPlaceholderForegroundPointerOver"] = idlePh;
+                }
+                if ((focusPh ?? idlePh) is { } focusPhRes)
+                    tb.Resources["TextControlPlaceholderForegroundFocused"] = focusPhRes;
                 tb.GotFocus += (_, _) =>
                 {
                     ApplyTextFieldFocusChrome(true);

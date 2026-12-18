@@ -1,0 +1,41 @@
+# Migration gap — ActivityIndicator
+
+- **Category:** `Other`
+- **Source:** MAUI `ActivityIndicator`
+- **Message:** First-class TalkDSL spinner with `isRunning:`.
+- **Status:** Resolved (bundled TalkDSL catalog + `TalkDSLMvuEmitter` + Live/desktop/Swift/Kotlin hosts).
+
+## Implemented Smalltalk
+
+MAUI `ActivityIndicator` (`IsRunning` / `IsVisible`) → `ActivityIndicator new isRunning: …; foregroundColor: …`.
+
+ControlGallery pattern: Switch `runningSwitch` drives `#isRunning`.
+
+```smalltalk
+"In init"
+#isRunning -> true.
+
+"In update:model:"
+#setIsRunning -> [
+    model at: #isRunning putImmutable: ((msg at: #value) == true)
+].
+
+"In view:dispatch:"
+add: (ActivityIndicator new
+    isRunning: (model at: #isRunning);
+    foregroundColor: '{AppThemeBinding Light=#512BD4, Dark=#A893FF}';
+    yourself);
+add: (Switch new
+    isOn: (model at: #isRunning);
+    onChange: [ :val | dispatch value: #{ #type -> #setIsRunning. #value -> val } ];
+    yourself);
+```
+
+VM binding (`IsRunning="{Binding IsDownloadingImage}"`) emits `isRunning: (model at: #isDownloadingImage)`.
+
+## Host / emitter notes
+
+- Live / desktop: rotating stroke ellipse when `isRunning:`.
+- Swift: `ProgressView` circular style.
+- Kotlin: `CircularProgressIndicator`.
+- Do not compose as Label + opacity; do not use Platforms/*.st for busy chrome.

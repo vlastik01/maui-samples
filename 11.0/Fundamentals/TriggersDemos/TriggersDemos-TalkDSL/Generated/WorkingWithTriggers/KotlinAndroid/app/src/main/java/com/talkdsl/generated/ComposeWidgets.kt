@@ -172,6 +172,7 @@ private val LocalTalkDSLMeasureWrap = compositionLocalOf { false }
 /** SwipeView rightItems: stretch to the row so the revealed Delete fills the card height. */
 private val LocalTalkDSLSwipeAction = compositionLocalOf { false }
 private val LocalTalkDSLGridCell = compositionLocalOf { false }
+private val LocalTalkDSLStretchLabel = compositionLocalOf { false }
 internal val LocalTalkDSLStatusInset = compositionLocalOf { false }
 private val LocalTalkDSLRootNavHandled = compositionLocalOf { false }
 private val LocalTalkDSLPageKey = compositionLocalOf { "" }
@@ -1406,11 +1407,16 @@ private fun RenderWidgetBody(node: TalkDSLWidget, onChanged: () -> Unit) {
                     node.children.forEach { child -> RenderWidget(child, onChanged) }
                 }
             } else {
+                // HOST_PARITY: ResponsiveStackVerticalFill — MAUI StackLayout children default to Fill.
                 Column(
                     modifier = Modifier.fillMaxWidth().then(node.marginMod()),
                     verticalArrangement = Arrangement.spacedBy(spacing)
                 ) {
-                    node.children.forEach { child -> RenderWidget(child, onChanged) }
+                    node.children.forEach { child ->
+                        CompositionLocalProvider(LocalTalkDSLStretchLabel provides (child.kind == "Label")) {
+                            RenderWidget(child, onChanged)
+                        }
+                    }
                 }
             }
         }
@@ -1840,7 +1846,8 @@ private fun RenderWidgetBody(node: TalkDSLWidget, onChanged: () -> Unit) {
             val inGridCell = LocalTalkDSLGridCell.current && !wrapPass
             val dockEdge = node.stringProp("dock").lowercase()
             val sideDocked = dockEdge.contains("left") || dockEdge.contains("right")
-            val stretchLabel = !wrapPass && !overlayCentered && !sideDocked && textAlign != TextAlign.Start
+            val stretchLabel = !wrapPass && !overlayCentered && !sideDocked &&
+                (textAlign != TextAlign.Start || LocalTalkDSLStretchLabel.current)
             val onTap = node.prop("onTap")
             // HOST_PARITY: LabelUnderline
             val underline = node.boolProp("underline")
@@ -2174,6 +2181,32 @@ private fun RenderWidgetBody(node: TalkDSLWidget, onChanged: () -> Unit) {
             }
             var focused by remember { mutableStateOf(false) }
             val activeBorder = if (focused) focusBorder else idleBorder
+            // HOST_PARITY: TextFieldColorToFluentResources — Trigger EnterActions/ExitActions
+            // (FadeTriggerAction) → animateOnFocus:/animateOnBlur: colorTo tween the field fill.
+            // The tween owns the container color; a new focus change retargets from the current color.
+            val focusAnimSpec = node.prop("animateOnFocus")
+            val blurAnimSpec = node.prop("animateOnBlur")
+            fun colorToTarget(spec: Any?): Color? =
+                if (spec != null && talkdslAnimKind(spec) == "colorto")
+                    parseComposeColor(ssColor(ssAt(spec, "background")))
+                else null
+            val focusFadeBg = colorToTarget(focusAnimSpec)
+            val blurFadeBg = colorToTarget(blurAnimSpec)
+            val fadeOwnsFill = focusFadeBg != null || blurFadeBg != null
+            val fadeIdleBg = parseComposeColor(node.colorProp("backgroundColor")) ?: Color.White
+            val fadeFill = remember { androidx.compose.animation.Animatable(fadeIdleBg) }
+            var fadeStarted by remember { mutableStateOf(false) }
+            LaunchedEffect(focused) {
+                if (!fadeOwnsFill) return@LaunchedEffect
+                if (!fadeStarted && !focused) return@LaunchedEffect
+                fadeStarted = true
+                val spec = if (focused) focusAnimSpec else blurAnimSpec
+                val target = (if (focused) focusFadeBg else blurFadeBg) ?: return@LaunchedEffect
+                fadeFill.animateTo(
+                    target,
+                    tween(durationMillis = talkdslAnimMs(spec), easing = talkdslAnimEasing(spec))
+                )
+            }
             // Always hide Material underline — TalkDSL owns the stroke (focus-only by default).
             val hideIndicator = true
             // Keep Compose text in sync when MVU model text changes (without clobbering selection).
@@ -2272,8 +2305,10 @@ private fun RenderWidgetBody(node: TalkDSLWidget, onChanged: () -> Unit) {
                 } else null,
                 colors = if (hideIndicator) {
                     // HOST_PARITY: TextFieldPropertyTrigger — IsFocused → focusBackgroundColor:
-                    val idleBg = parseComposeColor(node.colorProp("backgroundColor")) ?: Color.White
-                    val focusBg = parseComposeColor(node.colorProp("focusBackgroundColor")) ?: idleBg
+                    val idleBg = if (fadeOwnsFill) fadeFill.value
+                        else parseComposeColor(node.colorProp("backgroundColor")) ?: Color.White
+                    val focusBg = if (fadeOwnsFill) fadeFill.value
+                        else parseComposeColor(node.colorProp("focusBackgroundColor")) ?: idleBg
                     TextFieldDefaults.colors(
                         focusedContainerColor = focusBg,
                         unfocusedContainerColor = idleBg,

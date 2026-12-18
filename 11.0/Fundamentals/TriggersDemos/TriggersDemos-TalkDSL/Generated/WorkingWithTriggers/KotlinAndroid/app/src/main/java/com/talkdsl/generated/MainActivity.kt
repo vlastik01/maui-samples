@@ -117,6 +117,11 @@ fun TalkDSLRoot(entryApp: String) {
         }
     }
 
+    // HOST_PARITY: ResponsiveStackResizePatch
+    LaunchedEffect(cfg.screenWidthDp, cfg.screenHeightDp) {
+        tree = store.render()
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()

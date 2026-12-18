@@ -2735,8 +2735,21 @@ public partial class MainPageApp : TalkDSLMVUApp
         return TalkDSLRuntime.Match(msgType, (new TalkDSLSymbol("switch_Toggled"), (Func<object?>)(() => { object? next = null; object? dark = null; dark = TalkDSLRuntime.Eq(TalkDSLRuntime.At(msg, new TalkDSLSymbol("value")), true); next = TalkDSLRuntime.AtPutImmutable(model, new TalkDSLSymbol("isDarkTheme"), dark); return TalkDSLRuntime.AtPutImmutable(next, new TalkDSLSymbol("status"), (TalkDSLRuntime.Bool(dark) ? TalkDSLRuntime.CallBlock((Func<object?>)(() => { return "Dark theme"; })) : TalkDSLRuntime.CallBlock((Func<object?>)(() => { return "Light theme"; })))); })), (new TalkDSLSymbol("searchDemos"), (Func<object?>)(() => { object? next = null; next = TalkDSLRuntime.AtPutImmutable(model, new TalkDSLSymbol("searchText"), TalkDSLRuntime.AsString(TalkDSLRuntime.AsString(TalkDSLRuntime.At(msg, new TalkDSLSymbol("value")))).Trim()); return this.ApplyDemoFilter(next); })), (new TalkDSLSymbol("selectDemoFilter"), (Func<object?>)(() => { object? next = null; next = TalkDSLRuntime.AtPutImmutable(model, new TalkDSLSymbol("selectedFilter"), TalkDSLRuntime.AsString(TalkDSLRuntime.At(msg, new TalkDSLSymbol("value")))); return this.ApplyDemoFilter(next); })), (new TalkDSLSymbol("_"), (Func<object?>)(() => { return model; })));
     }
 
-    [TalkDslRender]
     #line 666 "WorkingWithTriggers.st"
+    public virtual object? ApplyDemoFilter(object? model)
+    {
+        // Smalltalk: applyDemoFilter:
+        object? q = null;
+        object? selected = null;
+        object? groups = null;
+        q = TalkDSLRuntime.AsString(TalkDSLRuntime.At(model, new TalkDSLSymbol("searchText"))).AsLowercase();
+        selected = TalkDSLRuntime.AsString(TalkDSLRuntime.At(model, new TalkDSLSymbol("selectedFilter")));
+        groups = TalkDSLRuntime.InjectInto(TalkDSLRuntime.At(model, new TalkDSLSymbol("demoCatalog")), new List<object?>(), (Func<object?, object?, object?>)((object? acc, object? group) => { object? demos = null; if (TalkDSLRuntime.Bool(TalkDSLRuntime.Eq(selected, "All").Or((Func<object?>)(() => { return TalkDSLRuntime.Eq(selected, TalkDSLRuntime.AsString(TalkDSLRuntime.At(group, new TalkDSLSymbol("name")))); })))) {     demos = TalkDSLRuntime.Select(TalkDSLRuntime.At(group, new TalkDSLSymbol("demos")), (Func<object?, object?>)((object? d) => { return TalkDSLRuntime.Eq(TalkDSLRuntime.Size(q), 0).Or((Func<object?>)(() => { return TalkDSLRuntime.AsString(TalkDSLRuntime.At(d, new TalkDSLSymbol("title"))).AsLowercase().IncludesSubstring(q).Or((Func<object?>)(() => { return TalkDSLRuntime.AsString(TalkDSLRuntime.At(d, new TalkDSLSymbol("description"))).AsLowercase().IncludesSubstring(q).Or((Func<object?>)(() => { return TalkDSLRuntime.AsString(TalkDSLRuntime.At(d, new TalkDSLSymbol("pageName"))).AsLowercase().IncludesSubstring(q); })); })); })); }));     if (TalkDSLRuntime.Bool(TalkDSLRuntime.Gt(TalkDSLRuntime.Size(demos), 0)))     {         _ = TalkDSLRuntime.AddImmutable(acc, TalkDSLRuntime.Dict((new TalkDSLSymbol("name"), TalkDSLRuntime.At(group, new TalkDSLSymbol("name"))), (new TalkDSLSymbol("count"), TalkDSLRuntime.Size(demos)), (new TalkDSLSymbol("accent"), TalkDSLRuntime.At(group, new TalkDSLSymbol("accent"))), (new TalkDSLSymbol("demos"), demos)));     }     else     {         _ = acc;     } } else {     _ = acc; } }));
+        return TalkDSLRuntime.AtPutImmutable(model, new TalkDSLSymbol("groups"), groups);
+    }
+
+    [TalkDslRender]
+    #line 693 "WorkingWithTriggers.st"
     public override object? ViewDispatch(object? model, object? dispatch)
     {
         // Smalltalk: view:dispatch:
@@ -2745,11 +2758,11 @@ public partial class MainPageApp : TalkDSLMVUApp
 }
 #line default
 
-#line 1108 "WorkingWithTriggers.st"
+#line 1135 "WorkingWithTriggers.st"
 public partial class MultiTriggerXamlApp : TalkDSLMVUApp
 {
 
-    #line 1112 "WorkingWithTriggers.st"
+    #line 1139 "WorkingWithTriggers.st"
     public override object? Init()
     {
         // Smalltalk: init
@@ -2757,7 +2770,7 @@ public partial class MultiTriggerXamlApp : TalkDSLMVUApp
     }
 
     [TalkDslUpdate]
-    #line 1124 "WorkingWithTriggers.st"
+    #line 1151 "WorkingWithTriggers.st"
     public override object? UpdateModel(object? msg, object? model)
     {
         // Smalltalk: update:model:
@@ -2769,7 +2782,7 @@ public partial class MultiTriggerXamlApp : TalkDSLMVUApp
     }
 
     [TalkDslRender]
-    #line 1152 "WorkingWithTriggers.st"
+    #line 1179 "WorkingWithTriggers.st"
     public override object? ViewDispatch(object? model, object? dispatch)
     {
         // Smalltalk: view:dispatch:
@@ -2778,11 +2791,11 @@ public partial class MultiTriggerXamlApp : TalkDSLMVUApp
 }
 #line default
 
-#line 1286 "WorkingWithTriggers.st"
+#line 1313 "WorkingWithTriggers.st"
 public partial class OnClickEventTriggerXamlApp : TalkDSLMVUApp
 {
 
-    #line 1290 "WorkingWithTriggers.st"
+    #line 1317 "WorkingWithTriggers.st"
     public override object? Init()
     {
         // Smalltalk: init
@@ -2790,7 +2803,7 @@ public partial class OnClickEventTriggerXamlApp : TalkDSLMVUApp
     }
 
     [TalkDslUpdate]
-    #line 1301 "WorkingWithTriggers.st"
+    #line 1328 "WorkingWithTriggers.st"
     public override object? UpdateModel(object? msg, object? model)
     {
         // Smalltalk: update:model:
@@ -2803,7 +2816,7 @@ public partial class OnClickEventTriggerXamlApp : TalkDSLMVUApp
     }
 
     [TalkDslRender]
-    #line 1328 "WorkingWithTriggers.st"
+    #line 1355 "WorkingWithTriggers.st"
     public override object? ViewDispatch(object? model, object? dispatch)
     {
         // Smalltalk: view:dispatch:
@@ -2812,11 +2825,11 @@ public partial class OnClickEventTriggerXamlApp : TalkDSLMVUApp
 }
 #line default
 
-#line 1420 "WorkingWithTriggers.st"
+#line 1447 "WorkingWithTriggers.st"
 public partial class OrientationStateTriggerDemoPageApp : TalkDSLMVUApp
 {
 
-    #line 1424 "WorkingWithTriggers.st"
+    #line 1451 "WorkingWithTriggers.st"
     public override object? Init()
     {
         // Smalltalk: init
@@ -2824,7 +2837,7 @@ public partial class OrientationStateTriggerDemoPageApp : TalkDSLMVUApp
     }
 
     [TalkDslUpdate]
-    #line 1432 "WorkingWithTriggers.st"
+    #line 1459 "WorkingWithTriggers.st"
     public override object? UpdateModel(object? msg, object? model)
     {
         // Smalltalk: update:model:
@@ -2836,7 +2849,7 @@ public partial class OrientationStateTriggerDemoPageApp : TalkDSLMVUApp
     }
 
     [TalkDslRender]
-    #line 1448 "WorkingWithTriggers.st"
+    #line 1475 "WorkingWithTriggers.st"
     public override object? ViewDispatch(object? model, object? dispatch)
     {
         // Smalltalk: view:dispatch:
@@ -2845,11 +2858,11 @@ public partial class OrientationStateTriggerDemoPageApp : TalkDSLMVUApp
 }
 #line default
 
-#line 1519 "WorkingWithTriggers.st"
+#line 1546 "WorkingWithTriggers.st"
 public partial class PropertyTriggerXamlApp : TalkDSLMVUApp
 {
 
-    #line 1523 "WorkingWithTriggers.st"
+    #line 1550 "WorkingWithTriggers.st"
     public override object? Init()
     {
         // Smalltalk: init
@@ -2857,7 +2870,7 @@ public partial class PropertyTriggerXamlApp : TalkDSLMVUApp
     }
 
     [TalkDslUpdate]
-    #line 1534 "WorkingWithTriggers.st"
+    #line 1561 "WorkingWithTriggers.st"
     public override object? UpdateModel(object? msg, object? model)
     {
         // Smalltalk: update:model:
@@ -2869,7 +2882,7 @@ public partial class PropertyTriggerXamlApp : TalkDSLMVUApp
     }
 
     [TalkDslRender]
-    #line 1553 "WorkingWithTriggers.st"
+    #line 1580 "WorkingWithTriggers.st"
     public override object? ViewDispatch(object? model, object? dispatch)
     {
         // Smalltalk: view:dispatch:
@@ -2878,11 +2891,11 @@ public partial class PropertyTriggerXamlApp : TalkDSLMVUApp
 }
 #line default
 
-#line 1645 "WorkingWithTriggers.st"
+#line 1672 "WorkingWithTriggers.st"
 public partial class StateTriggerDemoPageApp : TalkDSLMVUApp
 {
 
-    #line 1649 "WorkingWithTriggers.st"
+    #line 1676 "WorkingWithTriggers.st"
     public override object? Init()
     {
         // Smalltalk: init
@@ -2890,7 +2903,7 @@ public partial class StateTriggerDemoPageApp : TalkDSLMVUApp
     }
 
     [TalkDslUpdate]
-    #line 1658 "WorkingWithTriggers.st"
+    #line 1685 "WorkingWithTriggers.st"
     public override object? UpdateModel(object? msg, object? model)
     {
         // Smalltalk: update:model:
@@ -2902,7 +2915,7 @@ public partial class StateTriggerDemoPageApp : TalkDSLMVUApp
     }
 
     [TalkDslRender]
-    #line 1677 "WorkingWithTriggers.st"
+    #line 1704 "WorkingWithTriggers.st"
     public override object? ViewDispatch(object? model, object? dispatch)
     {
         // Smalltalk: view:dispatch:
@@ -2911,11 +2924,11 @@ public partial class StateTriggerDemoPageApp : TalkDSLMVUApp
 }
 #line default
 
-#line 1755 "WorkingWithTriggers.st"
+#line 1782 "WorkingWithTriggers.st"
 public partial class WorkingWithTriggersApp : TalkDSLMVUApp
 {
 
-    #line 1759 "WorkingWithTriggers.st"
+    #line 1786 "WorkingWithTriggers.st"
     public override object? Init()
     {
         // Smalltalk: init
@@ -2923,7 +2936,7 @@ public partial class WorkingWithTriggersApp : TalkDSLMVUApp
     }
 
     [TalkDslUpdate]
-    #line 1801 "WorkingWithTriggers.st"
+    #line 1828 "WorkingWithTriggers.st"
     public override object? UpdateModel(object? msg, object? model)
     {
         // Smalltalk: update:model:
@@ -2940,7 +2953,7 @@ public partial class WorkingWithTriggersApp : TalkDSLMVUApp
     }
 
     [TalkDslRender]
-    #line 1846 "WorkingWithTriggers.st"
+    #line 1873 "WorkingWithTriggers.st"
     public override object? ViewDispatch(object? model, object? dispatch)
     {
         // Smalltalk: view:dispatch:
@@ -2954,7 +2967,7 @@ public partial class WorkingWithTriggersApp : TalkDSLMVUApp
     }
 
     [TalkDslPure]
-    #line 1883 "WorkingWithTriggers.st"
+    #line 1910 "WorkingWithTriggers.st"
     public virtual object? NavBarDispatch(object? model, object? dispatch)
     {
         // Smalltalk: navBar:dispatch:
@@ -2979,7 +2992,7 @@ public partial class WorkingWithTriggersApp : TalkDSLMVUApp
         return null;
     }
 
-    #line 1928 "WorkingWithTriggers.st"
+    #line 1955 "WorkingWithTriggers.st"
     public virtual object? HidesNavBar(object? page)
     {
         // Smalltalk: hidesNavBar:
@@ -2992,7 +3005,7 @@ public partial class WorkingWithTriggersApp : TalkDSLMVUApp
         return false;
     }
 
-    #line 1936 "WorkingWithTriggers.st"
+    #line 1963 "WorkingWithTriggers.st"
     public virtual object? PageTitle(object? page)
     {
         // Smalltalk: pageTitle:
@@ -3049,7 +3062,7 @@ public partial class WorkingWithTriggersApp : TalkDSLMVUApp
         return name;
     }
 
-    #line 1954 "WorkingWithTriggers.st"
+    #line 1981 "WorkingWithTriggers.st"
     public virtual object? ForwardPageMsgModel(object? page, object? msg, object? model)
     {
         // Smalltalk: forwardPage:msg:model:

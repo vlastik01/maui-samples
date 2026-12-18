@@ -95,6 +95,39 @@ public class TriggersDemosLogicTests
         Assert.Contains("ModalLayer", dump, StringComparison.Ordinal);
     }
 
+    [OptionalSiblingAppFact("TriggersDemos")]
+    public void Enter_exit_actions_fade_every_entry_to_magenta_and_back_without_focus_messages()
+    {
+        // FadeTriggerAction EnterActions/ExitActions → animateOnFocus:/animateOnBlur: colorTo (host owns the tween).
+        var (interp, app, model) = Boot();
+        model = Send(interp, app, model, DictMsg("pushPage", new StSymbol("enterExitActionXaml")));
+        var fields = Walk(View(interp, app, model)).Where(n => n.Kind == "TextField").ToList();
+        Assert.Equal(3, fields.Count);
+        foreach (var field in fields)
+        {
+            Assert.Equal("#FF00FF", AnimValue(field, "animateOnFocus", "background"));
+            Assert.Equal("#FFFFFF", AnimValue(field, "animateOnBlur", "background"));
+            Assert.Equal("1000", AnimValue(field, "animateOnFocus", "ms"));
+            Assert.False(field.Props.ContainsKey("onFocus"));
+            Assert.False(field.Props.ContainsKey("onBlur"));
+        }
+    }
+
+    private static IEnumerable<StWidgetNode> Walk(StWidgetNode node)
+    {
+        yield return node;
+        foreach (var child in node.Children)
+            foreach (var n in Walk(child))
+                yield return n;
+    }
+
+    private static string? AnimValue(StWidgetNode node, string prop, string key)
+    {
+        if (!node.Props.TryGetValue(prop, out var raw) || raw is not Dictionary<object, object?> spec)
+            return null;
+        return spec.FirstOrDefault(kv => kv.Key?.ToString()?.TrimStart('#') == key).Value?.ToString();
+    }
+
     private static (SmalltalkInterpreter interp, object app, Dictionary<object, object?> model) Boot()
     {
         var root = SiblingAppCheckout.App("TriggersDemos");

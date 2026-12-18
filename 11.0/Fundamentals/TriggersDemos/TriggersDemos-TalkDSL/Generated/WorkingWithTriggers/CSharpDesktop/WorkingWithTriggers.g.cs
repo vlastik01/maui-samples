@@ -451,6 +451,19 @@ public partial class MainPageApp : SmalltalkMVUAppBase
     }
 
     #line 666 "WorkingWithTriggers.st"
+    public virtual object? ApplyDemoFilter(object? model)
+    {
+        // Smalltalk: applyDemoFilter:
+        object? q = null;
+        object? selected = null;
+        object? groups = null;
+        q = TalkDSLRuntime.AsString(TalkDSLRuntime.At(model, new TalkDSLSymbol("searchText"))).AsLowercase();
+        selected = TalkDSLRuntime.AsString(TalkDSLRuntime.At(model, new TalkDSLSymbol("selectedFilter")));
+        groups = TalkDSLRuntime.InjectInto(TalkDSLRuntime.At(model, new TalkDSLSymbol("demoCatalog")), new List<object?>(), (Func<object?, object?, object?>)((object? acc, object? group) => { object? demos = null; if (TalkDSLRuntime.Bool(TalkDSLRuntime.Eq(selected, "All").Or((Func<object?>)(() => { return TalkDSLRuntime.Eq(selected, TalkDSLRuntime.AsString(TalkDSLRuntime.At(group, new TalkDSLSymbol("name")))); })))) {     demos = TalkDSLRuntime.Select(TalkDSLRuntime.At(group, new TalkDSLSymbol("demos")), (Func<object?, object?>)((object? d) => { return TalkDSLRuntime.Eq(TalkDSLRuntime.Size(q), 0).Or((Func<object?>)(() => { return TalkDSLRuntime.AsString(TalkDSLRuntime.At(d, new TalkDSLSymbol("title"))).AsLowercase().IncludesSubstring(q).Or((Func<object?>)(() => { return TalkDSLRuntime.AsString(TalkDSLRuntime.At(d, new TalkDSLSymbol("description"))).AsLowercase().IncludesSubstring(q).Or((Func<object?>)(() => { return TalkDSLRuntime.AsString(TalkDSLRuntime.At(d, new TalkDSLSymbol("pageName"))).AsLowercase().IncludesSubstring(q); })); })); })); }));     if (TalkDSLRuntime.Bool(TalkDSLRuntime.Gt(TalkDSLRuntime.Size(demos), 0)))     {         _ = TalkDSLRuntime.AddImmutable(acc, TalkDSLRuntime.Dict((new TalkDSLSymbol("name"), TalkDSLRuntime.At(group, new TalkDSLSymbol("name"))), (new TalkDSLSymbol("count"), TalkDSLRuntime.Size(demos)), (new TalkDSLSymbol("accent"), TalkDSLRuntime.At(group, new TalkDSLSymbol("accent"))), (new TalkDSLSymbol("demos"), demos)));     }     else     {         _ = acc;     } } else {     _ = acc; } }));
+        return TalkDSLRuntime.AtPutImmutable(model, new TalkDSLSymbol("groups"), groups);
+    }
+
+    #line 693 "WorkingWithTriggers.st"
     public override object? ViewDispatch(object? model, object? dispatch)
     {
         // Smalltalk: view:dispatch:
@@ -459,18 +472,18 @@ public partial class MainPageApp : SmalltalkMVUAppBase
 }
 #line default
 
-#line 1108 "WorkingWithTriggers.st"
+#line 1135 "WorkingWithTriggers.st"
 public partial class MultiTriggerXamlApp : SmalltalkMVUAppBase
 {
 
-    #line 1112 "WorkingWithTriggers.st"
+    #line 1139 "WorkingWithTriggers.st"
     public override object? Init()
     {
         // Smalltalk: init
         return TalkDSLRuntime.Dict((new TalkDSLSymbol("status"), "Light theme"), (new TalkDSLSymbol("email"), ""), (new TalkDSLSymbol("phone"), ""), (new TalkDSLSymbol("user"), ""), (new TalkDSLSymbol("pwd"), ""), (new TalkDSLSymbol("isDarkTheme"), false));
     }
 
-    #line 1124 "WorkingWithTriggers.st"
+    #line 1151 "WorkingWithTriggers.st"
     public override object? UpdateModel(object? msg, object? model)
     {
         // Smalltalk: update:model:
@@ -481,7 +494,7 @@ public partial class MultiTriggerXamlApp : SmalltalkMVUAppBase
         return TalkDSLRuntime.Match(msgType, (new TalkDSLSymbol("setEmail"), (Func<object?>)(() => { return TalkDSLRuntime.AtPutImmutable(model, new TalkDSLSymbol("email"), TalkDSLRuntime.At(msg, new TalkDSLSymbol("value"))); })), (new TalkDSLSymbol("setPhone"), (Func<object?>)(() => { return TalkDSLRuntime.AtPutImmutable(model, new TalkDSLSymbol("phone"), TalkDSLRuntime.At(msg, new TalkDSLSymbol("value"))); })), (new TalkDSLSymbol("setPwd"), (Func<object?>)(() => { return TalkDSLRuntime.AtPutImmutable(model, new TalkDSLSymbol("pwd"), TalkDSLRuntime.At(msg, new TalkDSLSymbol("value"))); })), (new TalkDSLSymbol("setUser"), (Func<object?>)(() => { return TalkDSLRuntime.AtPutImmutable(model, new TalkDSLSymbol("user"), TalkDSLRuntime.At(msg, new TalkDSLSymbol("value"))); })), (new TalkDSLSymbol("switch_Toggled"), (Func<object?>)(() => { object? next = null; object? dark = null; dark = TalkDSLRuntime.Eq(TalkDSLRuntime.At(msg, new TalkDSLSymbol("value")), true); next = TalkDSLRuntime.AtPutImmutable(model, new TalkDSLSymbol("isDarkTheme"), dark); return TalkDSLRuntime.AtPutImmutable(next, new TalkDSLSymbol("status"), (TalkDSLRuntime.Bool(dark) ? TalkDSLRuntime.CallBlock((Func<object?>)(() => { return "Dark theme"; })) : TalkDSLRuntime.CallBlock((Func<object?>)(() => { return "Light theme"; })))); })), (new TalkDSLSymbol("_"), (Func<object?>)(() => { return model; })));
     }
 
-    #line 1152 "WorkingWithTriggers.st"
+    #line 1179 "WorkingWithTriggers.st"
     public override object? ViewDispatch(object? model, object? dispatch)
     {
         // Smalltalk: view:dispatch:
@@ -490,18 +503,18 @@ public partial class MultiTriggerXamlApp : SmalltalkMVUAppBase
 }
 #line default
 
-#line 1286 "WorkingWithTriggers.st"
+#line 1313 "WorkingWithTriggers.st"
 public partial class OnClickEventTriggerXamlApp : SmalltalkMVUAppBase
 {
 
-    #line 1290 "WorkingWithTriggers.st"
+    #line 1317 "WorkingWithTriggers.st"
     public override object? Init()
     {
         // Smalltalk: init
         return TalkDSLRuntime.Dict((new TalkDSLSymbol("isDarkTheme"), false), (new TalkDSLSymbol("status"), "Light theme"), (new TalkDSLSymbol("popupKind"), new TalkDSLSymbol("none")), (new TalkDSLSymbol("popupTitle"), ""), (new TalkDSLSymbol("popupMessage"), ""));
     }
 
-    #line 1301 "WorkingWithTriggers.st"
+    #line 1328 "WorkingWithTriggers.st"
     public override object? UpdateModel(object? msg, object? model)
     {
         // Smalltalk: update:model:
@@ -513,7 +526,7 @@ public partial class OnClickEventTriggerXamlApp : SmalltalkMVUAppBase
         return TalkDSLRuntime.Match(msgType, (new TalkDSLSymbol("doThisClick"), (Func<object?>)(() => { next = TalkDSLRuntime.AtPutImmutable(model, new TalkDSLSymbol("popupKind"), new TalkDSLSymbol("alert")); next = TalkDSLRuntime.AtPutImmutable(next, new TalkDSLSymbol("popupTitle"), "Do this"); return TalkDSLRuntime.AtPutImmutable(next, new TalkDSLSymbol("popupMessage"), "alert displays as well as TriggerAction"); })), (new TalkDSLSymbol("doThatClick"), (Func<object?>)(() => { next = TalkDSLRuntime.AtPutImmutable(model, new TalkDSLSymbol("popupKind"), new TalkDSLSymbol("alert")); next = TalkDSLRuntime.AtPutImmutable(next, new TalkDSLSymbol("popupTitle"), "Do that"); return TalkDSLRuntime.AtPutImmutable(next, new TalkDSLSymbol("popupMessage"), "alert displays as well as TriggerAction"); })), (new TalkDSLSymbol("popupCancel"), (Func<object?>)(() => { return TalkDSLRuntime.AtPutImmutable(model, new TalkDSLSymbol("popupKind"), new TalkDSLSymbol("none")); })), (new TalkDSLSymbol("switch_Toggled"), (Func<object?>)(() => { object? next = null; object? dark = null; dark = TalkDSLRuntime.Eq(TalkDSLRuntime.At(msg, new TalkDSLSymbol("value")), true); next = TalkDSLRuntime.AtPutImmutable(model, new TalkDSLSymbol("isDarkTheme"), dark); return TalkDSLRuntime.AtPutImmutable(next, new TalkDSLSymbol("status"), (TalkDSLRuntime.Bool(dark) ? TalkDSLRuntime.CallBlock((Func<object?>)(() => { return "Dark theme"; })) : TalkDSLRuntime.CallBlock((Func<object?>)(() => { return "Light theme"; })))); })), (new TalkDSLSymbol("_"), (Func<object?>)(() => { return model; })));
     }
 
-    #line 1328 "WorkingWithTriggers.st"
+    #line 1355 "WorkingWithTriggers.st"
     public override object? ViewDispatch(object? model, object? dispatch)
     {
         // Smalltalk: view:dispatch:
@@ -522,18 +535,18 @@ public partial class OnClickEventTriggerXamlApp : SmalltalkMVUAppBase
 }
 #line default
 
-#line 1420 "WorkingWithTriggers.st"
+#line 1447 "WorkingWithTriggers.st"
 public partial class OrientationStateTriggerDemoPageApp : SmalltalkMVUAppBase
 {
 
-    #line 1424 "WorkingWithTriggers.st"
+    #line 1451 "WorkingWithTriggers.st"
     public override object? Init()
     {
         // Smalltalk: init
         return TalkDSLRuntime.Dict((new TalkDSLSymbol("isDarkTheme"), false), (new TalkDSLSymbol("status"), "Light theme"));
     }
 
-    #line 1432 "WorkingWithTriggers.st"
+    #line 1459 "WorkingWithTriggers.st"
     public override object? UpdateModel(object? msg, object? model)
     {
         // Smalltalk: update:model:
@@ -544,7 +557,7 @@ public partial class OrientationStateTriggerDemoPageApp : SmalltalkMVUAppBase
         return TalkDSLRuntime.Match(msgType, (new TalkDSLSymbol("switch_Toggled"), (Func<object?>)(() => { object? next = null; object? dark = null; dark = TalkDSLRuntime.Eq(TalkDSLRuntime.At(msg, new TalkDSLSymbol("value")), true); next = TalkDSLRuntime.AtPutImmutable(model, new TalkDSLSymbol("isDarkTheme"), dark); return TalkDSLRuntime.AtPutImmutable(next, new TalkDSLSymbol("status"), (TalkDSLRuntime.Bool(dark) ? TalkDSLRuntime.CallBlock((Func<object?>)(() => { return "Dark theme"; })) : TalkDSLRuntime.CallBlock((Func<object?>)(() => { return "Light theme"; })))); })), (new TalkDSLSymbol("_"), (Func<object?>)(() => { return model; })));
     }
 
-    #line 1448 "WorkingWithTriggers.st"
+    #line 1475 "WorkingWithTriggers.st"
     public override object? ViewDispatch(object? model, object? dispatch)
     {
         // Smalltalk: view:dispatch:
@@ -553,18 +566,18 @@ public partial class OrientationStateTriggerDemoPageApp : SmalltalkMVUAppBase
 }
 #line default
 
-#line 1519 "WorkingWithTriggers.st"
+#line 1546 "WorkingWithTriggers.st"
 public partial class PropertyTriggerXamlApp : SmalltalkMVUAppBase
 {
 
-    #line 1523 "WorkingWithTriggers.st"
+    #line 1550 "WorkingWithTriggers.st"
     public override object? Init()
     {
         // Smalltalk: init
         return TalkDSLRuntime.Dict((new TalkDSLSymbol("status"), "Light theme"), (new TalkDSLSymbol("isDarkTheme"), false), (new TalkDSLSymbol("enterName"), ""), (new TalkDSLSymbol("enterAddress"), ""), (new TalkDSLSymbol("enterCity"), ""));
     }
 
-    #line 1534 "WorkingWithTriggers.st"
+    #line 1561 "WorkingWithTriggers.st"
     public override object? UpdateModel(object? msg, object? model)
     {
         // Smalltalk: update:model:
@@ -575,7 +588,7 @@ public partial class PropertyTriggerXamlApp : SmalltalkMVUAppBase
         return TalkDSLRuntime.Match(msgType, (new TalkDSLSymbol("setEnterName"), (Func<object?>)(() => { return TalkDSLRuntime.AtPutImmutable(model, new TalkDSLSymbol("enterName"), TalkDSLRuntime.At(msg, new TalkDSLSymbol("value"))); })), (new TalkDSLSymbol("setEnterAddress"), (Func<object?>)(() => { return TalkDSLRuntime.AtPutImmutable(model, new TalkDSLSymbol("enterAddress"), TalkDSLRuntime.At(msg, new TalkDSLSymbol("value"))); })), (new TalkDSLSymbol("setEnterCity"), (Func<object?>)(() => { return TalkDSLRuntime.AtPutImmutable(model, new TalkDSLSymbol("enterCity"), TalkDSLRuntime.At(msg, new TalkDSLSymbol("value"))); })), (new TalkDSLSymbol("switch_Toggled"), (Func<object?>)(() => { object? next = null; object? dark = null; dark = TalkDSLRuntime.Eq(TalkDSLRuntime.At(msg, new TalkDSLSymbol("value")), true); next = TalkDSLRuntime.AtPutImmutable(model, new TalkDSLSymbol("isDarkTheme"), dark); return TalkDSLRuntime.AtPutImmutable(next, new TalkDSLSymbol("status"), (TalkDSLRuntime.Bool(dark) ? TalkDSLRuntime.CallBlock((Func<object?>)(() => { return "Dark theme"; })) : TalkDSLRuntime.CallBlock((Func<object?>)(() => { return "Light theme"; })))); })), (new TalkDSLSymbol("_"), (Func<object?>)(() => { return model; })));
     }
 
-    #line 1553 "WorkingWithTriggers.st"
+    #line 1580 "WorkingWithTriggers.st"
     public override object? ViewDispatch(object? model, object? dispatch)
     {
         // Smalltalk: view:dispatch:
@@ -584,18 +597,18 @@ public partial class PropertyTriggerXamlApp : SmalltalkMVUAppBase
 }
 #line default
 
-#line 1645 "WorkingWithTriggers.st"
+#line 1672 "WorkingWithTriggers.st"
 public partial class StateTriggerDemoPageApp : SmalltalkMVUAppBase
 {
 
-    #line 1649 "WorkingWithTriggers.st"
+    #line 1676 "WorkingWithTriggers.st"
     public override object? Init()
     {
         // Smalltalk: init
         return TalkDSLRuntime.Dict((new TalkDSLSymbol("isToggled"), true), (new TalkDSLSymbol("isDarkTheme"), false), (new TalkDSLSymbol("status"), "Light theme"));
     }
 
-    #line 1658 "WorkingWithTriggers.st"
+    #line 1685 "WorkingWithTriggers.st"
     public override object? UpdateModel(object? msg, object? model)
     {
         // Smalltalk: update:model:
@@ -606,7 +619,7 @@ public partial class StateTriggerDemoPageApp : SmalltalkMVUAppBase
         return TalkDSLRuntime.Match(msgType, (new TalkDSLSymbol("setIsToggled"), (Func<object?>)(() => { return TalkDSLRuntime.AtPutImmutable(model, new TalkDSLSymbol("isToggled"), TalkDSLRuntime.At(msg, new TalkDSLSymbol("value"))); })), (new TalkDSLSymbol("switch_Toggled"), (Func<object?>)(() => { object? next = null; object? dark = null; dark = TalkDSLRuntime.Eq(TalkDSLRuntime.At(msg, new TalkDSLSymbol("value")), true); next = TalkDSLRuntime.AtPutImmutable(model, new TalkDSLSymbol("isDarkTheme"), dark); return TalkDSLRuntime.AtPutImmutable(next, new TalkDSLSymbol("status"), (TalkDSLRuntime.Bool(dark) ? TalkDSLRuntime.CallBlock((Func<object?>)(() => { return "Dark theme"; })) : TalkDSLRuntime.CallBlock((Func<object?>)(() => { return "Light theme"; })))); })), (new TalkDSLSymbol("_"), (Func<object?>)(() => { return model; })));
     }
 
-    #line 1677 "WorkingWithTriggers.st"
+    #line 1704 "WorkingWithTriggers.st"
     public override object? ViewDispatch(object? model, object? dispatch)
     {
         // Smalltalk: view:dispatch:
@@ -615,18 +628,18 @@ public partial class StateTriggerDemoPageApp : SmalltalkMVUAppBase
 }
 #line default
 
-#line 1755 "WorkingWithTriggers.st"
+#line 1782 "WorkingWithTriggers.st"
 public partial class WorkingWithTriggersApp : SmalltalkMVUAppBase
 {
 
-    #line 1759 "WorkingWithTriggers.st"
+    #line 1786 "WorkingWithTriggers.st"
     public override object? Init()
     {
         // Smalltalk: init
         return TalkDSLRuntime.Dict((new TalkDSLSymbol("stack"), TalkDSLRuntime.AddImmutable(new List<object?>(), new TalkDSLSymbol("main"))), (new TalkDSLSymbol("navTransition"), new TalkDSLSymbol("none")), (new TalkDSLSymbol("age"), ""), (new TalkDSLSymbol("country"), ""), (new TalkDSLSymbol("initials"), ""), (new TalkDSLSymbol("name"), ""), (new TalkDSLSymbol("occupation"), ""), (new TalkDSLSymbol("isDarkTheme"), false), (new TalkDSLSymbol("status"), "Light theme"), (new TalkDSLSymbol("isChecked"), false), (new TalkDSLSymbol("textLength"), false), (new TalkDSLSymbol("textLengthTrigger"), false), (new TalkDSLSymbol("entry"), ""), (new TalkDSLSymbol("demoCount"), 11), (new TalkDSLSymbol("filterOptions"), new List<object?> { TalkDSLRuntime.Dict((new TalkDSLSymbol("name"), "All")), TalkDSLRuntime.Dict((new TalkDSLSymbol("name"), "TriggerDemos")), TalkDSLRuntime.Dict((new TalkDSLSymbol("name"), "StateTriggerDemos")) }), (new TalkDSLSymbol("searchText"), ""), (new TalkDSLSymbol("selectedFilter"), "All"), (new TalkDSLSymbol("demoCatalog"), new List<object?> { TalkDSLRuntime.Dict((new TalkDSLSymbol("name"), "TriggerDemos"), (new TalkDSLSymbol("count"), 6), (new TalkDSLSymbol("accent"), "#EC4899"), (new TalkDSLSymbol("demos"), new List<object?> { TalkDSLRuntime.Dict((new TalkDSLSymbol("title"), "Property trigger"), (new TalkDSLSymbol("description"), "A Trigger on Entry.IsFocused"), (new TalkDSLSymbol("glyph"), ""), (new TalkDSLSymbol("accent"), "#EC4899"), (new TalkDSLSymbol("category"), "TriggerDemos"), (new TalkDSLSymbol("page"), new TalkDSLSymbol("propertyTriggerXaml")), (new TalkDSLSymbol("pageName"), "PropertyTriggerXaml")), TalkDSLRuntime.Dict((new TalkDSLSymbol("title"), "Data trigger"), (new TalkDSLSymbol("description"), "A DataTrigger bound to Text.Length"), (new TalkDSLSymbol("glyph"), ""), (new TalkDSLSymbol("accent"), "#EC4899"), (new TalkDSLSymbol("category"), "TriggerDemos"), (new TalkDSLSymbol("page"), new TalkDSLSymbol("dataTriggerXaml")), (new TalkDSLSymbol("pageName"), "DataTriggerXaml")), TalkDSLRuntime.Dict((new TalkDSLSymbol("title"), "Event trigger"), (new TalkDSLSymbol("description"), "An EventTrigger runs a TriggerAction"), (new TalkDSLSymbol("glyph"), ""), (new TalkDSLSymbol("accent"), "#EC4899"), (new TalkDSLSymbol("category"), "TriggerDemos"), (new TalkDSLSymbol("page"), new TalkDSLSymbol("eventTriggerXaml")), (new TalkDSLSymbol("pageName"), "EventTriggerXaml")), TalkDSLRuntime.Dict((new TalkDSLSymbol("title"), "Multi-trigger"), (new TalkDSLSymbol("description"), "A MultiTrigger with BindingConditions"), (new TalkDSLSymbol("glyph"), ""), (new TalkDSLSymbol("accent"), "#EC4899"), (new TalkDSLSymbol("category"), "TriggerDemos"), (new TalkDSLSymbol("page"), new TalkDSLSymbol("multiTriggerXaml")), (new TalkDSLSymbol("pageName"), "MultiTriggerXaml")), TalkDSLRuntime.Dict((new TalkDSLSymbol("title"), "Enter and exit actions"), (new TalkDSLSymbol("description"), "Trigger.EnterActions and ExitActions"), (new TalkDSLSymbol("glyph"), ""), (new TalkDSLSymbol("accent"), "#EC4899"), (new TalkDSLSymbol("category"), "TriggerDemos"), (new TalkDSLSymbol("page"), new TalkDSLSymbol("enterExitActionXaml")), (new TalkDSLSymbol("pageName"), "EnterExitActionXaml")), TalkDSLRuntime.Dict((new TalkDSLSymbol("title"), "Event trigger in a style"), (new TalkDSLSymbol("description"), "An EventTrigger in Style.Triggers"), (new TalkDSLSymbol("glyph"), ""), (new TalkDSLSymbol("accent"), "#EC4899"), (new TalkDSLSymbol("category"), "TriggerDemos"), (new TalkDSLSymbol("page"), new TalkDSLSymbol("onClickEventTriggerXaml")), (new TalkDSLSymbol("pageName"), "OnClickEventTriggerXaml")) })), TalkDSLRuntime.Dict((new TalkDSLSymbol("name"), "StateTriggerDemos"), (new TalkDSLSymbol("count"), 5), (new TalkDSLSymbol("accent"), "#EC4899"), (new TalkDSLSymbol("demos"), new List<object?> { TalkDSLRuntime.Dict((new TalkDSLSymbol("title"), "State trigger"), (new TalkDSLSymbol("description"), "A StateTrigger bound to a view model"), (new TalkDSLSymbol("glyph"), ""), (new TalkDSLSymbol("accent"), "#EC4899"), (new TalkDSLSymbol("category"), "StateTriggerDemos"), (new TalkDSLSymbol("page"), new TalkDSLSymbol("stateTriggerDemo")), (new TalkDSLSymbol("pageName"), "StateTriggerDemoPage")), TalkDSLRuntime.Dict((new TalkDSLSymbol("title"), "Adaptive trigger"), (new TalkDSLSymbol("description"), "An AdaptiveTrigger on window width"), (new TalkDSLSymbol("glyph"), ""), (new TalkDSLSymbol("accent"), "#EC4899"), (new TalkDSLSymbol("category"), "StateTriggerDemos"), (new TalkDSLSymbol("page"), new TalkDSLSymbol("adaptiveTriggerDemo")), (new TalkDSLSymbol("pageName"), "AdaptiveTriggerDemoPage")), TalkDSLRuntime.Dict((new TalkDSLSymbol("title"), "Compare state trigger"), (new TalkDSLSymbol("description"), "A CompareStateTrigger on IsChecked"), (new TalkDSLSymbol("glyph"), ""), (new TalkDSLSymbol("accent"), "#EC4899"), (new TalkDSLSymbol("category"), "StateTriggerDemos"), (new TalkDSLSymbol("page"), new TalkDSLSymbol("compareStateTriggerDemo")), (new TalkDSLSymbol("pageName"), "CompareStateTriggerDemoPage")), TalkDSLRuntime.Dict((new TalkDSLSymbol("title"), "Device state trigger"), (new TalkDSLSymbol("description"), "A DeviceStateTrigger per platform"), (new TalkDSLSymbol("glyph"), ""), (new TalkDSLSymbol("accent"), "#EC4899"), (new TalkDSLSymbol("category"), "StateTriggerDemos"), (new TalkDSLSymbol("page"), new TalkDSLSymbol("deviceStateTriggerDemo")), (new TalkDSLSymbol("pageName"), "DeviceStateTriggerDemoPage")), TalkDSLRuntime.Dict((new TalkDSLSymbol("title"), "Orientation trigger"), (new TalkDSLSymbol("description"), "An OrientationStateTrigger"), (new TalkDSLSymbol("glyph"), ""), (new TalkDSLSymbol("accent"), "#EC4899"), (new TalkDSLSymbol("category"), "StateTriggerDemos"), (new TalkDSLSymbol("page"), new TalkDSLSymbol("orientationStateTriggerDemo")), (new TalkDSLSymbol("pageName"), "OrientationStateTriggerDemoPage")) })) }), (new TalkDSLSymbol("groups"), new List<object?> { TalkDSLRuntime.Dict((new TalkDSLSymbol("name"), "TriggerDemos"), (new TalkDSLSymbol("count"), 6), (new TalkDSLSymbol("accent"), "#EC4899"), (new TalkDSLSymbol("demos"), new List<object?> { TalkDSLRuntime.Dict((new TalkDSLSymbol("title"), "Property trigger"), (new TalkDSLSymbol("description"), "A Trigger on Entry.IsFocused"), (new TalkDSLSymbol("glyph"), ""), (new TalkDSLSymbol("accent"), "#EC4899"), (new TalkDSLSymbol("category"), "TriggerDemos"), (new TalkDSLSymbol("page"), new TalkDSLSymbol("propertyTriggerXaml")), (new TalkDSLSymbol("pageName"), "PropertyTriggerXaml")), TalkDSLRuntime.Dict((new TalkDSLSymbol("title"), "Data trigger"), (new TalkDSLSymbol("description"), "A DataTrigger bound to Text.Length"), (new TalkDSLSymbol("glyph"), ""), (new TalkDSLSymbol("accent"), "#EC4899"), (new TalkDSLSymbol("category"), "TriggerDemos"), (new TalkDSLSymbol("page"), new TalkDSLSymbol("dataTriggerXaml")), (new TalkDSLSymbol("pageName"), "DataTriggerXaml")), TalkDSLRuntime.Dict((new TalkDSLSymbol("title"), "Event trigger"), (new TalkDSLSymbol("description"), "An EventTrigger runs a TriggerAction"), (new TalkDSLSymbol("glyph"), ""), (new TalkDSLSymbol("accent"), "#EC4899"), (new TalkDSLSymbol("category"), "TriggerDemos"), (new TalkDSLSymbol("page"), new TalkDSLSymbol("eventTriggerXaml")), (new TalkDSLSymbol("pageName"), "EventTriggerXaml")), TalkDSLRuntime.Dict((new TalkDSLSymbol("title"), "Multi-trigger"), (new TalkDSLSymbol("description"), "A MultiTrigger with BindingConditions"), (new TalkDSLSymbol("glyph"), ""), (new TalkDSLSymbol("accent"), "#EC4899"), (new TalkDSLSymbol("category"), "TriggerDemos"), (new TalkDSLSymbol("page"), new TalkDSLSymbol("multiTriggerXaml")), (new TalkDSLSymbol("pageName"), "MultiTriggerXaml")), TalkDSLRuntime.Dict((new TalkDSLSymbol("title"), "Enter and exit actions"), (new TalkDSLSymbol("description"), "Trigger.EnterActions and ExitActions"), (new TalkDSLSymbol("glyph"), ""), (new TalkDSLSymbol("accent"), "#EC4899"), (new TalkDSLSymbol("category"), "TriggerDemos"), (new TalkDSLSymbol("page"), new TalkDSLSymbol("enterExitActionXaml")), (new TalkDSLSymbol("pageName"), "EnterExitActionXaml")), TalkDSLRuntime.Dict((new TalkDSLSymbol("title"), "Event trigger in a style"), (new TalkDSLSymbol("description"), "An EventTrigger in Style.Triggers"), (new TalkDSLSymbol("glyph"), ""), (new TalkDSLSymbol("accent"), "#EC4899"), (new TalkDSLSymbol("category"), "TriggerDemos"), (new TalkDSLSymbol("page"), new TalkDSLSymbol("onClickEventTriggerXaml")), (new TalkDSLSymbol("pageName"), "OnClickEventTriggerXaml")) })), TalkDSLRuntime.Dict((new TalkDSLSymbol("name"), "StateTriggerDemos"), (new TalkDSLSymbol("count"), 5), (new TalkDSLSymbol("accent"), "#EC4899"), (new TalkDSLSymbol("demos"), new List<object?> { TalkDSLRuntime.Dict((new TalkDSLSymbol("title"), "State trigger"), (new TalkDSLSymbol("description"), "A StateTrigger bound to a view model"), (new TalkDSLSymbol("glyph"), ""), (new TalkDSLSymbol("accent"), "#EC4899"), (new TalkDSLSymbol("category"), "StateTriggerDemos"), (new TalkDSLSymbol("page"), new TalkDSLSymbol("stateTriggerDemo")), (new TalkDSLSymbol("pageName"), "StateTriggerDemoPage")), TalkDSLRuntime.Dict((new TalkDSLSymbol("title"), "Adaptive trigger"), (new TalkDSLSymbol("description"), "An AdaptiveTrigger on window width"), (new TalkDSLSymbol("glyph"), ""), (new TalkDSLSymbol("accent"), "#EC4899"), (new TalkDSLSymbol("category"), "StateTriggerDemos"), (new TalkDSLSymbol("page"), new TalkDSLSymbol("adaptiveTriggerDemo")), (new TalkDSLSymbol("pageName"), "AdaptiveTriggerDemoPage")), TalkDSLRuntime.Dict((new TalkDSLSymbol("title"), "Compare state trigger"), (new TalkDSLSymbol("description"), "A CompareStateTrigger on IsChecked"), (new TalkDSLSymbol("glyph"), ""), (new TalkDSLSymbol("accent"), "#EC4899"), (new TalkDSLSymbol("category"), "StateTriggerDemos"), (new TalkDSLSymbol("page"), new TalkDSLSymbol("compareStateTriggerDemo")), (new TalkDSLSymbol("pageName"), "CompareStateTriggerDemoPage")), TalkDSLRuntime.Dict((new TalkDSLSymbol("title"), "Device state trigger"), (new TalkDSLSymbol("description"), "A DeviceStateTrigger per platform"), (new TalkDSLSymbol("glyph"), ""), (new TalkDSLSymbol("accent"), "#EC4899"), (new TalkDSLSymbol("category"), "StateTriggerDemos"), (new TalkDSLSymbol("page"), new TalkDSLSymbol("deviceStateTriggerDemo")), (new TalkDSLSymbol("pageName"), "DeviceStateTriggerDemoPage")), TalkDSLRuntime.Dict((new TalkDSLSymbol("title"), "Orientation trigger"), (new TalkDSLSymbol("description"), "An OrientationStateTrigger"), (new TalkDSLSymbol("glyph"), ""), (new TalkDSLSymbol("accent"), "#EC4899"), (new TalkDSLSymbol("category"), "StateTriggerDemos"), (new TalkDSLSymbol("page"), new TalkDSLSymbol("orientationStateTriggerDemo")), (new TalkDSLSymbol("pageName"), "OrientationStateTriggerDemoPage")) })) }), (new TalkDSLSymbol("email"), ""), (new TalkDSLSymbol("phone"), ""), (new TalkDSLSymbol("user"), ""), (new TalkDSLSymbol("pwd"), ""), (new TalkDSLSymbol("isToggled"), true), (new TalkDSLSymbol("focusedKey"), ""), (new TalkDSLSymbol("popupKind"), new TalkDSLSymbol("none")), (new TalkDSLSymbol("popupTitle"), ""), (new TalkDSLSymbol("popupMessage"), ""), (new TalkDSLSymbol("numericText"), ""), (new TalkDSLSymbol("jobTitle"), ""), (new TalkDSLSymbol("company"), "Contoso"), (new TalkDSLSymbol("industry"), ""), (new TalkDSLSymbol("enterName"), ""), (new TalkDSLSymbol("enterAddress"), ""), (new TalkDSLSymbol("enterCity"), ""), (new TalkDSLSymbol("navReady"), true));
     }
 
-    #line 1801 "WorkingWithTriggers.st"
+    #line 1828 "WorkingWithTriggers.st"
     public override object? UpdateModel(object? msg, object? model)
     {
         // Smalltalk: update:model:
@@ -642,7 +655,7 @@ public partial class WorkingWithTriggersApp : SmalltalkMVUAppBase
         return TalkDSLRuntime.Match(msgType, (new TalkDSLSymbol("navigateButtonClicked"), (Func<object?>)(() => { if (TalkDSLRuntime.Bool(TalkDSLRuntime.Eq(TalkDSLRuntime.AsString(page), "main"))) {     next = model;     next = TalkDSLRuntime.AtPutImmutable(next, new TalkDSLSymbol("age"), "30");     next = TalkDSLRuntime.AtPutImmutable(next, new TalkDSLSymbol("country"), "USA");     next = TalkDSLRuntime.AtPutImmutable(next, new TalkDSLSymbol("initials"), "JD");     next = TalkDSLRuntime.AtPutImmutable(next, new TalkDSLSymbol("name"), "Jane Doe");     next = TalkDSLRuntime.AtPutImmutable(next, new TalkDSLSymbol("occupation"), "Developer");     _ = NavStackChrome.WithNavModel(new TalkDSLSymbol("push"), TalkDSLRuntime.AtPutImmutable(next, new TalkDSLSymbol("stack"), TalkDSLRuntime.AddImmutable(stack, new TalkDSLSymbol("adaptiveTriggerDemo")))); } else {     if (TalkDSLRuntime.Bool(TalkDSLRuntime.Gt(TalkDSLRuntime.Size(stack), 1)))     {         _ = NavStackChrome.WithNavModel(new TalkDSLSymbol("pop"), TalkDSLRuntime.AtPutImmutable(model, new TalkDSLSymbol("stack"), TalkDSLRuntime.RemoveAtImmutable(stack, TalkDSLRuntime.Size(stack))));     }     else     {         _ = model;     } } })), (new TalkDSLSymbol("pop"), (Func<object?>)(() => { if (TalkDSLRuntime.Bool(TalkDSLRuntime.Gt(TalkDSLRuntime.Size(stack), 1))) {     _ = NavStackChrome.WithNavModel(new TalkDSLSymbol("pop"), TalkDSLRuntime.AtPutImmutable(model, new TalkDSLSymbol("stack"), TalkDSLRuntime.RemoveAtImmutable(stack, TalkDSLRuntime.Size(stack)))); } else {     _ = model; } })), (new TalkDSLSymbol("pushPage"), (Func<object?>)(() => { object? dest = null; object? next = null; dest = TalkDSLRuntime.At(msg, new TalkDSLSymbol("value")); next = model; next = TalkDSLRuntime.AtPutImmutable(next, new TalkDSLSymbol("stack"), TalkDSLRuntime.AddImmutable(stack, dest)); return NavStackChrome.WithNavModel(new TalkDSLSymbol("push"), next); })), (new TalkDSLSymbol("_"), (Func<object?>)(() => { return this.ForwardPageMsgModel(page, msg, model); })));
     }
 
-    #line 1846 "WorkingWithTriggers.st"
+    #line 1873 "WorkingWithTriggers.st"
     public override object? ViewDispatch(object? model, object? dispatch)
     {
         // Smalltalk: view:dispatch:
@@ -655,7 +668,7 @@ public partial class WorkingWithTriggersApp : SmalltalkMVUAppBase
         return ((Func<object?>)(() => { object? _r1 = new TalkDSLWidget("DockPanel"); _ = TalkDSLRuntime.WidgetProp(_r1, "spacing", 0); _ = TalkDSLRuntime.WidgetProp(_r1, "fillHeight", true); _ = TalkDSLRuntime.WidgetProp(_r1, "pageKey", page); _ = TalkDSLRuntime.WidgetProp(_r1, "backgroundColor", (TalkDSLRuntime.Bool(TalkDSLRuntime.Eq(TalkDSLRuntime.AsString(page), "deviceStateTriggerDemo")) ? TalkDSLRuntime.CallBlock((Func<object?>)(() => { return (TalkDSLRuntime.Bool(TalkDSLRuntime.Eq(TalkDSLRuntime.AsString(TalkDSLRuntime.ScreenPlatform()), "iOS")) ? TalkDSLRuntime.CallBlock((Func<object?>)(() => { return "{AppThemeBinding Light=#D5D1E0, Dark=#3A3649}"; })) : TalkDSLRuntime.CallBlock((Func<object?>)(() => { return (TalkDSLRuntime.Bool(TalkDSLRuntime.Eq(TalkDSLRuntime.AsString(TalkDSLRuntime.ScreenPlatform()), "Android")) ? TalkDSLRuntime.CallBlock((Func<object?>)(() => { return "{AppThemeBinding Light=#CFE0FC, Dark=#1E3A6E}"; })) : TalkDSLRuntime.CallBlock((Func<object?>)(() => { return (TalkDSLRuntime.Bool(TalkDSLRuntime.Eq(TalkDSLRuntime.AsString(TalkDSLRuntime.ScreenPlatform()), "UWP").Or((Func<object?>)(() => { return TalkDSLRuntime.Eq(TalkDSLRuntime.AsString(TalkDSLRuntime.ScreenPlatform()), "WinUI"); }))) ? TalkDSLRuntime.CallBlock((Func<object?>)(() => { return "{AppThemeBinding Light=#C6EDE8, Dark=#134E4A}"; })) : TalkDSLRuntime.CallBlock((Func<object?>)(() => { return "#F6F5FA"; }))); }))); }))); })) : TalkDSLRuntime.CallBlock((Func<object?>)(() => { return (TalkDSLRuntime.Bool(TalkDSLRuntime.Eq(TalkDSLRuntime.AsString(page), "orientationStateTriggerDemo")) ? TalkDSLRuntime.CallBlock((Func<object?>)(() => { return (TalkDSLRuntime.Bool(TalkDSLRuntime.Eq(TalkDSLRuntime.AsString(TalkDSLRuntime.ScreenOrientation()), "landscape")) ? TalkDSLRuntime.CallBlock((Func<object?>)(() => { return "{AppThemeBinding Light=#D6ECF8, Dark=#123B52}"; })) : TalkDSLRuntime.CallBlock((Func<object?>)(() => { return "{AppThemeBinding Light=#D5D1E0, Dark=#3A3649}"; }))); })) : TalkDSLRuntime.CallBlock((Func<object?>)(() => { return "#F6F5FA"; }))); })))); _ = TalkDSLRuntime.WidgetProp(_r1, "userAppTheme", new TalkDSLSymbol("light")); _ = TalkDSLRuntime.WidgetAdd(_r1, ((Func<object?>)(() => { object? _r2 = this.NavBarDispatch(model, dispatch); _ = TalkDSLRuntime.WidgetProp(_r2, "dock", new TalkDSLSymbol("top")); return _r2; }))()); _ = TalkDSLRuntime.WidgetAdd(_r1, NavStackChrome.ApplyToScrollModel(body, model)); return _r1; }))();
     }
 
-    #line 1883 "WorkingWithTriggers.st"
+    #line 1910 "WorkingWithTriggers.st"
     public virtual object? NavBarDispatch(object? model, object? dispatch)
     {
         // Smalltalk: navBar:dispatch:
@@ -680,7 +693,7 @@ public partial class WorkingWithTriggersApp : SmalltalkMVUAppBase
         return null;
     }
 
-    #line 1928 "WorkingWithTriggers.st"
+    #line 1955 "WorkingWithTriggers.st"
     public virtual object? HidesNavBar(object? page)
     {
         // Smalltalk: hidesNavBar:
@@ -693,7 +706,7 @@ public partial class WorkingWithTriggersApp : SmalltalkMVUAppBase
         return false;
     }
 
-    #line 1936 "WorkingWithTriggers.st"
+    #line 1963 "WorkingWithTriggers.st"
     public virtual object? PageTitle(object? page)
     {
         // Smalltalk: pageTitle:
@@ -750,7 +763,7 @@ public partial class WorkingWithTriggersApp : SmalltalkMVUAppBase
         return name;
     }
 
-    #line 1954 "WorkingWithTriggers.st"
+    #line 1981 "WorkingWithTriggers.st"
     public virtual object? ForwardPageMsgModel(object? page, object? msg, object? model)
     {
         // Smalltalk: forwardPage:msg:model:

@@ -663,6 +663,33 @@ MainPageApp >> update: msg model: model [
     }
 ]
 
+MainPageApp >> applyDemoFilter: model [
+    <protocol: 'mvu-lifecycle'>
+    | q selected groups |
+    q := (((model at: #searchText) asString) asLowercase).
+    selected := (model at: #selectedFilter) asString.
+    groups := (model at: #demoCatalog) inject: #( ) into: [ :acc :group |
+        | demos |
+        ((selected == 'All') or: [ selected == ((group at: #name) asString) ])
+            ifTrue: [
+                demos := (group at: #demos) select: [ :d |
+                    (q size == 0) or: [
+                        ((((d at: #title) asString) asLowercase) includesSubstring: q) or: [
+                            ((((d at: #description) asString) asLowercase) includesSubstring: q) or: [
+                                (((d at: #pageName) asString) asLowercase) includesSubstring: q
+                            ]
+                        ]
+                    ]
+                ].
+                ((demos size) > 0)
+                    ifTrue: [ acc addImmutable: (#{ #name -> (group at: #name). #count -> (demos size). #accent -> (group at: #accent). #demos -> demos }) ]
+                    ifFalse: [ acc ]
+            ]
+            ifFalse: [ acc ]
+    ].
+    ^ model at: #groups putImmutable: groups
+]
+
 MainPageApp >> view: model dispatch: dispatch [
     <protocol: 'ui-views'>
     ^ ScrollView new
